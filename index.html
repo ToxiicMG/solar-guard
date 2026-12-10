@@ -98,6 +98,13 @@
   #wavePrev{position:absolute;left:12px;bottom:52px;z-index:4;display:none;align-items:center;gap:5px;flex-wrap:wrap;max-width:62%;padding:5px 8px;border-radius:12px;
     background:rgba(10,14,22,.72);border:1px solid rgba(255,255,255,.1);pointer-events:none;font-size:11px;color:#c5d2df}
   #wavePrev.on{display:flex}
+  #wxChip{position:absolute;left:10px;top:10px;z-index:4;display:none;align-items:center;gap:6px;max-width:min(360px,62%);padding:5px 10px;border-radius:12px;background:rgba(12,16,24,.62);
+    border:1px solid rgba(255,255,255,.13);color:#e4ecf4;font-size:12px;font-weight:800;cursor:pointer;line-height:1.3}
+  #lexToast{position:absolute;right:10px;top:10px;z-index:5;display:none;align-items:center;gap:8px;max-width:min(300px,52%);padding:6px 11px 6px 8px;border-radius:12px;cursor:pointer;
+    background:rgba(18,22,32,.78);border:1px solid rgba(255,216,74,.35);color:#fff;font-size:12px;line-height:1.25;box-shadow:0 6px 18px rgba(0,0,0,.4);animation:lxIn .25s ease-out}
+  #lexToast.on{display:flex} #lexToast .ic{font-size:18px} #lexToast b{display:block} #lexToast small{color:#c3cfdb;font-size:10.5px}
+  @keyframes lxIn{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
+  #wxChip.on{display:flex} #wxChip .d{display:none;font-weight:600;color:#bcc9d6} #wxChip.open .d{display:inline}
   #wavePrev .wl{font-weight:800;color:#fff;margin-right:2px;white-space:nowrap}
   #wavePrev .ch{display:flex;align-items:center;gap:2px;padding:1px 5px 1px 2px;border-radius:8px;background:rgba(255,255,255,.07)}
   #wavePrev .ch.boss{background:rgba(220,40,50,.35);box-shadow:inset 0 0 0 1px rgba(255,90,90,.6)}
@@ -231,6 +238,8 @@
   .cnt{color:var(--muted);font-size:12px;margin-left:4px}
   .tab.hidden,#playRow.hidden,#diffList.hidden,#diffHead.hidden{display:none}
   .levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
+  .levels .chap{grid-column:1/-1;font-weight:900;color:var(--gold);font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;margin:8px 2px -3px;border-bottom:1px solid rgba(255,216,74,.2);padding-bottom:3px}
+  .levels .chap:first-child{margin-top:0}
   .lvl-card{position:relative;border-radius:14px;padding:6px;text-align:left;display:flex;flex-direction:column;gap:3px;border:2px solid transparent;
     background:linear-gradient(180deg,#223047,#161f2d)}
   .lvl-card.selected{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 24px rgba(255,216,74,.25)}
@@ -375,7 +384,7 @@
     .shop-item .txt{align-items:center}
     .shop-item .nm,.shop-item .key{display:none}
     .shop-item .cost{font-size:11px}
-    #infoSec{position:fixed;z-index:6;left:calc(env(safe-area-inset-left) + 6px);bottom:6px;width:272px;max-height:calc(100% - 52px);overflow:auto;display:none;border-radius:14px;
+    #infoSec{position:fixed;z-index:6;left:calc(env(safe-area-inset-left) + 6px);bottom:6px;width:232px;max-height:calc(100% - 52px);overflow:auto;display:none;border-radius:14px;
       box-shadow:0 12px 34px rgba(0,0,0,.6)}
     body.sel #infoSec{display:flex}
     /* Bauen im Querformat: kleine Karte oben in der Leiste statt über dem Spielfeld */
@@ -394,10 +403,18 @@
     #info.i-placing table,#info.i-placing .note,#info.i-placing .desc,#info.i-placing .hint,#info.i-placing .actions{display:none}
     #info.i-placing .thint{display:block;margin:4px 0 0}
     #info.i-tower .note,#info.i-tower > .muted{display:none}
-    .modes{margin:4px 0}
-    .modes button{padding:6px 2px}
-    .actions{margin-top:6px}
-    .actions button{padding:9px 4px}
+    .modes{margin:3px 0;gap:3px}
+    .modes button{padding:4px 1px;font-size:10.5px;border-radius:8px}
+    .actions{margin-top:4px;gap:4px}
+    .actions button{padding:6px 3px;font-size:11.5px;white-space:nowrap;border-radius:10px}
+    #info{padding:7px 9px;font-size:11px}
+    #info .title{font-size:13.5px;margin-bottom:1px}
+    #info .lvl{font-size:10px;padding:1px 5px}
+    #info table{margin:3px 0}
+    #info .specs{gap:4px;margin:3px 0 1px} #info .specs button{padding:4px 6px} #info .specs button small{font-size:9.5px}
+    #info.i-placing table{display:table !important;font-size:10.5px;margin:3px 0 0}
+    #info.i-placing td.n{display:none}
+    #info.i-placing .note.pn{display:block !important;font-size:10px;line-height:1.25;margin-top:2px}
     .help{display:none}
     #toast{top:44px;padding:8px 14px}
     #toast .ic{font-size:24px}
@@ -440,10 +457,18 @@
     #info.i-placing table,#info.i-placing .note,#info.i-placing .desc,#info.i-placing .hint,#info.i-placing .actions{display:none}
     #info.i-placing .thint{display:block;margin:4px 0 0}
     #info.i-tower .note,#info.i-tower > .muted{display:none}
-    .modes{margin:4px 0}
-    .modes button{padding:6px 2px}
-    .actions{margin-top:6px}
-    .actions button{padding:9px 4px}
+    .modes{margin:3px 0;gap:3px}
+    .modes button{padding:4px 1px;font-size:10.5px;border-radius:8px}
+    .actions{margin-top:4px;gap:4px}
+    .actions button{padding:6px 3px;font-size:11.5px;white-space:nowrap;border-radius:10px}
+    #info{padding:7px 9px;font-size:11px}
+    #info .title{font-size:13.5px;margin-bottom:1px}
+    #info .lvl{font-size:10px;padding:1px 5px}
+    #info table{margin:3px 0}
+    #info .specs{gap:4px;margin:3px 0 1px} #info .specs button{padding:4px 6px} #info .specs button small{font-size:9.5px}
+    #info.i-placing table{display:table !important;font-size:10.5px;margin:3px 0 0}
+    #info.i-placing td.n{display:none}
+    #info.i-placing .note.pn{display:block !important;font-size:10px;line-height:1.25;margin-top:2px}
     .help{display:none}
     #rotateHint{display:block;position:fixed;z-index:7;left:50%;top:96px;transform:translateX(-50%);padding:8px 14px;border-radius:12px;font-size:13px;font-weight:800;
       background:rgba(10,14,20,.85);border:1px solid rgba(255,216,74,.4);pointer-events:none;transition:opacity .6s;white-space:nowrap}
@@ -527,7 +552,7 @@
   </header>
   <div id="main">
     <div id="stage"><canvas id="gl"></canvas><canvas id="game"></canvas>
-      <div id="wavePrev"></div>
+      <div id="wavePrev"></div><div id="wxChip"></div><div id="lexToast"></div>
 </div>
     <aside id="sidebar">
       <section id="shopSec">
@@ -555,7 +580,7 @@
     <div class="start-head">
       <div>
         <h1>SOLAR GUARD</h1>
-        <p class="sub">Eine Truppe kleiner Roboter verteidigt die Solarfarm gegen einfallende Schrottdrohnen. Spiele dich durch 12 Level, sammle Sterne und erforsche dauerhafte Verbesserungen.</p>
+        <p class="sub">Eine Truppe kleiner Roboter verteidigt die Solarfarm gegen einfallende Schrottdrohnen. Spiele dich durch 40 Level in 4 Kapiteln, sammle Sterne und erforsche dauerhafte Verbesserungen.</p>
       </div>
       <div id="profileChip" class="profile-chip"></div>
     </div>
@@ -597,7 +622,7 @@
     <h1>PAUSE</h1>
     <button id="resumeBtn" class="primary">▶ Weiterspielen</button>
     <button id="restartBtn">↻ Neu starten</button>
-    <div class="toggle-row"><button id="menuMuteBtn">🔊 Ton an</button><button id="brightBtn">☀ Hell</button><button id="gfxBtn">🔍 Scharf</button><button id="musicBtn">🎵 Musik an</button></div>
+    <div class="toggle-row"><button id="menuMuteBtn">🔊 Ton an</button><button id="brightBtn">☀ Hell</button><button id="gfxBtn">🔍 Scharf</button><button id="musicBtn">🎵 Musik an</button><button id="lexBtn">🆕 Gegner-Hinweise an</button></div>
     <button id="mainMenuBtn" class="danger">⌂ Hauptmenü</button>
   </div>
 </div>
@@ -6023,9 +6048,9 @@ const CONFIG = {
       ],
     },
     flak: {
-      name: 'Flak', role: 'Flugabwehr', short: 'Holt Flieger vom Himmel · 2,5× Schaden in der Luft', key: 'F', kind: 'projectile', color: '#ffd24a',
-      description: 'Gatling-Flugabwehr. Nimmt immer zuerst Flieger ins Visier und macht gegen sie 2,5-fachen Schaden. Gegen Bodendrohnen schwach.',
-      canHitFlying: true, airFirst: true, airBonus: 2.5, groundMul: 0.4, projectileSpeed: 15, projectileColor: '#ffd98a', projectileSize: 2.4,
+      name: 'Flak', role: 'Flugabwehr', short: 'Nur gegen Flieger · 2,5× Schaden in der Luft', key: 'F', kind: 'projectile', color: '#ffd24a',
+      description: 'Vierlings-Flugabwehr mit Radar. Schießt nur auf Flieger und macht gegen sie 2,5-fachen Schaden. Bodendrohnen lässt sie in Ruhe.',
+      canHitFlying: true, airOnly: true, airFirst: true, airBonus: 2.5, groundMul: 0.4, projectileSpeed: 15, projectileColor: '#ffd98a', projectileSize: 2.4,
       levels: [
         { cost: 110, damage: 12, range: 3.4, fireRate: 3.2 },
         { cost: 85,  damage: 17, range: 3.7, fireRate: 3.6 },
@@ -6106,6 +6131,42 @@ const CONFIG = {
       path: [[-1, 2], [3, 2], [3, 9], [7, 9], [7, 2], [11, 2], [11, 9], [15, 9], [15, 2], [19, 2]] },
     { id: 'kernschmelze', name: 'Kernschmelze', desc: 'Das Finale. Alles, was die Schrotthalde hergibt.', look: 'night', biome: 'ash',
       path: [[-1, 10], [4, 10], [4, 1], [9, 1], [9, 6], [14, 6], [14, 1], [18, 1], [18, 10], [12, 10]] },
+    // Wetter-Karten (weather = Schlüssel aus CONFIG.weather): eigenes Licht, Partikel und Spielregeln
+    { id: 'regenwerk', name: 'Regenwerk', desc: 'Gewitter über der Solarfarm – Blitzspulen lieben den Regen.', look: 'storm', biome: 'wet', weather: 'rain',
+      path: [[-1, 9], [3, 9], [3, 3], [8, 3], [8, 8], [12, 8], [12, 2], [16, 2], [16, 10], [19, 10]] },
+    { id: 'gletscherpass', name: 'Gletscherpass', desc: 'Tiefer Schnee bremst die Bodendrohnen.', look: 'snow', biome: 'snow', weather: 'snow',
+      path: [[-1, 2], [6, 2], [6, 6], [2, 6], [2, 10], [11, 10], [11, 5], [15, 5], [15, 1], [19, 1]] },
+    { id: 'duenenmeer', name: 'Dünenmeer', desc: 'Sandsturm: schlechte Sicht, aber Flieger kämpfen gegen den Wind.', look: 'sand', biome: 'desert', weather: 'sand',
+      path: [[-1, 1], [3, 1], [3, 10], [7, 10], [7, 1], [11, 1], [11, 10], [15, 10], [15, 3], [19, 3]] },
+    // Kapitel 2–4 der Kampagne
+    { id: 'staudamm', name: 'Staudamm', desc: 'Regen peitscht über die Staumauer.', look: 'storm', biome: 'wet', weather: 'rain',
+      path: [[-1, 2], [4, 2], [4, 9], [8, 9], [8, 5], [12, 5], [12, 9], [16, 9], [16, 2], [19, 2]] },
+    { id: 'flussdelta', name: 'Flussdelta', desc: 'Viele Arme, viele Kehren.', look: 'day',
+      path: [[-1, 5], [2, 5], [2, 1], [6, 1], [6, 10], [10, 10], [10, 3], [14, 3], [14, 8], [17, 8], [17, 1], [19, 1]] },
+    { id: 'eisfeld', name: 'Eisfeld', desc: 'Offenes Eis mit zwei Felsriegeln – baue dein Labyrinth.', look: 'snow', biome: 'snow', weather: 'snow', open: true, hpMul: 1.0,
+      rocks: [[6, 2, 6, 9], [13, 2, 13, 9]], path: [[-1, 1], [19, 10]] },
+    { id: 'oase', name: 'Oase', desc: 'Die letzte Wasserstelle im Sandsturm.', look: 'sand', biome: 'desert', weather: 'sand',
+      path: [[-1, 8], [3, 8], [3, 3], [8, 3], [8, 8], [11, 8], [11, 3], [16, 3], [16, 8], [19, 8]] },
+    { id: 'wendeltreppe', name: 'Wendeltreppe', desc: 'Ein verschneiter Wendelpfad ins Zentrum.', look: 'snow', biome: 'snow', weather: 'snow',
+      path: [[-1, 5], [3, 5], [3, 1], [17, 1], [17, 10], [3, 10], [3, 7], [14, 7], [14, 4], [7, 4]] },
+    { id: 'blitzschlag', name: 'Blitzschlag', desc: 'Kurzer Weg mitten im Gewitter.', look: 'storm', biome: 'wet', weather: 'rain',
+      path: [[-1, 10], [6, 10], [6, 1], [12, 1], [12, 10], [19, 10]] },
+    { id: 'kraterrand', name: 'Kraterrand', desc: 'Spirale um einen alten Einschlagkrater.', look: 'golden', biome: 'desert',
+      path: [[-1, 1], [17, 1], [17, 10], [2, 10], [2, 4], [13, 4], [13, 7], [6, 7]] },
+    { id: 'zahnrad', name: 'Zahnradwerk', desc: 'Verschachtelte Gänge einer alten Fabrik.', look: 'dusk', biome: 'ash',
+      path: [[-1, 9], [4, 9], [4, 6], [1, 6], [1, 2], [8, 2], [8, 9], [12, 9], [12, 2], [18, 2], [18, 9], [15, 9], [15, 6]] },
+    { id: 'labyrinth', name: 'Schrottlabyrinth', desc: 'Schrottwände überall – mach daraus ein Labyrinth.', look: 'dusk', biome: 'ash', open: true, hpMul: 1.0,
+      rocks: [[5, 0, 5, 4], [5, 7, 5, 11], [10, 3, 10, 8], [15, 0, 15, 4], [15, 7, 15, 11]], path: [[-1, 6], [19, 5]] },
+    { id: 'doppelhelix', name: 'Doppelhelix', desc: 'Gleichmäßige Zacken bei Nacht.', look: 'night',
+      path: [[-1, 3], [5, 3], [5, 8], [9, 8], [9, 3], [13, 3], [13, 8], [17, 8], [17, 3], [19, 3]] },
+    { id: 'serpentin', name: 'Serpentinen', desc: 'Sehr langer Weg – die Drohnen sind dafür zäher.', look: 'golden', biome: 'autumn',
+      path: [[-1, 10], [18, 10], [18, 7], [1, 7], [1, 4], [18, 4], [18, 1], [19, 1]] },
+    { id: 'nadeloehr', name: 'Nadelöhr', desc: 'Ganz kurzer Weg durch die Nacht.', look: 'night', biome: 'desert',
+      path: [[-1, 6], [9, 6], [9, 2], [13, 2], [13, 9], [19, 9]] },
+    { id: 'endstation', name: 'Endstation', desc: 'Zickzack durch den Schrottbahnhof.', look: 'night', biome: 'ash',
+      path: [[-1, 1], [3, 1], [3, 10], [6, 10], [6, 1], [9, 1], [9, 10], [12, 10], [12, 1], [15, 1], [15, 10], [18, 10], [18, 5]] },
+    { id: 'sonnenkern', name: 'Sonnenkern', desc: 'Das letzte Gefecht um das Herz der Solarfarm.', look: 'night', biome: 'ash',
+      path: [[-1, 6], [3, 6], [3, 1], [8, 1], [8, 10], [13, 10], [13, 1], [18, 1], [18, 10], [16, 10], [16, 4], [11, 4]] },
   ],
 
   /* ---------------- STERNE, FORSCHUNG, TAGESMISSION ----------------
@@ -6161,6 +6222,9 @@ const CONFIG = {
   /* Spezialisierung auf der letzten Stufe: zwei Richtungen je Turm (einmalig, nicht umkehrbar außer durch Verkaufen).
      mul = Werte malnehmen, add = dazuzählen, set = festsetzen. Preis = specCost × Kosten der letzten Stufe. */
   specCost: 0.9,
+  /* Bauzeit für Verbesserungen (Spielsekunden je Zielstufe 1/2/3 bzw. Spezialisierung): der Turm schießt in der Zeit nicht,
+     über ihm läuft ein Ladebalken */
+  upgradeTime: [0, 2, 3, 4], specTime: 4,
   specs: {
     blaster: [{ id: 'a', icon: '⚙️', name: 'Gatling', desc: '+70 % Feuerrate', mul: { fireRate: 1.7 } },
               { id: 'b', icon: '🎯', name: 'Scharfschütze', desc: '+80 % Schaden, +25 % Reichweite, etwas langsamer', mul: { damage: 1.8, range: 1.25, fireRate: 0.85 } }],
@@ -6179,19 +6243,29 @@ const CONFIG = {
     booster: [{ id: 'a', icon: '📶', name: 'Kampfnetz', desc: '+15 % mehr Bonus-Schaden', add: { dmg: 0.15 } },
               { id: 'b', icon: '📡', name: 'Antennenmast', desc: '+40 % Wirkradius, +8 % Bonus-Reichweite', mul: { range: 1.4 }, add: { rng: 0.08 } }],
     flak:    [{ id: 'a', icon: '✈️', name: 'Luftsperre', desc: '4× statt 2,5× Schaden gegen Flieger', set: { airBonus: 4 } },
-              { id: 'b', icon: '🛡️', name: 'Allzweck', desc: 'Am Boden fast voller Schaden', set: { groundMul: 0.9 } }],
+              { id: 'b', icon: '🎆', name: 'Sperrfeuer', desc: '+60 % Feuerrate', mul: { fireRate: 1.6 } }],
     plasma:  [{ id: 'a', icon: '🔥', name: 'Inferno', desc: 'Doppelter Brandschaden, brennt länger', mul: { burn: 2, burnTime: 1.5 } },
               { id: 'b', icon: '🌀', name: 'Plasmasturm', desc: '+50 % Feuerrate', mul: { fireRate: 1.5 } }],
     pulse:   [{ id: 'a', icon: '🌋', name: 'Erdbeben', desc: '+30 % Radius, Drohnen stolpern länger', mul: { range: 1.3 }, set: { stun: 0.7 } },
               { id: 'b', icon: '🔨', name: 'Hammer', desc: '+70 % Schaden', mul: { damage: 1.7 } }],
   },
+  /* Wetter (Karten mit weather): tower = Faktoren je Turmtyp, all = Faktoren für alle Türme,
+     groundSpeed / airSpeed = Tempo-Faktor für Boden- bzw. Flugdrohnen, notes = Hinweis in der Turmkarte */
+  weather: {
+    rain: { icon: '🌧️', name: 'Gewitterregen', desc: 'Blitzspulen +25 % Schaden, Plasma brennt 30 % schwächer',
+      tower: { tesla: { damage: 1.25 }, plasma: { burn: 0.7 } }, notes: { tesla: 'Regen: +25 % Schaden', plasma: 'Regen: −30 % Brandschaden' } },
+    snow: { icon: '❄️', name: 'Schneetreiben', desc: 'Bodendrohnen 12 % langsamer, Frostfeld +20 % Reichweite',
+      groundSpeed: 0.88, tower: { frost: { range: 1.2 } }, notes: { frost: 'Schnee: +20 % Reichweite' } },
+    sand: { icon: '🌪️', name: 'Sandsturm', desc: 'Alle Türme −10 % Reichweite, Flieger 20 % langsamer',
+      airSpeed: 0.8, all: { range: 0.9 }, notes: { all: 'Sandsturm: −10 % Reichweite' } },
+  },
   daily: {
-    waves: 12, reward: 3, money: 1.4, kill: 1.2, hpMul: 0.75, bossMul: 0.55,
+    waves: 30, reward: 3, money: 1.2, kill: 1.1, hpMul: 0.92, bossMul: 0.75,
     modifiers: [
       { id: 'poor',   name: 'Sparkurs',           desc: '−10 % Startgeld',                         money: -0.1 },
       { id: 'fast',   name: 'Turbo-Drohnen',      desc: 'Drohnen 6 % schneller',                   speed: 0.06 },
       { id: 'tough',  name: 'Panzerschrott',      desc: 'Drohnen +10 % Lebenspunkte',              hp: 0.1 },
-      { id: 'few',    name: 'Begrenztes Arsenal', desc: 'Nur 5 zufällige Turmtypen',               towers: 5 },
+      { id: 'few',    name: 'Begrenztes Arsenal', desc: 'Nur 5 zufällige Turmtypen (plus Flak)',   towers: 5 },
       { id: 'shield', name: 'Schildwall',         desc: 'Schildträger ab Welle 6',                 shield: 6 },
       { id: 'split',  name: 'Splitterflut',       desc: 'Splitterdrohnen ab Welle 5',              splitter: 5 },
       { id: 'glass',  name: 'Glaskanone',         desc: 'Nur 15 Leben, dafür +20 % Kopfgeld',      lives: -5, reward: 0.2 },
@@ -6218,8 +6292,52 @@ const CONFIG = {
     { map: 'kurzschluss',    waves: 25, hpMul: 1.35, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, intro: 'Ein kurzer Weg. Jeder Turm muss sitzen.' },
     { map: 'saegezahn',      waves: 28, hpMul: 1.45, money: 260, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, intro: 'Die Drohnen werden zäher. Halte durch!' },
     { map: 'kernschmelze',   waves: 30, hpMul: 1.6,  money: 260, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 3, intro: 'Das Finale. Drei Kolosse und alles dazwischen.' },
+    // Bonus-Kapitel Wetterfront
+    { map: 'regenwerk',      waves: 20, hpMul: 1.2,  money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 7, intro: 'Bonus-Kapitel Wetterfront! Gewitterregen: Blitzspulen machen +25 % Schaden, Plasma brennt schwächer.' },
+    { map: 'gletscherpass',  waves: 22, hpMul: 1.3,  money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 6, intro: 'Schneetreiben: Bodendrohnen kommen langsamer voran und das Frostfeld reicht weiter.' },
+    { map: 'duenenmeer',     waves: 24, hpMul: 1.22, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, intro: 'Sandsturm: Alle Türme sehen 10 % weniger weit, aber Flieger kämpfen gegen den Wind.' },
+    { map: 'staudamm',              waves: 24, hpMul: 1.2, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 6, intro: 'Regen über dem Staudamm: Blitzspulen sind hier Gold wert.' },
+    { map: 'flussdelta',            waves: 24, hpMul: 1.25, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 6, intro: 'Viele Kehren – Türme in den Ecken treffen zweimal.' },
+    { map: 'eisfeld',               waves: 24, hpMul: 1.1, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster', 'wall'], splitter: 4, shield: 6, intro: 'Offenes Eis: Baue mit Solarblöcken ein Labyrinth zwischen den Felsriegeln.' },
+    { map: 'oase',                  waves: 25, hpMul: 1.25, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 6, intro: 'Sandsturm an der Oase – stell die Türme näher an den Weg.' },
+    { map: 'sonnental_sturm',       waves: 26, hpMul: 1.45, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 5, intro: 'Das alte Sonnental, diesmal im Sturm. Die Drohnen sind viel zäher geworden.' },
+    { map: 'wendeltreppe',          waves: 26, hpMul: 1.4, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, intro: 'Ein langer Wendelpfad im Schnee. Frostfelder reichen hier weiter.' },
+    { map: 'blitzschlag',           waves: 26, hpMul: 1.45, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, intro: 'Kapitel-Finale: kurzer Weg, schweres Gewitter. Jeder Turm zählt!' },
+    { map: 'kraterrand',            waves: 26, hpMul: 1.45, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, healer: 9, stealth: 12, intro: 'Kapitel 3 – Schrottwüste. Reparaturdrohnen und Tarnpanzer kommen jetzt früher.' },
+    { map: 'zahnrad',               waves: 26, hpMul: 1.5, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, healer: 9, stealth: 12, intro: 'Verschachtelte Fabrikgänge – Stampfer an den Engstellen wirken Wunder.' },
+    { map: 'kupferschlucht_sand',   waves: 27, hpMul: 1.45, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, healer: 9, stealth: 12, intro: 'Die Kupferschlucht im Sandsturm: weniger Reichweite, langsamere Flieger.' },
+    { map: 'labyrinth',             waves: 26, hpMul: 1.3, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster', 'wall'], splitter: 3, shield: 5, healer: 9, stealth: 12, intro: 'Schrottwände überall. Verlängere den Weg mit Solarblöcken!' },
+    { map: 'doppelhelix',           waves: 28, hpMul: 1.5, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, healer: 9, stealth: 12, intro: 'Gleichmäßige Zacken bei Nacht – plane deine Verstärker gut.' },
+    { map: 'serpentin',             waves: 30, hpMul: 1.6, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 9, stealth: 12, intro: 'Ein sehr langer Weg – aber die Drohnen halten auch viel mehr aus.' },
+    { map: 'hakenpass_schnee',      waves: 28, hpMul: 1.55, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 8, stealth: 11, intro: 'Der Hakenpass ist zugeschneit. Bodendrohnen kommen langsamer voran.' },
+    { map: 'nadeloehr',             waves: 28, hpMul: 1.45, money: 320, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 8, stealth: 11, intro: 'Ganz kurzer Weg – du hast mehr Startgeld, nutze es sofort.' },
+    { map: 'kreuzweg_sand',         waves: 30, hpMul: 1.55, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 8, stealth: 11, intro: 'Der Kreuzweg im Sandsturm. Die Kreuzung ist dein bester Freund.' },
+    { map: 'spiralkern_gewitter',   waves: 30, hpMul: 1.65, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 8, stealth: 11, intro: 'Kapitel-Finale: Spiralkern im Gewitter. Drei Kolosse warten.' },
+    { map: 'endstation',            waves: 30, hpMul: 1.65, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 4, healer: 7, stealth: 10, intro: 'Kapitel 4 – Der Kern. Ab jetzt zählt jede Spezialisierung.' },
+    { map: 'schlangenbiss_regen',   waves: 30, hpMul: 1.7, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 4, healer: 7, stealth: 10, intro: 'Schlangenbiss im strömenden Regen.' },
+    { map: 'doppelkurve_nacht',     waves: 30, hpMul: 1.6, money: 310, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 4, healer: 7, stealth: 10, intro: 'Die Doppelkurve bei Nacht – kaum wiederzuerkennen.' },
+    { map: 'felsenfeld_schnee',     waves: 30, hpMul: 1.45, money: 310, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster', 'wall'], splitter: 2, shield: 4, healer: 7, stealth: 10, intro: 'Felsenfeld im Schnee: das größte Labyrinth der Kampagne.' },
+    { map: 'kurzschluss_sturm',     waves: 30, hpMul: 1.5, money: 340, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 4, healer: 7, stealth: 10, intro: 'Kurzschluss im Sandsturm. Kurz, hart, gnadenlos.' },
+    { map: 'saegezahn_schnee',      waves: 32, hpMul: 1.7, money: 310, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 3, healer: 7, stealth: 10, intro: 'Sägezahn im Schnee – fast geschafft.' },
+    { map: 'kernschmelze_gewitter', waves: 32, hpMul: 1.75, money: 310, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 3, healer: 7, stealth: 10, intro: 'Kernschmelze im Gewitter. Nur die Besten kommen hier durch.' },
+    { map: 'sonnenkern',            waves: 35, hpMul: 1.6, money: 320, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 3, healer: 6, stealth: 9, intro: 'Das große Finale am Sonnenkern. Rette die Solarfarm ein letztes Mal!' }
   ],
 };
+
+// Karten-Varianten für die Kampagne: gleicher Weg, anderes Licht und Wetter (nicht im freien Spiel / in der Tagesmission)
+for (const [base, id, name, extra] of [
+  ['sonnental', 'sonnental_sturm', 'Sonnental im Sturm', { look: 'storm', biome: 'wet', weather: 'rain' }],
+  ['kupferschlucht', 'kupferschlucht_sand', 'Kupferschlucht im Sandsturm', { look: 'sand', weather: 'sand' }],
+  ['hakenpass', 'hakenpass_schnee', 'Hakenpass im Schnee', { look: 'snow', biome: 'snow', weather: 'snow' }],
+  ['kreuzweg', 'kreuzweg_sand', 'Kreuzweg im Sandsturm', { look: 'sand', biome: 'desert', weather: 'sand' }],
+  ['spiralkern', 'spiralkern_gewitter', 'Spiralkern im Gewitter', { look: 'storm', biome: 'wet', weather: 'rain' }],
+  ['schlangenbiss', 'schlangenbiss_regen', 'Schlangenbiss im Regen', { look: 'storm', biome: 'wet', weather: 'rain' }],
+  ['doppelkurve', 'doppelkurve_nacht', 'Doppelkurve bei Nacht', { look: 'night' }],
+  ['felsenfeld', 'felsenfeld_schnee', 'Felsenfeld im Schnee', { look: 'snow', biome: 'snow', weather: 'snow' }],
+  ['kurzschluss', 'kurzschluss_sturm', 'Kurzschluss im Sandsturm', { look: 'sand', weather: 'sand' }],
+  ['saegezahn', 'saegezahn_schnee', 'Sägezahn im Schnee', { look: 'snow', biome: 'snow', weather: 'snow' }],
+  ['kernschmelze', 'kernschmelze_gewitter', 'Kernschmelze im Gewitter', { look: 'storm', biome: 'ash', weather: 'rain' }],
+]) { const b = CONFIG.maps.find(m => m.id === base); CONFIG.maps.push(Object.assign({}, b, { id, name, thumb: base, campaignOnly: true }, extra)); }
 
 /* =====================================================================
    2. HILFSFUNKTIONEN & GRAFIK-HELFER
@@ -6357,7 +6475,19 @@ const Lexicon = {
     if (!g || g.demo || g.selftest || !CONFIG.lexicon[type]) return;
     const s = this.seen(); if (s.includes(type)) return;
     s.push(type); try { localStorage.setItem(this.key, JSON.stringify(s)); } catch (e) {}
-    this.queue.push(type); if (!this.open) this.show(g, true);
+    if (this.hints) this.toast(type);
+  },
+  /** Hinweise an/aus (Pause-Menü) */
+  get hints() { try { return localStorage.getItem('solarguard_lexhints') !== '0'; } catch (e) { return true; } },
+  toggleHints() { const on = !this.hints; try { localStorage.setItem('solarguard_lexhints', on ? '1' : '0'); } catch (e) {} if (!on) $('lexToast').classList.remove('on'); return on; },
+  hintLabel() { return this.hints ? '🆕 Gegner-Hinweise an' : '🆕 Gegner-Hinweise aus'; },
+  /** kleiner Hinweis am Rand, das Spiel läuft weiter; Antippen öffnet die Karte(n) */
+  toast(type) {
+    const el = $('lexToast');
+    this.recent = (this.recent || []).filter(x => x !== type).concat(type).slice(-3);
+    el.innerHTML = `<span class="ic">🆕</span><span><b>Neu: ${this.recent.map(k => CONFIG.enemies[k].name).join(', ')}</b><small>Antippen für Stärken & Schwächen</small></span>`;
+    el.classList.add('on'); clearTimeout(this._t); this._t = setTimeout(() => { el.classList.remove('on'); this.recent = []; }, 6000);
+    el.onclick = ev => { ev.stopPropagation(); el.classList.remove('on'); clearTimeout(this._t); this.queue = this.recent.slice(); this.recent = []; if (game && this.queue.length) this.show(game, true); };
   },
   show(g, fresh) {
     const type = fresh ? this.queue.shift() : g; const G = fresh ? g : game;
@@ -6372,6 +6502,24 @@ const Lexicon = {
     else { ctx2.fillStyle = e.color; ctx2.beginPath(); ctx2.arc(68, 68, 40, 0, TAU); ctx2.fill(); }
     el.classList.add('show');
     el.querySelector('button').onclick = () => { el.classList.remove('show'); this.open = false; if (G && !wasPaused) G.paused = false; if (this.queue.length && G) this.show(G, true); };
+  },
+};
+
+/** Wetter-Geräusch: gefiltertes Rauschen mit langsam schwankendem Filter (Regen rauscht hell, Wind dunkel) */
+const Ambience = {
+  want: null, node: null,
+  set(kind) { this.want = kind || null; this.tick(); },
+  tick() {
+    const c = SFX.ctx; if (!c || c.state !== 'running') return;
+    if ((this.node ? this.node.kind : null) === this.want) return;
+    if (this.node) { const n = this.node; n.g.gain.setTargetAtTime(0, c.currentTime, 0.4); setTimeout(() => { try { n.s.stop(); n.lfo.stop(); } catch (e) {} }, 2000); this.node = null; }
+    if (!this.want) return;
+    const P = { rain: ['bandpass', 1600, 0.5, 0.11], snow: ['lowpass', 420, 0.8, 0.07], sand: ['bandpass', 650, 0.9, 0.1] }[this.want]; if (!P) return;
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+    s.buffer = SFX.noise; s.loop = true; f.type = P[0]; f.frequency.value = P[1]; f.Q.value = P[2];
+    lfo.frequency.value = this.want === 'rain' ? 0.21 : 0.11; lg.gain.value = P[1] * 0.4; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
+    g.gain.value = 0; s.connect(f); f.connect(g); g.connect(SFX.master); s.start(); g.gain.setTargetAtTime(P[3], c.currentTime, 1.2);
+    this.node = { kind: this.want, s, g, lfo };
   },
 };
 
@@ -6476,6 +6624,7 @@ const SFX = {
         case 'bigexplode': this.burst(1.2, 0.5, 1500, 40); this.tone('sine', 70, 25, 1.0, 0.4); this.tone('sawtooth', 120, 30, 0.8, 0.08); break;
         case 'stomp': if (this.gate(name, 90)) { this.tone('sine', 120, 34, 0.26, 0.22); this.burst(0.16, 0.12, 700, 80); } break;
         case 'nukefall': this.tone('sine', 1500, 260, 1.05, 0.05); this.tone('triangle', 900, 180, 1.05, 0.03); break;
+        case 'thunder': this.burst(0.35, 0.22, 2600, 400, 'lowpass', 0.5); this.burst(3.2, 0.3, 420, 40, 'lowpass', 0.6); this.tone('sine', 48, 28, 2.4, 0.14, 0.65); break;
         case 'nuke': this.burst(2.4, 0.7, 2200, 30); this.tone('sine', 60, 18, 2.2, 0.55); this.tone('sawtooth', 90, 22, 1.6, 0.1); this.burst(1.2, 0.3, 4000, 300, 'lowpass', 0.15); break;
         case 'zap': if (this.gate(name, 120)) this.tone('sawtooth', 900, 2200, 0.09, 0.03); break;
         case 'tesla': if (this.gate(name, 90)) { this.burst(0.12, 0.09, 5000, 1500, 'highpass'); this.tone('sawtooth', 2400, 600, 0.1, 0.035); this.tone('square', 120, 90, 0.08, 0.03); } break;
@@ -6790,7 +6939,7 @@ class Enemy {
     const bossMul = !cfg.boss ? 1 : game.level && game.level.bossMul ? game.level.bossMul : game.daily && game.daily.bossMul ? game.daily.bossMul : 1;
     this.maxHp = Math.round(cfg.hp * Game.hpMultiplier(waveNum) * d.hpMul * mapMul * (game.levelHpMul || 1) * bossMul);
     this.hp = this.maxHp; this.hpShown = this.maxHp;
-    this.speed = cfg.speed * T * d.speedMul * (game.speedMul || 1);
+    this.speed = cfg.speed * T * d.speedMul * (game.speedMul || 1) * (game.weather ? (cfg.flying ? game.weather.airSpeed || 1 : game.weather.groundSpeed || 1) : 1);
     this.armor = cfg.armor > 0 ? cfg.armor + Math.floor(waveNum / wcfg.armorEvery) : 0;
     this.reward = Math.max(1, Math.round(cfg.reward * (1 + wcfg.rewardGrowth * (waveNum - 1)) * d.rewardMul * (game.rewardMul || 1)));
     this.radius = cfg.radius * T;
@@ -7254,7 +7403,7 @@ class Tower {
   }
   get specDef() { return this.spec && CONFIG.specs[this.type] ? CONFIG.specs[this.type].find(x => x.id === this.spec) : null; }
   get specCost() { const L = this.cfg.levels; return Math.round(L[L.length - 1].cost * CONFIG.specCost / 5) * 5; }
-  get canSpec() { return !this.spec && this.level === this.maxLevel && !!CONFIG.specs[this.type]; }
+  get canSpec() { return !this.spec && !(this.upT > 0) && this.level === this.maxLevel && !!CONFIG.specs[this.type]; }
   get range() { return this.stats.range * T * (this.cfg.kind === 'buff' ? 1 : (this.rngMul || 1)); }
   /** Schadensfaktor durch Verstärker in der Nähe */
   get dm() { return this.dmgMul || 1; }
@@ -7270,7 +7419,7 @@ class Tower {
   findTarget(enemies) {
     const range = this.range; let best = null, bestVal = -Infinity;
     for (const e of enemies) {
-      if (!e.alive || (e.flying && !this.cfg.canHitFlying) || e.hidden) continue;
+      if (!e.alive || (e.flying && !this.cfg.canHitFlying) || (this.cfg.airOnly && !e.flying) || e.hidden) continue;
       const d2 = dist2(this.x, this.y, e.x, e.y), rr2 = (range + e.radius * 0.5) ** 2;
       if (d2 > rr2) continue;
       let v;
@@ -7300,6 +7449,11 @@ class Tower {
     if (this.dropAnim > 0) {
       this.dropAnim -= dt * 3.2;
       if (this.dropAnim <= 0) { this.dropAnim = 0; game.towerLanded(this); }
+      return;
+    }
+    if (this.upT > 0) {   // Verbesserung läuft: Turm schießt nicht
+      this.upT -= dt; this.active = false; this.target = null; if (this.heat) this.heat = 1;
+      if (this.upT <= 0) { this.upT = 0; game.finishUpgrade(this); }
       return;
     }
     switch (this.cfg.kind) {
@@ -7708,10 +7862,14 @@ let MODS = {};              // Forschungs-Boni des laufenden Spiels
 const ACHIEVEMENTS = [
   { id: 'first_win', icon: '🏁', name: 'Erster Sieg',          desc: 'Gewinne ein Spiel.', test: p => p.stats.wins >= 1 },
   { id: 'camp6',     icon: '🗺️', name: 'Halbzeit',             desc: 'Schließe Kampagnen-Level 6 ab.', test: p => !!(p.camp[5] && p.camp[5].won) },
-  { id: 'camp12',    icon: '🌞', name: 'Retter der Solarfarm', desc: 'Schließe die ganze Kampagne ab.', stars: 2, test: p => !!(p.camp[11] && p.camp[11].won) },
+  { id: 'camp12',    icon: '🌞', name: 'Retter der Solarfarm', desc: 'Schließe Kapitel 1 (Level 12) ab.', stars: 2, test: p => !!(p.camp[11] && p.camp[11].won) },
   { id: 'perfect',   icon: '💎', name: 'Makellos',             desc: 'Gewinne ein Level, ohne ein Leben zu verlieren.', test: (p, g) => !!(g && g.victory && g.lives >= g.startLives) },
   { id: 'stars24',   icon: '⭐', name: 'Sternensammler',       desc: 'Sammle 24 Kampagnen-Sterne.', prog: p => [Meta.campStarsTotal(false), 24] },
-  { id: 'stars36',   icon: '🌟', name: 'Sternenhimmel',        desc: 'Hole in allen 12 Leveln 3 Sterne.', stars: 2, prog: p => [Meta.campStarsTotal(false), 36] },
+  { id: 'stars36',   icon: '🌟', name: 'Sternenhimmel',        desc: 'Sammle 36 Kampagnen-Sterne.', stars: 2, prog: p => [Meta.campStarsTotal(false), 36] },
+  { id: 'camp22',    icon: '⛈️', name: 'Sturmerprobt',         desc: 'Schließe Kapitel 2 (Wetterfront) ab.', stars: 2, test: p => !!(p.camp[21] && p.camp[21].won) },
+  { id: 'camp32',    icon: '🏜️', name: 'Wüstenfuchs',          desc: 'Schließe Kapitel 3 (Schrottwüste) ab.', stars: 2, test: p => !!(p.camp[31] && p.camp[31].won) },
+  { id: 'camp40',    icon: '🏆', name: 'Legende der Solarfarm', desc: 'Schließe alle 40 Kampagnen-Level ab.', stars: 3, test: p => !!(p.camp[39] && p.camp[39].won) },
+  { id: 'stars120',  icon: '💫', name: 'Sternenmeer',          desc: 'Hole in allen 40 Leveln 3 Sterne.', stars: 3, prog: p => [Meta.campStarsTotal(false), 120] },
   { id: 'hard',      icon: '🔥', name: 'Hartgesotten',         desc: 'Gewinne ein Spiel auf Schwer.', test: (p, g) => !!(g && g.victory && g.diffKey === 'hard') },
   { id: 'hardfinal', icon: '👑', name: 'Kernschmelze gemeistert', desc: 'Gewinne das letzte Kampagnen-Level auf Schwer.', stars: 2, test: p => !!(p.camp[11] && p.camp[11].master) },
   { id: 'boss10',    icon: '🤖', name: 'Koloss-Jäger',         desc: 'Besiege insgesamt 10 Schrott-Kolosse.', prog: p => [p.stats.bosses, 10] },
@@ -7809,7 +7967,7 @@ const Meta = {
   dailyDef(date = this.today()) {
     const rnd = seededRandom(hashStr('solarguard-daily-' + date));
     // Tagesmission nur auf Karten mit festem Weg (Labyrinth-Karten sind dafür zu knifflig)
-    const maps = CONFIG.maps.filter(m => !m.open), map = maps[Math.floor(rnd() * maps.length)];
+    const maps = CONFIG.maps.filter(m => !m.open && !m.campaignOnly), map = maps[Math.floor(rnd() * maps.length)];
     const pool = CONFIG.daily.modifiers.slice(), mods = [];
     while (mods.length < 2) mods.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
     const D = CONFIG.daily, d = { date, map: map.id, waves: D.waves, mods, moneyMul: D.money, hpMul: D.hpMul, speedMul: 1, rewardMul: D.kill, bossMul: D.bossMul, lives: 0, towers: null, splitter: 8, shield: 10 };
@@ -7819,11 +7977,12 @@ const Meta = {
       if (o.shield) d.shield = o.shield; if (o.splitter) d.splitter = o.splitter;
       if (o.towers) {
         // immer ein günstiger Turm (Blaster/Kanone) und mindestens einer, der Flieger trifft
-        const pool2 = Object.keys(CONFIG.towers).filter(k => !CONFIG.towers[k].openOnly), pick = [];
+        const pool2 = Object.keys(CONFIG.towers).filter(k => !CONFIG.towers[k].openOnly && k !== 'flak' && k !== 'booster'), pick = [];
         const take = list => { const c = list.filter(k => pool2.includes(k)); const k = c[Math.floor(rnd() * c.length)]; pool2.splice(pool2.indexOf(k), 1); pick.push(k); };
         take(['blaster', 'cannon']);
         if (!pick.some(k => CONFIG.towers[k].canHitFlying && CONFIG.towers[k].kind !== 'buff')) take(['blaster', 'flak', 'rocket', 'tesla']);
         while (pick.length < o.towers) pick.push(pool2.splice(Math.floor(rnd() * pool2.length), 1)[0]);
+        pick.push('flak');   // Flugabwehr gibt es immer dazu
         if (map.open) pick.push('wall');
         d.towers = pick;
       }
@@ -7893,7 +8052,7 @@ const SaveGame = {
     if (!this.quiet(g)) return false;
     const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily ? Meta.today() : null,
       money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best,
-      towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || undefined })) };
+      towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined })) };
     try { localStorage.setItem(this.KEY, JSON.stringify(d)); return true; } catch (e) { return false; }
   },
   label(d) {
@@ -7930,6 +8089,17 @@ const Highscores = {
   },
 };
 
+/** Wetter auf die Turmwerte anwenden (wie die Forschung: eigene Kopie der Stufen) */
+function weatherCfg(base, W) {
+  const out = {};
+  for (const [k, c] of Object.entries(base)) {
+    const m = Object.assign({}, c.kind === 'wall' ? {} : W.all || {}, (W.tower || {})[k] || {});
+    if (!Object.keys(m).length) { out[k] = c; continue; }
+    out[k] = Object.assign({}, c, { levels: c.levels.map(lv => { const n = Object.assign({}, lv); for (const s in m) if (typeof n[s] === 'number') n[s] = +(n[s] * m[s]).toFixed(3); return n; }) });
+  }
+  return out;
+}
+
 class Game {
   static hpMultiplier(n) { const w = CONFIG.waves; return (1 + w.hpGrowthLinear * (n - 1)) * Math.pow(w.hpGrowthExp, n - 1); }
 
@@ -7944,6 +8114,8 @@ class Game {
     TCFG = this.tcfg = this.meta ? Meta.towerCfg(mods) : CONFIG.towers; MODS = mods;
     const DY = this.daily;
     this.mapIndex = mapIndex; this.mapDef = CONFIG.maps[mapIndex]; this.map = new GameMap(this.mapDef);
+    this.weather = CONFIG.weather[this.mapDef.weather] || null;
+    if (this.weather) TCFG = this.tcfg = weatherCfg(TCFG, this.weather);
     this.diffKey = diffKey; this.diff = CONFIG.difficulties[diffKey];
     const L = this.level;
     this.totalWaves = this.endless ? Infinity : L ? L.waves : DY ? DY.waves : CONFIG.waves.total;
@@ -7951,7 +8123,7 @@ class Game {
     this.speedMul = DY ? DY.speedMul : 1;
     this.rewardMul = (1 + (mods.reward || 0)) * (DY ? DY.rewardMul : 1);
     this.allowed = L ? new Set(L.towers) : DY && DY.towers ? new Set(DY.towers) : new Set(Object.keys(CONFIG.towers).filter(k => !CONFIG.towers[k].openOnly || this.map.open));
-    this.waveOpts = L ? { splitter: L.splitter, shield: L.shield } : DY ? { splitter: DY.splitter, shield: DY.shield } : { splitter: 12, shield: 16 };
+    this.waveOpts = L ? { splitter: L.splitter, shield: L.shield, healer: L.healer, stealth: L.stealth } : DY ? { splitter: DY.splitter, shield: DY.shield } : { splitter: 12, shield: 16 };
     this.zaps = []; this.best = { chain: 0, rail: 0, route: 0 }; this.newAch = [];
     this.money = Math.round((L ? L.money * this.diff.startMoney / 240 : this.diff.startMoney) * (1 + (mods.money || 0)) * (DY ? DY.moneyMul : 1));
     this.lives = Math.max(1, CONFIG.startLives + (mods.lives || 0) + (DY ? DY.lives : 0)); this.startLives = this.lives; this.score = 0;
@@ -8030,8 +8202,19 @@ class Game {
   }
   upgradeTower(t) {
     const cost = t.upgradeCost;
-    if (cost === null || this.money < cost) { this.sfx('error'); return false; }
-    this.money -= cost; t.level++; t.invested += cost; this.stats.upgrades++; t.spawnAnim = 1;
+    if (cost === null || t.upT > 0 || this.money < cost) { this.sfx('error'); return false; }
+    this.money -= cost; t.invested += cost; this.stats.upgrades++;
+    t.upTo = t.level + 1; t.upSpec = null;
+    const dur = CONFIG.upgradeTime[t.upTo] || 0;
+    if (dur > 0) { t.upT = t.upMax = dur; this.particles.ring(t.x, t.y, T * 0.7, '#8fd8ff', 0.4); this.sfx('build'); return true; }
+    this.finishUpgrade(t); return true;
+  }
+  /** Verbesserung bzw. Spezialisierung fertig: Werte übernehmen, Effekte */
+  finishUpgrade(t) {
+    t.upT = 0;
+    if (t.upSpec) { this.applySpec(t, t.upSpec); t.upSpec = null; if (this.selectedTower === t && typeof UI !== 'undefined') UI.renderInfo(); return; }
+    t.level = Math.max(t.level, t.upTo || t.level + 1); t.spawnAnim = 1;
+    if (this.selectedTower === t && typeof UI !== 'undefined') UI.renderInfo();
     this.particles.burst(t.x, t.y, { count: 22, colors: ['#ffd84a', '#ffffff', t.cfg.color], speed: 130, life: 0.6, size: 2, type: 'spark' });
     this.particles.ring(t.x, t.y, T * 0.9, '#ffd84a');
     this.particles.flash(t.x, t.y, T * 0.9, '#ffd84a', 0.3);
@@ -8045,7 +8228,13 @@ class Game {
     if (!sp || !t.canSpec) return false;
     const cost = t.specCost;
     if (this.money < cost) { this.sfx('error'); return false; }
-    this.money -= cost; t.invested += cost; t.spec = id; t._ss = null; t.spawnAnim = 1; this.stats.upgrades++;
+    this.money -= cost; t.invested += cost; this.stats.upgrades++;
+    if (CONFIG.specTime > 0) { t.upSpec = id; t.upT = t.upMax = CONFIG.specTime; this.particles.ring(t.x, t.y, T * 0.7, '#d9a8ff', 0.4); this.sfx('build'); return true; }
+    this.applySpec(t, id); return true;
+  }
+  applySpec(t, id) {
+    const sp = CONFIG.specs[t.type].find(x => x.id === id);
+    t.spec = id; t._ss = null; t.spawnAnim = 1;
     this.particles.burst(t.x, t.y, { count: 28, colors: ['#e0b0ff', '#ffffff', t.cfg.color, '#ffd24a'], speed: 150, life: 0.7, size: 2.2, type: 'spark' });
     this.particles.ring(t.x, t.y, T * 1.1, '#d9a8ff', 0.5); this.particles.flash(t.x, t.y, T, '#d9a8ff', 0.3);
     this.floatText(t.x, t.y - 22, sp.icon + ' ' + sp.name.toUpperCase() + '!', '#e6c8ff', 14);
@@ -8386,6 +8575,18 @@ class Game {
         else { c.font = `900 ${Math.round(w * 0.9)}px system-ui, sans-serif`; c.lineWidth = 3; c.strokeStyle = 'rgba(8,10,14,0.85)'; c.strokeText('★', p.x, y); c.fillStyle = '#ffe07a'; c.fillText('★', p.x, y); }
       }
     }
+    // Ladebalken über Türmen, die gerade verbessert werden
+    for (const t of this.towers) {
+      if (!(t.upT > 0)) continue;
+      const p = R3D.project(t.x, t.y, T * 1.3), f = 1 - t.upT / (t.upMax || 1);
+      const w = clamp(tp * 0.95, 34, 80), h = Math.max(6, Math.round(tp * 0.13)), x = p.x - w / 2, y = p.y - h / 2;
+      c.fillStyle = 'rgba(6,9,14,0.85)'; rr(c, x - 2, y - 2, w + 4, h + 4, h / 2 + 2); c.fill();
+      const gr = c.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, t.upSpec ? '#b47cff' : '#3fb6ff'); gr.addColorStop(1, t.upSpec ? '#f0c8ff' : '#9cf0ff');
+      c.fillStyle = gr; rr(c, x, y, Math.max(h, w * f), h, h / 2); c.fill();
+      c.font = `900 ${Math.round(clamp(tp * 0.2, 10, 15))}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'bottom';
+      c.lineWidth = 3; c.strokeStyle = 'rgba(6,9,14,0.9)'; const lb = (t.upSpec ? '★ ' : '⬆ ') + Math.round(f * 100) + ' %';
+      c.strokeText(lb, p.x, y - 3); c.fillStyle = '#e8f6ff'; c.fillText(lb, p.x, y - 3);
+    }
     // Lebensbalken über beschädigten Gegnern
     for (const e of this.enemies) {
       if (e.hp >= e.maxHp || e.boss) continue;
@@ -8641,7 +8842,7 @@ const R3D = {
       ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 });
       comp.addPass(ao);
     }
-    this.bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.42, 0.4, 1.35);
+    this.bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.32, 1.6);
     comp.addPass(this.bloom);
     comp.addPass(new THREE.OutputPass());
     if (this.quality.smaa && THREE.SMAAPass) { this.smaa = new THREE.SMAAPass(); comp.addPass(this.smaa); }
@@ -8764,23 +8965,28 @@ const R3D = {
     this.paints = {};
     for (const [k, c] of Object.entries(CONFIG.towers)) {
       this.paints[k] = this.std(c.color, 0.25, 0.34, { envMapIntensity: 1.6 });
-      this.paints[k + 'Glow'] = this.glowMat(c.color, 4);
+      this.paints[k + 'Glow'] = this.glowMat(c.color, 1.8);
     }
     // Gelände mit Wolkenschatten
     this.matGround = new THREE.MeshStandardMaterial({ map: this.texGrass, vertexColors: true, roughness: 1, metalness: 0 });
     this.matRoad = new THREE.MeshStandardMaterial({ map: this.texRoad, vertexColors: true, color: '#c4b29a', roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    this.uTint = { value: new THREE.Color(1, 1, 1) }; this.uSat = { value: 1 };
-    for (const m of [this.matGround, this.matRoad, M.tuft]) this.addCloudShadows(m);
+    this.uTint = { value: new THREE.Color(1, 1, 1) }; this.uSat = { value: 1 }; this.uSnow = { value: 0 };
+    this.addCloudShadows(this.matGround, 1); this.addCloudShadows(this.matRoad, 0.16); this.addCloudShadows(M.tuft, 0.9);
     // Geister-Material für die Bauvorschau
     this.ghostOk = new THREE.MeshStandardMaterial({ color: '#7dffb0', emissive: '#2bd47a', emissiveIntensity: 0.6, transparent: true, opacity: 0.55, depthWrite: false });
     this.ghostBad = new THREE.MeshStandardMaterial({ color: '#ff7d7d', emissive: '#d42b2b', emissiveIntensity: 0.6, transparent: true, opacity: 0.55, depthWrite: false });
   },
-  addCloudShadows(mat) {
+  addCloudShadows(mat, snowK = 1) {
+    mat.customProgramCacheKey = () => 'cloud' + snowK;   // eigenes Shader-Programm je Schnee-Stärke
     mat.onBeforeCompile = sh => {
-      sh.uniforms.uTime = this.uTime; sh.uniforms.uCloud = { value: this.texCloud }; sh.uniforms.uTint = this.uTint; sh.uniforms.uSat = this.uSat;
+      sh.uniforms.uTime = this.uTime; sh.uniforms.uCloud = { value: this.texCloud }; sh.uniforms.uTint = this.uTint; sh.uniforms.uSat = this.uSat; sh.uniforms.uSnow = this.uSnow;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uTime; uniform sampler2D uCloud; uniform vec3 uTint; uniform float uSat;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uTime; uniform sampler2D uCloud; uniform vec3 uTint; uniform float uSat; uniform float uSnow;')
+        // Schnee: fleckige weiße Decke (vor der Beleuchtung, damit Schatten und Licht erhalten bleiben)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          if (uSnow > 0.0) { float sn = smoothstep(0.18, 0.62, texture2D(uCloud, vWP.xz * 0.13 + 0.37).r); float sk = uSnow * ${snowK.toFixed(2)} * (0.55 + 0.45 * sn);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.83, 0.87, 0.93) * (0.93 + 0.07 * sn), sk); }`)
         .replace('#include <dithering_fragment>', `float cl = texture2D(uCloud, vWP.xz * 0.022 + vec2(uTime * 0.007, uTime * 0.004)).r;
           gl_FragColor.rgb *= mix(1.0, 0.7, smoothstep(0.35, 0.8, cl));
           gl_FragColor.rgb = mix(vec3(dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114))), gl_FragColor.rgb, uSat) * uTint;
@@ -9022,7 +9228,7 @@ const R3D = {
     booster: { glb: 'schildgenerator',        size: 0.78, h: 0.55, yaw: 0, still: true },
     plasma:  { glb: 'schwebeartillerie',      size: 0.9,  h: 0.6,  yaw: Math.PI,     mz: [[0.98, 0]] },
     pulse:   { glb: 'mech',                   size: 0.74, h: 0.86, yaw: Math.PI / 4, still: true },
-    flak:    { glb: 'gatling_turm',           size: 0.74, h: 0.78, yaw: Math.PI / 2, mz: [[0.97, -0.12], [0.97, 0.12]] },
+    flak:    { glb: 'flak_aa',                size: 0.8,  h: 0.86, yaw: 0 },
   },
   buildTowerGLB(type, lvl) {
     const cfg = this.TOWER_MODELS[type], M = this.M, root = new THREE.Group();
@@ -9063,7 +9269,9 @@ const R3D = {
     if (turm && !cfg.still) {
       recoil.attach(turm);
       const tb = new THREE.Box3().setFromObject(turm), tc = tb.getCenter(new THREE.Vector3()), ts = tb.getSize(new THREE.Vector3());
-      for (const [f, sd] of cfg.mz) muzzles.push(new THREE.Vector3(tb.max.x * f, tc.y + ts.y * 0.08, tc.z + sd * ts.z * 0.5));
+      root.updateMatrixWorld(true);
+      turm.traverse(o => { if (o.name === 'mz') muzzles.push(o.getWorldPosition(new THREE.Vector3())); });
+      if (!muzzles.length) for (const [f, sd] of cfg.mz) muzzles.push(new THREE.Vector3(tb.max.x * f, tc.y + ts.y * 0.08, tc.z + sd * ts.z * 0.5));
     } else muzzles.push(new THREE.Vector3(0, top + 0.04, 0));
     // Leuchtende Zusätze für Effekt-Türme
     if (type === 'tesla') {
@@ -9085,6 +9293,38 @@ const R3D = {
     return root;
   },
   glb: {},
+  /** Flak: eigenes Modell (Vierlings-Flugabwehr mit Radar), damit sie klar nach Flugabwehr aussieht.
+      Aufbau wie die GLB-Modelle: 'Sockel' bleibt stehen, 'Turm' dreht sich, Knoten 'mz' = Mündungen. +x = vorne */
+  makeFlakModel() {
+    const S = new THREE.Group(), sock = new THREE.Group(), turm = new THREE.Group(); sock.name = 'Sockel'; turm.name = 'Turm'; S.add(sock, turm);
+    const body = this.std('#7d8a72', 0.5, 0.5), dark = this.std('#2c3137', 0.7, 0.42), steel = this.std('#a2abb5', 0.9, 0.3), stripe = this.std('#ffc62e', 0.2, 0.5);
+    const dishMat = this.std('#c4ccd4', 0.75, 0.35, { side: THREE.DoubleSide });
+    const add = (p, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); p.add(m); return m; };
+    add(sock, new THREE.CylinderGeometry(0.46, 0.5, 0.16, 18), dark, 0, 0.08, 0);
+    add(sock, new THREE.CylinderGeometry(0.41, 0.45, 0.08, 18), body, 0, 0.2, 0);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; add(sock, new THREE.BoxGeometry(0.12, 0.03, 0.05), stripe, Math.cos(a) * 0.44, 0.245, Math.sin(a) * 0.44, 0, -a, 0); }
+    add(turm, new THREE.CylinderGeometry(0.36, 0.38, 0.1, 18), body, 0, 0.29, 0);
+    for (const sd of [-1, 1]) {
+      add(turm, new THREE.BoxGeometry(0.36, 0.32, 0.07), body, 0.02, 0.49, sd * 0.2);
+      add(turm, new THREE.BoxGeometry(0.22, 0.17, 0.13), dark, -0.12, 0.43, sd * 0.31);
+      add(turm, new THREE.BoxGeometry(0.23, 0.035, 0.135), stripe, -0.12, 0.52, sd * 0.31);
+    }
+    const cradle = new THREE.Group(); cradle.position.set(0.04, 0.52, 0); cradle.rotation.z = 0.72; turm.add(cradle);   // Rohre ~41° nach oben
+    add(cradle, new THREE.BoxGeometry(0.32, 0.18, 0.3), dark, 0.05, 0, 0);
+    add(cradle, new THREE.BoxGeometry(0.33, 0.035, 0.31), stripe, 0.05, 0.095, 0);
+    const barrel = new THREE.CylinderGeometry(0.03, 0.035, 0.64, 10), tip = new THREE.CylinderGeometry(0.047, 0.04, 0.1, 10);
+    for (const [dy, dz] of [[0.046, -0.072], [0.046, 0.072], [-0.046, -0.072], [-0.046, 0.072]]) {
+      add(cradle, barrel, steel, 0.5, dy, dz, 0, 0, -Math.PI / 2);
+      add(cradle, tip, dark, 0.84, dy, dz, 0, 0, -Math.PI / 2);
+    }
+    for (const dz of [-0.072, 0.072]) { const m = new THREE.Object3D(); m.name = 'mz'; m.position.set(0.9, 0, dz); cradle.add(m); }
+    add(turm, new THREE.CylinderGeometry(0.022, 0.03, 0.44, 8), dark, -0.27, 0.56, 0);
+    const radar = new THREE.Group(); radar.name = 'radar'; radar.position.set(-0.27, 0.8, 0); turm.add(radar);
+    add(radar, new THREE.SphereGeometry(0.18, 20, 8, 0, TAU, 0, 1.05), dishMat, 0, 0, 0.05, Math.PI / 2 - 0.35, 0, 0);
+    add(radar, new THREE.CylinderGeometry(0.012, 0.012, 0.16, 6), dark, 0, 0.02, 0.1, Math.PI / 2 - 0.35, 0, 0);
+    add(radar, new THREE.SphereGeometry(0.03, 10, 8), this.glowMat('#ff4a3a', 3), 0, 0.05, 0.17);
+    return S;
+  },
   loadModels() {
     if (typeof EMBEDDED_MODELS === 'undefined' || !THREE.GLTFLoader) return;
     const loader = new THREE.GLTFLoader();
@@ -9092,6 +9332,7 @@ const R3D = {
     const buf = b64 => { const b = atob(b64), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
     const jobs = Object.entries(EMBEDDED_MODELS).map(([k, b64]) => loader.parseAsync(buf(b64), '').then(g => { this.glb[k] = g.scene; }).catch(err => console.warn('Modell ' + k + ' nicht geladen', err)));
     Promise.all(jobs).then(() => {
+      try { this.glb.flak_aa = this.makeFlakModel(); } catch (e) { console.warn('Flak-Modell', e); }
       this.modelsReady = true;
       // vorhandene Gegner neu aufbauen, Vorschaubilder neu rendern
       this.enemyTemplates = {}; this.enemyIcons = null; this.towerTemplates = {}; this.ghostKey = null;
@@ -9285,6 +9526,67 @@ const R3D = {
   /* ---------- Welt bauen ---------- */
   X(x) { return x / T - COLS / 2; },
   Z(y) { return y / T - ROWS / 2; },
+  /** Wetter: Regen (Striche), Schnee (Flocken) oder Sandsturm (Staub + Staubwolken) als Punktwolken über dem Feld.
+      Werte in Welt-Einheiten (1 = ein Feld). Bei Regen gelegentlich Blitz mit Donner. */
+  setupWeather(kind) {
+    for (const o of [this.wx && this.wx.obj, this.wx && this.wx.dust && this.wx.dust.obj]) if (o) { this.scene.remove(o); o.geometry.dispose(); }
+    if (this.wx && this.wx.flash) { this.hemi.intensity = this._hemiBase; this.renderer.toneMappingExposure = this._expBase; }
+    this.wx = null;
+    if (!kind) return;
+    const tex = this.wxTex || (this.wxTex = {
+      streak: this.canvasTex(32, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.7, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0.2)'); g.fillStyle = gr; g.fillRect(w / 2 - 1.5, 0, 3, h); }, false, false),
+      flake: this.texGlow,
+    });
+    const mk = (n, spawn, mat) => {
+      const P = new Float32Array(n * 3), V = new Float32Array(n * 3), geo = new THREE.BufferGeometry();
+      const o = { n, P, V, spawn };
+      for (let i = 0; i < n; i++) spawn(o, i, true);
+      geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
+      o.obj = new THREE.Points(geo, mat); o.obj.frustumCulled = false; o.obj.renderOrder = 6; this.scene.add(o.obj);
+      return o;
+    };
+    const BX = 15, BZ = 10, TOP = 9, R = Math.random, F = PHONE ? 0.55 : 1;
+    const pm = (map, color, size, opacity) => new THREE.PointsMaterial({ map, color, size, sizeAttenuation: true, transparent: true, opacity, depthWrite: false });
+    let wx;
+    if (kind === 'rain') wx = mk(Math.round(1100 * F), (o, i, any) => { const j = i * 3; o.P[j] = (R() * 2 - 1) * BX; o.P[j + 1] = any ? R() * TOP : TOP * (0.85 + R() * 0.15); o.P[j + 2] = (R() * 2 - 1) * BZ; o.V[j] = 0.9; o.V[j + 1] = -(13 + R() * 5); o.V[j + 2] = 0.4; },
+      pm(tex.streak, '#d2deee', 1.3, 0.5));
+    else if (kind === 'snow') wx = mk(Math.round(800 * F), (o, i, any) => { const j = i * 3; o.P[j] = (R() * 2 - 1) * BX; o.P[j + 1] = any ? R() * TOP : TOP; o.P[j + 2] = (R() * 2 - 1) * BZ; o.V[j] = 0.35 + R() * 0.3; o.V[j + 1] = -(0.7 + R() * 0.7); o.V[j + 2] = 0.12; },
+      pm(tex.flake, '#ffffff', 0.42, 0.95));
+    else {
+      wx = mk(Math.round(1000 * F), (o, i, any) => { const j = i * 3; o.P[j] = any ? (R() * 2 - 1) * BX : -BX; o.P[j + 1] = R() * 3.2; o.P[j + 2] = (R() * 2 - 1) * BZ; o.V[j] = 5 + R() * 5; o.V[j + 1] = -(0.1 + R() * 0.35); o.V[j + 2] = (R() - 0.5) * 1.2; },
+        pm(tex.flake, '#e2c497', 0.3, 0.72));
+      wx.dust = mk(PHONE ? 14 : 24, (o, i, any) => { const j = i * 3; o.P[j] = any ? (R() * 2 - 1) * BX : -BX - 3; o.P[j + 1] = 0.6 + R() * 2.2; o.P[j + 2] = (R() * 2 - 1) * BZ; o.V[j] = 2 + R() * 2; o.V[j + 1] = 0; o.V[j + 2] = (R() - 0.5) * 0.4; },
+        pm(tex.flake, '#c9a070', 8, 0.16));
+    }
+    wx.kind = kind; wx.BX = BX; wx.nextBolt = 5 + R() * 6; wx.flash = 0; wx.bolts = [];
+    this.wx = wx;
+  },
+  updateWeather(dt, game) {
+    const wx = this.wx; if (!wx) return;
+    const t = this.time, gust = wx.kind === 'sand' ? 1 + 0.45 * Math.sin(t * 0.6) + 0.25 * Math.sin(t * 2.1) : 1;
+    const step = (o, snow) => {
+      const P = o.P, V = o.V;
+      for (let i = 0, j = 0; i < o.n; i++, j += 3) {
+        if (snow) { P[j] += (V[j] + Math.sin(t * 1.3 + i) * 0.3) * dt; P[j + 2] += (V[j + 2] + Math.cos(t * 1.1 + i * 0.7) * 0.25) * dt; }
+        else { P[j] += V[j] * gust * dt; P[j + 2] += V[j + 2] * gust * dt; }
+        P[j + 1] += V[j + 1] * dt;
+        if (P[j + 1] < 0 || P[j] > wx.BX + 4) o.spawn(o, i, false);
+      }
+      o.obj.geometry.attributes.position.needsUpdate = true;
+    };
+    step(wx, wx.kind === 'snow');
+    if (wx.dust) step(wx.dust, false);
+    // Gewitter: Doppel-Blitz, Donner mit Verzögerung
+    if (wx.kind === 'rain') {
+      wx.nextBolt -= dt;
+      if (wx.nextBolt <= 0) { wx.nextBolt = 8 + Math.random() * 12; wx.bolts = [0, 0.11, 0.27].map(x => x + Math.random() * 0.05); wx.bt = 0; if (game && !game.demo) SFX.play('thunder'); }
+      if (wx.bolts.length) { wx.bt += dt; while (wx.bolts.length && wx.bt >= wx.bolts[0]) { wx.bolts.shift(); wx.flash = 0.7 + Math.random() * 0.5; } }
+      if (wx.flash > 0) {
+        wx.flash = Math.max(0, wx.flash - dt * 6);
+        this.hemi.intensity = this._hemiBase * (1 + wx.flash * 1.8); this.renderer.toneMappingExposure = this._expBase * (1 + wx.flash * 0.3);
+      }
+    }
+  },
   clearWorld() {
     if (this.world) { this.scene.remove(this.world); this.world.traverse(o => { if (o.isMesh || o.isInstancedMesh) { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); } }); }
     for (const [, o] of this.objects) this.scene.remove(o.obj);
@@ -9315,6 +9617,9 @@ const R3D = {
     day:    { sun: '#e4e2da', sunI: 1.7,  sunPos: [-12, 11.5, 7.5], sky: '#9aa8ba', gnd: '#363c2e', hemiI: 0.58, bg: '#5f6a76', fog: [42, 95], exp: 1.06, env: 0.26, lamp: 0.22, bloom: 0.5,  rim: [0.12, 0.14, 0.18], g: [0.86, 1.05, '#c2ccda', '#fff3e2', 0.03] },
     golden: { sun: '#ffa064', sunI: 2.15, sunPos: [-15, 6.5, 9],    sky: '#b8917f', gnd: '#423026', hemiI: 0.55, bg: '#755246', fog: [40, 92], exp: 1.08, env: 0.26, lamp: 0.3,  bloom: 0.55, rim: [0.17, 0.14, 0.13], g: [0.88, 1.06, '#bcc0d6', '#ffe6c6', 0.03] },
     dusk:   { sun: '#ff7a50', sunI: 1.35, sunPos: [-15, 6,   6],    sky: '#7474b0', gnd: '#302a3c', hemiI: 0.58, bg: '#403e60', fog: [36, 88], exp: 1.12, env: 0.22, lamp: 0.34, bloom: 0.6,  rim: [0.17, 0.19, 0.3],  g: [0.86, 1.05, '#b0b6de', '#ffdcc6', 0.035] },
+    storm:  { sun: '#c2cee0', sunI: 0.8,  sunPos: [-10, 13, 7],     sky: '#8995a6', gnd: '#2a302c', hemiI: 0.62, bg: '#525c68', fog: [24, 80], exp: 1.1, env: 0.26, lamp: 0.4,  bloom: 0.55, rim: [0.15, 0.18, 0.24], g: [0.74, 1.05, '#b6c2d2', '#eef2ff', 0.035] },
+    snow:   { sun: '#fff4e6', sunI: 1.45, sunPos: [-12, 11, 8],     sky: '#c2d2e6', gnd: '#59626e', hemiI: 0.66, bg: '#9eacbd', fog: [40, 96], exp: 0.92, env: 0.3,  lamp: 0.24, bloom: 0.42, rim: [0.16, 0.19, 0.26], g: [0.84, 1.04, '#c4d0e4', '#fff8f0', 0.02] },
+    sand:   { sun: '#ffd2a0', sunI: 1.85, sunPos: [-14, 8, 8],      sky: '#d0b090', gnd: '#5a4430', hemiI: 0.74, bg: '#a88a6a', fog: [18, 74], exp: 1.16, env: 0.25, lamp: 0.28, bloom: 0.48, rim: [0.19, 0.15, 0.11], g: [0.86, 1.04, '#c8bcb0', '#ffecd2', 0.03] },
     night:  { sun: '#8fa8ff', sunI: 0.8,  sunPos: [-9, 13, 8],      sky: '#5464a0', gnd: '#1a2030', hemiI: 0.6,  bg: '#111a2c', fog: [32, 85], exp: 1.28, env: 0.19, lamp: 0.42, bloom: 0.7,  rim: [0.27, 0.35, 0.64], g: [0.82, 1.04, '#a6b6e6', '#ffe8cc', 0.04] },
   },
   /** Landschaften (biome) – Bodenfarbe, Laub, Gras, Felsen */
@@ -9322,6 +9627,8 @@ const R3D = {
     green:  { tint: '#ffffff', sat: 1,    leaf: [0.22, 0.09, 0.55, 0.17], pine: [0.33, 0.45, 0.12], bush: [0.25, 0.6, 0.16],  tuft: [0.2, 0.4, 0.5],   rock: '#8a8c86', trunk: '#6b4a30', road: '#c4b29a', trees: 1 },
     autumn: { tint: '#f8dcae', sat: 0.6,  leaf: [0.0, 0.11, 0.75, 0.24],  pine: [0.3, 0.4, 0.11],   bush: [0.06, 0.65, 0.22], tuft: [0.11, 0.45, 0.5],  rock: '#8d877c', trunk: '#5b3d28', road: '#c2ad94', trees: 1 },
     desert: { tint: '#f4c98c', sat: 0.12, leaf: [0.16, 0.06, 0.35, 0.2],  pine: [0.2, 0.3, 0.15],   bush: [0.13, 0.35, 0.24], tuft: [0.12, 0.35, 0.62], rock: '#b98c64', trunk: '#7a5a3c', road: '#d6b88f', trees: 0.3 },
+    snow:   { tint: '#ffffff', sat: 0.6,  leaf: [0.4, 0.05, 0.2, 0.55],   pine: [0.4, 0.28, 0.17],   bush: [0.4, 0.12, 0.6],   tuft: [0.12, 0.15, 0.55], rock: '#9aa1aa', trunk: '#4a3a2c', road: '#756b61', trees: 0.85, snow: 0.7, pineP: 0.7 },
+    wet:    { tint: '#d4dce0', sat: 0.72, leaf: [0.25, 0.08, 0.45, 0.15], pine: [0.36, 0.4, 0.12],   bush: [0.27, 0.5, 0.15],  tuft: [0.22, 0.35, 0.4],  rock: '#6e7276', trunk: '#4e3826', road: '#9a8f80', trees: 1 },
     ash:    { tint: '#bcb6b0', sat: 0.08, leaf: [0.07, 0.03, 0.12, 0.13], pine: [0.08, 0.1, 0.1],   bush: [0.07, 0.1, 0.13],  tuft: [0.08, 0.12, 0.45], rock: '#5c5956', trunk: '#3a3029', road: '#9c958d', trees: 0.75 },
   },
   applyLook(def) {
@@ -9330,16 +9637,18 @@ const R3D = {
     this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.gnd); this.hemi.intensity = L.hemiI * this.bright;
     this.skyCol.set(L.bg); this.scene.fog.color.set(L.bg); this.scene.fog.near = L.fog[0]; this.scene.fog.far = L.fog[1];
     const BR = this.bright; this.renderer.toneMappingExposure = L.exp * BR; this.scene.environmentIntensity = L.env * (0.6 + 0.4 * BR);
-    if (this.bloom) this.bloom.strength = L.bloom;
+    if (this.bloom) this.bloom.strength = L.bloom * 0.68;   // dezenter: kein Schleier über Türmen beim Reinzoomen
     (this.uRim || (this.uRim = { value: new THREE.Color() })).value.setRGB(...(L.rim || [0.1, 0.12, 0.16]));
     if (this.grade && L.g) { const u = this.grade.uniforms; u.uSat.value = L.g[0]; u.uCon.value = L.g[1]; u.uShadow.value.set(L.g[2]).lerp(new THREE.Color(1, 1, 1), (this.bright - 1) * 0.8); u.uHigh.value.set(L.g[3]); u.uGrain.value = PHONE ? 0 : L.g[4]; u.uVig.value = 0.3 - (this.bright - 1) * 0.3; }
-    this.uTint.value.set(B.tint); this.uSat.value = B.sat;
+    this.uTint.value.set(B.tint); this.uSat.value = B.sat; this.uSnow.value = B.snow || 0;
+    this._hemiBase = this.hemi.intensity; this._expBase = this.renderer.toneMappingExposure;
     this.M.rock.color.set(B.rock); this.M.trunk.color.set(B.trunk); this.matRoad.color.set(B.road);
   },
   setMap(map) {
     this.clearWorld();
     this.map = map;
     this.applyLook(map.def);
+    this.setupWeather(map.def.weather);
     const BIO = this.biome;
     const W3 = this.world = new THREE.Group(); this.scene.add(W3);
     this.routeMesh = null;
@@ -9427,7 +9736,7 @@ const R3D = {
       const inPanelField = (z < -hh - 1.5 && z > -hh - 7 && Math.abs(x) < 14) || (x > hw + 1.5 && x < hw + 7 && Math.abs(z) < 5);
       if (inPanelField) continue;
       const v = rnd();
-      if (v < 0.62 * BIO.trees) trees.push({ x, z, s: 0.8 + rnd() * 0.8, pine: rnd() < 0.45 });
+      if (v < 0.62 * BIO.trees) trees.push({ x, z, s: 0.8 + rnd() * 0.8, pine: rnd() < (BIO.pineP || 0.45) });
       else if (v < 0.74 + (1 - BIO.trees) * 0.15) rocks.push({ x, z, s: 0.6 + rnd() * 1.2 });
       else bushes.push({ x, z, s: 0.7 + rnd() * 0.7 });
     }
@@ -9658,7 +9967,7 @@ const R3D = {
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader: `uniform float uTime; varying vec3 vP;
         void main(){ float a = atan(vP.y, vP.x); float d = step(0.45, fract(a / 6.2831853 * 12.0 + uTime * 0.25));
-          gl_FragColor = vec4(vec3(1.0, 0.85, 0.3) * 2.2, d * 0.95); }`,
+          gl_FragColor = vec4(vec3(1.0, 0.86, 0.4) * 1.12, d * 0.85); }`,
     }));
     this.selMesh.rotation.x = -Math.PI / 2; this.selMesh.position.y = 0.05; this.selMesh.visible = false; this.selMesh.renderOrder = 6; W3.add(this.selMesh);
     // Bauraster
@@ -9732,10 +10041,10 @@ const R3D = {
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position,1.0); }',
       fragmentShader: `uniform float uTime; varying vec2 vUv;
         void main(){ float side = abs(vUv.x - 0.5) * 2.0; float k = 0.75 + 0.25 * sin(vUv.y * 60.0 - uTime * 40.0);
-          gl_FragColor = vec4(vec3(1.0, 0.25, 0.65) * 2.0 * k, 1.0); }`,
+          gl_FragColor = vec4(vec3(1.0, 0.25, 0.65) * 1.35 * k, 1.0); }`,
     });
     const beams = new THREE.InstancedMesh(beamGeo, beamMat, 64); beams.frustumCulled = false; beams.count = 0; beams.renderOrder = 12; this.scene.add(beams);
-    const cores = new THREE.InstancedMesh(beamGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 3.2, 3.6), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), 64);
+    const cores = new THREE.InstancedMesh(beamGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.05, 2.35), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), 64);
     cores.frustumCulled = false; cores.count = 0; cores.renderOrder = 12; this.scene.add(cores);
     // Blitze (Blitzspule) und Railgun-Strahlen: dünne leuchtende Zylinder mit Farbe pro Instanz
     const zaps = new THREE.InstancedMesh(beamGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), 600);
@@ -9904,7 +10213,7 @@ const R3D = {
         o.muzzles = o.model.userData.muzzles;
         o.obj.position.set(this.X(t.x), 0, this.Z(t.y));
         if ((t.cfg.kind === 'aura' || t.cfg.kind === 'buff') && !o.aura) { o.aura = new THREE.Mesh(this.discGeo, t.cfg.kind === 'buff' ? this.buffAuraMat : this.auraMat); o.aura.renderOrder = 3; o.aura.position.y = 0.03; o.obj.add(o.aura); }
-        o.orb = o.model.getObjectByName('orb'); o.holder = t.cfg.kind === 'pulse' ? o.model.getObjectByName('holder') : null;
+        o.orb = o.model.getObjectByName('orb'); o.holder = t.cfg.kind === 'pulse' ? o.model.getObjectByName('holder') : null; o.radar = o.model.getObjectByName('radar');
       }
       // Fallanimation beim Bauen, Hüpfer beim Upgrade
       const drop = t.dropAnim > 0 ? Math.pow(t.dropAnim, 2) * 4 : 0;
@@ -9912,6 +10221,7 @@ const R3D = {
       const bump = 1 + Math.sin(t.spawnAnim * Math.PI) * 0.18;
       o.model.scale.setScalar(this.towerTemplates[t.type + t.level].scale.x * (t.type === 'wall' ? 1 : bump));
       if (o.yaw && t.cfg.kind !== 'aura') o.yaw.rotation.y = -t.angle;
+      if (o.radar) o.radar.rotation.y = this.time * 2.6 + t.x;
       if (o.holder) {
         // Stampfer: kurz anheben, wenn der nächste Stampfer kommt, dann aufschlagen und stauchen
         const f = t.flash / 0.35, lift = t.active && t.flash <= 0 && t.cooldown < 0.3 ? (0.3 - Math.max(0, t.cooldown)) / 0.3 : 0, u = o.holder.userData;
@@ -10060,9 +10370,9 @@ const R3D = {
       fx.beams.setMatrixAt(nbeam, dummy.matrix);
       dummy.scale.set(w * 0.32, len, w * 0.32); dummy.updateMatrix(); fx.cores.setMatrixAt(nbeam, dummy.matrix);
       nbeam++;
-      this.addGlow(bv.x, bv.y, bv.z, 0.55 + w * 3, 1.0, 0.35, 0.75, 1);
-      this.addGlow(a.x, a.y, a.z, 0.35, 1.0, 0.5, 0.8, 1);
-      this.light(bv.x, bv.y + 0.2, bv.z, '#ff4fb0', 2.5, 0);
+      this.addGlow(bv.x, bv.y, bv.z, 0.4 + w * 2, 1.0, 0.35, 0.75, 0.7);
+      this.addGlow(a.x, a.y, a.z, 0.26, 1.0, 0.5, 0.8, 0.7);
+      this.light(bv.x, bv.y + 0.2, bv.z, '#ff4fb0', 1.5, 0);
     }
     fx.beams.count = fx.cores.count = nbeam; fx.beams.instanceMatrix.needsUpdate = true; fx.cores.instanceMatrix.needsUpdate = true;
     // Mündungsfeuer
@@ -10071,8 +10381,9 @@ const R3D = {
       const o = this.objects.get(t); if (!o || !o.muzzles) continue;
       if (t.cfg.kind === 'pulse') { this.light(o.obj.position.x, 0.35, o.obj.position.z, t.cfg.color, t.flash / 0.35 * 7, 0); continue; }
       o.model.updateMatrixWorld(true);
-      for (const m of o.muzzles) { a.copy(m); a.x += 0.05; o.yaw.localToWorld(a); this.addGlow(a.x, a.y, a.z, t.type === 'cannon' ? 0.9 : 0.45, 1, 0.8, 0.4, t.flash * 12); }
-      this.light(o.obj.position.x, 0.8, o.obj.position.z, '#ffcf6a', t.flash * 18, 0);
+      const fast = t.stats.fireRate > 2;   // Schnellfeuer: kleinere Blitze, sonst liegt dauernd ein Schleier über dem Turm
+      for (const m of o.muzzles) { a.copy(m); a.x += 0.05; o.yaw.localToWorld(a); this.addGlow(a.x, a.y, a.z, t.type === 'cannon' ? 0.75 : fast ? 0.28 : 0.38, 1, 0.8, 0.45, t.flash * (fast ? 6 : 9)); }
+      this.light(o.obj.position.x, 0.8, o.obj.position.z, '#ffd890', t.flash * (fast ? 5 : 10), 0);
     }
     // Atombombe im Fall
     if (!this.bomb) {
@@ -10122,7 +10433,8 @@ const R3D = {
     for (; ri < fx.rings.length; ri++) fx.rings[ri].visible = false;
     // Glut und Asche in der Luft (düstere Stimmung); bei Nacht kühler
     const night = this.look === this.LOOKS.night, motes = this.motes || (this.motes = Array.from({ length: PHONE ? 36 : 72 }, () => ({ t: 1 + Math.random() })));
-    for (const m of motes) {
+    this.updateWeather(dt, game);
+    if (!this.wx) for (const m of motes) {
       m.t += dt / (m.life || 1);
       if (!(m.t < 1) || m.x === undefined) { m.x = (Math.random() - 0.55) * (COLS + 8); m.z = (Math.random() - 0.5) * (ROWS + 4); m.y = Math.random() * 0.5; m.t = 0; m.life = 4 + Math.random() * 5; m.vx = 0.12 + Math.random() * 0.22; m.vy = 0.1 + Math.random() * 0.16; m.ph = Math.random() * 6.28; m.s = 0.018 + Math.random() * 0.022; }
       if (!game.paused) { m.x += m.vx * dt; m.y += m.vy * dt; m.z += Math.sin(this.time * 0.9 + m.ph) * 0.12 * dt; }
@@ -10350,6 +10662,7 @@ const R3D = {
     cam.position.set(0, Math.sin(pitch) * D, tz + Math.cos(pitch) * D); cam.lookAt(0, 0, tz);
     this.uTime.value = 3;
     const fxObjs = [this.fx.glow, this.fx.smoke, this.fx.lines, this.fx.zaps, this.fx.bubbles];
+    if (this.wx) { fxObjs.push(this.wx.obj); if (this.wx.dust) fxObjs.push(this.wx.dust.obj); }
     fxObjs.forEach(o => o.visible = false);
     this.snapshot(this.scene, cam, 480, 288, { canvas, transparent: false });
     fxObjs.forEach(o => o.visible = true);
@@ -10411,17 +10724,23 @@ function statRows(type, lvl, sv) {
     case 'beam': return [['Schaden/s', Math.round(s.damage)], ['Reichweite', s.range.toFixed(1)], ['Aufheizen', '+' + Math.round(s.ramp * 100) + '%/s']];
     case 'splash': return [['Schaden', Math.round(s.damage)], ['Reichweite', s.range.toFixed(1)], ['Feuerrate', s.fireRate.toFixed(1) + '/s'], ['Explosion', s.splash.toFixed(1)]];
     default: if (s.burn) return [['Schaden', Math.round(s.damage)], ['Brand', Math.round(s.burn) + '/s · ' + (Math.round(s.burnTime * 10) / 10) + ' s'], ['Reichweite', s.range.toFixed(1)], ['Feuerrate', s.fireRate.toFixed(2) + '/s']];
+      if (c.airOnly) return [['Schaden ✈', Math.round(s.damage * (s.airBonus || c.airBonus))], ['Reichweite', s.range.toFixed(1)], ['Feuerrate', s.fireRate.toFixed(1) + '/s']];
       return [['Schaden', Math.round(s.damage)], ['Reichweite', s.range.toFixed(1)], ['Feuerrate', s.fireRate.toFixed(1) + '/s']];
   }
 }
 function towerNotes(type) {
+  const n = towerNotesBase(type), W = game && game.weather;
+  if (W && W.notes && CONFIG.towers[type].kind !== 'wall') { const t = W.notes[type] || W.notes.all; if (t) n.push(W.icon + ' ' + t); }
+  return n;
+}
+function towerNotesBase(type) {
   const c = CONFIG.towers[type], n = [];
   if (c.kind === 'wall') return ['Flieger fliegen einfach darüber', 'Den Weg ganz zu versperren ist nicht erlaubt'];
   if (c.kind === 'buff') return ['Stärkt alle Türme im Umkreis', 'Mehrere Verstärker zählen nicht doppelt', '🔗 Kombo: Laser im Umkreis schlagen Kettenblitze'];
   if (c.kind === 'chain') return ['Springt auf nahe Gegner über', 'Trifft auch Flieger', '🔗 Kombo Supraleiter: auf gebremsten Drohnen schwächt sich der Blitz nicht ab'];
   if (c.kind === 'missile') return ['Zielsuchend, kleine Explosion', '+50 % Schaden gegen Flieger'];
   if (c.kind === 'rail') return ['Durchschlägt alle Gegner in einer Linie', 'Ignoriert Panzerung'];
-  if (type === 'flak') return ['Zielt immer zuerst auf Flieger', '2,5× Schaden gegen Flieger, schwach am Boden'];
+  if (type === 'flak') return ['Schießt nur auf Flieger', '2,5× Schaden gegen Flieger (Wert oben schon eingerechnet)'];
   if (type === 'pulse') return ['Trifft alle Drohnen im Umkreis gleichzeitig, auch Flieger', 'Bodendrohnen geraten kurz ins Stolpern'];
   if (type === 'plasma') return ['Ignoriert Panzerung, setzt Drohnen in Brand', 'Trifft keine Flieger', '🔗 Kombo Thermoschock: gebremste Drohnen (Frostfeld, Stampfer) nehmen +60 % Schaden'];
   if (!c.canHitFlying) n.push(c.kind === 'aura' ? 'Wirkt nicht auf Flieger' : 'Trifft keine Flieger');
@@ -10472,6 +10791,8 @@ const UI = {
     $('menuMuteBtn').addEventListener('click', () => this.toggleMute());
     $('musicBtn').textContent = Music.on ? '🎵 Musik an' : '🎵 Musik aus';
     $('musicBtn').addEventListener('click', () => { SFX.init(); $('musicBtn').textContent = Music.toggle() ? '🎵 Musik an' : '🎵 Musik aus'; });
+    $('lexBtn').textContent = Lexicon.hintLabel();
+    $('lexBtn').addEventListener('click', () => { Lexicon.toggleHints(); $('lexBtn').textContent = Lexicon.hintLabel(); });
     $('brightBtn').textContent = (R3D.BRIGHT.find(b => b[0] === R3D.bright) || R3D.BRIGHT[1])[1];
     $('brightBtn').addEventListener('click', () => { $('brightBtn').textContent = R3D.cycleBright(); });
     { const G = R3D.GFX[R3D.gfx]; R3D.maxDpr = G.cap; R3D.minDpr = G.floor; $('gfxBtn').textContent = G.label; }
@@ -10569,20 +10890,22 @@ const UI = {
   renderCampaign() {
     const sel = menuSelection, d = Meta.dailyDef(), done = Meta.dailyDone(), dm = CONFIG.maps.find(m => m.id === d.map);
     const dateLbl = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-    $('dailyCard').innerHTML = `<button class="daily${sel.sub === 'daily' ? ' selected' : ''}" id="dailyBtn"><img data-thumb="${d.map}" alt="">
+    $('dailyCard').innerHTML = `<button class="daily${sel.sub === 'daily' ? ' selected' : ''}" id="dailyBtn"><img data-thumb="${dm.thumb || d.map}" alt="">
       <span><span class="kicker">📅 TAGESMISSION · ${dateLbl.toUpperCase()}</span><b style="font-size:18px">${dm.name}</b> <span class="help">· ${d.waves} Wellen · jeden Tag neu</span><br>
       ${d.mods.map(m => `<span class="tag">${m.name}: ${m.desc}</span>`).join('')}</span>
       <span class="dr${done ? ' done' : ''}">${done ? '✓ Heute geschafft' : '+' + CONFIG.daily.reward + ' ★'}</span></button>`;
     $('dailyBtn').onclick = () => { sel.sub = 'daily'; SFX.init(); this.showTab('camp'); };
     const ll = $('levelList'); ll.innerHTML = '';
+    const CHAP = { 0: 'Kapitel 1 · Die Solarfarm', 12: 'Kapitel 2 · Wetterfront', 22: 'Kapitel 3 · Schrottwüste', 32: 'Kapitel 4 · Der Kern' };
     CONFIG.campaign.forEach((L, i) => {
+      if (CHAP[i]) { const h = document.createElement('div'); h.className = 'chap'; h.textContent = CHAP[i]; ll.appendChild(h); }
       const m = CONFIG.maps.find(x => x.id === L.map), c = Meta.load().camp[i], open = Meta.unlocked(i);
       const nw = L.towers.filter(t => i === 0 || !CONFIG.campaign[i - 1].towers.includes(t));
       const b = document.createElement('button');
       b.className = 'lvl-card' + (open ? '' : ' locked') + (sel.sub !== 'daily' && sel.level === i ? ' selected' : '');
-      b.innerHTML = `<img data-thumb="${m.id}" alt=""><span class="num">${i + 1}</span>${open ? '' : '<span class="lock">🔒</span>'}
+      b.innerHTML = `<img data-thumb="${m.thumb || m.id}" alt=""><span class="num">${i + 1}</span>${open ? '' : '<span class="lock">🔒</span>'}
         <span class="nm">${m.name}</span><span class="stars">${this.starHTML(c ? c.stars : 0, 3, c && c.master)}</span>
-        <span class="new">${nw.length && i > 0 ? 'Neu: ' + nw.map(t => CONFIG.towers[t].name).join(', ') : i === 0 ? 'Einstieg' : '&nbsp;'}</span>`;
+        <span class="new">${nw.length && i > 0 ? 'Neu: ' + nw.map(t => CONFIG.towers[t].name).join(', ') : i === 0 ? 'Einstieg' : m.weather ? CONFIG.weather[m.weather].icon + ' ' + CONFIG.weather[m.weather].name : '&nbsp;'}</span>`;
       b.onclick = () => {
         if (!open) { SFX.init(); SFX.play('error'); return; }
         sel.sub = 'level'; sel.level = i; SFX.init(); SFX.play('click'); this.showTab('camp');
@@ -10593,7 +10916,7 @@ const UI = {
     const li = $('levelInfo');
     if (sel.sub === 'daily') {
       const tw = d.towers || Object.keys(CONFIG.towers).filter(k => !CONFIG.towers[k].openOnly || dm.open);
-      li.innerHTML = `<div class="li-t"><b>Tagesmission: ${dm.name}</b><p>${dm.desc} Schwierigkeit ist fest auf Normal. Der erste Sieg heute bringt ${CONFIG.daily.reward} Sterne.</p></div><div class="tw">${tw.map(t => this.towerImg(t)).join('')}</div>`;
+      li.innerHTML = `<div class="li-t"><b>Tagesmission: ${dm.name}</b><p>${dm.desc}${dm.weather ? ' ' + CONFIG.weather[dm.weather].icon + ' ' + CONFIG.weather[dm.weather].name + ': ' + CONFIG.weather[dm.weather].desc + '.' : ''} Schwierigkeit ist fest auf Normal. Der erste Sieg heute bringt ${CONFIG.daily.reward} Sterne.</p></div><div class="tw">${tw.map(t => this.towerImg(t)).join('')}</div>`;
     } else {
       const L = CONFIG.campaign[sel.level], m = CONFIG.maps.find(x => x.id === L.map), c = Meta.load().camp[sel.level];
       li.innerHTML = `<div class="li-t"><b>Level ${sel.level + 1}: ${m.name}</b> <span class="help">· ${L.waves} Wellen${c && c.best ? ' · Bestwert ' + fmt(c.best) : ''}</span><p>${L.intro}</p></div><div class="tw">${L.towers.map(t => this.towerImg(t)).join('')}</div>`;
@@ -10602,11 +10925,12 @@ const UI = {
   renderFree() {
     const sel = menuSelection, ml = $('mapList'); ml.innerHTML = '';
     CONFIG.maps.forEach((m, i) => {
+      if (m.campaignOnly) return;
       const b = document.createElement('button');
       b.className = 'map-card' + (i === sel.map ? ' selected' : '');
       const hs = Highscores.get(m.id + (sel.endless ? '_endless' : ''));
       const hsTxt = hs ? `🏆 ${fmt(hs.score)} · ${sel.endless ? 'Welle ' + hs.wave : (CONFIG.difficulties[hs.diff] ? CONFIG.difficulties[hs.diff].label : hs.diff) + ', ' + (hs.victory ? 'Sieg' : 'Welle ' + hs.wave)}` : '🏆 Noch kein Highscore';
-      b.innerHTML = `<img data-thumb="${m.id}" alt=""><span class="nm">${m.name}</span><span class="ds">${m.desc}</span><span class="hs">${hsTxt}</span>`;
+      b.innerHTML = `<img data-thumb="${m.id}" alt=""><span class="nm">${m.name}</span><span class="ds">${m.weather ? CONFIG.weather[m.weather].icon + ' ' : ''}${m.desc}</span><span class="hs">${hsTxt}</span>`;
       b.onclick = () => { sel.map = i; SFX.init(); SFX.play('click'); ml.querySelectorAll('.map-card').forEach((x, j) => x.classList.toggle('selected', j === i)); startDemo(); };
       ml.appendChild(b);
     });
@@ -10705,6 +11029,15 @@ const UI = {
 
   /* ---------- Shop & Tooltip ---------- */
   /** Vorschau der nächsten Welle: welche Drohnen und wie viele (unten links auf dem Spielfeld) */
+  /** Wetter-Hinweis oben links im Spielfeld: anfangs ausgeklappt, antippen klappt die Wirkung auf/zu */
+  weatherChip() {
+    const el = $('wxChip'), W = game && !game.demo && game.weather;
+    clearTimeout(el._t);
+    if (!W) { el.className = ''; return; }
+    el.innerHTML = `<span>${W.icon}</span><span><b>${W.name}</b><span class="d"> · ${W.desc}</span></span>`;
+    el.className = 'on open'; el._t = setTimeout(() => el.classList.remove('open'), 7000);
+    el.onclick = e => { e.stopPropagation(); el.classList.toggle('open'); };
+  },
   wavePreview() {
     const el = $('wavePrev'), g = game;
     const show = !!g && !g.demo && g.state === 'playing' && g.waveNumber < g.totalWaves;
@@ -10787,7 +11120,7 @@ const UI = {
       const dm = (t.dmgMul || 1) - 1, rm = (t.rngMul || 1) - 1, s0 = t.stats, isBuff = c.kind === 'buff';
       this._buffT = t; this._buffKey = (t.dmgMul || 1) + ':' + (t.rngMul || 1) + ':' + t.level + ':' + (t.spec || '');
       const SP = CONFIG.specs[t.type], spd = t.specDef;
-      const specHTML = t.canSpec ? `<div class="muted">★ Spezialisierung wählen (einmalig):</div><div class="specs">${SP.map(sp => `<button data-spec="${sp.id}"><b>${sp.icon} ${sp.name}</b><small>${sp.desc}</small><span>💰 ${t.specCost}</span></button>`).join('')}</div>`
+      const specHTML = t.upT > 0 && t.upSpec ? `<div class="spec-on">⏳ Spezialisierung läuft …</div>` : t.canSpec ? `<div class="muted">★ Spezialisierung wählen (einmalig):</div><div class="specs">${SP.map(sp => `<button data-spec="${sp.id}"><b>${sp.icon} ${sp.name}</b><small>${sp.desc}</small><span>💰 ${t.specCost}</span></button>`).join('')}</div>`
         : spd ? `<div class="spec-on">${spd.icon} ${spd.name}: ${spd.desc}</div>` : '';
       // Verstärker-Bonus grün hinter dem Wert: Schaden +x, Reichweite +x
       const bonus = k => {
@@ -10810,7 +11143,7 @@ const UI = {
         ${buffLine}
         ${modes}
         <div class="actions">
-          <button data-action="upgrade" id="upBtn" class="primary">${up === null ? '★ Max. Stufe' : '⬆ Upgrade 💰' + up}</button>
+          <button data-action="upgrade" id="upBtn" class="primary">${t.upT > 0 ? '⏳ Upgrade <span id="upPct">0</span> %' : up === null ? '★ Max. Stufe' : '⬆ Upgrade 💰' + up}</button>
           <button data-action="sell" class="danger">Verkaufen +${t.sellValue}</button>
         </div>`;
       this.refreshInfo();
@@ -10819,7 +11152,7 @@ const UI = {
     if (game.placingType) {
       const { c, rows, notes } = this.towerDescHTML(game.placingType);
       info.innerHTML = `<div class="title" style="color:${c.color}">${c.name}<span class="lvl">💰 ${c.levels[0].cost}</span>${X}</div>
-        <p class="desc">${c.description}</p><table>${rows}</table>${notes}
+        <p class="desc">${c.description}</p><table>${rows}</table>${notes}${towerNotes(game.placingType).slice(0, 2).map(n => `<div class="note pn" style="display:none">• ${n}</div>`).join('')}
         <p class="muted hint" style="margin-top:6px">Auf ein Feld neben dem Weg klicken. Touch: Feld antippen, dann nochmal tippen zum Bauen.</p>
         <p class="muted thint">${c.short || c.role}</p>
         <div class="actions" style="grid-template-columns:1fr"><button data-action="cancel">Abbrechen (Esc)</button></div>`;
@@ -10849,7 +11182,8 @@ const UI = {
   refreshInfo() {
     if (!game || !game.selectedTower) return;
     const t = game.selectedTower, up = $('upBtn');
-    if (up) up.disabled = t.upgradeCost === null || game.money < t.upgradeCost;
+    if (up) up.disabled = t.upT > 0 || t.upgradeCost === null || game.money < t.upgradeCost;
+    if (t.upT > 0) { const pc = $('upPct'); if (pc) setText(pc, String(Math.round((1 - t.upT / (t.upMax || 1)) * 100))); else { this.renderInfo(); return; } }
     if (this._buffT !== t || this._buffKey !== (t.dmgMul || 1) + ':' + (t.rngMul || 1) + ':' + t.level + ':' + (t.spec || '')) { this.renderInfo(); return; }
     if (t.canSpec) { const sc = t.specCost; $('info').querySelectorAll('button[data-spec]').forEach(b => { b.disabled = game.money < sc; }); }
     const d = $('tDmg'), k = $('tKills'), bo = $('tBonus'), bn = $('tBuffN');
@@ -10895,6 +11229,7 @@ const UI = {
     this._uiT = now;
     this.wavePreview();
     Music.setMood(game.demo || game.state !== 'playing' ? 0 : game.paused ? 0.5 : game.enemies.some(e => e.boss) ? 3 : game.activeWaves.length ? 2 : 1);
+    Ambience.want = !game.demo && game.state === 'playing' && game.weather ? game.mapDef.weather : null; Ambience.tick();
     {
       const nb = $('nukeBtn'), on = !game.demo && game.state === 'playing' && !!R3D.ok, N = CONFIG.nuke;
       nb.classList.toggle('on', on);
@@ -10963,6 +11298,7 @@ function startGame(mapIndex, diffKey, levelIndex = null, opts = {}, resuming = f
   if (menuSelection) { menuSelection.diff = g.daily ? menuSelection.diff : diffKey; if (levelIndex !== null) menuSelection.level = levelIndex; }
   resize();
   UI.renderInfo();
+  UI.weatherChip();
   const rh = $('rotateHint'); rh.classList.remove('gone'); clearTimeout(rh._t); rh._t = setTimeout(() => rh.classList.add('gone'), 5000);
 }
 /** Kartenvorschauen: werden einmal in 3D gerendert und im Browser zwischengespeichert */
@@ -10972,8 +11308,9 @@ const Thumbs = {
   /** fehlende Vorschauen erzeugen (erst wenn die Texturen geladen sind) */
   make() {
     const c = this.load();
-    const missing = CONFIG.maps.filter(m => !c[m.id]);
-    if (!missing.length) return;
+    const all = CONFIG.maps.filter(m => !m.thumb && !c[m.id]); if (!all.length) return;
+    const missing = all.slice(0, 4);
+    if (all.length > 4) { clearTimeout(this._t); this._t = setTimeout(() => this.fill(), 80); }
     const cv = document.createElement('canvas'); cv.width = 480; cv.height = 288;
     if (R3D.ok) {
       if (!R3D.assetsReady && !this.failed) return;
@@ -11322,7 +11659,7 @@ if (location.search.includes('selftest')) {
     }
     // günstigstes Upgrade, Kampftürme zuerst
     let pick = null;
-    for (const t of fight) if (t.upgradeCost !== null && (!pick || t.upgradeCost < pick.upgradeCost)) pick = t;
+    for (const t of fight) if (t.upgradeCost !== null && !(t.upT > 0) && (!pick || t.upgradeCost < pick.upgradeCost)) pick = t;
     if (pick && g.money >= pick.upgradeCost) g.upgradeTower(pick);
   }
   function runGame(mi, dk, li, botKey, resKey, daily) {
