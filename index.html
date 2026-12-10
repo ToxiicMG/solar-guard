@@ -41,6 +41,8 @@
     background:radial-gradient(ellipse at 50% -10%,#22324a 0%,#111926 45%,#080b11 100%);
     user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
   html{background-color:#080b11}
+  html,body{overscroll-behavior:none;position:fixed;inset:0;width:100%}
+  #sidebar,#infoSec,.overlay{overflow-x:hidden!important;overscroll-behavior:contain}
   #app{display:flex;flex-direction:column;position:fixed;inset:0;height:auto}
 
   /* ---------- Top-Leiste ---------- */
@@ -397,7 +399,12 @@
     body.sel #infoSec{display:flex}
     /* Bauen im Querformat: kleine Karte oben in der Leiste statt über dem Spielfeld */
     body.placing #infoSec{position:static;order:-1;width:auto;max-height:none;box-shadow:none;margin:0 0 5px;border-radius:10px}
-    body.placing #info{padding:6px 7px}
+    body.placing #infoSec{max-width:100%;min-width:0}
+    body.placing #info{padding:6px 7px;overflow:hidden;min-width:0}
+    body.placing #info .title{font-size:11px!important;overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto;min-width:0}
+    body.placing #info table{width:100%;table-layout:fixed}
+    body.placing #info td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+    body.placing #info td.v{width:52%}
     body.placing #info .title{font-size:12.5px;flex-wrap:wrap;gap:2px 6px}
     #info.i-placing .thint{font-size:10.5px;margin:3px 0 0;line-height:1.25}
     #info.i-placing .actions{display:none}
