@@ -5975,7 +5975,7 @@ const CONFIG = {
     groupOverlap: 0.6,       // 0 = Gruppen kommen gleichzeitig, 1 = nacheinander
     // Zusammensetzung jeder Welle – hier lassen sich Wellen frei gestalten.
     // Rückgabe: Liste von Gruppen { type, count, interval (Sekunden zwischen Spawns) }
-    // o = { splitter: ab Welle, shield: ab Welle } – steuert, wann die neuen Gegnertypen auftauchen
+    // o = { splitter: ab Welle, shield: ab Welle, healer, stealth, jammer } – steuert, wann die neuen Gegnertypen auftauchen
     // Wochenevent zusätzlich: countMul (alle Gruppen außer Boss), tankFrom/tankMul, flyFrom/airMul, bossEvery, stealthEvery
     composition(n, o = {}) {
       const g = [], c = Math.min(n, CONFIG.endless.countCap);   // c = Anzahl-Welle (im Endlos-Modus gedeckelt)
@@ -5989,6 +5989,7 @@ const CONFIG = {
       const hw = o.healer || 11, sw = o.stealth || 14;
       if (n >= hw && (n - hw) % 2 === 0) g.push({ type: 'healer', count: 1 + Math.floor((c - hw) / 6), interval: 2.2 });
       if (n >= sw && (n - sw) % (o.stealthEvery || 3) === 0) g.push({ type: 'stealth', count: 1 + Math.floor((c - sw) / 5), interval: 1.8 });
+      if (o.jammer && n >= o.jammer && (n - o.jammer) % 3 === 0) g.push({ type: 'jammer', count: 1 + Math.floor((c - o.jammer) / 10), interval: 2.6 });
       if (o.countMul && o.countMul !== 1) for (const q of g) { q.count = Math.max(1, Math.round(q.count * o.countMul)); q.interval /= Math.sqrt(o.countMul); }
       if (n % (o.bossEvery || 10) === 0) g.push({ type: 'boss', count: Math.min(6, Math.ceil(n / 10)), interval: 5 });
       return g;
@@ -6155,6 +6156,8 @@ const CONFIG = {
     shield:   { name: 'Schildträger', desc: 'Energieschild lädt sich wieder auf', hp: 100, speed: 1.0, reward: 11, armor: 0, lives: 1, radius: 0.34, color: '#3fa9ff', shape: 'shield', shield: 0.7 },
     boss:     { name: 'Schrott-Koloss', desc: 'Boss (alle 10 Wellen)', hp: 1150, speed: 0.55, reward: 150, armor: 4, lives: 5, radius: 0.56, color: '#c22f38', shape: 'boss', boss: true },
     healer:   { name: 'Reparaturdrohne', desc: 'Repariert Drohnen in ihrer Nähe', hp: 90, speed: 1.0, reward: 14, armor: 0, lives: 1, radius: 0.34, color: '#5ef08a', shape: 'shield', heal: 0.05, healRange: 1.6 },
+    jammer:   { name: 'Störsender', desc: 'Legt Türme in der Nähe kurz lahm', hp: 105, speed: 1.05, reward: 16, armor: 1, lives: 1, radius: 0.34, color: '#9a5cff', shape: 'shield',
+                jam: { range: 1.8, time: 2.5, every: 8, charge: 1.1, first: 2.5, max: 3 } },   // alle every s ein Störimpuls: die max nächsten Türme im Umkreis range (Felder) feuern time s nicht
     stealth:  { name: 'Tarnpanzer', desc: 'Für Türme unsichtbar, bis er nah ist', hp: 120, speed: 1.1, reward: 15, armor: 2, lives: 1, radius: 0.36, color: '#6a7a8a', shape: 'tank', stealth: true },
   },
   /* Gegner-Lexikon: erscheint beim ersten Treffen mit einer Drohne (Stärken, Schwächen, Tipp) */
@@ -6166,6 +6169,7 @@ const CONFIG = {
     shield:   { good: 'Energieschild lädt sich nach 2 s ohne Treffer wieder auf.', bad: 'Unter dem Schild nur normal stark.', tip: 'Dauerfeuer von Blaster oder Laser hält den Schild unten.' },
     boss:     { good: 'Riesige Lebenspunkte, Panzerung und kostet 5 Leben.', bad: 'Sehr langsam.', tip: 'Laser heizt sich auf, die Railgun durchschlägt, und die Atombombe hilft im Notfall.' },
     healer:   { good: 'Repariert jede Sekunde alle Drohnen in ihrer Nähe.', bad: 'Selbst nicht besonders zäh.', tip: 'Zuerst ausschalten: Railgun, Zielmodus „Stärkster“ oder eine Atombombe in die Gruppe.' },
+    jammer:   { good: 'Sendet alle paar Sekunden einen Störimpuls: die bis zu 3 nächsten Türme feuern 2,5 s lang nicht. Vor dem Impuls leuchtet die Antenne auf.', bad: 'Kaum gepanzert, und solange er gelähmt ist, sendet er nicht.', tip: 'Früh mit Reichweite abschießen (Railgun, Laser, Raketen). Ein EMP setzt seinen Impuls zurück.' },
     stealth:  { good: 'Türme sehen ihn erst, wenn er nah an einem Turm ist oder getroffen wird.', bad: 'Einmal sichtbar, ist er ein normaler Panzer.', tip: 'Frostfeld, Stampfer und Explosionen machen ihn sichtbar. Türme direkt am Weg entdecken ihn früh.' },
   },
 
@@ -6481,24 +6485,24 @@ const CONFIG = {
     { map: 'sonnental_sturm',       waves: 26, hpMul: 1.45, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 5, intro: 'Das alte Sonnental, diesmal im Sturm. Die Drohnen sind viel zäher geworden.' },
     { map: 'wendeltreppe',          waves: 26, hpMul: 1.4, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, intro: 'Ein langer Wendelpfad im Schnee. Frostfelder reichen hier weiter.' },
     { map: 'blitzschlag',           waves: 26, hpMul: 1.45, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, intro: 'Kapitel-Finale: kurzer Weg, schweres Gewitter. Jeder Turm zählt!' },
-    { map: 'kraterrand',            waves: 26, hpMul: 1.45, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, healer: 9, stealth: 12, intro: 'Kapitel 3 – Schrottwüste. Reparaturdrohnen und Tarnpanzer kommen jetzt früher.' },
-    { map: 'zahnrad',               waves: 26, hpMul: 1.5, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, healer: 9, stealth: 12, intro: 'Verschachtelte Fabrikgänge – Stampfer an den Engstellen wirken Wunder.' },
-    { map: 'kupferschlucht_sand',   waves: 27, hpMul: 1.45, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, healer: 9, stealth: 12, intro: 'Die Kupferschlucht im Sandsturm: weniger Reichweite, langsamere Flieger.' },
-    { map: 'labyrinth',             waves: 26, hpMul: 1.3, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster', 'wall'], splitter: 3, shield: 5, healer: 9, stealth: 12, intro: 'Schrottwände überall. Verlängere den Weg mit Solarblöcken!' },
-    { map: 'doppelhelix',           waves: 28, hpMul: 1.5, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, healer: 9, stealth: 12, intro: 'Gleichmäßige Zacken bei Nacht – plane deine Verstärker gut.' },
-    { map: 'serpentin',             waves: 30, hpMul: 1.6, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 9, stealth: 12, intro: 'Ein sehr langer Weg – aber die Drohnen halten auch viel mehr aus.' },
-    { map: 'hakenpass_schnee',      waves: 28, hpMul: 1.55, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 8, stealth: 11, intro: 'Der Hakenpass ist zugeschneit. Bodendrohnen kommen langsamer voran.' },
-    { map: 'nadeloehr',             waves: 28, hpMul: 1.45, money: 320, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 8, stealth: 11, intro: 'Ganz kurzer Weg – du hast mehr Startgeld, nutze es sofort.' },
-    { map: 'kreuzweg_sand',         waves: 30, hpMul: 1.55, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 8, stealth: 11, intro: 'Der Kreuzweg im Sandsturm. Die Kreuzung ist dein bester Freund.' },
-    { map: 'spiralkern_gewitter',   waves: 30, hpMul: 1.65, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 8, stealth: 11, intro: 'Kapitel-Finale: Spiralkern im Gewitter. Drei Kolosse warten.' },
-    { map: 'endstation',            waves: 30, hpMul: 1.65, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 4, healer: 7, stealth: 10, intro: 'Kapitel 4 – Der Kern. Ab jetzt zählt jede Spezialisierung.' },
-    { map: 'schlangenbiss_regen',   waves: 30, hpMul: 1.7, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 4, healer: 7, stealth: 10, intro: 'Schlangenbiss im strömenden Regen.' },
-    { map: 'doppelkurve_nacht',     waves: 30, hpMul: 1.6, money: 310, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 4, healer: 7, stealth: 10, intro: 'Die Doppelkurve bei Nacht – kaum wiederzuerkennen.' },
-    { map: 'felsenfeld_schnee',     waves: 30, hpMul: 1.45, money: 310, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster', 'wall'], splitter: 2, shield: 4, healer: 7, stealth: 10, intro: 'Felsenfeld im Schnee: das größte Labyrinth der Kampagne.' },
-    { map: 'kurzschluss_sturm',     waves: 30, hpMul: 1.5, money: 340, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 4, healer: 7, stealth: 10, intro: 'Kurzschluss im Sandsturm. Kurz, hart, gnadenlos.' },
-    { map: 'saegezahn_schnee',      waves: 32, hpMul: 1.7, money: 310, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 3, healer: 7, stealth: 10, intro: 'Sägezahn im Schnee – fast geschafft.' },
-    { map: 'kernschmelze_gewitter', waves: 32, hpMul: 1.75, money: 310, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 3, healer: 7, stealth: 10, intro: 'Kernschmelze im Gewitter. Nur die Besten kommen hier durch.' },
-    { map: 'sonnenkern',            waves: 35, hpMul: 1.6, money: 320, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 3, healer: 6, stealth: 9, intro: 'Das große Finale am Sonnenkern. Rette die Solarfarm ein letztes Mal!' }
+    { map: 'kraterrand',            waves: 26, hpMul: 1.45, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, healer: 9, stealth: 12, jammer: 14, intro: 'Kapitel 3 – Schrottwüste. Reparaturdrohnen und Tarnpanzer kommen früher, und neu sind Störsender: Sie legen Türme kurz lahm.' },
+    { map: 'zahnrad',               waves: 26, hpMul: 1.5, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, healer: 9, stealth: 12, jammer: 14, intro: 'Verschachtelte Fabrikgänge – Stampfer an den Engstellen wirken Wunder.' },
+    { map: 'kupferschlucht_sand',   waves: 27, hpMul: 1.45, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, healer: 9, stealth: 12, jammer: 14, intro: 'Die Kupferschlucht im Sandsturm: weniger Reichweite, langsamere Flieger.' },
+    { map: 'labyrinth',             waves: 26, hpMul: 1.3, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster', 'wall'], splitter: 3, shield: 5, healer: 9, stealth: 12, jammer: 14, intro: 'Schrottwände überall. Verlängere den Weg mit Solarblöcken!' },
+    { map: 'doppelhelix',           waves: 28, hpMul: 1.5, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, healer: 9, stealth: 12, jammer: 14, intro: 'Gleichmäßige Zacken bei Nacht – plane deine Verstärker gut.' },
+    { map: 'serpentin',             waves: 30, hpMul: 1.6, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 9, stealth: 12, jammer: 14, intro: 'Ein sehr langer Weg – aber die Drohnen halten auch viel mehr aus.' },
+    { map: 'hakenpass_schnee',      waves: 28, hpMul: 1.55, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 8, stealth: 11, jammer: 14, intro: 'Der Hakenpass ist zugeschneit. Bodendrohnen kommen langsamer voran.' },
+    { map: 'nadeloehr',             waves: 28, hpMul: 1.45, money: 320, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 8, stealth: 11, jammer: 14, intro: 'Ganz kurzer Weg – du hast mehr Startgeld, nutze es sofort.' },
+    { map: 'kreuzweg_sand',         waves: 30, hpMul: 1.55, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 8, stealth: 11, jammer: 14, intro: 'Der Kreuzweg im Sandsturm. Die Kreuzung ist dein bester Freund.' },
+    { map: 'spiralkern_gewitter',   waves: 30, hpMul: 1.65, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 8, stealth: 11, jammer: 14, intro: 'Kapitel-Finale: Spiralkern im Gewitter. Drei Kolosse warten.' },
+    { map: 'endstation',            waves: 30, hpMul: 1.65, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 4, healer: 7, stealth: 10, jammer: 12, intro: 'Kapitel 4 – Der Kern. Ab jetzt zählt jede Spezialisierung.' },
+    { map: 'schlangenbiss_regen',   waves: 30, hpMul: 1.7, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 4, healer: 7, stealth: 10, jammer: 12, intro: 'Schlangenbiss im strömenden Regen.' },
+    { map: 'doppelkurve_nacht',     waves: 30, hpMul: 1.6, money: 310, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 4, healer: 7, stealth: 10, jammer: 12, intro: 'Die Doppelkurve bei Nacht – kaum wiederzuerkennen.' },
+    { map: 'felsenfeld_schnee',     waves: 30, hpMul: 1.45, money: 310, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster', 'wall'], splitter: 2, shield: 4, healer: 7, stealth: 10, jammer: 12, intro: 'Felsenfeld im Schnee: das größte Labyrinth der Kampagne.' },
+    { map: 'kurzschluss_sturm',     waves: 30, hpMul: 1.5, money: 340, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 4, healer: 7, stealth: 10, jammer: 12, intro: 'Kurzschluss im Sandsturm. Kurz, hart, gnadenlos.' },
+    { map: 'saegezahn_schnee',      waves: 32, hpMul: 1.7, money: 310, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 3, healer: 7, stealth: 10, jammer: 12, intro: 'Sägezahn im Schnee – fast geschafft.' },
+    { map: 'kernschmelze_gewitter', waves: 32, hpMul: 1.75, money: 310, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 3, healer: 7, stealth: 10, jammer: 12, intro: 'Kernschmelze im Gewitter. Nur die Besten kommen hier durch.' },
+    { map: 'sonnenkern',            waves: 35, hpMul: 1.55, money: 320, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 3, healer: 6, stealth: 9, jammer: 13, intro: 'Das große Finale am Sonnenkern. Rette die Solarfarm ein letztes Mal!' }
   ],
 };
 
@@ -7137,6 +7141,7 @@ class Enemy {
     this.slow = 0; this.slowTimer = 0; this.hitFlash = 0;
     this.maxShield = cfg.shield ? Math.round(this.maxHp * cfg.shield) : 0; this.shield = this.maxShield; this.shieldT = 0;
     this.alive = true; this.wave = null; this.phase = Math.random() * TAU;
+    this.jamCd = cfg.jam ? cfg.jam.first + Math.random() * 1.5 : 0; this.jamCharge = 0; this.jamFx = 0;
   }
   /** Tarnpanzer: nur anvisierbar, wenn aufgedeckt (Endboss mit Tarnfeld: nur während er getarnt ist) */
   get hidden() { return (!!this.cfg.stealth || !!this.cloaked) && !(this.revealT > 0); }
@@ -7187,6 +7192,14 @@ class Enemy {
         }
         if (any) game.particles.ring(this.x, this.y, R / 1.1, '#5ef08a', 0.5);
       }
+    }
+    if (this.cfg.jam) {
+      // Störsender: lädt auf (Antenne glüht), dann Störimpuls; gelähmt sendet er nicht
+      const J = this.cfg.jam;
+      if (!(this.stunT > 0)) this.jamCd -= dt;
+      this.jamCharge = clamp(1 - this.jamCd / J.charge, 0, 1);
+      if (this.jamCd <= 0) { this.jamCd = J.every; this.jamFx = 1; game.jamPulse(this); }
+      if (this.jamFx > 0) this.jamFx -= dt * 2.5;
     }
     if (this.slowTimer > 0) { this.slowTimer -= dt; if (this.slowTimer <= 0) this.slow = 0; }
     if (this.hitFlash > 0) this.hitFlash -= dt;
@@ -8177,6 +8190,7 @@ class Wave {
     const ch = game && !game.demo && !game.endless && game.levelIndex !== null && number === game.totalWaves ? CONFIG.chiefs[game.levelIndex] : null;
     if (ch) {
       const bi = this.queue.findIndex(q => q.type === 'boss'); if (bi >= 0) this.queue.splice(bi, 1);
+      this.queue = this.queue.filter(q => q.type !== 'jammer');   // der Endboss stört selbst genug
       this.queue.push({ time: (this.queue.length ? this.queue[this.queue.length - 1].time : 0) + 4, type: 'boss', chief: ch });
       this.chief = ch;
     }
@@ -8557,7 +8571,7 @@ class Game {
     this.speedMul = DY ? DY.speedMul : 1;
     this.rewardMul = (1 + (mods.reward || 0)) * (DY ? DY.rewardMul : 1);
     this.allowed = L ? new Set(L.towers) : DY && DY.towers ? new Set(DY.towers) : new Set(Object.keys(CONFIG.towers).filter(k => !CONFIG.towers[k].openOnly || this.map.open));
-    this.waveOpts = L ? { splitter: L.splitter, shield: L.shield, healer: L.healer, stealth: L.stealth } : DY ? Object.assign({ splitter: DY.splitter, shield: DY.shield }, DY.wave || {}) : { splitter: 12, shield: 16 };
+    this.waveOpts = L ? { splitter: L.splitter, shield: L.shield, healer: L.healer, stealth: L.stealth, jammer: L.jammer } : DY ? Object.assign({ splitter: DY.splitter, shield: DY.shield, jammer: 15 }, DY.wave || {}) : { splitter: 12, shield: 16, jammer: 18 };
     this.zaps = []; this.best = { chain: 0, rail: 0, route: 0 }; this.newAch = [];
     this.money = Math.round((L ? L.money * this.diff.startMoney / 240 : this.diff.startMoney) * (1 + (mods.money || 0)) * (DY ? DY.moneyMul : 1));
     this.lives = Math.max(1, CONFIG.startLives + (mods.lives || 0) + (DY ? DY.lives : 0)); this.startLives = this.lives; this.score = 0;
@@ -8797,6 +8811,7 @@ class Game {
       e.stunT = Math.max(e.stunT || 0, e.boss ? 1 : S.stun);
       if (e.maxShield) { e.shield = 0; e.shieldT = 0; }
       if (e.cfg.stealth) e.revealT = Math.max(e.revealT || 0, 6);
+      if (e.cfg.jam) e.jamCd = Math.max(e.jamCd, e.cfg.jam.every);
       e.takeDamage(D, true, null, this); hits++;
       P.burst(e.x, e.y, { count: 6, colors: ['#bfefff', '#5cc8ff'], speed: 90, life: 0.4, size: 2, type: 'spark', z: enemyZ(e) });
     }
@@ -8963,6 +8978,18 @@ class Game {
     }
     this.particles.ring(e.x, e.y, T * 1.4, e.chief.color, 0.5);
     this.floatText(e.x, e.y - 34, '🛸 Begleitschutz!', '#ffb08a', 13);
+  }
+  /** Störsender-Impuls: Türme im Umkreis schießen kurz nicht */
+  jamPulse(e) {
+    const J = e.cfg.jam, R = J.range * T;
+    const hit = this.towers.filter(t => t.type !== 'wall' && dist2(t.x, t.y, e.x, e.y) <= R * R).sort((a, b) => dist2(a.x, a.y, e.x, e.y) - dist2(b.x, b.y, e.x, e.y)).slice(0, J.max || 99), n = hit.length;
+    for (const t of hit) t.jamT = Math.max(t.jamT || 0, J.time);
+    this.particles.ring(e.x, e.y, R, '#b57aff', 0.55); this.particles.ring(e.x, e.y, R * 0.55, '#e2c8ff', 0.35); this.particles.flash(e.x, e.y, R * 0.3, '#b57aff', 0.2);
+    if (n) {
+      this.stats.jammed = (this.stats.jammed || 0) + n;
+      const now = performance.now(); if (now - (this._jamTxt || 0) > 1400) { this._jamTxt = now; this.floatText(e.x, e.y - 30, '📡 ' + n + (n === 1 ? ' Turm' : ' Türme') + ' gestört', '#d2a8ff', 12); }
+      this.sfx('zap');
+    }
   }
   /** Endboss „EMP-Stoß“: Türme im Umkreis schießen kurz nicht */
   chiefEmp(e) {
@@ -9187,6 +9214,17 @@ class Game {
       c.font = `900 ${Math.round(r * 1.15)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffffff'; c.fillText(String(h.level), cx, p.y + 0.5);
       if (h.abCd <= 0 && !this.demo) { c.font = `${Math.round(r * 1.1)}px system-ui, sans-serif`; c.fillText('⚡', bx + bw + r * 0.75, p.y); }
     }
+    // Gestörte Türme (Störsender/EMP-Stoß): Funk-Symbol mit Restzeit-Ring
+    for (const t of this.towers) {
+      if (!(t.jamT > 0) || t.dropAnim > 0) continue;
+      const p = R3D.project(t.x, t.y, T * 1.2), r = clamp(tp * 0.17, 8, 13), f = clamp(t.jamT / 3, 0, 1);
+      c.globalAlpha = 0.75 + 0.25 * Math.sin(performance.now() / 70);
+      c.beginPath(); c.arc(p.x, p.y, r, 0, TAU); c.fillStyle = 'rgba(28,10,48,0.88)'; c.fill();
+      c.beginPath(); c.arc(p.x, p.y, r, -Math.PI / 2, -Math.PI / 2 + TAU * f); c.strokeStyle = '#c08cff'; c.lineWidth = 2.5; c.stroke();
+      c.font = `${Math.round(r * 1.05)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffffff'; c.fillText('📡', p.x, p.y + 0.5);
+      c.beginPath(); c.moveTo(p.x - r * 0.62, p.y + r * 0.62); c.lineTo(p.x + r * 0.62, p.y - r * 0.62); c.strokeStyle = '#ff4a5a'; c.lineWidth = 2.2; c.stroke();
+      c.globalAlpha = 1;
+    }
     // Ladebalken über Türmen, die gerade verbessert werden
     for (const t of this.towers) {
       if (!(t.upT > 0)) continue;
@@ -9400,7 +9438,7 @@ class Game {
    Weltkoordinaten: 1 Einheit = 1 Feld, X = Spalte, Z = Zeile, Y = Höhe.
    Fällt WebGL aus, zeichnet das Spiel automatisch in 2D (alter Renderer).
    ===================================================================== */
-const ENEMY_Z = { standard: 0.42, fast: 0.32, tank: 0.2, flyer: 1.25, boss: 0.7, splitter: 0.42, mini: 0.32, shield: 0.45, healer: 0.4, stealth: 0.3 };   // Körperhöhe in Feldern (für Partikel & Balken)
+const ENEMY_Z = { standard: 0.42, fast: 0.32, tank: 0.2, flyer: 1.25, boss: 0.7, splitter: 0.42, mini: 0.32, shield: 0.45, healer: 0.4, stealth: 0.3, jammer: 0.62 };   // Körperhöhe in Feldern (für Partikel & Balken)
 function enemyZ(e) { return (ENEMY_Z[e.type] || 0.3) * T; }
 
 /** Handy (Touch + kleiner Bildschirm): etwas niedrigere Startauflösung, damit es flüssig läuft */
@@ -9927,6 +9965,7 @@ const R3D = {
     boss:     { glb: 'titan_koloss',      size: 1.55, yaw: Math.PI,      y: 0 },
     healer:   { glb: 'null_emp_fahrzeug', size: 0.74, yaw: Math.PI / 2,  y: 0 },
     stealth:  { glb: 'null_tarnpanzer',   size: 0.9,  yaw: Math.PI / 2,  y: 0 },
+    jammer:   { glb: 'kampfgleiter',      size: 0.84, yaw: Math.PI,      y: 0.26, tint: ['#6a34e0', 0.55] },   // Störsender: getönter Gleiter mit Radarschüssel
   },
   /* ---------- Türme aus Markus' Modellen ----------
      glb = Modellname, size = größte Breite in Feldern, h = maximale Höhe, yaw = Drehung (Rohr nach +X),
@@ -10332,6 +10371,19 @@ const R3D = {
       m.traverse(o => { if (!o.isMesh) return; const n = (o.name + ' ' + (o.parent && o.parent.name)).toLowerCase(); o.material = n.includes('kette') ? tr : n.includes('rohr') ? gun : hull; });
     }
     m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material && o.material.envMapIntensity !== undefined && cfg.glb !== 'titan_koloss') o.material.envMapIntensity = 1.2; } });
+    if (cfg.tint) { const tc = new THREE.Color(cfg.tint[0]); m.traverse(o => { if (o.isMesh && o.material && o.material.color) { o.material = o.material.clone(); o.material.color.lerp(tc, cfg.tint[1]); } }); }
+    if (type === 'jammer') {
+      // Radarschüssel mit glühendem Sender auf dem Rücken, zwei Stabantennen
+      const top = sz.y * k, M = this.M, dish = new THREE.Group(); dish.name = 'jamDish'; dish.position.set(-0.06, top - 0.02, 0);
+      const add = (par, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const q = new THREE.Mesh(geo, mat); q.position.set(x, y, z); q.rotation.set(rx, ry, rz); q.castShadow = true; par.add(q); return q; };
+      add(body, new THREE.CylinderGeometry(0.03, 0.045, 0.1, 10), M.dark, -0.06, top + 0.02, 0);
+      body.add(dish);
+      const bowl = new THREE.Group(); bowl.position.y = 0.09; bowl.rotation.z = -0.75; dish.add(bowl);
+      add(bowl, new THREE.SphereGeometry(0.15, 22, 8, 0, TAU, Math.PI * 0.62, Math.PI * 0.38), this.jamDishMat || (this.jamDishMat = this.std('#d6dbe2', 0.85, 0.28, { side: THREE.DoubleSide, envMapIntensity: 2 })), 0, 0.15, 0);
+      add(bowl, new THREE.CylinderGeometry(0.008, 0.008, 0.12, 6), M.dark, 0, 0.06, 0);
+      const core = add(bowl, new THREE.SphereGeometry(0.03, 12, 10), this.glowMat('#b26bff', 4), 0, 0.12, 0); core.name = 'jamCore'; core.castShadow = false;
+      for (const zz of [-0.09, 0.09]) { add(body, new THREE.CylinderGeometry(0.006, 0.009, 0.22, 6), M.dark, 0.12, top + 0.06, zz, 0, 0, 0.25); const tip = add(body, new THREE.SphereGeometry(0.016, 8, 6), M.eyeRed, 0.095, top + 0.17, zz); tip.castShadow = false; }
+    }
     root.userData.spin = []; root.userData.glb = true; root.userData.size = cfg.size; root.userData.height = sz.y * k;
     return root;
   },
@@ -10357,7 +10409,7 @@ const R3D = {
   },
   buildEnemy(type) {
     // Ersatzformen ohne eigenes Modell: Reparaturdrohne wie Schildträger, Tarnpanzer wie Panzerkäfer
-    const alias = { healer: 'shield', stealth: 'tank' }[type];
+    const alias = { healer: 'shield', stealth: 'tank', jammer: 'fast' }[type];
     if (alias) { const r = this.buildEnemy(alias); r.userData.paintKey = alias; return r; }
     const M = this.M, cfg = CONFIG.enemies[type];
     this.enemyPaint = this.enemyPaint || {};
@@ -11516,7 +11568,7 @@ const R3D = {
         const s = (e.radius / T) / (e.boss ? 0.5 : e.type === 'tank' ? 0.34 : 0.3);
         if (e.chief) { m.scale.multiplyScalar(e.chief.scale); const cc = new THREE.Color(e.chief.color); for (const mt of m.userData.mats || []) if (mt.color) mt.color.lerp(cc, 0.35); }
         if (m.userData.glb) {
-          return { obj, kind: 'enemy', model: m, body: m.getObjectByName('body'), mats: m.userData.mats, spin: [], wings: [], legs: [], glb: true, turret: m.userData.turret, cfg: this.ENEMY_MODELS[e.type], seed: Math.random() * 10 };
+          return { obj, kind: 'enemy', model: m, body: m.getObjectByName('body'), mats: m.userData.mats, spin: [], wings: [], legs: [], glb: true, turret: m.userData.turret, cfg: this.ENEMY_MODELS[e.type], seed: Math.random() * 10, jamDish: m.getObjectByName('jamDish'), jamCore: m.getObjectByName('jamCore') };
         }
         m.scale.setScalar(s * (e.boss ? 1.35 : e.type === 'tank' ? 1.45 : 1.6));
         const spin = []; m.traverse(c => { if (m.userData.spin.includes(c.uuid) || c.geometry === this.geo.dRotor || c.geometry === this.geo.bSaw) spin.push(c); });
@@ -11528,6 +11580,7 @@ const R3D = {
         let y = cy, rx = 0, rz = 0;
         if (e.flying) { y += Math.sin(ph * 0.5) * 0.06; rx = Math.sin(ph * 0.33) * 0.12; }
         else if (e.type === 'fast') { y += Math.sin(ph * 0.9) * 0.025; rz = -0.06; }
+        else if (e.type === 'jammer') { y += Math.sin(ph * 0.6) * 0.035; rz = Math.sin(ph * 0.45) * 0.05; rx = Math.sin(ph * 0.3) * 0.04; }
         else if (e.type === 'mini') { y += Math.abs(Math.sin(ph * 1.6)) * 0.035; rx = Math.sin(ph * 1.6) * 0.08; }
         else { y += Math.abs(Math.sin(ph * 3.1)) * 0.008; rz = Math.sin(ph * 0.7) * 0.015; }
         o.obj.position.set(this.X(e.x), y, this.Z(e.y));
@@ -11543,6 +11596,14 @@ const R3D = {
             game.particles.burst(e.x + Math.cos(a) * rr, e.y + Math.sin(a) * rr, { count: 1, colors: ['#8fd8ff', '#d8f4ff'], speed: 25, life: 0.5, size: 3, type: 'glow', z: enemyZ(e) * 1.1 }); }
         }
         if (e.cfg.heal) this.addGlow(this.X(e.x), y + 0.45, this.Z(e.y), 0.35, 0.4, 1, 0.55, 0.55 + 0.25 * Math.sin(this.time * 4 + e.phase));
+        if (o.jamDish) {
+          // Störsender: Schüssel dreht schneller, je näher der Impuls; Sender glüht auf
+          const ch = e.jamCharge || 0, stun = e.stunT > 0;
+          if (!stun) o.jamDish.rotation.y += dt * (2 + ch * 14);
+          const gy = y + (o.model.userData.height || 0.4) + 0.2, pk = ch * ch;
+          this.addGlow(this.X(e.x), gy, this.Z(e.y), 0.18 + pk * 0.5 + (e.jamFx > 0 ? e.jamFx * 0.9 : 0), 0.72, 0.42, 1, stun ? 0.1 : 0.35 + pk * 1.1 + Math.max(0, e.jamFx) * 1.5);
+          if (ch > 0.2 && !stun && !game.paused && Math.random() < dt * 25 * ch) game.particles.burst(e.x, e.y, { count: 1, colors: ['#e2c8ff', '#b57aff'], speed: 40, life: 0.35, size: 2, type: 'spark', z: (gy) * T });
+        }
         for (const mt of o.mats) {
           if (fl) { mt.emissive.setRGB(1, 1, 1); mt.emissiveIntensity = e.hitFlash * 3.5; }
           else if (fr) { mt.emissive.setRGB(0.25, 0.6, 1); mt.emissiveIntensity = 0.35; }
@@ -11550,6 +11611,7 @@ const R3D = {
           else if (mt.emissiveIntensity !== 0 && !mt.emissiveMap) mt.emissiveIntensity = 0;
           else if (mt.emissiveMap) { mt.emissive.setRGB(1, 1, 1); mt.emissiveIntensity = 1; }
         }
+        if (o.jamCore) { const cm = o.jamCore.material, ch = e.jamCharge || 0; cm.emissive.set('#b26bff'); cm.emissiveIntensity = e.stunT > 0 ? 0.4 : 2 + ch * ch * 10 + Math.max(0, e.jamFx) * 10; }
         continue;
       }
       const hov = ENEMY_Z[e.type] || 0;
@@ -12622,7 +12684,7 @@ const UI = {
       return;
     }
     const wo = game.waveOpts || {};
-    info.innerHTML = `<div class="title">Feindliche Drohnen</div><div class="legend">${Object.entries(CONFIG.enemies).filter(([k, e]) => !e.hidden && (k !== 'splitter' || wo.splitter) && (k !== 'shield' || wo.shield)).map(([k, e]) =>
+    info.innerHTML = `<div class="title">Feindliche Drohnen</div><div class="legend">${Object.entries(CONFIG.enemies).filter(([k, e]) => !e.hidden && (k !== 'splitter' || wo.splitter) && (k !== 'shield' || wo.shield) && (k !== 'jammer' || wo.jammer)).map(([k, e]) =>
       `<canvas width="68" height="68" data-enemy="${k}"></canvas><div><b>${e.name}</b><br><span class="muted">${e.desc}${e.armor ? ' · Panzerung' : ''}${e.lives > 1 ? ' · kostet ' + e.lives + ' Leben' : ''}</span></div>`).join('')}</div>`;
     info.querySelectorAll('canvas[data-enemy]').forEach(cv => { cv.style.cursor = 'pointer'; cv.onclick = () => Lexicon.show(cv.dataset.enemy, false); });
     info.querySelectorAll('canvas[data-enemy]').forEach(cv => {
