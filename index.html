@@ -88,19 +88,23 @@
 
   #gl{display:none}
   #stage.three{padding:0;overflow:hidden;background:#9fb6cf}
-  #nukeBtn{position:absolute;left:12px;bottom:12px;z-index:5;display:none;align-items:center;gap:8px;padding:7px 12px 7px 8px;border-radius:14px;
-    background:linear-gradient(180deg,rgba(60,22,18,.92),rgba(30,12,10,.92));border:1px solid rgba(255,120,60,.55);color:#ffe2c8;box-shadow:0 4px 16px rgba(0,0,0,.45);
-    --p:0;overflow:hidden}
-  #nukeBtn::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.55);transform-origin:left;transform:scaleX(var(--p));pointer-events:none}
-  #nukeBtn .ic{font-size:24px;line-height:1;color:#ffcf4a;text-shadow:0 0 10px rgba(255,170,40,.7);position:relative}
-  #nukeBtn .tx{display:flex;flex-direction:column;align-items:flex-start;line-height:1.1;position:relative}
-  #nukeBtn b{font-size:12.5px;letter-spacing:.02em}
-  #nukeBtn small{font-size:11px;color:#ffcf8a;font-weight:700}
-  #nukeBtn.on{display:flex}
-  #nukeBtn.cant{filter:saturate(.35) brightness(.8)}
-  #nukeBtn.aim{border-color:#ffd24a;box-shadow:0 0 0 2px rgba(255,210,74,.55),0 0 22px rgba(255,160,40,.55)}
-  #nukeBtn.ready .ic{animation:nukePulse 1.6s ease-in-out infinite}
-  @keyframes nukePulse{50%{transform:scale(1.15);text-shadow:0 0 16px rgba(255,190,60,.95)}}
+  .shop-item.nuke-item{display:none;--p:0}
+  .shop-item.nuke-item.on{display:flex}
+  .nuke-item::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.55);transform-origin:left;transform:scaleX(var(--p));pointer-events:none}
+  .nuke-item canvas{background:radial-gradient(circle at 40% 35%,#5a2a1a,#24100c)!important}
+  .nuke-item.aim{border-color:#ffd24a;box-shadow:0 0 0 1px #ffd24a,0 0 22px rgba(255,170,40,.45)}
+  .nuke-item.ready canvas{animation:nukePulse 1.6s ease-in-out infinite}
+  @keyframes nukePulse{50%{filter:brightness(1.35) drop-shadow(0 0 6px rgba(255,180,40,.8))}}
+  #wavePrev{position:absolute;left:12px;bottom:52px;z-index:4;display:none;align-items:center;gap:5px;flex-wrap:wrap;max-width:62%;padding:5px 8px;border-radius:12px;
+    background:rgba(10,14,22,.72);border:1px solid rgba(255,255,255,.1);pointer-events:none;font-size:11px;color:#c5d2df}
+  #wavePrev.on{display:flex}
+  #wavePrev .wl{font-weight:800;color:#fff;margin-right:2px;white-space:nowrap}
+  #wavePrev .ch{display:flex;align-items:center;gap:2px;padding:1px 5px 1px 2px;border-radius:8px;background:rgba(255,255,255,.07)}
+  #wavePrev .ch.boss{background:rgba(220,40,50,.35);box-shadow:inset 0 0 0 1px rgba(255,90,90,.6)}
+  #wavePrev .ch img{width:24px;height:24px}
+  #wavePrev .ch em{width:12px;height:12px;border-radius:50%;display:inline-block;margin:0 2px}
+  #wavePrev .ch b{color:#fff;font-size:12px}
+  #wavePrev .ch i{font-style:normal;font-size:10px;color:#c9a2ff}
   #stage.three #gl{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   #stage.three #game{position:absolute;inset:0;width:100%;height:100%;border-radius:0;box-shadow:none;background:transparent}
   /* ---------- Seitenleiste ---------- */
@@ -191,8 +195,8 @@
   .menu-panel{max-width:380px;text-align:center}
   .menu-panel h1{font-size:34px}
   .menu-panel button{display:block;width:100%;margin-top:12px;padding:13px}
-  .toggle-row{display:flex;gap:8px;margin-top:12px}
-  .toggle-row button{flex:1;margin-top:0}
+  .toggle-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .toggle-row button{flex:1 1 40%;margin-top:0}
 
   /* ---------- Startbildschirm mit Reitern ---------- */
   .start-panel{max-width:1140px;padding:22px 26px}
@@ -427,10 +431,9 @@
   }
   /* ---------- Handy: Menüs kompakt ---------- */
   @media (max-height: 520px) and (orientation: landscape), (max-width: 600px) and (orientation: portrait){
-    #nukeBtn{left:8px;bottom:8px;padding:5px 9px 5px 6px;gap:6px;border-radius:12px}
-    #nukeBtn .ic{font-size:20px}
-    #nukeBtn b{font-size:11px}
-    #nukeBtn small{font-size:10px}
+    #wavePrev{left:8px;bottom:50px;padding:3px 6px;font-size:10px;gap:3px;max-width:75%}
+    #wavePrev .ch img{width:19px;height:19px}
+    #wavePrev .ch b{font-size:11px}
     .resume{flex-wrap:wrap;gap:8px;padding:8px 10px;margin-top:8px}
     .resume #resumeBtn{order:3;flex:1 1 100%;font-size:16px;padding:10px}
     .overlay{padding:6px;padding-left:max(6px,env(safe-area-inset-left));padding-right:max(6px,env(safe-area-inset-right));align-items:flex-start}
@@ -503,7 +506,8 @@
   </header>
   <div id="main">
     <div id="stage"><canvas id="gl"></canvas><canvas id="game"></canvas>
-      <button id="nukeBtn" title="Atombombe (Taste B): frei auf die Karte werfen"><span class="ic">☢</span><span class="tx"><b>Atombombe</b><small id="nukeInfo">💰 400</small></span></button></div>
+      <div id="wavePrev"></div>
+</div>
     <aside id="sidebar">
       <section id="shopSec">
         <h2>Roboter-Werkstatt</h2>
@@ -572,7 +576,7 @@
     <h1>PAUSE</h1>
     <button id="resumeBtn" class="primary">▶ Weiterspielen</button>
     <button id="restartBtn">↻ Neu starten</button>
-    <div class="toggle-row"><button id="menuMuteBtn">🔊 Ton an</button><button id="brightBtn">☀ Hell</button><button id="gfxBtn">🔍 Scharf</button></div>
+    <div class="toggle-row"><button id="menuMuteBtn">🔊 Ton an</button><button id="brightBtn">☀ Hell</button><button id="gfxBtn">🔍 Scharf</button><button id="musicBtn">🎵 Musik an</button></div>
     <button id="mainMenuBtn" class="danger">⌂ Hauptmenü</button>
   </div>
 </div>
@@ -6280,6 +6284,65 @@ const ASSETS = {
 /* =====================================================================
    3. SOUND – prozedural mit Web Audio erzeugt (keine Dateien nötig)
    ===================================================================== */
+/* =====================================================================
+   Musik: düsterer, ruhiger Soundtrack aus Web-Audio (keine Dateien).
+   Grundton-Drohne + langsames Moll-Arpeggio mit Echo; während Wellen
+   kommen Puls und Bass dazu, beim Koloss wird es schwerer.
+   ===================================================================== */
+const Music = {
+  on: (() => { try { return localStorage.getItem('solarguard_music') !== '0'; } catch (e) { return true; } })(),
+  started: false, mood: 1, step: 0, nextT: 0, timer: null,
+  // Akkordfolge (Grundton in Hz, Moll-Skala darüber): Am – F – Dm – E
+  CHORDS: [[110, [0, 3, 7, 10, 12, 15]], [87.31, [0, 4, 7, 11, 12, 16]], [73.42, [0, 3, 7, 10, 12, 15]], [82.41, [0, 4, 7, 10, 12, 13]]],
+  start() {
+    const c = SFX.ctx; if (!c || this.started) return; this.started = true;
+    this.out = c.createGain(); this.out.gain.value = 0; this.out.connect(SFX.master);
+    // Echo für die Melodie
+    this.delay = c.createDelay(1.5); this.delay.delayTime.value = 0.54;
+    const fb = c.createGain(); fb.gain.value = 0.38; const dl = c.createBiquadFilter(); dl.type = 'lowpass'; dl.frequency.value = 1800;
+    this.delay.connect(dl); dl.connect(fb); fb.connect(this.delay); dl.connect(this.out);
+    // Drohne: zwei leicht verstimmte Sägezähne durch ein langsam atmendes Tiefpassfilter
+    this.droneF = c.createBiquadFilter(); this.droneF.type = 'lowpass'; this.droneF.frequency.value = 260; this.droneF.Q.value = 3;
+    const dg = c.createGain(); dg.gain.value = 0.11; this.droneF.connect(dg); dg.connect(this.out);
+    this.drones = [0, 1, 2].map(i => { const o = c.createOscillator(); o.type = i === 2 ? 'triangle' : 'sawtooth'; o.frequency.value = 55; o.detune.value = [-7, 6, 0][i]; o.connect(this.droneF); o.start(); return o; });
+    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 140; lfo.connect(lg); lg.connect(this.droneF.frequency); lfo.start();
+    this.nextT = c.currentTime + 0.1;
+    this.timer = setInterval(() => this.tick(), 60);
+    this.apply();
+  },
+  apply() { if (this.out && SFX.ctx) this.out.gain.setTargetAtTime(this.on ? 0.55 : 0, SFX.ctx.currentTime, 0.6); },
+  toggle() { this.on = !this.on; try { localStorage.setItem('solarguard_music', this.on ? '1' : '0'); } catch (e) {} if (this.on) this.start(); this.apply(); return this.on; },
+  setMood(m) { this.mood = m; if (!this.started && this.on && SFX.ctx && SFX.ctx.state === 'running') this.start(); },
+  tick() {
+    const c = SFX.ctx; if (!c || !this.on || SFX.muted || document.hidden) { if (c) this.nextT = Math.max(this.nextT, c.currentTime + 0.05); return; }
+    const spb = 60 / 76 / 2;   // Achtel bei 76 BPM
+    while (this.nextT < c.currentTime + 0.25) { this.note(this.step, this.nextT); this.step++; this.nextT += spb; }
+  },
+  note(step, t) {
+    const c = SFX.ctx, bar = Math.floor(step / 16), [root, sc] = this.CHORDS[bar % 4], i = step % 16, m = this.mood;
+    if (i === 0) this.drones.forEach((o, k) => o.frequency.setTargetAtTime(root / 2 * (k === 2 ? 2 : 1), t, 0.8));
+    // Melodie: sparsames Arpeggio, bei mehr Spannung dichter
+    const pat = [0, -1, 2, -1, 1, -1, 3, -1, 2, -1, 4, -1, 1, 5, -1, -1];
+    const idx = pat[i], dense = m >= 2 || i % 4 === 0;
+    if (idx >= 0 && dense && m > 0) this.pluck(root * 2 * Math.pow(2, sc[idx] / 12), t, m >= 3 ? 0.05 : 0.04);
+    // Puls während Wellen: dumpfe Trommel auf 1 und 3, leises Rauschen dazwischen
+    if (m >= 2) {
+      if (i % 4 === 0) this.kick(t, m >= 3 ? 0.32 : 0.22);
+      if (i % 4 === 2) this.hat(t, 0.025);
+      if (m >= 3 && i % 2 === 1) this.bass(root / 2, t, 0.09);
+    }
+  },
+  env(g, t, a, d, v) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); },
+  pluck(f, t, v) {
+    const c = SFX.ctx, o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
+    o.type = 'triangle'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = 2400;
+    o.connect(lp); lp.connect(g); g.connect(this.out); g.connect(this.delay); this.env(g, t, 0.01, 1.1, v); o.start(t); o.stop(t + 1.2);
+  },
+  kick(t, v) { const c = SFX.ctx, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.22); o.connect(g); g.connect(this.out); this.env(g, t, 0.005, 0.3, v); o.start(t); o.stop(t + 0.35); },
+  hat(t, v) { const c = SFX.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = SFX.noise; f.type = 'highpass'; f.frequency.value = 6000; s.connect(f); f.connect(g); g.connect(this.out); this.env(g, t, 0.003, 0.06, v); s.start(t, Math.random()); s.stop(t + 0.08); },
+  bass(f, t, v) { const c = SFX.ctx, o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = 320; o.connect(lp); lp.connect(g); g.connect(this.out); this.env(g, t, 0.01, 0.28, v); o.start(t); o.stop(t + 0.32); },
+};
+
 const SFX = {
   ctx: null, master: null, noise: null, last: {},
   muted: (() => { try { return localStorage.getItem('solarguard_muted') === '1'; } catch (e) { return false; } })(),
@@ -8149,6 +8212,20 @@ class Game {
   renderOverlay3D(c, realDt) {
     if (this.shake > 0) this.shake = Math.max(0, this.shake - realDt * 25);
     const SW = view.sw, SH = view.sh, tp = (R3D.tilePx || 48) * R3D.zoom, ks = clamp(tp / 48, 0.75, 1.6);
+    // Rangabzeichen: pro Upgrade-Stufe ein Winkel vor dem Turm, auf Max-Stufe gold mit Stern
+    for (const t of this.towers) {
+      if (t.level <= 0 || t.dropAnim > 0 || t.type === 'wall') continue;
+      const p = R3D.project(t.x, t.y + T * 0.46, 2), max = t.level >= t.maxLevel, col = max ? '#ffd24a' : t.cfg.color;
+      const w = clamp(tp * 0.2, 8, 17), h = w * 0.42, gap = h * 0.95, n = t.level;
+      c.lineJoin = 'round'; c.lineCap = 'round';
+      for (let i = 0; i < n; i++) {
+        const y = p.y - i * gap;
+        c.beginPath(); c.moveTo(p.x - w / 2, y + h / 2); c.lineTo(p.x, y - h / 2); c.lineTo(p.x + w / 2, y + h / 2);
+        c.strokeStyle = 'rgba(8,10,14,0.85)'; c.lineWidth = Math.max(4, w * 0.36); c.stroke();
+        c.strokeStyle = col; c.lineWidth = Math.max(2.2, w * 0.2); c.stroke();
+      }
+      if (max) { const y = p.y - n * gap - h * 0.4; c.font = `900 ${Math.round(w * 0.9)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(8,10,14,0.85)'; c.strokeText('★', p.x, y); c.fillStyle = '#ffe07a'; c.fillText('★', p.x, y); }
+    }
     // Lebensbalken über beschädigten Gegnern
     for (const e of this.enemies) {
       if (e.hp >= e.maxHp || e.boss) continue;
@@ -8807,7 +8884,7 @@ const R3D = {
     const sock = m.getObjectByName('Sockel'), turm = m.getObjectByName('Turm');
     const box = new THREE.Box3().setFromObject(holder), sz = box.getSize(new THREE.Vector3());
     const cb = sock ? new THREE.Box3().setFromObject(sock) : box, c = cb.getCenter(new THREE.Vector3());
-    const k = Math.min(cfg.size / Math.max(sz.x, sz.z), cfg.h / sz.y) * (1 + lvl * 0.07);
+    const k = Math.min(cfg.size / Math.max(sz.x, sz.z), cfg.h / sz.y) * (1 + lvl * 0.12);
     holder.scale.setScalar(k); holder.position.set(-c.x * k, 0.165 - box.min.y * k, -c.z * k); holder.userData.y0 = holder.position.y; holder.userData.k = k;
     const mats = new Map();
     m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true;
@@ -10199,6 +10276,16 @@ const UI = {
       b.addEventListener('pointerleave', () => this.hideTooltip());
       shop.appendChild(b);
     }
+    {
+      // Atombombe als letzter Eintrag in der Werkstatt
+      const nb = document.createElement('button'), N = CONFIG.nuke;
+      nb.className = 'shop-item nuke-item'; nb.id = 'nukeBtn'; nb.style.setProperty('--c', '#ffb020'); nb.title = 'Atombombe (Taste B): frei auf die Karte werfen';
+      nb.innerHTML = `<canvas width="100" height="100"></canvas><span class="txt"><span class="nm">Atombombe</span><span class="role">Abwurf, wohin du willst</span><span class="cost" id="nukeInfo">💰 ${N.cost}</span></span><span class="key">B</span>`;
+      const ic = nb.querySelector('canvas').getContext('2d');
+      ic.textAlign = 'center'; ic.textBaseline = 'middle'; ic.font = '900 70px system-ui, sans-serif'; ic.shadowColor = 'rgba(255,170,40,.9)'; ic.shadowBlur = 14; ic.fillStyle = '#ffcf3a'; ic.fillText('☢', 50, 54);
+      nb.addEventListener('click', () => this.toggleNuke());
+      shop.appendChild(nb);
+    }
     $('info').addEventListener('click', e => {
       const btn = e.target.closest('button'); if (!btn || !game) return;
       const t = game.selectedTower;
@@ -10208,12 +10295,13 @@ const UI = {
       else if (btn.dataset.action === 'cancel' || btn.dataset.action === 'close') { game.placingType = null; game.pendingCell = null; game.selectedTower = null; game.aimNuke = false; game.nukeTarget = null; this.renderInfo(); }
     });
     $('nextWaveBtn').addEventListener('click', () => game && game.callNextWave());
-    $('nukeBtn').addEventListener('click', () => this.toggleNuke());
     $('pauseBtn').addEventListener('click', () => this.togglePause());
     document.querySelectorAll('.speedBtn').forEach(b => b.addEventListener('click', () => { if (game) { game.speed = +b.dataset.speed; game.sfx('click'); } }));
     $('menuBtn').addEventListener('click', () => this.openMenu());
     $('muteBtn').addEventListener('click', () => this.toggleMute());
     $('menuMuteBtn').addEventListener('click', () => this.toggleMute());
+    $('musicBtn').textContent = Music.on ? '🎵 Musik an' : '🎵 Musik aus';
+    $('musicBtn').addEventListener('click', () => { SFX.init(); $('musicBtn').textContent = Music.toggle() ? '🎵 Musik an' : '🎵 Musik aus'; });
     $('brightBtn').textContent = (R3D.BRIGHT.find(b => b[0] === R3D.bright) || R3D.BRIGHT[1])[1];
     $('brightBtn').addEventListener('click', () => { $('brightBtn').textContent = R3D.cycleBright(); });
     { const G = R3D.GFX[R3D.gfx]; R3D.maxDpr = G.cap; R3D.minDpr = G.floor; $('gfxBtn').textContent = G.label; }
@@ -10295,7 +10383,7 @@ const UI = {
   /** Nach dem Laden der 3D-Modelle: Shop-Bilder neu rendern */
   refreshTowerIcons() {
     if (!R3D.ok) return; this._ti = {};
-    document.querySelectorAll('#shop .shop-item').forEach(b => { const c = b.querySelector('canvas'); if (c) R3D.towerIcon(b.dataset.type, c); });
+    document.querySelectorAll('#shop .shop-item[data-type]').forEach(b => { const c = b.querySelector('canvas'); if (c) R3D.towerIcon(b.dataset.type, c); });
     if (game && game.selectedTower) this.renderInfo();
     if (!$('startScreen').classList.contains('hidden')) this.buildStartScreen();
   },
@@ -10446,6 +10534,27 @@ const UI = {
   togglePause() { if (game && game.state === 'playing' && !game.demo) { game.paused = !game.paused; game.autoPaused = false; game.sfx('click'); } },
 
   /* ---------- Shop & Tooltip ---------- */
+  /** Vorschau der nächsten Welle: welche Drohnen und wie viele (unten links auf dem Spielfeld) */
+  wavePreview() {
+    const el = $('wavePrev'), g = game;
+    const show = !!g && !g.demo && g.state === 'playing' && g.waveNumber < g.totalWaves;
+    const key = show ? (g.waveNumber + 1) + ':' + (R3D.modelsReady ? 1 : 0) : '';
+    if (this._wpKey === key) return; this._wpKey = key;
+    if (!show) { el.classList.remove('on'); return; }
+    const n = g.waveNumber + 1, cnt = {};
+    for (const q of CONFIG.waves.composition(n, g.waveOpts || {})) cnt[q.type] = (cnt[q.type] || 0) + q.count;
+    el.innerHTML = `<span class="wl">Welle ${n}:</span>` + Object.entries(cnt).map(([k, c]) => { const e = CONFIG.enemies[k];
+      return `<span class="ch${e.boss ? ' boss' : ''}" title="${e.name}">${this.enemyImg(k)}<b>${c}</b>${e.flying ? '<i>✈</i>' : ''}</span>`; }).join('');
+    el.classList.add('on');
+  },
+  enemyImg(k) {
+    if (!R3D.ok) return `<em style="background:${CONFIG.enemies[k].color}"></em>`;
+    R3D.enemyIcons = R3D.enemyIcons || {};
+    let cv = R3D.enemyIcons[k];
+    if (!cv) { cv = document.createElement('canvas'); cv.width = cv.height = 136; R3D.enemyIcon(k, cv); R3D.enemyIcons[k] = cv; }
+    if (!cv._url) cv._url = cv.toDataURL();
+    return `<img src="${cv._url}" alt="">`;
+  },
   toggleNuke() {
     if (!game || game.state !== 'playing' || game.demo) return;
     if (!game.aimNuke && !game.nukeReady()) { game.sfx('error'); this.toastNuke('Die Atombombe lädt noch ' + Math.ceil(game.nukeCd) + ' s'); return; }
@@ -10608,18 +10717,20 @@ const UI = {
     const now = performance.now();
     if (now - (this._uiT || 0) < 100) { this.refreshInfo(); return; }
     this._uiT = now;
+    this.wavePreview();
+    Music.setMood(game.demo || game.state !== 'playing' ? 0 : game.paused ? 0.5 : game.enemies.some(e => e.boss) ? 3 : game.activeWaves.length ? 2 : 1);
     {
       const nb = $('nukeBtn'), on = !game.demo && game.state === 'playing' && !!R3D.ok, N = CONFIG.nuke;
       nb.classList.toggle('on', on);
       if (on) {
         const ready = game.nukeReady(), rich = game.money >= N.cost;
         nb.style.setProperty('--p', ready ? 0 : (game.nukeCd / N.cooldown).toFixed(3));
-        setText($('nukeInfo'), !ready ? (game.nukes.length ? 'Einschlag…' : 'lädt ' + Math.ceil(game.nukeCd) + ' s') : '💰 ' + N.cost);
+        setText($('nukeInfo'), !ready ? (game.nukes.length ? '☢ …' : '⏳ ' + Math.ceil(game.nukeCd) + ' s') : '💰 ' + N.cost);
         nb.classList.toggle('cant', !ready || !rich); nb.classList.toggle('ready', ready && rich && !game.aimNuke); nb.classList.toggle('aim', !!game.aimNuke);
       }
     }
     (this._speedBtns || (this._speedBtns = [...document.querySelectorAll('.speedBtn')])).forEach(b => b.classList.toggle('active', +b.dataset.speed === game.speed));
-    (this._shopBtns || (this._shopBtns = [...document.querySelectorAll('.shop-item')])).forEach(b => {
+    (this._shopBtns || (this._shopBtns = [...document.querySelectorAll('.shop-item[data-type]')])).forEach(b => {
       const cost = TCFG[b.dataset.type].levels[0].cost;
       if (b._cost !== cost) { b._cost = cost; b.querySelector('.cost').textContent = '💰 ' + cost; }
       b.classList.toggle('cant', game.money < cost);
@@ -10966,7 +11077,7 @@ ASSETS.load(() => {
     return;
   }
   // Icons, Vorschauen und Hintergrund mit den echten Grafiken neu zeichnen
-  document.querySelectorAll('.shop-item').forEach(b => {
+  document.querySelectorAll('.shop-item[data-type]').forEach(b => {
     const cv = b.querySelector('canvas'), ic = cv.getContext('2d');
     ic.setTransform(1, 0, 0, 1, 0, 0); ic.clearRect(0, 0, cv.width, cv.height); ic.scale(2, 2);
     drawTowerShape(ic, b.dataset.type, 25, 24, -Math.PI / 4, 0, 0, 40 / T);
