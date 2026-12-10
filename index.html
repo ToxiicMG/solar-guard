@@ -9262,7 +9262,7 @@ const R3D = {
       glass: this.std('#0b1622', 0.3, 0.06), rust: this.std('#8b5634', 0.55, 0.62), rustDark: this.std('#5a3a28', 0.5, 0.7),
       white: this.std('#e7ecf1', 0.2, 0.35), hazard: this.std('#f0b92a', 0.2, 0.5), copper: this.std('#c8773a', 0.95, 0.3), redTip: this.std('#d8322a', 0.3, 0.4),
       trunk: this.std('#6b4a30', 0, 0.9), rock: this.std('#8a8c86', 0, 0.9, { flatShading: true }),
-      leaf: this.std('#ffffff', 0, 0.92, { flatShading: true }),
+      leaf: this.std('#ffffff', 0, 0.92, { flatShading: true }), leaf2: this.std('#ffffff', 0, 0.88, { vertexColors: true }), rock2: this.std('#ffffff', 0, 0.92, { flatShading: true, vertexColors: true }),
       panel: this.std('#ffffff', 0.55, 0.16, { map: this.texPanel }),
       tuft: new THREE.MeshStandardMaterial({ map: this.texTuft, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1, color: '#d8e8b0' }),
       eyeRed: this.glowMat('#ff2a1a', 6), eyeCyan: this.glowMat('#5ff4ff', 5), eyeAmber: this.glowMat('#ffb020', 5),
@@ -9279,9 +9279,68 @@ const R3D = {
     this.matRoad = new THREE.MeshStandardMaterial({ map: this.texRoad, vertexColors: true, color: '#c4b29a', roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     this.uTint = { value: new THREE.Color(1, 1, 1) }; this.uSat = { value: 1 }; this.uSnow = { value: 0 };
     this.addCloudShadows(this.matGround, 1); this.addCloudShadows(this.matRoad, 0.16); this.addCloudShadows(M.tuft, 0.9);
+    this.addTerrainDetail(this.matGround);
+    this.addTopSnow(M.leaf2); this.addTopSnow(M.rock2); this.addPuddles(this.matRoad);
     // Geister-Material für die Bauvorschau
     this.ghostOk = new THREE.MeshStandardMaterial({ color: '#7dffb0', emissive: '#2bd47a', emissiveIntensity: 0.6, transparent: true, opacity: 0.55, depthWrite: false });
     this.ghostBad = new THREE.MeshStandardMaterial({ color: '#ff7d7d', emissive: '#d42b2b', emissiveIntensity: 0.6, transparent: true, opacity: 0.55, depthWrite: false });
+  },
+  /** Natürlicherer Boden: Grastextur in zwei Maßstäben gemischt (keine sichtbaren Kacheln), große trockene und satte Flächen,
+      neben dem Weg abgetretenes Gras mit Erde (Maske aus den Wegfeldern, in setMap erzeugt) */
+  addTerrainDetail(mat) {
+    const U = this.uTer = { uPathMask: { value: this.texBlank || (this.texBlank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)) }, uMaskO: { value: new THREE.Vector2(-20, -12) },
+      uMaskS: { value: new THREE.Vector2(40, 24) }, uDirt: { value: new THREE.Color('#6d5a44') }, uDry: { value: 1 } };
+    this.texBlank.needsUpdate = true;
+    const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey;
+    mat.customProgramCacheKey = () => key() + 'ter';
+    mat.onBeforeCompile = (sh, r) => {
+      prev(sh, r); Object.assign(sh.uniforms, U);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uPathMask; uniform vec2 uMaskO; uniform vec2 uMaskS; uniform vec3 uDirt; uniform float uDry;')
+        .replace('#include <map_fragment>', `#ifdef USE_MAP
+          vec4 sampledDiffuseColor = texture2D(map, vMapUv);
+          vec4 s2 = texture2D(map, vMapUv * 0.41 + vec2(0.37, 0.71));
+          float tb = smoothstep(0.2, 0.8, texture2D(uCloud, vWP.xz * 0.045 + 0.21).r * 1.5);
+          diffuseColor *= mix(sampledDiffuseColor, s2, tb * 0.65);
+          #endif`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          { float mv = texture2D(uCloud, vWP.xz * 0.028 + vec2(0.13, 0.57)).r, dry = smoothstep(0.3, 0.8, texture2D(uCloud, vWP.xz * 0.061 + vec2(0.71, 0.29)).r * 1.3);
+            diffuseColor.rgb *= 0.85 + 0.3 * mv;
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.2, 1.03, 0.62), dry * 0.5 * uDry);
+            float wear = texture2D(uPathMask, (vWP.xz - uMaskO) / uMaskS).r, wn = texture2D(uCloud, vWP.xz * 0.37 + 0.5).r;
+            float wk = smoothstep(0.16, 0.6, wear + (wn - 0.45) * 0.5);
+            diffuseColor.rgb = mix(diffuseColor.rgb, uDirt * (0.78 + 0.45 * wn) * (0.85 + 0.3 * sampledDiffuseColor.g), wk * 0.72); }`);
+    };
+  },
+  /** Pfützen auf dem Weg bei Regen: dunkler und spiegelnd (geringe Rauheit) */
+  addPuddles(mat) {
+    const U = this.uWet = { value: 0 }, prev = mat.onBeforeCompile, key = mat.customProgramCacheKey;
+    mat.customProgramCacheKey = () => key() + 'wet';
+    mat.onBeforeCompile = (sh, r) => {
+      prev(sh, r); sh.uniforms.uWet = U;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWet;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float pud = uWet * smoothstep(0.6, 0.72, texture2D(uCloud, vWP.xz * 0.23 + vec2(0.3, 0.8)).r * 1.1);
+          diffuseColor.rgb *= 1.0 - 0.35 * pud;`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          roughnessFactor = mix(roughnessFactor, 0.06, pud);`);
+    };
+  },
+  /** Schneehauben auf Baumkronen und Felsen (nur nach oben zeigende Flächen), Stärke = Schnee der Karte */
+  addTopSnow(mat) {
+    mat.customProgramCacheKey = () => 'topSnow';
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.uSnow = this.uSnow;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp;')
+        .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+          { vec3 wn = objectNormal;
+            #ifdef USE_INSTANCING
+              wn = mat3(instanceMatrix) * wn;
+            #endif
+            vUp = normalize(mat3(modelMatrix) * wn).y; }`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUp; uniform float uSnow;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          if (uSnow > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.88, 0.94), min(1.0, uSnow * 1.3) * smoothstep(0.3, 0.75, vUp));`);
+    };
   },
   addCloudShadows(mat, snowK = 1) {
     mat.customProgramCacheKey = () => 'cloud' + snowK;   // eigenes Shader-Programm je Schnee-Stärke
@@ -9301,6 +9360,34 @@ const R3D = {
     };
   },
 
+  /** Knubbelige Kugel (Baumkrone, Fels): Ikosaeder mit Rauschen verformt, Farbverlauf von dunkel (unten) nach hell (oben) */
+  lumpGeo(r, detail, amp, lo, hi, seed, flatBottom = false) {
+    let g = new THREE.IcosahedronGeometry(r, detail); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = THREE.mergeVertices(g);
+    const p = g.attributes.position, c = new Float32Array(p.count * 3), v = new THREE.Vector3();
+    const n = (x, y, z) => Math.sin(x * 5.1 + seed) * Math.cos(y * 4.3 - seed * 0.7) + Math.sin(z * 6.7 + x * 2.1 + seed * 1.3) * 0.6 + Math.cos(y * 9.1 + z * 3.3) * 0.25;
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).normalize();
+      const k = 1 + amp * n(v.x, v.y, v.z) / 1.85; let y = v.y * r * k;
+      if (flatBottom && y < -r * 0.25) y = -r * 0.25 + (y + r * 0.25) * 0.25;
+      p.setXYZ(i, v.x * r * k, y, v.z * r * k);
+      const t = lo + (hi - lo) * Math.min(1, Math.max(0, (v.y + 1) / 2 + 0.12 * n(v.z, v.x, v.y)));
+      c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = t;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals();
+    return g;
+  },
+  /** Tannen-Etage: Kegel mit hängendem, gezacktem Rand; unten dunkler */
+  pineGeo() {
+    const g = new THREE.ConeGeometry(1, 1.1, 10, 2, true), p = g.attributes.position, c = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), rim = Math.max(0, -y / 0.55 - 0.3);
+      const k = 1 + rim * 0.14 * Math.sin(a * 5);
+      p.setXYZ(i, x * k, y - rim * 0.12 * (0.5 + 0.5 * Math.cos(a * 5)), z * k);
+      const t = 0.5 + 0.55 * (y + 0.55) / 1.1; c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = t;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals();
+    return g;
+  },
   /* ---------- Hilfen für den Modellbau ---------- */
   /** Sammelt Teile pro Material und verschmilzt sie zu wenigen Meshes (schnell). */
   builder() {
@@ -10127,12 +10214,12 @@ const R3D = {
   },
   /** Landschaften (biome) – Bodenfarbe, Laub, Gras, Felsen */
   BIOMES: {
-    green:  { tint: '#ffffff', sat: 1,    leaf: [0.22, 0.09, 0.55, 0.17], pine: [0.33, 0.45, 0.12], bush: [0.25, 0.6, 0.16],  tuft: [0.2, 0.4, 0.5],   rock: '#8a8c86', trunk: '#6b4a30', road: '#c4b29a', trees: 1 },
-    autumn: { tint: '#f8dcae', sat: 0.6,  leaf: [0.0, 0.11, 0.75, 0.24],  pine: [0.3, 0.4, 0.11],   bush: [0.06, 0.65, 0.22], tuft: [0.11, 0.45, 0.5],  rock: '#8d877c', trunk: '#5b3d28', road: '#c2ad94', trees: 1 },
-    desert: { tint: '#f4c98c', sat: 0.12, leaf: [0.16, 0.06, 0.35, 0.2],  pine: [0.2, 0.3, 0.15],   bush: [0.13, 0.35, 0.24], tuft: [0.12, 0.35, 0.62], rock: '#b98c64', trunk: '#7a5a3c', road: '#d6b88f', trees: 0.3 },
-    snow:   { tint: '#ffffff', sat: 0.6,  leaf: [0.4, 0.05, 0.2, 0.55],   pine: [0.4, 0.28, 0.17],   bush: [0.4, 0.12, 0.6],   tuft: [0.12, 0.15, 0.55], rock: '#9aa1aa', trunk: '#4a3a2c', road: '#756b61', trees: 0.85, snow: 0.7, pineP: 0.7 },
-    wet:    { tint: '#d4dce0', sat: 0.72, leaf: [0.25, 0.08, 0.45, 0.15], pine: [0.36, 0.4, 0.12],   bush: [0.27, 0.5, 0.15],  tuft: [0.22, 0.35, 0.4],  rock: '#6e7276', trunk: '#4e3826', road: '#9a8f80', trees: 1 },
-    ash:    { tint: '#bcb6b0', sat: 0.08, leaf: [0.07, 0.03, 0.12, 0.13], pine: [0.08, 0.1, 0.1],   bush: [0.07, 0.1, 0.13],  tuft: [0.08, 0.12, 0.45], rock: '#5c5956', trunk: '#3a3029', road: '#9c958d', trees: 0.75 },
+    green:  { tint: '#ffffff', sat: 1, dry: 1,    leaf: [0.22, 0.09, 0.55, 0.17], pine: [0.33, 0.45, 0.12], bush: [0.25, 0.6, 0.16],  tuft: [0.2, 0.4, 0.5],   rock: '#8a8c86', trunk: '#6b4a30', road: '#c4b29a', trees: 1 },
+    autumn: { tint: '#f8dcae', sat: 0.6, dry: 0.6,  leaf: [0.0, 0.11, 0.75, 0.24],  pine: [0.3, 0.4, 0.11],   bush: [0.06, 0.65, 0.22], tuft: [0.11, 0.45, 0.5],  rock: '#8d877c', trunk: '#5b3d28', road: '#c2ad94', trees: 1 },
+    desert: { tint: '#f4c98c', sat: 0.12, dry: 0.25, leaf: [0.16, 0.06, 0.35, 0.2],  pine: [0.2, 0.3, 0.15],   bush: [0.13, 0.35, 0.24], tuft: [0.12, 0.35, 0.62], rock: '#b98c64', trunk: '#7a5a3c', road: '#d6b88f', trees: 0.3 },
+    snow:   { tint: '#ffffff', sat: 0.6, dry: 0.2,  leaf: [0.4, 0.05, 0.2, 0.55],   pine: [0.4, 0.28, 0.17],   bush: [0.4, 0.12, 0.6],   tuft: [0.12, 0.15, 0.55], rock: '#9aa1aa', trunk: '#4a3a2c', road: '#756b61', trees: 0.85, snow: 0.7, pineP: 0.7 },
+    wet:    { tint: '#d4dce0', sat: 0.72, dry: 0.35, leaf: [0.25, 0.08, 0.45, 0.15], pine: [0.36, 0.4, 0.12],   bush: [0.27, 0.5, 0.15],  tuft: [0.22, 0.35, 0.4],  rock: '#6e7276', trunk: '#4e3826', road: '#9a8f80', trees: 1 },
+    ash:    { tint: '#bcb6b0', sat: 0.08, dry: 0, leaf: [0.07, 0.03, 0.12, 0.13], pine: [0.08, 0.1, 0.1],   bush: [0.07, 0.1, 0.13],  tuft: [0.08, 0.12, 0.45], rock: '#5c5956', trunk: '#3a3029', road: '#9c958d', trees: 0.75 },
   },
   applyLook(def) {
     const L = this.look = this.LOOKS[def.look] || this.LOOKS.day, B = this.biome = this.BIOMES[def.biome] || this.BIOMES.green;
@@ -10144,8 +10231,9 @@ const R3D = {
     (this.uRim || (this.uRim = { value: new THREE.Color() })).value.setRGB(...(L.rim || [0.1, 0.12, 0.16]));
     if (this.grade && L.g) { const u = this.grade.uniforms; u.uSat.value = L.g[0]; u.uCon.value = L.g[1]; u.uShadow.value.set(L.g[2]).lerp(new THREE.Color(1, 1, 1), (this.bright - 1) * 0.8); u.uHigh.value.set(L.g[3]); u.uGrain.value = PHONE ? 0 : L.g[4]; u.uVig.value = 0.3 - (this.bright - 1) * 0.3; }
     this.uTint.value.set(B.tint); this.uSat.value = B.sat; this.uSnow.value = B.snow || 0;
+    if (this.uWet) this.uWet.value = B === this.BIOMES.wet || def.weather === 'rain' ? 1 : 0;
     this._hemiBase = this.hemi.intensity; this._expBase = this.renderer.toneMappingExposure;
-    this.M.rock.color.set(B.rock); this.M.trunk.color.set(B.trunk); this.matRoad.color.set(B.road);
+    this.M.rock.color.set(B.rock); this.M.rock2.color.set(B.rock); this.M.trunk.color.set(B.trunk); this.matRoad.color.set(B.road);
   },
   setMap(map) {
     this.clearWorld();
@@ -10179,18 +10267,42 @@ const R3D = {
     gg.computeVertexNormals();
     const ground = new THREE.Mesh(gg, this.matGround); ground.receiveShadow = true; W3.add(ground);
 
+    // ---- Maske der Wegfelder (für den abgetretenen Saum im Gras) ----
+    {
+      const PX = 10, mx0 = -hw - 14, mz0 = -hh - 3, mw = COLS + 17, mh = ROWS + 6, cv = document.createElement('canvas'); cv.width = mw * PX; cv.height = mh * PX;
+      const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'lighter';
+      for (let r = -1; r <= ROWS; r++) for (let c = -14; c <= COLS; c++) {
+        if (!isPath(c, r)) continue;
+        const x = (c + 0.5 - hw - mx0) * PX, y = (r + 0.5 - hh - mz0) * PX, rr = PX * (0.9 + rnd() * 0.1), gr = g.createRadialGradient(x, y, PX * 0.45, x, y, rr);
+        gr.addColorStop(0, 'rgba(160,160,160,1)'); gr.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+      }
+      if (this.texPath) this.texPath.dispose();
+      const t = this.texPath = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.flipY = false;
+      this.uTer.uPathMask.value = t; this.uTer.uMaskO.value.set(mx0, mz0); this.uTer.uMaskS.value.set(mw, mh);
+      this.uTer.uDirt.value.set(BIO.road).multiplyScalar(BIO === this.BIOMES.snow ? 0.75 : 0.62); this.uTer.uDry.value = BIO.dry !== undefined ? BIO.dry : 1;
+    }
     // ---- Weg mit Randsteinen ----
     const rb = this.builder(), cb = this.builder();
     const cells = [];
     for (let r = 0; r < ROWS; r++) for (let c = -12; c < COLS; c++) if (isPath(c, r)) cells.push([c, r]);
-    const tile = new THREE.PlaneGeometry(1, 1, 6, 6); tile.rotateX(-Math.PI / 2);
+    const tile = new THREE.PlaneGeometry(1, 1, 10, 10); tile.rotateX(-Math.PI / 2);
     const roadGeos = [];
     for (const [c, r] of cells) {
       const g = tile.clone();
       const p = g.attributes.position, cl = new Float32Array(p.count * 3);
-      // dunklere Ränder entlang der Randsteine (Fugen-/Kontaktschatten), mittig leichte Fahrspur
+      // Fahrspuren: gerade Stücke zwei Rillen, Kurven als Viertelkreise um die Innenecke
+      const nL = isPath(c - 1, r), nR = isPath(c + 1, r), nU = isPath(c, r - 1), nD = isPath(c, r + 1), hor = nL || nR, ver = nU || nD;
+      const rut = (lx, lz) => {
+        let d;
+        if (hor && ver && (nL !== nR) && (nU !== nD)) { const ccx = nR ? 0.5 : -0.5, ccz = nD ? 0.5 : -0.5, q = Math.hypot(lx - ccx, lz - ccz); d = Math.min(Math.abs(q - 0.33), Math.abs(q - 0.67)); }
+        else if (hor && !ver) d = Math.min(Math.abs(lz - 0.17), Math.abs(lz + 0.17));
+        else if (ver && !hor) d = Math.min(Math.abs(lx - 0.17), Math.abs(lx + 0.17));
+        else return 0;
+        return 1 - Math.min(1, Math.max(0, (d - 0.02) / 0.06));
+      };
+      // dunklere Ränder entlang der Randsteine (Fugen-/Kontaktschatten), Fahrspuren, Schotterflecken
       for (let i = 0; i < p.count; i++) {
-        const lx = p.getX(i), lz = p.getZ(i); let o = 1;
+        const lx = p.getX(i), lz = p.getZ(i); let o = 1 - 0.2 * rut(lx, lz) * (0.75 + 0.25 * Math.sin((c + lx) * 13.1 + (r + lz) * 11.7));
         for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
           if (isPath(c + dc, r + dr)) continue;
           const dEdge = 0.5 - (dc ? lx * dc : lz * dr);
@@ -10254,6 +10366,7 @@ const R3D = {
       tufts.push({ x, z, s: 0.25 + rnd() * 0.3, ry: rnd() * TAU });
     }
     this.buildDecor(W3, { trees, rocks, bushes, panels, tufts }, rnd);
+    this.buildProps(W3, map, rnd);
 
     // ---- Laternen entlang des Weges ----
     const lb = this.builder(), glowList = [];
@@ -10296,16 +10409,31 @@ const R3D = {
     // Laubbäume (Stamm + 3 Kronen) und Nadelbäume (Kegel)
     const leafy = trees.filter(t => !t.pine), pines = trees.filter(t => t.pine);
     inst(this.g('trunk', () => new THREE.CylinderGeometry(0.05, 0.085, 0.5, 6)), M.trunk, trees, (t, d) => { d.position.set(t.x, 0.25 * t.s, t.z); d.scale.setScalar(t.s); d.rotation.set(0, 0, 0); });
+    // Laubkronen: ein großer Ballen oben, vier kleinere darunter; jede Krone eigene Tönung
     const crowns = [];
-    for (const t of leafy) for (let k = 0; k < 3; k++) crowns.push({ x: t.x + (rnd() - 0.5) * 0.25 * t.s, y: (0.55 + k * 0.17) * t.s, z: t.z + (rnd() - 0.5) * 0.25 * t.s, s: (0.36 - k * 0.07) * t.s, h: rnd() });
-    const ci = inst(this.g('crown', () => new THREE.IcosahedronGeometry(1, 1)), M.leaf, crowns, (c, d) => { d.position.set(c.x, c.y, c.z); d.scale.set(c.s, c.s * 0.85, c.s); d.rotation.set(c.h * 3, c.h * 5, 0); });
+    for (const t of leafy) {
+      const h = rnd(), s = t.s;
+      crowns.push({ x: t.x, y: 0.74 * s, z: t.z, s: 0.3 * s, h });
+      for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + rnd() * 0.9; crowns.push({ x: t.x + Math.cos(a) * 0.2 * s, y: (0.55 + rnd() * 0.1) * s, z: t.z + Math.sin(a) * 0.2 * s, s: (0.19 + rnd() * 0.06) * s, h: Math.min(1, h + (rnd() - 0.5) * 0.25) }); }
+    }
+    const ci = inst(this.g('crown2', () => this.lumpGeo(1, 1, 0.18, 0.55, 1.08, 11)), M.leaf2, crowns, (c, d) => { d.position.set(c.x, c.y, c.z); d.scale.set(c.s, c.s * 0.88, c.s); d.rotation.set(0, c.h * 9, 0); });
     if (ci) crowns.forEach((c, i) => ci.setColorAt(i, col.setHSL(B.leaf[0] + c.h * B.leaf[1], B.leaf[2] + c.h * 0.2, B.leaf[3] + c.h * 0.08)));
+    // Tannen: vier Etagen mit hängenden, leicht unregelmäßigen Zweigkränzen
     const cones = [];
-    for (const t of pines) for (let k = 0; k < 3; k++) cones.push({ x: t.x, y: (0.42 + k * 0.22) * t.s, z: t.z, s: (0.34 - k * 0.08) * t.s, h: rnd() });
-    const pi = inst(this.g('pine', () => new THREE.ConeGeometry(1, 1.1, 7)), M.leaf, cones, (c, d) => { d.position.set(c.x, c.y, c.z); d.scale.set(c.s, c.s * 1.0, c.s); d.rotation.set(0, c.h * 6, 0); });
+    for (const t of pines) for (let k = 0; k < 4; k++) cones.push({ x: t.x, y: (0.36 + k * 0.19) * t.s, z: t.z, s: (0.36 - k * 0.075) * t.s, h: rnd() });
+    const pi = inst(this.g('pine2', () => this.pineGeo()), M.leaf2, cones, (c, d) => { d.position.set(c.x, c.y, c.z); d.scale.set(c.s, c.s * 1.0, c.s); d.rotation.set(0, c.h * 6, 0); });
     if (pi) cones.forEach((c, i) => pi.setColorAt(i, col.setHSL(B.pine[0] + c.h * 0.05, B.pine[1], B.pine[2] + c.h * 0.06)));
     // Felsen
-    inst(this.g('rock', () => new THREE.DodecahedronGeometry(0.2, 0)), M.rock, rocks, (r, d) => { d.position.set(r.x, 0.06 * r.s, r.z); d.scale.set(r.s, r.s * 0.65, r.s * 0.9); d.rotation.set(rnd(), rnd() * 6, rnd() * 0.4); });
+    inst(this.g('rock2', () => this.lumpGeo(0.2, 1, 0.28, 0.5, 1.0, 5, true)), M.rock2, rocks, (r, d) => { d.position.set(r.x, 0.045 * r.s, r.z); d.scale.set(r.s, r.s * 0.62, r.s * 0.9); d.rotation.set(rnd() * 0.3, rnd() * 6, rnd() * 0.3); });
+    // weiche Kontaktschatten unter Bäumen, Büschen und Felsen (nur auf dem flachen Teil)
+    const flat = (x, z) => Math.abs(x) < COLS / 2 + 8 && Math.abs(z) < ROWS / 2 + 6.5;
+    const blobs = [...trees.filter(t => flat(t.x, t.z)).map(t => ({ x: t.x, z: t.z, s: 0.95 * t.s, a: 1 })), ...rocks.filter(r => flat(r.x, r.z)).map(r => ({ x: r.x, z: r.z, s: 0.5 * r.s, a: 0.8 })), ...bushes.filter(b => flat(b.x, b.z)).map(b => ({ x: b.x, z: b.z, s: 0.55 * b.s, a: 0.7 }))];
+    if (blobs.length) {
+      const bm = new THREE.MeshBasicMaterial({ color: '#000000', map: this.texGlow, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+      const bg = this.g('blob', () => { const q = new THREE.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2); return q; });
+      const bi2 = inst(bg, bm, blobs, (b, d) => { d.position.set(b.x, 0.02, b.z); d.scale.set(b.s, 1, b.s); d.rotation.set(0, 0, 0); }, false);
+      if (bi2) { bi2.receiveShadow = false; bi2.renderOrder = 1; }
+    }
     // Büsche
     const bl = [];
     for (const b of bushes) for (let k = 0; k < 3; k++) bl.push({ x: b.x + (rnd() - 0.5) * 0.3 * b.s, z: b.z + (rnd() - 0.5) * 0.3 * b.s, s: (0.15 + rnd() * 0.08) * b.s, h: rnd() });
@@ -10323,15 +10451,111 @@ const R3D = {
     const ti = inst(tg, M.tuft, tufts, (t, d) => { d.position.set(t.x, 0, t.z); d.scale.setScalar(t.s); d.rotation.set(0, t.ry, 0); }, false);
     if (ti) { tufts.forEach((t, i) => ti.setColorAt(i, col.setHSL(B.tuft[0] + rnd() * 0.08, B.tuft[1], B.tuft[2] + rnd() * 0.25))); ti.castShadow = false; }
   },
+  /** Umgebung: Maschendrahtzaun um die Solarfelder, Hochspannungsmasten mit Leitungen, Schrotthaufen am Portal */
+  buildProps(W3, map, rnd) {
+    const M = this.M, hw = COLS / 2, hh = ROWS / 2, d = new THREE.Object3D(), p0 = map.def.path[0], last = map.def.path[map.def.path.length - 1];
+    const isP = (c, r) => map.isPath(c, r) || (r === p0[1] && c < 0);
+    const nearPath = (x, z, m) => { const c0 = Math.floor(x + hw), r0 = Math.floor(z + hh); for (let dc = -2; dc <= 2; dc++) for (let dr = -2; dr <= 2; dr++) { const c = c0 + dc, r = r0 + dr; if (isP(c, r) && Math.abs(c + 0.5 - hw - x) < 0.5 + m && Math.abs(r + 0.5 - hh - z) < 0.5 + m) return true; } return false; };
+    const coreX = last[0] + 0.5 - hw, coreZ = last[1] + 0.5 - hh;
+    // ---- Zaun ----
+    const posts = [], spans = [];
+    const line = (x0, z0, x1, z1) => {
+      const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 1.15)); let prev = null;
+      for (let i = 0; i <= n; i++) {
+        const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n, ok = !nearPath(x, z, 0.45) && Math.hypot(x - coreX, z - coreZ) > 1.9;
+        if (ok) { posts.push({ x, z, t: (rnd() - 0.5) * 0.08 }); if (prev) spans.push({ a: prev, b: { x, z } }); }
+        prev = ok ? { x, z } : null;
+      }
+    };
+    line(-13.3, -hh - 1.0, 13.3, -hh - 1.0);
+    line(hw + 1.05, -4.7, hw + 1.05, 4.0);
+    if (!this.texFence) this.texFence = this.canvasTex(64, 64, (g, w) => {
+      g.clearRect(0, 0, w, w); g.strokeStyle = 'rgba(200,205,210,1)'; g.lineWidth = 2.2;
+      for (let k = -w; k <= w * 2; k += 16) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + w, w); g.stroke(); g.beginPath(); g.moveTo(k + w, 0); g.lineTo(k, w); g.stroke(); }
+    }, true, true);
+    if (posts.length) {
+      const pm = new THREE.InstancedMesh(this.g('fPost', () => new THREE.CylinderGeometry(0.025, 0.03, 0.62, 6)), M.metal, posts.length);
+      posts.forEach((p, i) => { d.position.set(p.x, 0.31, p.z); d.rotation.set(p.t, 0, p.t * 0.6); d.scale.setScalar(1); d.updateMatrix(); pm.setMatrixAt(i, d.matrix); });
+      pm.castShadow = pm.receiveShadow = true; W3.add(pm);
+    }
+    if (spans.length) {
+      const mesh = new THREE.MeshStandardMaterial({ map: this.texFence, transparent: false, alphaTest: 0.4, side: THREE.DoubleSide, metalness: 0.6, roughness: 0.45, color: '#c9ced4' });
+      const fg = this.g('fMesh', () => { const q = new THREE.PlaneGeometry(1, 0.5); q.translate(0, 0.3, 0); return q; });
+      const fm = new THREE.InstancedMesh(fg, mesh, spans.length), rail = new THREE.InstancedMesh(this.g('fRail', () => new THREE.BoxGeometry(1, 0.018, 0.018)), M.metal, spans.length);
+      spans.forEach((sp, i) => {
+        const dx = sp.b.x - sp.a.x, dz = sp.b.z - sp.a.z, L = Math.hypot(dx, dz);
+        d.position.set((sp.a.x + sp.b.x) / 2, 0, (sp.a.z + sp.b.z) / 2); d.rotation.set(0, -Math.atan2(dz, dx), 0); d.scale.set(L, 1, 1); d.updateMatrix(); fm.setMatrixAt(i, d.matrix);
+        d.position.y = 0.58; d.updateMatrix(); rail.setMatrixAt(i, d.matrix);
+      });
+      // Texturwiederholung je Feldlänge
+      this.texFence.repeat.set(1.15 * 3, 1.5);
+      fm.castShadow = true; fm.receiveShadow = true; rail.castShadow = true; W3.add(fm, rail);
+    }
+    // ---- Hochspannungsmasten hinter dem Solarfeld ----
+    if (!this.geo.pylon) {
+      const b = this.builder(), H = 3.4, leg = (x0, z0, x1, z1, y0, y1, r = 0.028) => {
+        const a = new THREE.Vector3(x0, y0, z0), c = new THREE.Vector3(x1, y1, z1), L = a.distanceTo(c), m = new THREE.Mesh(this.g('pyBar', () => new THREE.BoxGeometry(1, 1, 1)));
+        m.position.copy(a).add(c).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.clone().sub(a).normalize()); m.scale.set(r, L, r); m.updateMatrix();
+        const g = this.g('pyBar').clone(); g.applyMatrix4(m.matrix); b.add(M.metal, g);
+      };
+      const w = y => 0.42 - y / H * 0.3;
+      for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) leg(sx * w(0), sz * w(0), sx * w(H), sz * w(H), 0, H, 0.04);
+      for (let k = 0; k < 5; k++) {
+        const y0 = k * H / 5, y1 = (k + 1) * H / 5;
+        for (const [ax, az, bx, bz] of [[1, 1, -1, 1], [1, -1, -1, -1], [1, 1, 1, -1], [-1, 1, -1, -1]]) {
+          leg(ax * w(y0), az * w(y0), bx * w(y1), bz * w(y1), y0, y1, 0.016); leg(bx * w(y0), bz * w(y0), ax * w(y1), az * w(y1), y0, y1, 0.016);
+        }
+      }
+      for (const y of [2.55, 3.05]) { leg(-0.95, 0, 0.95, 0, y, y, 0.035); leg(-0.95, 0, -w(y), 0, y - 0.25, y, 0.02); leg(0.95, 0, w(y), 0, y - 0.25, y, 0.02); }
+      leg(0, 0, 0, 0, H, H + 0.35, 0.03);
+      const ins = this.g('pyIns', () => new THREE.CylinderGeometry(0.035, 0.035, 0.18, 8));
+      for (const y of [2.55, 3.05]) for (const x of [-0.85, 0.85]) b.add(M.glass, ins, x, y - 0.11, 0);
+      this.geo.pylon = b;
+    }
+    const pyl = [-19, -7, 5, 17].map(x => ({ x, z: -hh - 7.4 }));
+    for (const p of pyl) { const g = this.geo.pylon.build('pylon'); g.position.set(p.x, 0, p.z); g.rotation.y = 0.02; W3.add(g); }
+    // Leitungen: durchhängende Seile zwischen den Masten
+    const cab = [];
+    for (let i = 0; i < pyl.length - 1; i++) for (const y of [2.44, 2.94]) for (const x of [-0.85, 0.85]) {
+      const a = new THREE.Vector3(pyl[i].x + x, y, pyl[i].z), b2 = new THREE.Vector3(pyl[i + 1].x + x, y, pyl[i + 1].z), pts = [];
+      for (let k = 0; k <= 16; k++) { const t = k / 16; pts.push(new THREE.Vector3().lerpVectors(a, b2, t).add(new THREE.Vector3(0, -Math.sin(t * Math.PI) * 0.55, 0))); }
+      cab.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.012, 4, false));
+    }
+    if (cab.length) { const cm = new THREE.Mesh(THREE.mergeGeometries(cab), M.black); cm.castShadow = true; W3.add(cm); }
+    // ---- Schrotthaufen neben der Zufahrt am Portal ----
+    const sb = this.builder(), z0 = p0[1] + 0.5 - hh;
+    for (const side of [-1, 1]) for (let k = 0; k < 2; k++) {
+      const cx = -hw - 1.6 - k * 2.3 - rnd() * 0.6, cz = z0 + side * (1.55 + rnd() * 0.5);
+      if (nearPath(cx, cz, 0.7)) continue;
+      for (let j = 0; j < 5; j++) {
+        const x = cx + (rnd() - 0.5) * 0.8, z = cz + (rnd() - 0.5) * 0.6, v = rnd();
+        if (v < 0.4) sb.add(rnd() < 0.5 ? M.rust : M.rustDark, this.g('scBox', () => new THREE.BoxGeometry(1, 1, 1)), x, 0.1, z, (rnd() - 0.5) * 0.3, rnd() * 3, (rnd() - 0.5) * 0.3, 0.26 + rnd() * 0.2, 0.18 + rnd() * 0.14, 0.22 + rnd() * 0.18);
+        else if (v < 0.65) sb.add(M.rubber, this.g('scTire', () => new THREE.TorusGeometry(0.12, 0.05, 6, 14)), x, 0.05, z, Math.PI / 2 + (rnd() - 0.5) * 0.4, 0, rnd() * 3);
+        else if (v < 0.85) sb.add(rnd() < 0.5 ? M.rust : M.metal, this.g('scSheet', () => new THREE.BoxGeometry(1, 0.02, 1)), x, 0.06 + rnd() * 0.08, z, (rnd() - 0.5) * 0.9, rnd() * 3, (rnd() - 0.5) * 0.9, 0.42, 1, 0.3);
+        else sb.add(rnd() < 0.5 ? M.hazard : M.rust, this.g('scBarrel', () => new THREE.CylinderGeometry(0.1, 0.1, 0.3, 10)), x, rnd() < 0.5 ? 0.15 : 0.1, z, rnd() < 0.5 ? 0 : Math.PI / 2, rnd() * 3, 0);
+      }
+    }
+    W3.add(sb.build('scrap'));
+  },
   /** Offene Karte: Raster aus Betonplatten (bebaubar) und eine leuchtende Anzeige der aktuellen Drohnenroute */
   buildOpenFloor(W3, map) {
     const cells = [];
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (map.cells[r][c] === 'build') cells.push([c, r]);
-    const plates = new THREE.InstancedMesh(this.g('plate', () => new THREE.BoxGeometry(0.93, 0.05, 0.93)), this.std('#ffffff', 0.15, 0.75, { envMapIntensity: 0.8 }), cells.length);
-    const col = new THREE.Color(), rnd = seededRandom(5);
+    // Betonplatten mit Körnung, Flecken, feinen Rissen und dunkleren Kanten; jede Platte zufällig gedreht
+    if (!this.texConcrete) this.texConcrete = this.canvasTex(256, 256, (g, w) => {
+      const rr = seededRandom(91); g.fillStyle = '#b8b8b4'; g.fillRect(0, 0, w, w);
+      for (let i = 0; i < 26; i++) { const x = rr() * w, y = rr() * w, r = 12 + rr() * 40, gr = g.createRadialGradient(x, y, 0, x, y, r), v = rr() < 0.5 ? '90,88,84' : '215,214,208'; gr.addColorStop(0, `rgba(${v},0.1)`); gr.addColorStop(1, `rgba(${v},0)`); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+      for (let i = 0; i < 4200; i++) { const v = 120 + rr() * 110 | 0; g.fillStyle = `rgba(${v},${v},${v - 4},0.35)`; g.fillRect(rr() * w, rr() * w, 1 + rr() * 1.6, 1 + rr() * 1.6); }
+      g.strokeStyle = 'rgba(60,58,55,0.45)'; g.lineWidth = 1;
+      for (let i = 0; i < 3; i++) { let x = rr() * w, y = rr() * w; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 7; k++) { x += (rr() - 0.5) * 40; y += (rr() - 0.5) * 40; g.lineTo(x, y); } g.stroke(); }
+      const e = g.createLinearGradient(0, 0, w, 0); e.addColorStop(0, 'rgba(40,40,40,0.35)'); e.addColorStop(0.05, 'rgba(40,40,40,0)'); e.addColorStop(0.95, 'rgba(40,40,40,0)'); e.addColorStop(1, 'rgba(40,40,40,0.35)');
+      g.fillStyle = e; g.fillRect(0, 0, w, w); g.save(); g.translate(w, 0); g.rotate(Math.PI / 2); g.fillStyle = e; g.fillRect(0, 0, w, w); g.restore();
+    });
+    const plates = new THREE.InstancedMesh(this.g('plate', () => new THREE.BoxGeometry(0.93, 0.05, 0.93)), this.std('#ffffff', 0.1, 0.82, { envMapIntensity: 0.8, map: this.texConcrete }), cells.length);
+    const col = new THREE.Color(), rnd = seededRandom(5), dq = new THREE.Object3D();
     cells.forEach(([c, r], i) => {
-      this.M4.makeTranslation(c + 0.5 - COLS / 2, 0.02, r + 0.5 - ROWS / 2); plates.setMatrixAt(i, this.M4);
-      const v = 0.13 + rnd() * 0.03; plates.setColorAt(i, col.setRGB(v * 0.97, v, v * 1.05));
+      dq.position.set(c + 0.5 - COLS / 2, 0.02, r + 0.5 - ROWS / 2); dq.rotation.set(0, Math.floor(rnd() * 4) * Math.PI / 2, 0); dq.updateMatrix(); plates.setMatrixAt(i, dq.matrix);
+      const v = 0.19 + rnd() * 0.045; plates.setColorAt(i, col.setRGB(v * 0.98, v, v * 1.03));
     });
     plates.receiveShadow = true; W3.add(plates);
     // Felsriegel (nicht bebaubar, Drohnen müssen außen herum)
