@@ -120,6 +120,9 @@
     background:rgba(18,22,32,.78);border:1px solid rgba(255,216,74,.35);color:#fff;font-size:12px;line-height:1.25;box-shadow:0 6px 18px rgba(0,0,0,.4);animation:lxIn .25s ease-out}
   #lexToast.on{display:flex} #lexToast .ic{font-size:18px} #lexToast b{display:block} #lexToast small{color:#c3cfdb;font-size:10.5px}
   @keyframes lxIn{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
+  #chChip{position:absolute;left:10px;top:10px;z-index:4;display:none;align-items:center;gap:6px;max-width:min(380px,62%);padding:5px 10px;border-radius:12px;background:rgba(40,16,8,.7);
+    border:1px solid rgba(255,140,60,.5);color:#ffd2b0;font-size:13px;cursor:pointer}
+  #chChip.on{display:flex} #chChip .d{display:none;font-weight:600;color:#e3c9ba} #chChip.open .d{display:inline}
   #wxChip.on{display:flex} #wxChip .d{display:none;font-weight:600;color:#bcc9d6} #wxChip.open .d{display:inline}
   #wavePrev .wl{font-weight:800;color:#fff;margin-right:2px;white-space:nowrap}
   #wavePrev .ch{display:flex;align-items:center;gap:2px;padding:1px 5px 1px 2px;border-radius:8px;background:rgba(255,255,255,.07)}
@@ -133,6 +136,7 @@
   /* ---------- Seitenleiste ---------- */
   #sidebar{width:290px;flex:none;padding:12px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;
     background:linear-gradient(180deg,rgba(24,34,50,.95),rgba(12,17,26,.95));border-left:1px solid rgba(255,216,74,.14)}
+  #sidebar > section{flex:none}   /* nicht schrumpfen – sonst läuft die Gegnerliste über den Hilfetext */
   #sidebar h2{font-size:11px;text-transform:uppercase;letter-spacing:.16em;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:8px}
   #sidebar h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,216,74,.35),transparent)}
   #shop{display:grid;grid-template-columns:1fr;gap:7px}
@@ -295,6 +299,17 @@
   .daily.weekly.selected{border-color:var(--gold)}
   .daily.weekly .kicker{color:#e0bcff}
   .daily.weekly .tag{color:#ffe27a}
+  .chs{font-size:.9em;letter-spacing:0;margin-left:3px;filter:grayscale(1);opacity:.3}
+  .chs.on{filter:none;opacity:1;text-shadow:0 0 8px rgba(255,120,40,.8)}
+  .chal-btn{display:flex;align-items:center;gap:8px;text-align:left;margin-top:8px;padding:7px 12px;border-radius:12px;border:2px solid rgba(255,130,60,.45);
+    background:linear-gradient(90deg,rgba(190,70,20,.32),rgba(40,20,15,.4));font-weight:800;font-size:14px;color:#ffd2b0}
+  .chal-btn small{display:block;font-weight:600;font-size:12px;color:#d8c2b5}
+  .chal-btn .sw{margin-left:auto;width:38px;height:22px;border-radius:11px;background:rgba(255,255,255,.15);position:relative;flex:none}
+  .chal-btn .sw::after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#c9b6aa;transition:left .15s}
+  .chal-btn.on{border-color:#ff8a3c;box-shadow:0 0 18px rgba(255,120,40,.35)}
+  .chal-btn.on .sw{background:#ff8a3c} .chal-btn.on .sw::after{left:19px;background:#fff}
+  .chal-btn.locked{opacity:.55;filter:grayscale(.6)}
+  .end-chal{font-size:20px;font-weight:900;color:#ffb070;margin-top:6px;text-shadow:0 0 14px rgba(255,120,40,.6)}
   .wk-board{margin:12px auto 0;max-width:360px;text-align:left;background:rgba(0,0,0,.3);border:1px solid rgba(200,130,255,.35);border-radius:12px;padding:8px 12px}
   .wk-board h4{font-size:12px;letter-spacing:.12em;color:#e0bcff;margin-bottom:4px}
   .wk-board div{display:flex;gap:8px;font-size:14px;padding:2px 0;color:#c5d2df}
@@ -539,6 +554,7 @@
     #dailyCard{gap:6px;margin-bottom:8px}
     #dailyCard .daily img{width:70px}
     .daily .dr small{font-size:10px}
+    .chal-btn{font-size:12px;padding:5px 9px;margin-top:5px} .chal-btn small{font-size:10.5px}
     .daily .kicker{font-size:10px;letter-spacing:.08em}
     .daily .tag{font-size:11px;padding:2px 7px;margin:3px 3px 0 0}
     .daily .dr{font-size:16px;padding:0 4px}
@@ -591,7 +607,7 @@
   </header>
   <div id="main">
     <div id="stage"><canvas id="gl"></canvas><canvas id="game"></canvas>
-      <div id="wavePrev"></div><div id="wxChip"></div><div id="lexToast"></div>
+      <div id="wavePrev"></div><div id="wxChip"></div><div id="chChip"></div><div id="lexToast"></div>
 </div>
     <aside id="sidebar">
       <section id="shopSec">
@@ -6378,6 +6394,16 @@ const CONFIG = {
       { id: 'shields', icon: '🔰', name: 'Schildfront',   desc: 'Schildträger ab Welle 5, Splitterdrohnen ab Welle 6', shield: 5, splitter: 6 },
     ],
   },
+  /* Herausforderung: jedes gewonnene Kampagnen-Level lässt sich noch einmal mit einer harten Regel spielen (immer Normal).
+     Die Regel wechselt von Level zu Level reihum. Jede geschaffte Herausforderung bringt reward Stern(e) extra (🔥). */
+  challenge: {
+    reward: 1, order: ['onelife', 'nosell', 'tower3'],
+    rules: {
+      onelife: { icon: '❤️', name: 'Ein Leben',       desc: 'Nur 1 Leben: eine einzige Drohne im Ziel beendet das Spiel' },
+      nosell:  { icon: '🔒', name: 'Ohne Rückzieher', desc: 'Kein Verkaufen und keine Spezialwaffen' },
+      tower3:  { icon: '🎲', name: 'Drei Türme',      desc: 'Nur 3 verschiedene Turmtypen – du wählst sie mit deinen ersten Bauten' },
+    },
+  },
   endless: { countCap: 34 },   // Endlos-Modus: ab dieser Welle wächst nur noch die Stärke der Drohnen, nicht ihre Anzahl
 
   /* ---------------- KAMPAGNE ----------------
@@ -8120,6 +8146,8 @@ const ACHIEVEMENTS = [
   { id: 'endless60', icon: '🛡️', name: 'Unaufhaltsam',         desc: 'Erreiche Welle 60 im Endlos-Modus.', stars: 2, prog: p => [p.stats.endless, 60] },
   { id: 'daily3',    icon: '📅', name: 'Pflichtbewusst',       desc: 'Schaffe 3 Tagesmissionen.', prog: p => [p.stats.dailyWins, 3] },
   { id: 'daily10',   icon: '🗓️', name: 'Stammgast',            desc: 'Schaffe 10 Tagesmissionen.', stars: 2, prog: p => [p.stats.dailyWins, 10] },
+  { id: 'chal3',     icon: '🔥', name: 'Harter Brocken',       desc: 'Schaffe 3 Herausforderungen.', stars: 2, prog: p => [Meta.chalTotal(), 3] },
+  { id: 'chal12',    icon: '☄️', name: 'Unerschütterlich',     desc: 'Schaffe 12 Herausforderungen.', stars: 3, prog: p => [Meta.chalTotal(), 12] },
   { id: 'weekly1',   icon: '🏆', name: 'Wochensieger',         desc: 'Gewinne ein Wochenevent.', stars: 2, prog: p => [p.stats.weeklyWins, 1] },
   { id: 'weekly4',   icon: '🎖️', name: 'Eventjäger',           desc: 'Gewinne 4 Wochenevents.', stars: 3, prog: p => [p.stats.weeklyWins, 4] },
   { id: 'hero10',    icon: '🤖', name: 'Heldenhaft',           desc: 'Bringe Volt in einem Spiel auf Stufe 10.', stars: 2, test: (p, g) => !!g && !!g.hero && g.hero.level >= 10 },
@@ -8148,7 +8176,7 @@ const Meta = {
   campStarsTotal(withMaster = true) { const p = this.load(); let n = 0; for (const k in p.camp) n += (p.camp[k].stars || 0) + (withMaster && p.camp[k].master ? 1 : 0); return n; },
   achStars(a) { return a.stars || 1; },
   starsEarned() {
-    const p = this.load(); let n = this.campStarsTotal(true) + p.stats.dailyWins * CONFIG.daily.reward + p.stats.weeklyWins * CONFIG.weekly.reward;
+    const p = this.load(); let n = this.campStarsTotal(true) + p.stats.dailyWins * CONFIG.daily.reward + p.stats.weeklyWins * CONFIG.weekly.reward + this.chalTotal() * CONFIG.challenge.reward;
     for (const id of p.ach) { const a = ACHIEVEMENTS.find(x => x.id === id); if (a) n += this.achStars(a); }
     return n;
   },
@@ -8246,6 +8274,17 @@ const Meta = {
   },
   dailyDone(date = this.today()) { return !!this.load().daily[date]; },
 
+  /* ---- Herausforderung ---- */
+  chalTotal() { const p = this.load(); let n = 0; for (const k in p.camp) if (p.camp[k].ch) n++; return n; },
+  campWon(i) { const c = this.load().camp[i]; return !!(c && c.won); },
+  /** Regel der Herausforderung für Level i (reihum, für alle gleich) */
+  chalDef(i) {
+    const L = CONFIG.campaign[i], C = CONFIG.challenge;
+    let rule = C.order[i % C.order.length];
+    if (rule === 'tower3' && L.towers.filter(k => k !== 'wall').length <= 3) rule = 'onelife';   // zu wenige Türme im Level
+    return Object.assign({ rule, level: i, towers: null }, C.rules[rule]);
+  },
+
   /* ---- Wochenevent ---- */
   /** Kalenderwoche nach ISO 8601 (Woche beginnt Montag): key '2026-W50', Nummer und Ende (nächster Montag 0 Uhr, Ortszeit) */
   week(d = new Date()) {
@@ -8298,7 +8337,9 @@ const Meta = {
     p.stats.games++;
     if (g.victory) p.stats.wins++;
     if (g.endless) p.stats.endless = Math.max(p.stats.endless, g.waveNumber - (g.victory ? 0 : 1));
-    if (g.victory && g.levelIndex !== null) {
+    if (g.victory && g.levelIndex !== null && g.chal) {
+      const c = this.campEntry(g.levelIndex); res.chal = !c.ch; c.ch = true; c.won = true;
+    } else if (g.victory && g.levelIndex !== null) {
       const lost = g.startLives - g.lives, S = CONFIG.stars;
       let st = lost <= S.three ? 3 : lost <= S.two ? 2 : 1;
       if (g.diffKey === 'easy') st = Math.min(st, S.easyMax);
@@ -8345,7 +8386,7 @@ const SaveGame = {
   quiet(g) { return g && !g.demo && g.state === 'playing' && g.activeWaves.length === 0 && g.enemies.length === 0 && !g.selftest; },
   write(g) {
     if (!this.quiet(g)) return false;
-    const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily && !g.weekly ? Meta.today() : null, weekly: g.weekly ? g.daily.week : null,
+    const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily && !g.weekly ? Meta.today() : null, weekly: g.weekly ? g.daily.week : null, chal: g.chal || null, ct: g.chalTypes && g.chalTypes.length ? g.chalTypes : undefined,
       money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best,
       towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined })),
       hero: g.hero ? { l: g.hero.level, xp: Math.round(g.hero.xp), x: Math.round(g.hero.x), y: Math.round(g.hero.y), k: g.hero.kills, d: Math.round(g.hero.damageDealt) } : null };
@@ -8353,15 +8394,16 @@ const SaveGame = {
   },
   label(d) {
     const md = CONFIG.maps[d.mapIndex] || {}, total = d.endless ? '∞' : d.levelIndex !== null ? CONFIG.campaign[d.levelIndex].waves : d.weekly ? CONFIG.weekly.waves : d.daily ? CONFIG.daily.waves : CONFIG.waves.total;
-    const mode = d.levelIndex !== null ? 'Level ' + (d.levelIndex + 1) + ' · ' + md.name : d.weekly ? 'Wochenevent · ' + md.name : d.daily ? 'Tagesmission · ' + md.name : md.name + (d.endless ? ' · Endlos' : '');
+    const mode = d.levelIndex !== null ? 'Level ' + (d.levelIndex + 1) + ' · ' + md.name + (d.chal ? ' · 🔥 ' + CONFIG.challenge.rules[d.chal].name : '') : d.weekly ? 'Wochenevent · ' + md.name : d.daily ? 'Tagesmission · ' + md.name : md.name + (d.endless ? ' · Endlos' : '');
     return { mode, info: 'Welle ' + d.wave + ' / ' + total + ' · ' + d.lives + ' ❤ · ' + fmt(d.money) + ' 💰 · ' + d.towers.length + ' Roboter' };
   },
   resume() {
     const d = this.read(); if (!d) return false;
     SFX.init();
-    startGame(d.mapIndex, d.diffKey, d.levelIndex, d.endless ? { endless: true } : d.weekly ? { daily: Meta.weeklyDef(d.weekly) } : d.daily ? { daily: Meta.dailyDef() } : {}, true);
+    startGame(d.mapIndex, d.diffKey, d.levelIndex, d.chal && d.levelIndex !== null ? { chal: d.chal } : d.endless ? { endless: true } : d.weekly ? { daily: Meta.weeklyDef(d.weekly) } : d.daily ? { daily: Meta.dailyDef() } : {}, true);
     const g = game;
     g.money = d.money; g.lives = d.lives; g.startLives = d.startLives; g.score = d.score; g.waveNumber = d.wave;
+    if (d.ct && g.chal === 'tower3') { g.chalTypes = d.ct.slice(); g.applyChalTypes(); }
     Object.assign(g.stats, d.stats); Object.assign(g.best, d.best || {});
     for (const q of d.towers) {
       if (!g.tcfg[q.type] || !g.map.canBuild(q.c, q.r) || g.towerAt(q.c, q.r)) continue;
@@ -8425,6 +8467,12 @@ class Game {
     this.zaps = []; this.best = { chain: 0, rail: 0, route: 0 }; this.newAch = [];
     this.money = Math.round((L ? L.money * this.diff.startMoney / 240 : this.diff.startMoney) * (1 + (mods.money || 0)) * (DY ? DY.moneyMul : 1));
     this.lives = Math.max(1, CONFIG.startLives + (mods.lives || 0) + (DY ? DY.lives : 0)); this.startLives = this.lives; this.score = 0;
+    // Herausforderung (nur Kampagnen-Level): ein Leben / drei Turmtypen / kein Verkaufen und keine Spezialwaffen
+    this.chal = L && opts.chal && CONFIG.challenge.rules[opts.chal] ? opts.chal : null;
+    this.chalDef = this.chal ? Meta.chalDef(levelIndex) : null;
+    if (this.chal === 'onelife') { this.lives = 1; this.startLives = 1; }
+    this.chalTypes = [];   // „Drei Türme“: die gewählten Typen (Reihenfolge der ersten Bauten)
+    this.noSell = this.noSpecials = this.chal === 'nosell';
     this.waveNumber = 0; this.activeWaves = []; this.nextWaveTimer = CONFIG.waves.firstDelay;
     this.enemies = []; this.towers = []; this.projectiles = []; this.particles = new ParticleSystem(); this.texts = [];
     this.selectedTower = null; this.placingType = null; this.hoverCell = null; this.pendingCell = null; this.hoverTower = null;
@@ -8484,12 +8532,21 @@ class Game {
     const cost = this.tcfg[type].levels[0].cost;
     if (!this.canPlaceAt(c, r)) { this.floatText((c + 0.5) * T, (r + 0.5) * T, this.map.open && this.map.canBuild(c, r) && !this.towerAt(c, r) ? 'Würde den Weg versperren' : 'Hier nicht bebaubar', '#ff8080', 12); this.sfx('error'); return false; }
     if (this.money < cost) { this.floatText((c + 0.5) * T, (r + 0.5) * T, 'Zu wenig Geld', '#ff8080', 13); this.sfx('error'); return false; }
+    const newType = this.chal === 'tower3' && type !== 'wall' && !this.chalTypes.includes(type);
+    if (newType && this.chalTypes.length >= 3) { this.floatText((c + 0.5) * T, (r + 0.5) * T, 'Herausforderung: nur 3 Turmtypen', '#ff9a6a', 12); this.sfx('error'); return false; }
     this.money -= cost;
     const t = new Tower(type, c, r);
     this.towers.push(t); this.stats.built++;
+    if (newType) { this.chalTypes.push(type); this.applyChalTypes(); this.floatText((c + 0.5) * T, (r + 0.5) * T - 22, '🎲 Turmtyp ' + this.chalTypes.length + '/3: ' + CONFIG.towers[type].name, '#ffb070', 13); }
     if (this.map.open) this.map.setBlocked(c, r, true);
     this.sfx('click');
     return t;
+  }
+  /** „Drei Türme“: sind drei Typen gewählt, verschwinden alle anderen aus dem Shop */
+  applyChalTypes() {
+    if (this.chal !== 'tower3') return;
+    if (this.chalTypes.length >= 3) this.allowed = new Set(this.chalTypes.concat(this.level.towers.includes('wall') ? ['wall'] : []));
+    if (typeof UI !== 'undefined' && !this.selftest) UI.chalChip();
   }
   towerLanded(t) {
     this.particles.burst(t.x, t.y, { count: 16, colors: [t.cfg.color, '#ffffff', '#ffd84a'], speed: 120, life: 0.5, size: 2, type: 'spark' });
@@ -8548,6 +8605,7 @@ class Game {
     return true;
   }
   sellTower(t) {
+    if (this.noSell) { this.floatText(t.x, t.y - 20, 'Herausforderung: kein Verkaufen', '#ff9a6a', 13); this.sfx('error'); return false; }
     const v = t.sellValue;
     this.money += v;
     this.towers = this.towers.filter(x => x !== t);
@@ -8568,7 +8626,7 @@ class Game {
   dropNuke(x, y) { return this.useSpecial('nuke', x, y); }
   /** Spezialwaffe k an Stelle x/y (Pixel) auslösen */
   useSpecial(k, x, y) {
-    const S = SPC[k]; if (!S) return false;
+    const S = SPC[k]; if (!S || this.noSpecials) return false;
     if (!this.specialReady(k)) { this.floatText(x, y, 'Lädt noch ' + Math.ceil(this.spCd[k] || 0) + ' s', '#ff8080', 13); this.sfx('error'); return false; }
     if (this.money < S.cost) { this.floatText(x, y, 'Zu wenig Geld (' + S.cost + ')', '#ff8080', 13); this.sfx('error'); return false; }
     this.money -= S.cost; this.spCd[k] = S.cooldown; this.aimNuke = false; this.nukeTarget = null; this.stats.specials = (this.stats.specials || 0) + 1;
@@ -8823,7 +8881,7 @@ class Game {
     this.state = 'over'; this.victory = victory;
     if (this.meta) SaveGame.clear();
     if (victory) this.addScore(this.lives * CONFIG.score.lifeBonus);
-    this.newHighscore = this.weekly ? false : Highscores.submit(this.mapDef.id + (this.endless ? '_endless' : ''), { score: this.score, diff: this.diffKey, wave: this.waveNumber, victory, date: new Date().toISOString().slice(0, 10) });
+    this.newHighscore = this.weekly || this.chal ? false : Highscores.submit(this.mapDef.id + (this.endless ? '_endless' : ''), { score: this.score, diff: this.diffKey, wave: this.waveNumber, victory, date: new Date().toISOString().slice(0, 10) });
     if (this.meta) this.result = Meta.recordGame(this);
     this.sfx(victory ? 'victory' : 'defeat');
     UI.showEnd(this);
@@ -11910,10 +11968,11 @@ const UI = {
       const b = document.createElement('button');
       b.className = 'lvl-card' + (open ? '' : ' locked') + (sel.sub !== 'daily' && sel.sub !== 'weekly' && sel.level === i ? ' selected' : '');
       b.innerHTML = `<img data-thumb="${m.thumb || m.id}" alt=""><span class="num">${i + 1}</span>${open ? '' : '<span class="lock">🔒</span>'}
-        <span class="nm">${m.name}</span><span class="stars">${this.starHTML(c ? c.stars : 0, 3, c && c.master)}</span>
+        <span class="nm">${m.name}</span><span class="stars">${this.starHTML(c ? c.stars : 0, 3, c && c.master)}${c && c.won ? `<span class="chs${c.ch ? ' on' : ''}" title="Herausforderung${c.ch ? ' geschafft' : ''}">🔥</span>` : ''}</span>
         <span class="new">${nw.length && i > 0 ? 'Neu: ' + nw.map(t => CONFIG.towers[t].name).join(', ') : i === 0 ? 'Einstieg' : m.weather ? CONFIG.weather[m.weather].icon + ' ' + CONFIG.weather[m.weather].name : '&nbsp;'}</span>`;
       b.onclick = () => {
         if (!open) { SFX.init(); SFX.play('error'); return; }
+        if (sel.level !== i) sel.chal = false;
         sel.sub = 'level'; sel.level = i; SFX.init(); SFX.play('click'); this.showTab('camp');
       };
       ll.appendChild(b);
@@ -11929,7 +11988,11 @@ const UI = {
       li.innerHTML = `<div class="li-t"><b>Wochenevent: ${ev.icon} ${ev.name}</b> <span class="help">· ${wm.name} · ${wd.waves} Wellen · endet in ${Meta.weekLeft()}</span><p>${ev.desc}.${Wx ? ' ' + Wx.icon + ' ' + Wx.name + ': ' + Wx.desc + '.' : ''} Jede Woche eine neue Regel und Karte. Der erste Sieg der Woche bringt ${CONFIG.weekly.reward} Sterne, versuchen darfst du es beliebig oft.${runs}</p></div><div class="tw">${tw.map(t => this.towerImg(t)).join('')}</div>`;
     } else {
       const L = CONFIG.campaign[sel.level], m = CONFIG.maps.find(x => x.id === L.map), c = Meta.load().camp[sel.level];
-      li.innerHTML = `<div class="li-t"><b>Level ${sel.level + 1}: ${m.name}</b> <span class="help">· ${L.waves} Wellen${c && c.best ? ' · Bestwert ' + fmt(c.best) : ''}</span><p>${L.intro}</p></div><div class="tw">${L.towers.map(t => this.towerImg(t)).join('')}</div>`;
+      const CD = Meta.chalDef(sel.level), won = !!(c && c.won), chOn = !!sel.chal && won;
+      const chBtn = `<button class="chal-btn${chOn ? ' on' : ''}${won ? '' : ' locked'}" id="chalBtn"><span>🔥 Herausforderung: ${CD.icon} ${CD.name}<small>${won ? CD.desc + ' · immer Normal · ' + (c.ch ? '✓ geschafft' : '+' + CONFIG.challenge.reward + ' ★') : 'Wird nach dem ersten Sieg in diesem Level freigeschaltet'}</small></span>${won ? '<span class="sw"></span>' : '<span style="margin-left:auto">🔒</span>'}</button>`;
+      const twl = L.towers;
+      li.innerHTML = `<div class="li-t"><b>Level ${sel.level + 1}: ${m.name}</b> <span class="help">· ${L.waves} Wellen${c && c.best ? ' · Bestwert ' + fmt(c.best) : ''}</span><p>${L.intro}</p>${chBtn}</div><div class="tw">${twl.map(t => this.towerImg(t)).join('')}</div>`;
+      $('chalBtn').onclick = () => { SFX.init(); if (!won) { SFX.play('error'); return; } sel.chal = !sel.chal; SFX.play('click'); this.renderCampaign(); this.renderDiffs(); Thumbs.fill(); };
     }
   },
   renderFree() {
@@ -11949,7 +12012,8 @@ const UI = {
   },
   renderDiffs() {
     const sel = menuSelection, weekly = sel.tab === 'camp' && sel.sub === 'weekly', daily = sel.tab === 'camp' && (sel.sub === 'daily' || weekly);
-    $('diffList').classList.toggle('hidden', daily); $('diffHead').classList.toggle('hidden', daily);
+    const chal = sel.tab === 'camp' && !daily && sel.chal && Meta.campWon(sel.level || 0) ? Meta.chalDef(sel.level || 0) : null;
+    $('diffList').classList.toggle('hidden', daily || !!chal); $('diffHead').classList.toggle('hidden', daily || !!chal);
     const dl = $('diffList'); dl.innerHTML = '';
     for (const [k, d] of Object.entries(CONFIG.difficulties)) {
       const b = document.createElement('button');
@@ -11963,10 +12027,11 @@ const UI = {
     $('startHint').textContent = sel.tab === 'free'
       ? (sel.endless ? 'Endlos: Wellen ohne Ende, alle 10 Wellen ein Koloss. Dein Rekord zählt für Erfolge.' : CONFIG.waves.total + ' Wellen, alle Roboter verfügbar.')
       : weekly ? 'Wochenevent: ' + CONFIG.weekly.waves + ' Wellen auf Normal, eigene Bestenliste.'
+      : chal ? '🔥 Herausforderung „' + chal.name + '“ auf Normal: ' + chal.desc + '.'
       : daily ? 'Tagesmission: ' + CONFIG.daily.waves + ' Wellen auf Normal.'
       : `Sterne: 3 ★ = höchstens ${S.three} Leben verloren · 2 ★ = höchstens ${S.two} · 1 ★ = geschafft.`;
     const L = sel.tab === 'camp' && !daily ? sel.level : null;
-    $('startBtn').textContent = sel.tab === 'free' ? '▶ Einsatz starten' : weekly ? '▶ Wochenevent starten' : daily ? '▶ Tagesmission starten' : '▶ Level ' + (L + 1) + ' starten';
+    $('startBtn').textContent = sel.tab === 'free' ? '▶ Einsatz starten' : weekly ? '▶ Wochenevent starten' : daily ? '▶ Tagesmission starten' : chal ? '🔥 Herausforderung Level ' + (L + 1) + ' starten' : '▶ Level ' + (L + 1) + ' starten';
   },
   renderResearch() {
     const groups = [['eco', 'Wirtschaft & Basis'], ['special', 'Spezialwaffen'], ['hero', 'Held Volt']].concat(Object.keys(CONFIG.towers).map(k => [k, CONFIG.towers[k].name]));
@@ -12008,7 +12073,7 @@ const UI = {
     if (s.tab === 'free') startGame(s.map, s.diff, null, { endless: !!s.endless });
     else if (s.sub === 'daily') startGame(0, 'normal', null, { daily: Meta.dailyDef() });
     else if (s.sub === 'weekly') startGame(0, 'normal', null, { daily: Meta.weeklyDef() });
-    else { if (!Meta.unlocked(s.level)) return; startGame(0, s.diff, s.level); }
+    else { if (!Meta.unlocked(s.level)) return; if (s.chal && Meta.campWon(s.level)) startGame(0, 'normal', s.level, { chal: Meta.chalDef(s.level).rule }); else startGame(0, s.diff, s.level); }
   },
   /** Kurzer Hinweis oben, wenn ein Erfolg freigeschaltet wurde */
   toast(a) {
@@ -12042,6 +12107,17 @@ const UI = {
   /* ---------- Shop & Tooltip ---------- */
   /** Vorschau der nächsten Welle: welche Drohnen und wie viele (unten links auf dem Spielfeld) */
   /** Wetter-Hinweis oben links im Spielfeld: anfangs ausgeklappt, antippen klappt die Wirkung auf/zu */
+  /** Herausforderung: Hinweis oben links (unter dem Wetter) */
+  chalChip() {
+    const el = $('chChip'), g = game;
+    if (!g || g.demo || !g.chal) { el.className = ''; return; }
+    const D = g.chalDef, n = g.chalTypes.length;
+    const extra = g.chal === 'tower3' ? ' · ' + (n ? g.chalTypes.map(k => CONFIG.towers[k].name).join(', ') + ' ' : '') + '(' + n + '/3)' : '';
+    el.innerHTML = `<span>🔥</span><span><b>${D.name}</b>${extra}<span class="d"> · ${D.desc}</span></span>`;
+    el.style.top = $('wxChip').classList.contains('on') ? '48px' : '10px';
+    const was = el.classList.contains('open'); el.className = 'on' + (was ? ' open' : '');
+    el.onclick = e => { e.stopPropagation(); el.classList.toggle('open'); };
+  },
   weatherChip() {
     const el = $('wxChip'), W = game && !game.demo && game.weather;
     clearTimeout(el._t);
@@ -12080,7 +12156,7 @@ const UI = {
   },
   heroAbility() { if (game && game.hero && game.state === 'playing' && !game.demo) { game.hero.useAbility(game); if (game.heroSel) this.refreshInfo(); } },
   toggleSpecial(k) {
-    if (!game || game.state !== 'playing' || game.demo) return;
+    if (!game || game.state !== 'playing' || game.demo || game.noSpecials) return;
     const S = SPC[k];
     if (game.aimNuke !== k && !game.specialReady(k)) { game.sfx('error'); this.toastNuke(S.name + ' lädt noch ' + Math.ceil(game.spCd[k] || 0) + ' s'); return; }
     if (game.aimNuke !== k && game.money < S.cost) { game.sfx('error'); this.toastNuke('Zu wenig Geld: ' + S.name + ' kostet ' + S.cost); return; }
@@ -12190,7 +12266,7 @@ const UI = {
         ${up !== null && !(t.upT > 0) ? `<div class="muted uptime">⏱ Upgrade ${t.level + 1} dauert ${secs(game.upgradeDuration(t.level + 1, up))}</div>` : ''}
         <div class="actions">
           <button data-action="upgrade" id="upBtn" class="primary">${t.upT > 0 ? '⏳ Upgrade <span id="upPct">0</span> %' : up === null ? '★ Max. Stufe' : '⬆ Upgrade 💰' + up}</button>
-          <button data-action="sell" class="danger">Verkaufen +${t.sellValue}</button>
+          ${game.noSell ? '<button class="danger" disabled title="Herausforderung: kein Verkaufen">🔒 Verkaufen</button>' : `<button data-action="sell" class="danger">Verkaufen +${t.sellValue}</button>`}
         </div>`;
       this.refreshInfo();
       return;
@@ -12288,7 +12364,7 @@ const UI = {
     Ambience.want = !game.demo && game.state === 'playing' && game.weather ? game.mapDef.weather : null; Ambience.tick();
     {
       const on = !game.demo && game.state === 'playing' && !!R3D.ok;
-      $('spDiv').classList.toggle('on', on);
+      $('spDiv').classList.toggle('on', on && !game.noSpecials);
       {
         const hb = $('heroBtn'), h = game.hero, hon = on && !!h; hb.classList.toggle('on', hon); $('heroDiv').classList.toggle('on', hon);
         if (hon) {
@@ -12300,7 +12376,7 @@ const UI = {
         }
       }
       for (const [k, S] of Object.entries(SPC)) {
-        const nb = $(k === 'nuke' ? 'nukeBtn' : 'sp_' + k); nb.classList.toggle('on', on); if (!on) continue;
+        const non = on && !game.noSpecials, nb = $(k === 'nuke' ? 'nukeBtn' : 'sp_' + k); nb.classList.toggle('on', non); if (!non) continue;
         const ready = game.specialReady(k), rich = game.money >= S.cost, cd = game.spCd[k] || 0;
         nb.style.setProperty('--p', ready ? 0 : (cd / S.cooldown).toFixed(3));
         setText($(k === 'nuke' ? 'nukeInfo' : 'spInfo_' + k), !ready ? (cd > 0 ? '⏳ ' + Math.ceil(cd) + ' s' : S.icon + ' …') : '💰 ' + S.cost);
@@ -12325,16 +12401,19 @@ const UI = {
     title.textContent = g.endless ? '♾️ WELLE ' + g.waveNumber : g.victory ? '🏆 SIEG!' : 'GAME OVER';
     title.classList.toggle('lose', !g.victory && !g.endless);
     $('endSub').textContent = g.endless ? 'Du hast ' + Math.max(0, g.waveNumber - 1) + ' Wellen im Endlos-Modus überstanden. Rekord: Welle ' + Meta.load().stats.endless + '.'
+      : g.victory && g.chal ? 'Herausforderung „' + g.chalDef.name + '“ in Level ' + (g.levelIndex + 1) + ' geschafft!'
+      : !g.victory && g.chal === 'onelife' ? 'Eine Drohne hat das Ziel erreicht – die Herausforderung „Ein Leben“ ist vorbei (Welle ' + g.waveNumber + ').'
       : g.victory ? (L ? 'Level ' + (g.levelIndex + 1) + ' geschafft! Die Solarfarm „' + g.mapDef.name + '“ ist sicher.' : g.weekly ? 'Wochenevent „' + g.daily.event.name + '“ geschafft!' : g.daily ? 'Tagesmission geschafft!' : 'Die Solarfarm ist gerettet! Alle ' + g.totalWaves + ' Wellen wurden abgewehrt.')
       : 'Die Schrottdrohnen haben die Solarfarm überrannt – in Welle ' + g.waveNumber + '.';
     let st = '';
-    if (g.victory && L) st += `<div class="end-stars">${this.starHTML(R.stars || 0, 3, R.master)}</div>`;
+    if (g.victory && L && g.chal) st += `<div class="end-stars">🔥</div><div class="end-chal">${R.chal ? 'Herausforderung geschafft · +' + CONFIG.challenge.reward + ' ★' : 'Herausforderung erneut geschafft'}</div>`;
+    else if (g.victory && L) st += `<div class="end-stars">${this.starHTML(R.stars || 0, 3, R.master)}</div>`;
     if (R.gained > 0) st += `<div class="end-gain">+${R.gained} ★ für die Forschung${R.weekly ? ' (inkl. Wochenevent)' : R.daily ? ' (inkl. Tagesmission)' : ''}</div>`;
     if (g.newAch && g.newAch.length) st += `<div class="end-ach">${g.newAch.map(a => `<div>${a.icon} ${a.name}</div>`).join('')}</div>`;
     $('endStars').innerHTML = st;
     const s = g.stats, tw = isFinite(g.totalWaves) ? ' / ' + g.totalWaves : '';
     const items = [
-      ['Punkte', fmt(g.score), true], [L ? 'Level' : 'Karte', L ? (g.levelIndex + 1) + ' · ' + g.mapDef.name : g.mapDef.name], ['Schwierigkeit', g.diff.label], ['Erreichte Welle', g.waveNumber + tw],
+      ['Punkte', fmt(g.score), true], [L ? 'Level' : 'Karte', L ? (g.levelIndex + 1) + ' · ' + g.mapDef.name : g.mapDef.name], ['Schwierigkeit', g.chal ? '🔥 ' + g.chalDef.name : g.diff.label], ['Erreichte Welle', g.waveNumber + tw],
       ['Restleben', g.lives + ' / ' + g.startLives], ['Abschüsse', fmt(s.kills)], ['Bosse besiegt', s.bosses], ['Durchgelassen', s.leaked],
       ['Türme gebaut', s.built], ['Upgrades', s.upgrades], ['Gesamtschaden', fmt(s.damage)], ['Spielzeit', fmtTime(s.time)],
     ];
@@ -12347,7 +12426,7 @@ const UI = {
         + (R.weeklyRecord ? '<div class="newhs">🎉 Neuer Wochenrekord!</div>' : R.weeklyRank ? '' : '<div class="help" style="margin-top:8px">Nicht unter deinen 5 besten Versuchen dieser Woche.</div>');
     } else $('endHs').innerHTML = g.newHighscore ? `<div class="newhs">🎉 Neuer Highscore auf „${g.mapDef.name}“!</div>`
       : `<div class="help" style="margin-top:12px">Highscore auf „${g.mapDef.name}“: <b>${hs ? fmt(hs.score) : '–'}</b></div>`;
-    const hasNext = g.victory && L && g.levelIndex < CONFIG.campaign.length - 1;
+    const hasNext = g.victory && L && !g.chal && g.levelIndex < CONFIG.campaign.length - 1;
     $('nextLvlBtn').style.display = hasNext ? '' : 'none';
     $('againBtn').classList.toggle('primary', !hasNext);
     setTimeout(() => $('endScreen').classList.remove('hidden'), 900);
@@ -12364,16 +12443,17 @@ function startGame(mapIndex, diffKey, levelIndex = null, opts = {}, resuming = f
   $('startScreen').classList.add('hidden');
   $('endScreen').classList.add('hidden');
   const g = game;
-  $('mapLabel').textContent = g.level ? 'Level ' + (levelIndex + 1) + ' · ' + g.mapDef.name + ' · ' + g.diff.label
+  $('mapLabel').textContent = g.level ? 'Level ' + (levelIndex + 1) + ' · ' + g.mapDef.name + ' · ' + (g.chal ? '🔥 ' + g.chalDef.name : g.diff.label)
     : g.weekly ? 'Wochenevent · ' + g.daily.event.name + ' · ' + g.mapDef.name : g.daily ? 'Tagesmission · ' + g.mapDef.name : g.mapDef.name + ' · ' + (g.endless ? 'Endlos · ' : '') + g.diff.label;
-  if (g.level) g.banner = { text: 'LEVEL ' + (levelIndex + 1) + ' · ' + g.mapDef.name.toUpperCase(), sub: g.level.intro, life: 5, max: 5 };
+  if (g.chal) g.banner = { text: '🔥 HERAUSFORDERUNG · ' + g.chalDef.name.toUpperCase(), sub: 'Level ' + (levelIndex + 1) + ' · ' + g.chalDef.desc, life: 5, max: 5 };
+  else if (g.level) g.banner = { text: 'LEVEL ' + (levelIndex + 1) + ' · ' + g.mapDef.name.toUpperCase(), sub: g.level.intro, life: 5, max: 5 };
   else if (g.weekly) g.banner = { text: 'WOCHENEVENT · ' + g.daily.event.name.toUpperCase(), sub: g.daily.event.desc + '  ·  Bestenliste dieser Woche läuft', life: 5, max: 5 };
   else if (g.daily) g.banner = { text: 'TAGESMISSION', sub: g.daily.mods.map(m => m.name + ': ' + m.desc).join('  ·  '), life: 5, max: 5 };
   else if (g.endless) g.banner = { text: 'ENDLOS-MODUS', sub: 'Wie lange hältst du durch?', life: 4, max: 4 };
-  if (menuSelection) { menuSelection.diff = g.daily ? menuSelection.diff : diffKey; if (levelIndex !== null) menuSelection.level = levelIndex; }
+  if (menuSelection) { menuSelection.diff = g.daily || g.chal ? menuSelection.diff : diffKey; if (levelIndex !== null) menuSelection.level = levelIndex; }
   resize();
   UI.renderInfo();
-  UI.weatherChip();
+  UI.weatherChip(); UI.chalChip();
   const rh = $('rotateHint'); rh.classList.remove('gone'); clearTimeout(rh._t); rh._t = setTimeout(() => rh.classList.add('gone'), 5000);
 }
 /** Kartenvorschauen: werden einmal in 3D gerendert und im Browser zwischengespeichert */
@@ -12722,6 +12802,7 @@ requestAnimationFrame(loop);
      res=none        Forschung: none | mid (günstige Stufen, ca. 15 ★) | all
      free=1          statt Kampagne: freies Spiel auf allen Karten (30 Wellen)
      daily=7         Tagesmissionen von heute und den nächsten Tagen (oder Datumsliste)
+     chal=1          Kampagnen-Level mit ihrer Herausforderung (immer Normal)
      weekly=all      alle Wochenevent-Regeln auf der Karte dieser Woche, oder weekly=2026-W50,2026-W51 */
 if (location.search.includes('selftest')) {
   const out = [], Q = new URLSearchParams(location.search);
@@ -12756,8 +12837,9 @@ if (location.search.includes('selftest')) {
         if (cell && g.placeTower('wall', cell.c, cell.r)) return;
       }
     }
-    while (st.seq < SEQ.length && !g.allowed.has(SEQ[st.seq])) st.seq++;
-    const type = st.seq < SEQ.length ? SEQ[st.seq] : null;
+    const SQ = st.list || SEQ;
+    while (st.seq < SQ.length && !g.allowed.has(SQ[st.seq])) st.seq++;
+    const type = st.seq < SQ.length ? SQ[st.seq] : null;
     const canBuild = type && fight.length < bot.max;
     const lvSum = fight.reduce((s, t) => s + t.level, 0);
     const wantBuild = canBuild && (fight.length < 4 || lvSum >= fight.length * 1.5 || !fight.some(t => t.upgradeCost !== null));
@@ -12770,13 +12852,20 @@ if (location.search.includes('selftest')) {
     for (const t of fight) if (t.upgradeCost !== null && !(t.upT > 0) && (!pick || t.upgradeCost < pick.upgradeCost)) pick = t;
     if (pick && g.money >= pick.upgradeCost) g.upgradeTower(pick);
   }
-  function runGame(mi, dk, li, botKey, resKey, daily) {
+  function runGame(mi, dk, li, botKey, resKey, daily, chal) {
     Meta.p = null; const P = Meta.load(); P.research = RES[resKey].slice(); P.ach = []; P.camp = {};
-    const g = new Game(mi, dk, li, { meta: resKey !== 'none', daily });  g.selftest = true;
+    const g = new Game(mi, dk, li, { meta: resKey !== 'none', daily, chal });  g.selftest = true;
     g.endGame = function (v) { this.state = 'over'; this.victory = v; };
     g.particles = NOP; g.sfx = () => {}; g.meta = false;
     if (/hero=1/.test(location.search)) g.spawnHero();
     const bot = BOTS[botKey], st = { seq: 0, maze: [] };
+    // „Drei Türme“: der Bot baut reihum die erlaubten Typen (sonst stünden ihm nur wenige Einträge aus SEQ zur Verfügung)
+    if (g.chal === 'tower3') {
+      const pref = ['frost', 'plasma', 'rocket', 'laser', 'tesla', 'cannon', 'blaster', 'rail', 'pulse', 'flak'].filter(k => g.level.towers.includes(k)), ty = pref.slice(0, 2);
+      ty.push(ty.some(k => CONFIG.towers[k].canHitFlying) ? pref[2] : pref.find(k => CONFIG.towers[k].canHitFlying));
+      const ct = new URLSearchParams(location.search).get('ct'); if (ct) ty.splice(0, 3, ...ct.split(',').filter(k => g.level.towers.includes(k)));
+      st.list = Array.from({ length: SEQ.length }, (_, i) => ty[i % ty.length]);
+    }
     if (g.map.open) { for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (g.map.canBuild(c, r)) st.maze.push({ c, r, n: 0 }); mazePlan(st.maze, g.map); st.maze.sort((a, b) => b.n - a.n); }
     let steps = 0, firstLeak = 0; const lives0 = g.lives;
     while (g.state === 'playing' && steps < 60 * 60 * 50) {
@@ -12787,7 +12876,7 @@ if (location.search.includes('selftest')) {
     const fight = g.towers.filter(t => t.cfg.kind !== 'wall');
     const lost = lives0 - g.lives, S = CONFIG.stars;
     const stars = g.victory ? (lost <= S.three ? 3 : lost <= S.two ? 2 : 1) : 0;
-    return { lv: daily ? daily.date + ' ' + daily.map + ' ' + (daily.wave ? JSON.stringify(daily.wave) + ' ' : '') + daily.mods.map(m => m.id).join('+') + (daily.towers ? ' [' + daily.towers.join(',') + ']' : '') : li === null ? CONFIG.maps[mi].id : li + 1, dk, bot: botKey, res: resKey, win: g.victory, wave: g.waveNumber, of: g.totalWaves, lost, stars, firstLeak, towers: fight.length, walls: g.towers.length - fight.length, route: g.map.open ? g.map.route().length : 0, lvl: fight.reduce((s, t) => s + t.level, 0), money: Math.round(g.money), hero: g.hero ? g.hero.level + ' k' + g.hero.kills + ' d' + Math.round(g.hero.damageDealt / Math.max(1, g.stats.damage) * 100) + '%' : undefined };
+    return { lv: daily ? daily.date + ' ' + daily.map + ' ' + (daily.wave ? JSON.stringify(daily.wave) + ' ' : '') + daily.mods.map(m => m.id).join('+') + (daily.towers ? ' [' + daily.towers.join(',') + ']' : '') : li === null ? CONFIG.maps[mi].id : (li + 1) + (g.chal ? ' ' + g.chal + (g.chalTypes.length ? '[' + g.chalTypes.join(',') + ']' : '') : ''), dk, bot: botKey, res: resKey, win: g.victory, wave: g.waveNumber, of: g.totalWaves, lost, stars, firstLeak, towers: fight.length, walls: g.towers.length - fight.length, route: g.map.open ? g.map.route().length : 0, lvl: fight.reduce((s, t) => s + t.level, 0), money: Math.round(g.money), hero: g.hero ? g.hero.level + ' k' + g.hero.kills + ' d' + Math.round(g.hero.damageDealt / Math.max(1, g.stats.damage) * 100) + '%' : undefined };
   }
   try {
     const diffs = (Q.get('d') || 'normal').split(','), bots = (Q.get('bot') || 'good').split(','), res = (Q.get('res') || 'none').split(',');
@@ -12800,7 +12889,7 @@ if (location.search.includes('selftest')) {
     const items = weeks ? weeks : days ? days : free ? CONFIG.maps.map((m, i) => i) : (Q.get('lv') ? Q.get('lv').split(',').map(Number) : CONFIG.campaign.map((c, i) => i));
     for (const it of items) for (const dk of diffs) for (const bk of bots) for (const rk of res) {
       const t0 = performance.now();
-      const r = weeks ? runGame(0, 'normal', null, bk, rk, it) : days ? runGame(0, 'normal', null, bk, rk, Meta.dailyDef(it)) : free ? runGame(it, dk, null, bk, rk) : runGame(0, dk, it, bk, rk);
+      const r = weeks ? runGame(0, 'normal', null, bk, rk, it) : days ? runGame(0, 'normal', null, bk, rk, Meta.dailyDef(it)) : free ? runGame(it, dk, null, bk, rk) : runGame(0, Q.get('chal') ? 'normal' : dk, it, bk, rk, null, Q.get('chal') ? Meta.chalDef(it).rule : null);
       r.ms = Math.round(performance.now() - t0);
       out.push(JSON.stringify(r));
     }
