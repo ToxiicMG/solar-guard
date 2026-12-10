@@ -120,6 +120,43 @@
     background:rgba(18,22,32,.78);border:1px solid rgba(255,216,74,.35);color:#fff;font-size:12px;line-height:1.25;box-shadow:0 6px 18px rgba(0,0,0,.4);animation:lxIn .25s ease-out}
   #lexToast.on{display:flex} #lexToast .ic{font-size:18px} #lexToast b{display:block} #lexToast small{color:#c3cfdb;font-size:10.5px}
   @keyframes lxIn{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
+  /* Wellenbericht nach jeder Welle + Statistik-Fenster */
+  #waveRep{position:absolute;left:12px;bottom:96px;z-index:5;display:none;width:min(270px,46%);padding:8px 10px 7px;border-radius:12px;background:rgba(12,16,24,.84);
+    border:1px solid rgba(94,240,168,.38);color:#e4ecf4;font-size:11.5px;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.45);animation:lxIn .25s ease-out;-webkit-tap-highlight-color:transparent}
+  #waveRep.on{display:block}
+  #waveRep .h{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:12.5px;color:#5ef0a8}
+  #waveRep .h .x{color:#9fb0c2;font-size:13px;padding:0 2px}
+  #waveRep .s{color:#c3cfdb;margin:1px 0 5px;font-size:11px}
+  #waveRep .t{color:var(--muted);font-size:10px;margin-top:3px;text-align:center}
+  .srow{display:grid;grid-template-columns:26px 1fr auto;gap:7px;align-items:center;margin:3px 0}
+  .srow img,.srow .em{width:26px;height:26px;object-fit:contain;display:block}
+  .srow .em{font-size:18px;text-align:center;line-height:26px}
+  .srow .nm{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .srow .nm small{font-weight:700;color:var(--muted);margin-left:4px}
+  .srow .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:3px;overflow:hidden}
+  .srow .bar i{display:block;height:100%;border-radius:3px}
+  .srow .v{font-weight:900;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+  .srow .v small{display:block;font-weight:700;color:var(--muted);font-size:10px}
+  .stats-panel{max-width:780px}
+  .stats-panel .end-grid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+  .stats-panel .end-grid b{font-size:18px}
+  .wchart{display:flex;align-items:flex-end;gap:2px;height:120px;padding:10px 6px 18px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+  .wchart .b{flex:1;min-width:3px;position:relative;height:100%;display:flex;align-items:flex-end;cursor:pointer;border-radius:3px}
+  .wchart .b:hover{background:rgba(255,255,255,.05)}
+  .wchart .b i{display:block;width:100%;min-height:2px;border-radius:3px 3px 0 0;background:linear-gradient(180deg,#6fd2ff,#2a78c4)}
+  .wchart .b.sel i{background:linear-gradient(180deg,#ffe58a,#ff9a1f);box-shadow:0 0 10px rgba(255,190,40,.5)}
+  .wchart .b em{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:6px;height:6px;border-radius:50%;background:#ff4d5a;box-shadow:0 0 6px #ff4d5a}
+  .wchart .b span{position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);font-size:9.5px;color:var(--muted);font-weight:800}
+  .stabs{display:flex;gap:8px;margin:14px 0 8px;flex-wrap:wrap}
+  .stabs button{padding:7px 14px;font-size:13px;border:2px solid transparent}
+  .stabs button.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+  .slist{display:flex;flex-direction:column;gap:5px}
+  .slist .srow{grid-template-columns:42px 1fr 104px;gap:10px;padding:6px 10px;margin:0;border-radius:11px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.05);font-size:13.5px}
+  .slist .srow img,.slist .srow .em{width:42px;height:42px} .slist .srow .em{font-size:26px;line-height:42px}
+  .slist .srow .bar{height:7px}
+  .slist .empty{color:var(--muted);text-align:center;padding:14px}
+  @media (max-height: 520px){ #waveRep{bottom:84px;width:min(240px,40%);font-size:10.5px;padding:6px 8px 5px} #waveRep .r3,#waveRep .t{display:none} .srow img,.srow .em{width:22px;height:22px}
+    .wchart{height:84px} .slist .srow{grid-template-columns:34px 1fr 92px;padding:4px 8px;font-size:12.5px} .slist .srow img,.slist .srow .em{width:34px;height:34px} }
   #chChip{position:absolute;left:10px;top:10px;z-index:4;display:none;align-items:center;gap:6px;max-width:min(380px,62%);padding:5px 10px;border-radius:12px;background:rgba(40,16,8,.7);
     border:1px solid rgba(255,140,60,.5);color:#ffd2b0;font-size:13px;cursor:pointer}
   #chChip.on{display:flex} #chChip .d{display:none;font-weight:600;color:#e3c9ba} #chChip.open .d{display:inline}
@@ -617,7 +654,7 @@
   </header>
   <div id="main">
     <div id="stage"><canvas id="gl"></canvas><canvas id="game"></canvas>
-      <div id="wavePrev"></div><div id="wxChip"></div><div id="chChip"></div><div id="lexToast"></div>
+      <div id="wavePrev"></div><div id="waveRep"></div><div id="wxChip"></div><div id="chChip"></div><div id="lexToast"></div>
 </div>
     <aside id="sidebar">
       <section id="shopSec">
@@ -687,6 +724,7 @@
   <div class="panel menu-panel">
     <h1>PAUSE</h1>
     <button id="resumeBtn" class="primary">▶ Weiterspielen</button>
+    <button id="statsBtn">📊 Statistik</button>
     <button id="restartBtn">↻ Neu starten</button>
     <div class="toggle-row"><button id="menuMuteBtn">🔊 Ton an</button><button id="brightBtn">☀ Hell</button><button id="gfxBtn">🔍 Scharf</button><button id="musicBtn">🎵 Musik an</button><button id="lexBtn">🆕 Gegner-Hinweise an</button></div>
     <button id="mainMenuBtn" class="danger">⌂ Hauptmenü</button>
@@ -701,11 +739,26 @@
     <div id="endStars"></div>
     <div id="endStats" class="end-grid"></div>
     <div id="endHs"></div>
+    <div id="endDmg"></div>
     <div class="start-row">
       <button id="nextLvlBtn" class="primary big">▶ Nächstes Level</button>
       <button id="againBtn" class="primary big">↻ Nochmal</button>
       <button id="endMenuBtn" class="big">⌂ Hauptmenü</button>
     </div>
+  </div>
+</div>
+
+<!-- Statistik: Schaden pro Turm, pro Welle -->
+<div id="statsScreen" class="overlay hidden">
+  <div class="panel stats-panel">
+    <h1>STATISTIK</h1>
+    <p id="statsSub" class="sub"></p>
+    <div id="statsSum" class="end-grid"></div>
+    <h3>Schaden pro Welle · antippen für Details</h3>
+    <div id="statsChart" class="wchart"></div>
+    <div id="statsTabs" class="stabs"></div>
+    <div id="statsList" class="slist"></div>
+    <div class="start-row"><button id="statsBack" class="primary big">▶ Weiter</button></div>
   </div>
 </div>
 
@@ -7260,13 +7313,13 @@ class Enemy {
     if (this.shield > 0) {
       // Energieschild schluckt zuerst den Schaden und lädt sich nach 2 s ohne Treffer wieder auf
       const a = Math.min(this.shield, dmg); this.shield -= a; dmg -= a; this.shieldT = 0;
-      if (source) source.addDealt(a); game.stats.damage += a;
+      if (source) source.addDealt(a); game.stats.damage += a; game.logDamage(source, a, this);
       if (dmg <= 0) return a;
     }
     dmg = Math.min(dmg, this.hp);
     this.hp -= dmg; if (!ignoreArmor) this.hitFlash = 0.08;
     if (source) source.addDealt(dmg);
-    game.stats.damage += dmg;
+    game.stats.damage += dmg; game.logDamage(source, dmg, this);
     if (this.hp <= 0.001) { this.hp = 0; game.enemyKilled(this, source); }
     return dmg;
   }
@@ -7619,6 +7672,7 @@ class Tower {
     this.angle = -Math.PI / 2; this.cooldown = 0; this.target = null;
     this.targetMode = 'first'; this.heat = 1; this.recoil = 0; this.flash = 0; this.pulse = 0; this.active = false;
     this.damageDealt = 0; this.bonusDealt = 0; this.kills = 0; this.spawnAnim = 0; this.dropAnim = 1;
+    this.uid = 'T' + (Tower.nextUid = (Tower.nextUid || 0) + 1);   // für die Statistik
   }
   get stats() {
     const b = this.cfg.levels[this.level];
@@ -8591,6 +8645,7 @@ class Game {
     const rnd = seededRandom(hashStr(this.mapDef.id) + 3);
     this.clouds = Array.from({ length: 4 }, (_, i) => ({ x: rnd() * W * 1.4 - W * 0.2, y: rnd() * H, s: 1.2 + rnd() * 1.2, v: 6 + rnd() * 6 }));
     this.stats = { kills: 0, leaked: 0, earned: 0, built: 0, upgrades: 0, damage: 0, time: 0, wavesCleared: 0, bosses: 0, early: 0 };
+    this.waveLog = {}; this.dmgSrc = null; this.soldTowers = [];   // Statistik: pro Welle Schaden/Abschüsse je Quelle
   }
 
   sfx(name) { if (!this.demo) SFX.play(name); }
@@ -8716,7 +8771,7 @@ class Game {
     if (this.noSell) { this.floatText(t.x, t.y - 20, 'Herausforderung: kein Verkaufen', '#ff9a6a', 13); this.sfx('error'); return false; }
     const v = t.sellValue;
     this.money += v;
-    this.towers = this.towers.filter(x => x !== t);
+    this.towers = this.towers.filter(x => x !== t); t.sold = true; this.soldTowers.push(t);
     if (this.map.open) this.map.setBlocked(t.col, t.row, false);
     if (this.selectedTower === t) this.selectedTower = null;
     this.particles.burst(t.x, t.y, { count: 12, colors: ['#9aa5b5', '#6b7685', '#ffd84a'], speed: 90, life: 0.8, size: 4, type: 'debris', gravity: 160 });
@@ -8776,7 +8831,7 @@ class Game {
     if (!this.traps.length) return;
     const fight = this.activeWaves.length > 0 || this.enemies.length > 0;
     for (const tr of this.traps) {
-      const S = SPC[tr.k], R = S.radius * T;
+      const S = SPC[tr.k], R = S.radius * T; this.dmgSrc = 'tr:' + tr.k;
       if (tr.k === 'mine') {
         const hit = this.enemies.find(e => e.alive && !e.flying && dist2(e.x, e.y, tr.x, tr.y) < (T * 0.42 + e.radius * 0.5) ** 2);
         if (hit) {
@@ -8802,10 +8857,12 @@ class Game {
         }
       }
     }
+    this.dmgSrc = null;
     if (this.traps.some(t => t.dead)) this.traps = this.traps.filter(t => !t.dead);
   }
   detonateEmp(x, y) {
     const S = SPC.emp, R = S.radius * T, D = this.specialDamage(S.damage), P = this.particles; let hits = 0;
+    this.dmgSrc = 'sp:emp';
     for (const e of this.enemies) {
       if (!e.alive || dist2(x, y, e.x, e.y) > (R + e.radius * 0.5) ** 2) continue;
       e.stunT = Math.max(e.stunT || 0, e.boss ? 1 : S.stun);
@@ -8815,6 +8872,7 @@ class Game {
       e.takeDamage(D, true, null, this); hits++;
       P.burst(e.x, e.y, { count: 6, colors: ['#bfefff', '#5cc8ff'], speed: 90, life: 0.4, size: 2, type: 'spark', z: enemyZ(e) });
     }
+    this.dmgSrc = null;
     P.flash(x, y, R * 1.2, '#9fe4ff', 0.35); P.ring(x, y, R, '#5cc8ff', 0.6); P.ring(x, y, R * 0.6, '#d6f6ff', 0.4); P.ring(x, y, R * 1.25, '#3a8cff', 0.9);
     P.burst(x, y, { count: 30, colors: ['#e8faff', '#5cc8ff', '#9fd8ff'], speed: 320, life: 0.5, size: 2.2, type: 'spark' });
     this.shakeIt(5);
@@ -8822,7 +8880,7 @@ class Game {
     this.sfx('emp');
   }
   updateStrike(st, dt) {
-    st.t += dt;
+    st.t += dt; this.dmgSrc = 'sp:' + st.k;
     if (st.k === 'air') {
       const S = SPC.air, R = S.radius * T, D = this.specialDamage(S.damage);
       for (const b of st.bombs) {
@@ -8843,16 +8901,18 @@ class Game {
       if (st.t >= st.dur && !st.end) { st.end = true; this.particles.flash(st.x, st.y, R * 1.6, '#f0c8ff', 0.4); this.particles.ring(st.x, st.y, R * 1.3, '#d07bff', 0.6); this.shakeIt(4); }
     }
     if (st.t >= st.dur) st.done = true;
+    this.dmgSrc = null;
   }
   detonateNuke(n) {
     const N = SPC.nuke, R = N.radius * T, D = this.nukeDamage(), P = this.particles;
-    let hits = 0;
+    let hits = 0; this.dmgSrc = 'sp:nuke';
     for (const e of this.enemies) {
       if (!e.alive) continue;
       const d = Math.sqrt(dist2(n.x, n.y, e.x, e.y));
       if (d > R + e.radius * 0.5) continue;
       e.takeDamage(D * (1 - 0.5 * Math.min(1, d / R)), true, null, this); hits++;
     }
+    this.dmgSrc = null;
     P.flash(n.x, n.y, R * 1.5, '#fff1c8', 0.7);
     P.flash(n.x, n.y, R * 0.8, '#ffffff', 0.3);
     P.ring(n.x, n.y, R / 1.1, '#ffd27a', 0.7);
@@ -8910,6 +8970,7 @@ class Game {
   }
   startNextWave() {
     this.waveNumber++;
+    if (typeof UI !== 'undefined' && UI._repT) UI.hideWaveReport();
     const w = new Wave(this.waveNumber, this);
     this.activeWaves.push(w);
     this.nextWaveTimer = null;
@@ -8947,6 +9008,7 @@ class Game {
     this.stats.kills++;
     Meta.onKill(this, e);
     if (source) source.kills++;
+    this.logKill(source, e);
     if (this.hero) this.hero.onKill(e, source, this);
     if (e.boss) {
       this.stats.bosses++;
@@ -8979,6 +9041,35 @@ class Game {
     this.particles.ring(e.x, e.y, T * 1.4, e.chief.color, 0.5);
     this.floatText(e.x, e.y - 34, '🛸 Begleitschutz!', '#ffb08a', 13);
   }
+  /* ---------- Statistik ---------- */
+  srcKey(src) { return src ? (src === this.hero ? 'hero' : src.uid || 'other') : (this.dmgSrc || 'other'); }
+  waveRec(n) { return this.waveLog[n] || (this.waveLog[n] = { dmg: 0, kills: 0, leaked: 0, by: {}, kb: {} }); }
+  logDamage(src, d, e) {
+    if (!(d > 0) || this.demo) return;
+    const W = this.waveRec(e.wave ? e.wave.number : this.waveNumber), k = this.srcKey(src);
+    W.dmg += d;
+    // Anteil durch einen Verstärker zählt beim Verstärker (wie im Turm-Fenster)
+    if (src && src.dmgMul > 1 && src.buffBy && src.cfg) { const b = d * (1 - 1 / src.dmgMul), kb = src.buffBy.uid; W.by[kb] = (W.by[kb] || 0) + b; d -= b; }
+    W.by[k] = (W.by[k] || 0) + d;
+  }
+  logKill(src, e) {
+    if (this.demo) return;
+    const W = this.waveRec(e.wave ? e.wave.number : this.waveNumber), k = this.srcKey(src);
+    W.kills++; W.kb[k] = (W.kb[k] || 0) + 1;
+  }
+  /** Quellen mit Schaden: scope = Wellennummer oder 'all'. Liste [{ key, dmg, kills }] absteigend */
+  statSources(scope) {
+    const out = {};
+    const add = (k, d, n) => { const o = out[k] || (out[k] = { key: k, dmg: 0, kills: 0 }); o.dmg += d; o.kills += n; };
+    if (scope === 'all') {
+      for (const t of this.towers.concat(this.soldTowers)) if (t.type !== 'wall') add(t.uid, t.cfg.kind === 'buff' ? t.bonusDealt || 0 : t.damageDealt - (t.bonusDealt || 0), t.kills || 0);
+      if (this.hero) add('hero', this.hero.damageDealt, this.hero.kills);
+      for (const W of Object.values(this.waveLog)) for (const k in W.by) if (!k.startsWith('T') && k !== 'hero') add(k, W.by[k], W.kb[k] || 0);
+    } else {
+      const W = this.waveLog[scope]; if (W) { for (const k in W.by) add(k, W.by[k], W.kb[k] || 0); for (const k in W.kb) if (!out[k]) add(k, 0, W.kb[k]); }
+    }
+    return Object.values(out).filter(o => o.dmg >= 0.5 || o.kills > 0).sort((a, b) => b.dmg - a.dmg);
+  }
   /** Störsender-Impuls: Türme im Umkreis schießen kurz nicht */
   jamPulse(e) {
     const J = e.cfg.jam, R = J.range * T;
@@ -9005,7 +9096,7 @@ class Game {
     if (e.wave) e.wave.alive--;
     this.stats.leaked++;
     const lost = e.chief ? CONFIG.chiefLives : e.cfg.lives;   // Endboss im Ziel kostet viele Leben
-    if (!this.demo) this.lives = Math.max(0, this.lives - lost);
+    if (!this.demo) { this.lives = Math.max(0, this.lives - lost); this.waveRec(e.wave ? e.wave.number : this.waveNumber).leaked += lost; }
     this.flash = 0.4;
     this.particles.burst(e.x, e.y, { count: 16, colors: ['#ff4d4d', '#ffd84a'], speed: 140, life: 0.5, size: 2, type: 'spark' });
     this.particles.flash(e.x, e.y, T, '#ff4d4d', 0.3);
@@ -9024,6 +9115,7 @@ class Game {
     this.stats.wavesCleared++;
     this.floatText(W / 2, H / 2 + 50, 'Welle ' + w.number + ' geschafft!  +' + bonus, '#4ff09a', 19);
     this.sfx('wavedone');
+    if (!this.demo && !this.selftest && typeof UI !== 'undefined') UI.showWaveReport(this, w.number);
     Meta.onWave(this);
   }
 
@@ -12232,6 +12324,8 @@ const UI = {
     { const G = R3D.GFX[R3D.gfx]; R3D.maxDpr = G.cap; R3D.minDpr = G.floor; $('gfxBtn').textContent = G.label; }
     $('gfxBtn').addEventListener('click', () => { $('gfxBtn').textContent = R3D.cycleGfx(); });
     $('resumeBtn').addEventListener('click', () => this.closeMenu());
+    $('statsBtn').addEventListener('click', () => this.openStats('all'));
+    $('statsBack').addEventListener('click', () => this.closeStats());
     $('restartBtn').addEventListener('click', () => { $('menuScreen').classList.add('hidden'); startGame(game.mapIndex, game.diffKey, game.levelIndex, game.opts); });
     $('mainMenuBtn').addEventListener('click', () => { $('menuScreen').classList.add('hidden'); if (game && game.meta && game.waveNumber > 0) SaveGame.write(game); this.showStart(); });
     $('againBtn').addEventListener('click', () => { $('endScreen').classList.add('hidden'); startGame(game.mapIndex, game.diffKey, game.levelIndex, game.opts); });
@@ -12799,6 +12893,74 @@ const UI = {
   },
 
   /* ---------- Endbildschirm ---------- */
+  /* ---------- Statistik ---------- */
+  _sIcons: {},
+  srcInfo(g, key) {
+    const t = key[0] === 'T' ? g.towers.find(x => x.uid === key) || g.soldTowers.find(x => x.uid === key) : null;
+    if (t) {
+      const ik = t.type + t.level;
+      if (!this._sIcons[ik] && R3D.ok) { try { const c = document.createElement('canvas'); c.width = c.height = 112; R3D.towerIcon(t.type, c, t.level); this._sIcons[ik] = c.toDataURL(); } catch (e) { this._sIcons[ik] = ''; } }
+      const sp = t.specDef;
+      return { name: t.cfg.name, sub: (t.sold ? 'verkauft' : t.level ? '⬆ ' + t.level + '/' + t.maxLevel : 'Grundstufe') + (sp ? ' · ' + sp.icon : '') + (t.cfg.kind === 'buff' ? ' · Verstärkung' : ''), img: this._sIcons[ik], color: t.cfg.color };
+    }
+    if (key === 'hero') {
+      if (this._sIcons.hero === undefined && R3D.ok) { try { const c = document.createElement('canvas'); c.width = c.height = 112; R3D.heroIcon(c); this._sIcons.hero = c.toDataURL(); } catch (e) { this._sIcons.hero = ''; } }
+      return { name: CONFIG.hero.name, sub: 'Held · Stufe ' + (g.hero ? g.hero.level : 1), img: this._sIcons.hero, em: CONFIG.hero.icon, color: CONFIG.hero.color };
+    }
+    const S = SPC[key.slice(3)];
+    if (S) return { name: S.name, sub: S.trap ? 'Falle' : 'Spezialwaffe', em: S.icon, color: S.color };
+    return { name: 'Sonstiges', sub: '', em: '✨', color: '#9fb0c2' };
+  },
+  srcRow(g, o, max, cls = '') {
+    const I = this.srcInfo(g, o.key), w = max > 0 ? Math.max(2, Math.round(o.dmg / max * 100)) : 0;
+    return `<div class="srow ${cls}">${I.img ? `<img src="${I.img}" alt="">` : `<span class="em">${I.em || '•'}</span>`}<div style="min-width:0"><div class="nm">${I.name}<small>${I.sub}</small></div>`
+      + `<div class="bar"><i style="width:${w}%;background:${I.color}"></i></div></div><div class="v">${fmt(o.dmg)}<small>${o.kills} ${o.kills === 1 ? 'Abschuss' : 'Abschüsse'}</small></div></div>`;
+  },
+  showWaveReport(g, n) {
+    const W = g.waveLog[n], el = $('waveRep'); if (!W || !el) return;
+    const list = g.statSources(n).slice(0, 3), max = list.length ? list[0].dmg : 0;
+    el.innerHTML = `<div class="h"><span>📊 Welle ${n} geschafft</span><span class="x" data-x="1">✕</span></div>`
+      + `<div class="s">${fmt(W.dmg)} Schaden · ${W.kills} Abschüsse${W.leaked ? ` · <b style="color:#ff7a7a">−${W.leaked} ❤</b>` : ' · −0 ❤'}</div>`
+      + list.map((o, i) => this.srcRow(g, o, max, 'r' + (i + 1))).join('') + `<div class="t">Antippen für die ganze Statistik</div>`;
+    el.onclick = ev => { if (ev.target.dataset.x) { this.hideWaveReport(); return; } this.hideWaveReport(); this.openStats(n); };
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    clearTimeout(this._repT); this._repT = setTimeout(() => this.hideWaveReport(), 9000);
+  },
+  hideWaveReport() { clearTimeout(this._repT); this._repT = 0; const el = $('waveRep'); if (el) el.classList.remove('on'); },
+  openStats(scope) {
+    if (!game) return;
+    const g = game;
+    this._statsMenu = !$('menuScreen').classList.contains('hidden');
+    if (this._statsMenu) $('menuScreen').classList.add('hidden');
+    else if (g.state === 'playing' && !g.demo) { this._statsPaused = g.paused; g.paused = true; this._statsPause = true; }
+    this.statsScope = scope != null ? scope : 'all';
+    this.renderStats(); $('statsScreen').classList.remove('hidden');
+  },
+  closeStats() {
+    $('statsScreen').classList.add('hidden');
+    if (this._statsMenu) $('menuScreen').classList.remove('hidden');
+    else if (this._statsPause && game) game.paused = !!this._statsPaused;
+    this._statsMenu = this._statsPause = false;
+  },
+  renderStats() {
+    const g = game, sc = this.statsScope, waves = Object.keys(g.waveLog).map(Number).sort((a, b) => a - b);
+    const tw = isFinite(g.totalWaves) ? ' / ' + g.totalWaves : '';
+    $('statsSub').textContent = (g.level ? 'Level ' + (g.levelIndex + 1) + ' · ' : '') + g.mapDef.name + ' · Welle ' + g.waveNumber + tw;
+    const list = g.statSources(sc), max = list.length ? list[0].dmg : 0, W = sc === 'all' ? null : g.waveLog[sc];
+    const best = list.find(o => o.key[0] === 'T'), bi = best && this.srcInfo(g, best.key);
+    const sum = W ? [['Welle', sc], ['Schaden', fmt(W.dmg)], ['Abschüsse', W.kills], ['Durchgelassen', W.leaked ? '−' + W.leaked + ' ❤' : '0'], ['Bester Turm', bi ? bi.name : '–']]
+      : [['Gesamtschaden', fmt(g.stats.damage)], ['Abschüsse', fmt(g.stats.kills)], ['Durchgelassen', g.stats.leaked], ['Türme gestört', g.stats.jammed || 0], ['Bester Turm', bi ? bi.name : '–']];
+    $('statsSum').innerHTML = sum.map(([k, v], i) => `<div class="${i === sum.length - 1 ? 'hl' : ''}"><small>${k}</small><b>${v}</b></div>`).join('');
+    const shown = waves.slice(-40), mx = Math.max(1, ...shown.map(n => g.waveLog[n].dmg)), step = shown.length > 24 ? 5 : shown.length > 12 ? 2 : 1;
+    $('statsChart').innerHTML = shown.length ? shown.map(n => { const L = g.waveLog[n];
+      return `<div class="b${sc === n ? ' sel' : ''}" data-w="${n}" title="Welle ${n}: ${fmt(L.dmg)} Schaden${L.leaked ? ', −' + L.leaked + ' Leben' : ''}"><i style="height:${Math.max(2, L.dmg / mx * 100).toFixed(1)}%"></i>${L.leaked ? '<em></em>' : ''}${n % step === 0 || n === shown[0] ? `<span>${n}</span>` : ''}</div>`; }).join('')
+      : '<div class="muted" style="margin:auto">Noch keine Welle gespielt</div>';
+    $('statsChart').querySelectorAll('.b').forEach(b => b.onclick = () => { this.statsScope = +b.dataset.w; this.renderStats(); });
+    const last = waves.length ? waves[waves.length - 1] : null;
+    $('statsTabs').innerHTML = `<button data-s="all" class="${sc === 'all' ? 'on' : ''}">Ganze Runde</button>` + (last ? `<button data-s="${sc !== 'all' ? sc : last}" class="${sc !== 'all' ? 'on' : ''}">Welle ${sc !== 'all' ? sc : last}</button>` : '');
+    $('statsTabs').querySelectorAll('button').forEach(b => b.onclick = () => { this.statsScope = b.dataset.s === 'all' ? 'all' : +b.dataset.s; this.renderStats(); });
+    $('statsList').innerHTML = list.length ? list.map(o => this.srcRow(g, o, max)).join('') : '<div class="empty">Noch kein Schaden in dieser Welle</div>';
+  },
   showEnd(g) {
     const title = $('endTitle'), L = g.level, R = g.result || {};
     title.textContent = g.endless ? '♾️ WELLE ' + g.waveNumber : g.victory ? '🏆 SIEG!' : 'GAME OVER';
@@ -12829,6 +12991,9 @@ const UI = {
         + (R.weeklyRecord ? '<div class="newhs">🎉 Neuer Wochenrekord!</div>' : R.weeklyRank ? '' : '<div class="help" style="margin-top:8px">Nicht unter deinen 5 besten Versuchen dieser Woche.</div>');
     } else $('endHs').innerHTML = g.newHighscore ? `<div class="newhs">🎉 Neuer Highscore auf „${g.mapDef.name}“!</div>`
       : `<div class="help" style="margin-top:12px">Highscore auf „${g.mapDef.name}“: <b>${hs ? fmt(hs.score) : '–'}</b></div>`;
+    { const top = g.statSources('all').slice(0, 5), mx = top.length ? top[0].dmg : 0;
+      $('endDmg').innerHTML = top.length ? `<h3>Schaden pro Turm</h3><div class="slist">${top.map(o => this.srcRow(g, o, mx)).join('')}</div><button id="endStatsBtn" style="margin-top:10px">📊 Ganze Statistik</button>` : '';
+      const b = $('endStatsBtn'); if (b) b.onclick = () => this.openStats('all'); }
     const hasNext = g.victory && L && !g.chal && g.levelIndex < CONFIG.campaign.length - 1;
     $('nextLvlBtn').style.display = hasNext ? '' : 'none';
     $('againBtn').classList.toggle('primary', !hasNext);
@@ -12844,7 +13009,7 @@ function startGame(mapIndex, diffKey, levelIndex = null, opts = {}, resuming = f
   window.game = game; // zum Debuggen in der Konsole
   game.spawnHero();
   $('startScreen').classList.add('hidden');
-  $('endScreen').classList.add('hidden');
+  $('endScreen').classList.add('hidden'); $('statsScreen').classList.add('hidden'); UI.hideWaveReport();
   const g = game;
   $('mapLabel').textContent = g.level ? 'Level ' + (levelIndex + 1) + ' · ' + g.mapDef.name + ' · ' + (g.chal ? '🔥 ' + g.chalDef.name : g.diff.label)
     : g.weekly ? 'Wochenevent · ' + g.daily.event.name + ' · ' + g.mapDef.name : g.daily ? 'Tagesmission · ' + g.mapDef.name : g.mapDef.name + ' · ' + (g.endless ? 'Endlos · ' : '') + g.diff.label;
@@ -13104,6 +13269,7 @@ window.addEventListener('keydown', e => {
   SFX.init();
   if (e.key === 'm' || e.key === 'M') { UI.toggleMute(); return; }
   if (!game || game.demo || !$('startScreen').classList.contains('hidden')) return;
+  if (!$('statsScreen').classList.contains('hidden')) { if (e.key === 'Escape') UI.closeStats(); return; }
   if (game.state !== 'playing') return;
   const menuOpen = !$('menuScreen').classList.contains('hidden');
   if (e.key === 'Escape') {
