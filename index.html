@@ -135,6 +135,15 @@
   #info td.v{text-align:right;font-weight:900;font-variant-numeric:tabular-nums}
   #info td.n{text-align:right;color:#4ff09a;font-weight:900;width:70px;white-space:nowrap}
   #info .note{color:#ffb15c;font-size:12px}
+  #info .note.combo{color:#d9b8ff}
+  #info .specs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 2px}
+  #info .specs button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 8px;margin:0;border-radius:10px;text-align:left;
+    background:linear-gradient(180deg,#3b2a58,#22173a);border:1px solid rgba(200,150,255,.5);color:#f3e6ff}
+  #info .specs button b{font-size:12.5px}
+  #info .specs button small{font-size:10.5px;color:#d6c4ee;font-weight:600;line-height:1.2}
+  #info .specs button span{font-size:11.5px;color:var(--gold);font-weight:900;margin-top:2px}
+  #info .specs button:disabled{opacity:.5}
+  #info .spec-on{color:#e6c8ff;font-size:12px;font-weight:700;margin:4px 0}
   #info .bn{color:#b6ff7a;font-weight:700;margin-left:4px;padding:0 4px;border-radius:5px;background:rgba(157,255,90,.16);box-shadow:inset 0 0 0 1px rgba(157,255,90,.3)}
   #info .muted{color:var(--muted);font-size:12px}
   .modes{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0}
@@ -6120,6 +6129,33 @@ const CONFIG = {
   /* Atombombe: frei auf die Karte werfen. Schaden wächst mit der Welle mit (wie die Lebenspunkte der Drohnen),
      am Rand des Radius noch 50 %. cooldown in Sekunden Spielzeit, fall = Flugzeit bis zum Einschlag. */
   nuke: { cost: 400, cooldown: 45, radius: 2.4, damage: 300, fall: 1.1 },
+  /* Spezialisierung auf der letzten Stufe: zwei Richtungen je Turm (einmalig, nicht umkehrbar außer durch Verkaufen).
+     mul = Werte malnehmen, add = dazuzählen, set = festsetzen. Preis = specCost × Kosten der letzten Stufe. */
+  specCost: 0.9,
+  specs: {
+    blaster: [{ id: 'a', icon: '⚙️', name: 'Gatling', desc: '+70 % Feuerrate', mul: { fireRate: 1.7 } },
+              { id: 'b', icon: '🎯', name: 'Scharfschütze', desc: '+80 % Schaden, +25 % Reichweite, etwas langsamer', mul: { damage: 1.8, range: 1.25, fireRate: 0.85 } }],
+    cannon:  [{ id: 'a', icon: '💥', name: 'Streumunition', desc: '+60 % Explosionsradius', mul: { splash: 1.6 } },
+              { id: 'b', icon: '🔩', name: 'Schwerkaliber', desc: '+60 % Schaden, durchschlägt Panzerung', mul: { damage: 1.6 }, set: { pierce: true } }],
+    frost:   [{ id: 'a', icon: '🧊', name: 'Tiefkühler', desc: 'Bremst auf 80 %, doppelter Kälteschaden', mul: { damage: 2 }, set: { slow: 0.8 } },
+              { id: 'b', icon: '❄️', name: 'Kältefeld', desc: '+35 % Wirkradius', mul: { range: 1.35 } }],
+    laser:   [{ id: 'a', icon: '🔥', name: 'Fokuslinse', desc: 'Heizt doppelt so schnell auf', mul: { ramp: 2 } },
+              { id: 'b', icon: '🔭', name: 'Weitstrahl', desc: '+30 % Reichweite, +20 % Schaden', mul: { range: 1.3, damage: 1.2 } }],
+    tesla:   [{ id: 'a', icon: '⚡', name: 'Überladung', desc: '+2 Sprünge pro Blitz', add: { chains: 2 } },
+              { id: 'b', icon: '🌩️', name: 'Hochspannung', desc: '+60 % Schaden', mul: { damage: 1.6 } }],
+    rocket:  [{ id: 'a', icon: '🚀', name: 'Schwarm', desc: '+2 Raketen pro Salve', add: { missiles: 2 } },
+              { id: 'b', icon: '🧨', name: 'Bunkerbrecher', desc: '+80 % Schaden, größere Explosion', mul: { damage: 1.8, splash: 1.2 } }],
+    rail:    [{ id: 'a', icon: '🔱', name: 'Durchschlag', desc: '+60 % Schaden', mul: { damage: 1.6 } },
+              { id: 'b', icon: '⏱️', name: 'Schnellladung', desc: 'Lädt 60 % schneller', mul: { fireRate: 1.6 } }],
+    booster: [{ id: 'a', icon: '📶', name: 'Kampfnetz', desc: '+15 % mehr Bonus-Schaden', add: { dmg: 0.15 } },
+              { id: 'b', icon: '📡', name: 'Antennenmast', desc: '+40 % Wirkradius, +8 % Bonus-Reichweite', mul: { range: 1.4 }, add: { rng: 0.08 } }],
+    flak:    [{ id: 'a', icon: '✈️', name: 'Luftsperre', desc: '4× statt 2,5× Schaden gegen Flieger', set: { airBonus: 4 } },
+              { id: 'b', icon: '🛡️', name: 'Allzweck', desc: 'Am Boden fast voller Schaden', set: { groundMul: 0.9 } }],
+    plasma:  [{ id: 'a', icon: '🔥', name: 'Inferno', desc: 'Doppelter Brandschaden, brennt länger', mul: { burn: 2, burnTime: 1.5 } },
+              { id: 'b', icon: '🌀', name: 'Plasmasturm', desc: '+50 % Feuerrate', mul: { fireRate: 1.5 } }],
+    pulse:   [{ id: 'a', icon: '🌋', name: 'Erdbeben', desc: '+30 % Radius, Drohnen stolpern länger', mul: { range: 1.3 }, set: { stun: 0.7 } },
+              { id: 'b', icon: '🔨', name: 'Hammer', desc: '+70 % Schaden', mul: { damage: 1.7 } }],
+  },
   daily: {
     waves: 12, reward: 3, money: 1.4, kill: 1.2, hpMul: 0.75, bossMul: 0.55,
     modifiers: [
@@ -7128,7 +7164,21 @@ class Tower {
     this.targetMode = 'first'; this.heat = 1; this.recoil = 0; this.flash = 0; this.pulse = 0; this.active = false;
     this.damageDealt = 0; this.bonusDealt = 0; this.kills = 0; this.spawnAnim = 0; this.dropAnim = 1;
   }
-  get stats() { return this.cfg.levels[this.level]; }
+  get stats() {
+    const b = this.cfg.levels[this.level];
+    if (!this.spec) return b;
+    if (this._sb === b && this._ss) return this._ss;
+    const sp = this.specDef, o = { ...b };
+    if (sp) {
+      for (const [k, v] of Object.entries(sp.mul || {})) if (typeof o[k] === 'number') o[k] *= v;
+      for (const [k, v] of Object.entries(sp.add || {})) o[k] = (o[k] || 0) + v;
+      Object.assign(o, sp.set || {});
+    }
+    this._sb = b; this._ss = o; return o;
+  }
+  get specDef() { return this.spec && CONFIG.specs[this.type] ? CONFIG.specs[this.type].find(x => x.id === this.spec) : null; }
+  get specCost() { const L = this.cfg.levels; return Math.round(L[L.length - 1].cost * CONFIG.specCost / 5) * 5; }
+  get canSpec() { return !this.spec && this.level === this.maxLevel && !!CONFIG.specs[this.type]; }
   get range() { return this.stats.range * T * (this.cfg.kind === 'buff' ? 1 : (this.rngMul || 1)); }
   /** Schadensfaktor durch Verstärker in der Nähe */
   get dm() { return this.dmgMul || 1; }
@@ -7227,7 +7277,7 @@ class Tower {
           for (const e of game.enemies) {
             if (!e.alive || dist2(this.x, this.y, e.x, e.y) > (range + e.radius * 0.5) ** 2) continue;
             e.takeDamage(dmg, false, this, game);
-            if (e.alive && !e.flying && !e.boss) e.applySlow(0.45, 0.3);
+            if (e.alive && !e.flying && !e.boss) e.applySlow(s.stun ? 0.6 : 0.45, s.stun || 0.3);
           }
           const P = game.particles;
           P.ring(this.x, this.y, range / 1.1, this.cfg.color, 0.45);
@@ -7247,6 +7297,16 @@ class Tower {
           this.flash = (this.heat - 1) / (this.cfg.maxHeat - 1) * 0.5 + 0.5;
           this.aimAt(t, dt, true);
           t.takeDamage(s.damage * this.dm * this.heat * dt, true, this, game);
+          if (this.dmgMul > 1) {
+            // Kombo Kettenlaser: mit Verstärker springt alle 1,2 s ein Blitz vom Ziel auf bis zu 2 Nachbarn
+            this.arcT = (this.arcT || 0) - dt;
+            if (this.arcT <= 0) {
+              this.arcT = 1.2;
+              const pts = [{ x: t.x, y: t.y, z: enemyZ(t) }], near = game.enemies.filter(e => e.alive && e !== t && dist2(t.x, t.y, e.x, e.y) < (T * 1.8) ** 2).sort((a, b) => dist2(t.x, t.y, a.x, a.y) - dist2(t.x, t.y, b.x, b.y)).slice(0, 2);
+              for (const e of near) { e.takeDamage(s.damage * this.dm * 1.4, true, this, game); pts.push({ x: e.x, y: e.y, z: enemyZ(e) }); }
+              if (near.length) { game.zaps.push({ kind: 'chain', pts, life: 0.16, max: 0.16, seed: Math.random() * 1000 }); game.sfx('tesla'); }
+            }
+          }
           if (Math.random() < dt * 24) game.particles.burst(t.x, t.y, { count: 1, colors: ['#ffffff', '#ff8fd0', '#ff3fa4'], speed: 90, life: 0.3, size: 2, type: 'spark', z: enemyZ(t) });
         } else this.flash = 0;
         break;
@@ -7270,7 +7330,7 @@ class Tower {
       pts.push({ x: cur.x, y: cur.y, z: enemyZ(cur) });
       cur.takeDamage(dmg, false, this, game);
       game.particles.burst(cur.x, cur.y, { count: 4, colors: ['#ffffff', '#d9c2ff', '#b583ff'], speed: 90, life: 0.25, size: 1.6, type: 'spark', z: enemyZ(cur) });
-      dmg *= this.cfg.falloff;
+      if (!(cur.slow > 0)) dmg *= this.cfg.falloff;   // Kombo Supraleiter: auf gebremsten Drohnen keine Abschwächung
       let next = null, bd = (s.jump * T) ** 2;
       for (const e of game.enemies) { if (!e.alive || hit.has(e)) continue; const d = dist2(cur.x, cur.y, e.x, e.y); if (d < bd) { bd = d; next = e; } }
       cur = next;
@@ -7327,7 +7387,7 @@ class Tower {
     } else if (this.type === 'flak') {
       this.side = -(this.side || 1);
       const ox = -Math.sin(this.angle) * T * 0.07 * this.side, oy = Math.cos(this.angle) * T * 0.07 * this.side;
-      game.projectiles.push(new Projectile(mx + ox, my + oy, t, { speed: cfg.projectileSpeed * T, damage: s.damage * this.dm, splash: 0, color: cfg.projectileColor, size: cfg.projectileSize, canHitFlying: true, source: this, airBonus: cfg.airBonus, groundMul: cfg.groundMul }));
+      game.projectiles.push(new Projectile(mx + ox, my + oy, t, { speed: cfg.projectileSpeed * T, damage: s.damage * this.dm, splash: 0, color: cfg.projectileColor, size: cfg.projectileSize, canHitFlying: true, source: this, airBonus: s.airBonus || cfg.airBonus, groundMul: s.groundMul || cfg.groundMul }));
       game.sfx('blaster');
     } else if (this.type === 'blaster') {
       this.side = -(this.side || 1);
@@ -7335,7 +7395,7 @@ class Tower {
       game.projectiles.push(new Projectile(mx + ox, my + oy, t, { speed: cfg.projectileSpeed * T, damage: s.damage * this.dm, splash: 0, color: cfg.projectileColor, size: cfg.projectileSize, canHitFlying: true, source: this }));
       game.sfx('blaster');
     } else {
-      game.projectiles.push(new Projectile(mx, my, t, { speed: cfg.projectileSpeed * T, damage: s.damage * this.dm, splash: (s.splash || 0) * T, color: cfg.projectileColor, size: cfg.projectileSize, canHitFlying: cfg.canHitFlying, source: this }));
+      game.projectiles.push(new Projectile(mx, my, t, { speed: cfg.projectileSpeed * T, damage: s.damage * this.dm, splash: (s.splash || 0) * T, color: cfg.projectileColor, size: cfg.projectileSize, canHitFlying: cfg.canHitFlying, source: this, pierce: !!s.pierce }));
       game.particles.smoke(mx, my, 6); game.particles.smoke(mx, my, 5);
       game.particles.burst(mx, my, { count: 6, colors: ['#ffe9a8', '#ffb347'], speed: 80, life: 0.25, size: 2, type: 'spark' });
       game.shakeIt(1.5);
@@ -7418,6 +7478,12 @@ class Projectile {
       for (const e of game.enemies) {
         if (!e.alive || (e.flying && !this.canHitFlying)) continue;
         if (dist2(this.x, this.y, e.x, e.y) > (this.splash + e.radius) ** 2) continue;
+        if (this.plasma && e.slow > 0 && e.alive) {
+          // Kombo Thermoschock: gebremste (vereiste) Drohne zerspringt fast – +60 % Schaden
+          e.takeDamage(this.damage * 0.6, true, this.source, game);
+          game.particles.burst(e.x, e.y, { count: 8, colors: ['#ffffff', '#bff4ff', '#7dfcff'], speed: 130, life: 0.45, size: 2.2, type: 'spark', z: enemyZ(e) });
+          if (!game._comboT || game.time - game._comboT > 2.5) { game._comboT = game.time; game.floatText(e.x, e.y - 18, 'Thermoschock!', '#9ff0ff', 13); }
+        }
         e.takeDamage(this.damage * (e.flying && this.airBonus ? this.airBonus : 1), !!this.pierce, this.source, game);
         if (this.burn && e.alive) { e.burn = Math.max(e.burn || 0, this.burn); e.burnT = Math.max(e.burnT || 0, this.burnTime); e.burnSrc = this.source; }
       }
@@ -7751,7 +7817,7 @@ const SaveGame = {
     if (!this.quiet(g)) return false;
     const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily ? Meta.today() : null,
       money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best,
-      towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills })) };
+      towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || undefined })) };
     try { localStorage.setItem(this.KEY, JSON.stringify(d)); return true; } catch (e) { return false; }
   },
   label(d) {
@@ -7769,7 +7835,7 @@ const SaveGame = {
     for (const q of d.towers) {
       if (!g.tcfg[q.type] || !g.map.canBuild(q.c, q.r) || g.towerAt(q.c, q.r)) continue;
       const t = new Tower(q.type, q.c, q.r);
-      t.level = Math.min(q.l, t.maxLevel); t.invested = q.inv; t.targetMode = q.m || 'first'; t.damageDealt = q.dmg || 0; t.bonusDealt = q.bd || 0; t.kills = q.k || 0; t.dropAnim = 0;
+      t.level = Math.min(q.l, t.maxLevel); t.invested = q.inv; t.targetMode = q.m || 'first'; t.damageDealt = q.dmg || 0; t.bonusDealt = q.bd || 0; t.kills = q.k || 0; t.spec = q.sp || null; t.dropAnim = 0;
       g.towers.push(t); if (g.map.open) g.map.setBlocked(q.c, q.r, true);
     }
     g.nextWaveTimer = Math.max(CONFIG.waves.breakTime, 8);
@@ -7896,6 +7962,18 @@ class Game {
     this.floatText(t.x, t.y - 22, 'UPGRADE!', '#ffd84a', 14);
     this.sfx('upgrade');
     if (this.meta && t.level === t.maxLevel) Meta.check(this);
+    return true;
+  }
+  specTower(t, id) {
+    const sp = CONFIG.specs[t.type] && CONFIG.specs[t.type].find(x => x.id === id);
+    if (!sp || !t.canSpec) return false;
+    const cost = t.specCost;
+    if (this.money < cost) { this.sfx('error'); return false; }
+    this.money -= cost; t.invested += cost; t.spec = id; t._ss = null; t.spawnAnim = 1; this.stats.upgrades++;
+    this.particles.burst(t.x, t.y, { count: 28, colors: ['#e0b0ff', '#ffffff', t.cfg.color, '#ffd24a'], speed: 150, life: 0.7, size: 2.2, type: 'spark' });
+    this.particles.ring(t.x, t.y, T * 1.1, '#d9a8ff', 0.5); this.particles.flash(t.x, t.y, T, '#d9a8ff', 0.3);
+    this.floatText(t.x, t.y - 22, sp.icon + ' ' + sp.name.toUpperCase() + '!', '#e6c8ff', 14);
+    this.sfx('upgrade');
     return true;
   }
   sellTower(t) {
@@ -8025,6 +8103,7 @@ class Game {
     if (source) source.kills++;
     if (e.boss) {
       this.stats.bosses++;
+      if (!this.demo) this.slowmo = 1.5;   // Zeitlupe (echte Sekunden)
       this.explosion(e.x, e.y, T * 1.6, true);
       this.banner = { text: 'KOLOSS BESIEGT!', sub: '+' + e.reward + ' Geld', life: 2.2, max: 2.2 };
     } else {
@@ -8224,7 +8303,11 @@ class Game {
         c.strokeStyle = 'rgba(8,10,14,0.85)'; c.lineWidth = Math.max(4, w * 0.36); c.stroke();
         c.strokeStyle = col; c.lineWidth = Math.max(2.2, w * 0.2); c.stroke();
       }
-      if (max) { const y = p.y - n * gap - h * 0.4; c.font = `900 ${Math.round(w * 0.9)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(8,10,14,0.85)'; c.strokeText('★', p.x, y); c.fillStyle = '#ffe07a'; c.fillText('★', p.x, y); }
+      if (max) {
+        const y = p.y - n * gap - h * 0.4, sp = t.specDef; c.textAlign = 'center'; c.textBaseline = 'middle';
+        if (sp) { c.font = `${Math.round(w * 1.15)}px system-ui, sans-serif`; c.fillStyle = 'rgba(40,20,70,0.8)'; c.beginPath(); c.arc(p.x, y - w * 0.15, w * 0.72, 0, TAU); c.fill(); c.strokeStyle = '#d9a8ff'; c.lineWidth = 1.5; c.stroke(); c.fillStyle = '#fff'; c.fillText(sp.icon, p.x, y - w * 0.1); }
+        else { c.font = `900 ${Math.round(w * 0.9)}px system-ui, sans-serif`; c.lineWidth = 3; c.strokeStyle = 'rgba(8,10,14,0.85)'; c.strokeText('★', p.x, y); c.fillStyle = '#ffe07a'; c.fillText('★', p.x, y); }
+      }
     }
     // Lebensbalken über beschädigten Gegnern
     for (const e of this.enemies) {
@@ -10117,7 +10200,7 @@ const R3D = {
       return;
     }
     if (this.map !== game.map) this.setMap(game.map);
-    const dt = game.paused ? 0 : realDt * game.speed;
+    const dt = game.paused ? 0 : realDt * game.speed * (game.slowmo > 0 ? 0.22 : 1);
     this.time += realDt; this.uTime.value = this.time;
     this.sync(game, dt);
     this.updateCamera(game, realDt);
@@ -10231,34 +10314,36 @@ function rebuildBackground() {
   renderBackground(b, game.map);
 }
 
-function statRows(type, lvl) {
-  const c = TCFG[type], s = c.levels[lvl];
+function statRows(type, lvl, sv) {
+  const c = TCFG[type], s = sv || c.levels[lvl];
   switch (c.kind) {
     case 'wall': return [['Wirkung', 'Blockiert den Weg'], ['Upgrades', 'keine']];
-    case 'chain': return [['Schaden', s.damage], ['Reichweite', s.range.toFixed(1)], ['Feuerrate', s.fireRate.toFixed(1) + '/s'], ['Sprünge', s.chains]];
-    case 'missile': return [['Schaden', s.damage], ['Reichweite', s.range.toFixed(1)], ['Feuerrate', s.fireRate.toFixed(2) + '/s'], ['Raketen', s.missiles]];
-    case 'rail': return [['Schaden', s.damage], ['Reichweite', s.range.toFixed(1)], ['Nachladen', (1 / s.fireRate).toFixed(1) + ' s']];
-    case 'pulse': return [['Schaden', s.damage], ['Reichweite', s.range.toFixed(1)], ['Stampft alle', (1 / s.fireRate).toFixed(1) + ' s']];
+    case 'chain': return [['Schaden', Math.round(s.damage)], ['Reichweite', s.range.toFixed(1)], ['Feuerrate', s.fireRate.toFixed(1) + '/s'], ['Sprünge', s.chains]];
+    case 'missile': return [['Schaden', Math.round(s.damage)], ['Reichweite', s.range.toFixed(1)], ['Feuerrate', s.fireRate.toFixed(2) + '/s'], ['Raketen', s.missiles]];
+    case 'rail': return [['Schaden', Math.round(s.damage)], ['Reichweite', s.range.toFixed(1)], ['Nachladen', (1 / s.fireRate).toFixed(1) + ' s']];
+    case 'pulse': return [['Schaden', Math.round(s.damage)], ['Reichweite', s.range.toFixed(1)], ['Stampft alle', (1 / s.fireRate).toFixed(1) + ' s']];
     case 'buff': return [['Bonus-Schaden', '+' + Math.round(s.dmg * 100) + ' %'], ['Bonus-Reichweite', '+' + Math.round(s.rng * 100) + ' %'], ['Wirkradius', s.range.toFixed(1)]];
-    case 'aura': return [['Schaden/s', s.damage], ['Reichweite', s.range.toFixed(1)], ['Verlangsamung', Math.round(s.slow * 100) + ' %']];
-    case 'beam': return [['Schaden/s', s.damage], ['Reichweite', s.range.toFixed(1)], ['Aufheizen', '+' + Math.round(s.ramp * 100) + '%/s']];
-    case 'splash': return [['Schaden', s.damage], ['Reichweite', s.range.toFixed(1)], ['Feuerrate', s.fireRate.toFixed(1) + '/s'], ['Explosion', s.splash.toFixed(1)]];
-    default: if (s.burn) return [['Schaden', s.damage], ['Brand', s.burn + '/s · ' + s.burnTime + ' s'], ['Reichweite', s.range.toFixed(1)], ['Feuerrate', s.fireRate.toFixed(2) + '/s']];
-      return [['Schaden', s.damage], ['Reichweite', s.range.toFixed(1)], ['Feuerrate', s.fireRate.toFixed(1) + '/s']];
+    case 'aura': return [['Schaden/s', Math.round(s.damage)], ['Reichweite', s.range.toFixed(1)], ['Verlangsamung', Math.round(s.slow * 100) + ' %']];
+    case 'beam': return [['Schaden/s', Math.round(s.damage)], ['Reichweite', s.range.toFixed(1)], ['Aufheizen', '+' + Math.round(s.ramp * 100) + '%/s']];
+    case 'splash': return [['Schaden', Math.round(s.damage)], ['Reichweite', s.range.toFixed(1)], ['Feuerrate', s.fireRate.toFixed(1) + '/s'], ['Explosion', s.splash.toFixed(1)]];
+    default: if (s.burn) return [['Schaden', Math.round(s.damage)], ['Brand', Math.round(s.burn) + '/s · ' + (Math.round(s.burnTime * 10) / 10) + ' s'], ['Reichweite', s.range.toFixed(1)], ['Feuerrate', s.fireRate.toFixed(2) + '/s']];
+      return [['Schaden', Math.round(s.damage)], ['Reichweite', s.range.toFixed(1)], ['Feuerrate', s.fireRate.toFixed(1) + '/s']];
   }
 }
 function towerNotes(type) {
   const c = CONFIG.towers[type], n = [];
   if (c.kind === 'wall') return ['Flieger fliegen einfach darüber', 'Den Weg ganz zu versperren ist nicht erlaubt'];
-  if (c.kind === 'buff') return ['Stärkt alle Türme im Umkreis', 'Mehrere Verstärker zählen nicht doppelt'];
-  if (c.kind === 'chain') return ['Springt auf nahe Gegner über', 'Trifft auch Flieger'];
+  if (c.kind === 'buff') return ['Stärkt alle Türme im Umkreis', 'Mehrere Verstärker zählen nicht doppelt', '🔗 Kombo: Laser im Umkreis schlagen Kettenblitze'];
+  if (c.kind === 'chain') return ['Springt auf nahe Gegner über', 'Trifft auch Flieger', '🔗 Kombo Supraleiter: auf gebremsten Drohnen schwächt sich der Blitz nicht ab'];
   if (c.kind === 'missile') return ['Zielsuchend, kleine Explosion', '+50 % Schaden gegen Flieger'];
   if (c.kind === 'rail') return ['Durchschlägt alle Gegner in einer Linie', 'Ignoriert Panzerung'];
   if (type === 'flak') return ['Zielt immer zuerst auf Flieger', '2,5× Schaden gegen Flieger, schwach am Boden'];
   if (type === 'pulse') return ['Trifft alle Drohnen im Umkreis gleichzeitig, auch Flieger', 'Bodendrohnen geraten kurz ins Stolpern'];
-  if (type === 'plasma') return ['Ignoriert Panzerung, setzt Drohnen in Brand', 'Trifft keine Flieger'];
+  if (type === 'plasma') return ['Ignoriert Panzerung, setzt Drohnen in Brand', 'Trifft keine Flieger', '🔗 Kombo Thermoschock: gebremste Drohnen (Frostfeld, Stampfer) nehmen +60 % Schaden'];
   if (!c.canHitFlying) n.push(c.kind === 'aura' ? 'Wirkt nicht auf Flieger' : 'Trifft keine Flieger');
   if (c.kind === 'beam' || c.kind === 'aura') n.push('Ignoriert Panzerung');
+  if (type === 'frost') n.push('🔗 Kombo: Plasma und Blitzspule wirken auf gebremste Drohnen stärker');
+  if (type === 'laser') n.push('🔗 Kombo Kettenlaser: mit Verstärker springen Blitze auf Nachbarn über');
   return n;
 }
 
@@ -10292,6 +10377,7 @@ const UI = {
       if (btn.dataset.action === 'upgrade' && t) { game.upgradeTower(t); this.renderInfo(); }
       else if (btn.dataset.action === 'sell' && t) { game.sellTower(t); this.renderInfo(); }
       else if (btn.dataset.mode && t) { t.targetMode = btn.dataset.mode; game.sfx('click'); this.renderInfo(); }
+      else if (btn.dataset.spec && t) { game.specTower(t, btn.dataset.spec); this.renderInfo(); }
       else if (btn.dataset.action === 'cancel' || btn.dataset.action === 'close') { game.placingType = null; game.pendingCell = null; game.selectedTower = null; game.aimNuke = false; game.nukeTarget = null; this.renderInfo(); }
     });
     $('nextWaveBtn').addEventListener('click', () => game && game.callNextWave());
@@ -10613,9 +10699,12 @@ const UI = {
       return;
     }
     if (t) {
-      const c = t.cfg, cur = statRows(t.type, t.level), next = t.level < t.maxLevel ? statRows(t.type, t.level + 1) : null;
+      const c = t.cfg, cur = statRows(t.type, t.level, t.spec ? t.stats : null), next = t.level < t.maxLevel ? statRows(t.type, t.level + 1) : null;
       const dm = (t.dmgMul || 1) - 1, rm = (t.rngMul || 1) - 1, s0 = t.stats, isBuff = c.kind === 'buff';
-      this._buffT = t; this._buffKey = (t.dmgMul || 1) + ':' + (t.rngMul || 1) + ':' + t.level;
+      this._buffT = t; this._buffKey = (t.dmgMul || 1) + ':' + (t.rngMul || 1) + ':' + t.level + ':' + (t.spec || '');
+      const SP = CONFIG.specs[t.type], spd = t.specDef;
+      const specHTML = t.canSpec ? `<div class="muted">★ Spezialisierung wählen (einmalig):</div><div class="specs">${SP.map(sp => `<button data-spec="${sp.id}"><b>${sp.icon} ${sp.name}</b><small>${sp.desc}</small><span>💰 ${t.specCost}</span></button>`).join('')}</div>`
+        : spd ? `<div class="spec-on">${spd.icon} ${spd.name}: ${spd.desc}</div>` : '';
       // Verstärker-Bonus grün hinter dem Wert: Schaden +x, Reichweite +x
       const bonus = k => {
         if (isBuff) return '';
@@ -10632,7 +10721,8 @@ const UI = {
       const up = t.upgradeCost;
       info.innerHTML = `<div class="title" style="color:${c.color}">${c.name}<span class="lvl">Upgrade ${t.level}/${t.maxLevel}</span>${X}</div>
         <table>${rows}</table>
-        ${towerNotes(t.type).map(n => `<div class="note">• ${n}</div>`).join('')}
+        ${specHTML}
+        ${towerNotes(t.type).map(n => n.startsWith('🔗') ? `<div class="note combo">${n}</div>` : `<div class="note">• ${n}</div>`).join('')}
         ${buffLine}
         ${modes}
         <div class="actions">
@@ -10675,7 +10765,8 @@ const UI = {
     if (!game || !game.selectedTower) return;
     const t = game.selectedTower, up = $('upBtn');
     if (up) up.disabled = t.upgradeCost === null || game.money < t.upgradeCost;
-    if (this._buffT !== t || this._buffKey !== (t.dmgMul || 1) + ':' + (t.rngMul || 1) + ':' + t.level) { this.renderInfo(); return; }
+    if (this._buffT !== t || this._buffKey !== (t.dmgMul || 1) + ':' + (t.rngMul || 1) + ':' + t.level + ':' + (t.spec || '')) { this.renderInfo(); return; }
+    if (t.canSpec) { const sc = t.specCost; $('info').querySelectorAll('button[data-spec]').forEach(b => { b.disabled = game.money < sc; }); }
     const d = $('tDmg'), k = $('tKills'), bo = $('tBonus'), bn = $('tBuffN');
     if (d) setText(d, fmt(t.damageDealt - (t.cfg.kind === 'buff' ? 0 : t.bonusDealt || 0)));
     if (bo) setText(bo, '+' + fmt(t.bonusDealt || 0));
@@ -11049,8 +11140,10 @@ window.addEventListener('error', e => reportError(e.error || e.message));
 function frame(now) {
   const realDt = Math.max(0, Math.min(0.1, (now - lastTime) / 1000 || 0));  // rAF-Zeitstempel kann vor performance.now() liegen
   lastTime = now;
+  const slow = game && game.slowmo > 0 ? 0.22 : 1;
+  if (game && game.slowmo > 0) game.slowmo -= realDt;
   if (game && game.state === 'playing' && !game.paused) {
-    let remaining = realDt * game.speed;
+    let remaining = realDt * game.speed * slow;
     while (remaining > 1e-6 && game && game.state === 'playing') {
       const step = Math.min(remaining, 1 / 60);
       game.update(step);
