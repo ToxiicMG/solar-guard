@@ -6212,6 +6212,25 @@ const CONFIG = {
     { id: 'bo1', group: 'booster', name: 'Verstärkerfunk',   desc: '+5 % mehr Bonus-Schaden', cost: 2, eff: { tower: 'booster', add: { dmg: 0.05 } } },
     { id: 'bo2', group: 'booster', name: 'Richtantenne',     desc: '+20 % Wirkradius',      cost: 3, req: 'bo1', eff: { tower: 'booster', mul: { range: 0.2 } } },
     { id: 'wa1', group: 'wall', name: 'Leichtbau-Module',    desc: 'Solarblöcke kosten 10 statt 15', cost: 2, eff: { tower: 'wall', cost: -0.34 } },
+    { id: 'eco8', group: 'eco', name: 'Schnellbau-Kran',  desc: 'Verbesserungen bauen 35 % schneller', cost: 2, eff: { upTime: -0.35 } },
+    { id: 'eco9', group: 'eco', name: 'Ingenieursschule', desc: 'Spezialisierungen kosten 20 % weniger', cost: 3, req: 'eco8', eff: { specCost: -0.2 } },
+    { id: 'bo3', group: 'booster', name: 'Netzknoten',       desc: '−15 % Preis',           cost: 2, req: 'bo2', eff: { tower: 'booster', cost: -0.15 } },
+    { id: 'pu1', group: 'pulse', name: 'Stahlsohlen',        desc: '+15 % Schaden',         cost: 2, eff: { tower: 'pulse', mul: { damage: 0.15 } } },
+    { id: 'pu2', group: 'pulse', name: 'Bebenkern',          desc: '+15 % Wirkradius',      cost: 2, req: 'pu1', eff: { tower: 'pulse', mul: { range: 0.15 } } },
+    { id: 'pu3', group: 'pulse', name: 'Hydraulik-Turbo',    desc: '+20 % mehr Stampfer pro Sekunde', cost: 3, req: 'pu2', eff: { tower: 'pulse', mul: { fireRate: 0.2 } } },
+    { id: 'pl1', group: 'plasma', name: 'Heißere Ladung',    desc: '+15 % Schaden',         cost: 2, eff: { tower: 'plasma', mul: { damage: 0.15 } } },
+    { id: 'pl2', group: 'plasma', name: 'Napalm-Zusatz',     desc: '+40 % Brandschaden, brennt 1 s länger', cost: 2, req: 'pl1', eff: { tower: 'plasma', mul: { burn: 0.4 }, add: { burnTime: 1 } } },
+    { id: 'pl3', group: 'plasma', name: 'Magnetdüse',        desc: '+12 % Reichweite, +15 % Feuerrate', cost: 3, req: 'pl2', eff: { tower: 'plasma', mul: { range: 0.12, fireRate: 0.15 } } },
+    { id: 'fl1', group: 'flak', name: 'Annäherungszünder',   desc: '+15 % Schaden',         cost: 1, eff: { tower: 'flak', mul: { damage: 0.15 } } },
+    { id: 'fl2', group: 'flak', name: 'Weitbereichsradar',   desc: '+15 % Reichweite',      cost: 2, req: 'fl1', eff: { tower: 'flak', mul: { range: 0.15 } } },
+    { id: 'fl3', group: 'flak', name: 'Gurtzuführung',       desc: '+20 % Feuerrate',       cost: 2, req: 'fl2', eff: { tower: 'flak', mul: { fireRate: 0.2 } } },
+    { id: 'sp1', group: 'special', name: 'Schnellladung',    desc: 'Alle Spezialwaffen laden 15 % schneller', cost: 2, eff: { special: '*', mul: { cooldown: -0.15 } } },
+    { id: 'sp2', group: 'special', name: 'Rüstungsdeal',     desc: 'Alle Spezialwaffen kosten 15 % weniger', cost: 3, req: 'sp1', eff: { special: '*', mul: { cost: -0.15 } } },
+    { id: 'nu1', group: 'special', name: 'Größerer Sprengkopf', desc: 'Atombombe: +25 % Schaden', cost: 2, eff: { special: 'nuke', mul: { damage: 0.25 } } },
+    { id: 'nu2', group: 'special', name: 'Druckwelle',       desc: 'Atombombe: +15 % Radius', cost: 3, req: 'nu1', eff: { special: 'nuke', mul: { radius: 0.15 } } },
+    { id: 'em1', group: 'special', name: 'Überladener Puls', desc: 'EMP: lähmt 1 s länger, +15 % Radius', cost: 2, eff: { special: 'emp', add: { stun: 1 }, mul: { radius: 0.15 } } },
+    { id: 'ai1', group: 'special', name: 'Zweite Staffel',   desc: 'Luftschlag: +3 Bomben, +20 % Schaden', cost: 2, eff: { special: 'air', add: { bombs: 3, length: 2 }, mul: { damage: 0.2 } } },
+    { id: 'or1', group: 'special', name: 'Fokuslinse',       desc: 'Orbitallaser: +1 s länger, +20 % Schaden', cost: 3, eff: { special: 'orbital', add: { time: 1 }, mul: { damage: 0.2 } } },
   ],
   /* Tagesmission: jeden Tag eine neue Karte mit zwei Erschwernissen (gleich für alle, aus dem Datum berechnet).
      Der erste Sieg des Tages bringt reward Sterne. Als Ausgleich für die Erschwernisse gibt es immer etwas mehr
@@ -6227,7 +6246,7 @@ const CONFIG = {
     nuke:    { icon: '☢', name: 'Atombombe', key: 'B', color: '#ffb020', role: 'Riesige Explosion',
                desc: 'Wirf sie, wohin du willst: Riesige Explosion, die alles im Kreis trifft – auch Flieger und den Koloss. Ignoriert Panzerung.' },
     emp:     { icon: '⚡', name: 'EMP', key: 'E', color: '#5cc8ff', role: 'Legt Drohnen lahm', cost: 180, cooldown: 35, radius: 3.0, damage: 40, stun: 3,
-               desc: 'Elektromagnetischer Puls: Alle Drohnen im Kreis stehen 3 s still (der Koloss 1 s), Schilde fallen aus und Tarnpanzer werden sichtbar.' },
+               desc: 'Elektromagnetischer Puls: Alle Drohnen im Kreis stehen ein paar Sekunden still (der Koloss 1 s), Schilde fallen aus und Tarnpanzer werden sichtbar.' },
     air:     { icon: '✈', name: 'Luftschlag', key: 'L', color: '#ff7a3a', role: 'Bombenteppich', cost: 260, cooldown: 30, radius: 0.95, damage: 150, bombs: 8, length: 7,
                desc: 'Ein Bomber wirft 8 Bomben in einer Reihe entlang des Weges. Trifft alle Bodendrohnen in der Reihe.' },
     orbital: { icon: '🛰', name: 'Orbitallaser', key: 'O', color: '#d07bff', role: 'Strahl aus dem All', cost: 320, cooldown: 40, radius: 1.3, damage: 190, time: 3.5,
@@ -7421,7 +7440,7 @@ class Tower {
     this._sb = b; this._ss = o; return o;
   }
   get specDef() { return this.spec && CONFIG.specs[this.type] ? CONFIG.specs[this.type].find(x => x.id === this.spec) : null; }
-  get specCost() { const L = this.cfg.levels; return Math.round(L[L.length - 1].cost * CONFIG.specCost / 5) * 5; }
+  get specCost() { const L = this.cfg.levels; return Math.round(L[L.length - 1].cost * CONFIG.specCost * (1 + (MODS.specCost || 0)) / 5) * 5; }
   get canSpec() { return !this.spec && !(this.upT > 0) && this.level === this.maxLevel && !!CONFIG.specs[this.type]; }
   get range() { return this.stats.range * T * (this.cfg.kind === 'buff' ? 1 : (this.rngMul || 1)); }
   /** Schadensfaktor durch Verstärker in der Nähe */
@@ -7875,6 +7894,7 @@ class Wave {
    ===================================================================== */
 let TCFG = CONFIG.towers;   // Turmwerte des laufenden Spiels (inkl. Forschung)
 let MODS = {};              // Forschungs-Boni des laufenden Spiels
+let SPC = CONFIG.specials;  // Spezialwaffen des laufenden Spiels (inkl. Forschung)
 
 /* Erfolge: test(p, g) prüft das Profil p und (falls vorhanden) das laufende/gerade beendete Spiel g.
    prog(p) liefert [aktuell, Ziel] für eine Fortschrittsanzeige. stars = Belohnung (Standard 1). */
@@ -7890,7 +7910,7 @@ const ACHIEVEMENTS = [
   { id: 'camp40',    icon: '🏆', name: 'Legende der Solarfarm', desc: 'Schließe alle 40 Kampagnen-Level ab.', stars: 3, test: p => !!(p.camp[39] && p.camp[39].won) },
   { id: 'stars120',  icon: '💫', name: 'Sternenmeer',          desc: 'Hole in allen 40 Leveln 3 Sterne.', stars: 3, prog: p => [Meta.campStarsTotal(false), 120] },
   { id: 'hard',      icon: '🔥', name: 'Hartgesotten',         desc: 'Gewinne ein Spiel auf Schwer.', test: (p, g) => !!(g && g.victory && g.diffKey === 'hard') },
-  { id: 'hardfinal', icon: '👑', name: 'Kernschmelze gemeistert', desc: 'Gewinne das letzte Kampagnen-Level auf Schwer.', stars: 2, test: p => !!(p.camp[11] && p.camp[11].master) },
+  { id: 'hardfinal', icon: '👑', name: 'Kernschmelze gemeistert', desc: 'Gewinne Level 12 (Kernschmelze) auf Schwer.', stars: 2, test: p => !!(p.camp[11] && p.camp[11].master) },
   { id: 'boss10',    icon: '🤖', name: 'Koloss-Jäger',         desc: 'Besiege insgesamt 10 Schrott-Kolosse.', prog: p => [p.stats.bosses, 10] },
   { id: 'kills2k',   icon: '🔩', name: 'Schrottplatz',         desc: 'Schieße insgesamt 2.000 Drohnen ab.', prog: p => [p.stats.kills, 2000] },
   { id: 'kills20k',  icon: '🏭', name: 'Schrottimperium',      desc: 'Schieße insgesamt 20.000 Drohnen ab.', stars: 2, prog: p => [p.stats.kills, 20000] },
@@ -7950,11 +7970,16 @@ const Meta = {
   },
   resetResearch() { this.load().research = []; this.save(); },
   mods() {
-    const m = { money: 0, reward: 0, sell: 0, early: 0, lives: 0, towers: {} };
+    const m = { money: 0, reward: 0, sell: 0, early: 0, lives: 0, upTime: 0, specCost: 0, towers: {}, specials: {} };
     for (const id of this.load().research) {
       const r = CONFIG.research.find(x => x.id === id); if (!r) continue;
       const e = r.eff;
-      for (const k of ['money', 'reward', 'sell', 'early', 'lives']) if (e[k]) m[k] += e[k];
+      for (const k of ['money', 'reward', 'sell', 'early', 'lives', 'upTime', 'specCost']) if (e[k]) m[k] += e[k];
+      if (e.special) for (const sk of e.special === '*' ? Object.keys(CONFIG.specials) : [e.special]) {
+        const t = m.specials[sk] || (m.specials[sk] = { mul: {}, add: {} });
+        for (const k in e.mul || {}) t.mul[k] = (t.mul[k] || 0) + e.mul[k];
+        for (const k in e.add || {}) t.add[k] = (t.add[k] || 0) + e.add[k];
+      }
       if (e.tower) {
         const t = m.towers[e.tower] || (m.towers[e.tower] = { mul: {}, add: {}, cost: 0 });
         for (const k in e.mul || {}) t.mul[k] = (t.mul[k] || 0) + e.mul[k];
@@ -7963,6 +7988,19 @@ const Meta = {
       }
     }
     return m;
+  },
+  /** Spezialwaffen mit Forschungs-Boni (Kopie von CONFIG.specials) */
+  specialCfg(m) {
+    const out = {};
+    for (const [k, c] of Object.entries(CONFIG.specials)) {
+      const sm = m.specials && m.specials[k];
+      if (!sm) { out[k] = c; continue; }
+      const n = out[k] = Object.assign({}, c);
+      for (const s in sm.mul) if (typeof n[s] === 'number') n[s] = n[s] * (1 + sm.mul[s]);
+      for (const s in sm.add) if (typeof n[s] === 'number') n[s] = n[s] + sm.add[s];
+      n.cost = Math.round(n.cost / 5) * 5; n.cooldown = Math.round(n.cooldown * 2) / 2; n.radius = +n.radius.toFixed(2); n.damage = Math.round(n.damage);
+    }
+    return out;
   },
   /** Turmwerte mit Forschungs-Boni (Kopie von CONFIG.towers) */
   towerCfg(m) {
@@ -7974,7 +8012,7 @@ const Meta = {
         const n = Object.assign({}, lv);
         for (const s in tm.mul) if (typeof n[s] === 'number') n[s] = +(n[s] * (1 + tm.mul[s])).toFixed(3);
         for (const s in tm.add) if (typeof n[s] === 'number') n[s] = +(n[s] + tm.add[s]).toFixed(3);
-        if (tm.cost) n.cost = Math.max(1, Math.round(n.cost * (1 + tm.cost)));
+        if (tm.cost) n.cost = Math.max(1, (n.cost >= 40 ? Math.round(n.cost * (1 + tm.cost) / 5) * 5 : Math.round(n.cost * (1 + tm.cost))));
         return n;
       }) });
     }
@@ -8131,6 +8169,7 @@ class Game {
     if (this.daily) mapIndex = CONFIG.maps.findIndex(m => m.id === this.daily.map);
     const mods = this.mods = this.meta ? Meta.mods() : {};
     TCFG = this.tcfg = this.meta ? Meta.towerCfg(mods) : CONFIG.towers; MODS = mods;
+    SPC = this.spc = this.meta ? Meta.specialCfg(mods) : CONFIG.specials;
     const DY = this.daily;
     this.mapIndex = mapIndex; this.mapDef = CONFIG.maps[mapIndex]; this.map = new GameMap(this.mapDef);
     this.weather = CONFIG.weather[this.mapDef.weather] || null;
@@ -8224,7 +8263,7 @@ class Game {
     if (cost === null || t.upT > 0 || this.money < cost) { this.sfx('error'); return false; }
     this.money -= cost; t.invested += cost; this.stats.upgrades++;
     t.upTo = t.level + 1; t.upSpec = null;
-    const dur = CONFIG.upgradeTime[t.upTo] || 0;
+    const dur = (CONFIG.upgradeTime[t.upTo] || 0) * Math.max(0.2, 1 + (MODS.upTime || 0));
     if (dur > 0) { t.upT = t.upMax = dur; this.particles.ring(t.x, t.y, T * 0.7, '#8fd8ff', 0.4); this.sfx('build'); return true; }
     this.finishUpgrade(t); return true;
   }
@@ -8248,7 +8287,8 @@ class Game {
     const cost = t.specCost;
     if (this.money < cost) { this.sfx('error'); return false; }
     this.money -= cost; t.invested += cost; this.stats.upgrades++;
-    if (CONFIG.specTime > 0) { t.upSpec = id; t.upT = t.upMax = CONFIG.specTime; this.particles.ring(t.x, t.y, T * 0.7, '#d9a8ff', 0.4); this.sfx('build'); return true; }
+    const st = CONFIG.specTime * Math.max(0.2, 1 + (MODS.upTime || 0));
+    if (st > 0) { t.upSpec = id; t.upT = t.upMax = st; this.particles.ring(t.x, t.y, T * 0.7, '#d9a8ff', 0.4); this.sfx('build'); return true; }
     this.applySpec(t, id); return true;
   }
   applySpec(t, id) {
@@ -8275,13 +8315,13 @@ class Game {
   /* ---------- Atombombe ---------- */
   /** Schaden in der Mitte: wächst mit der Welle wie die Lebenspunkte der Drohnen */
   specialDamage(base) { return base * Game.hpMultiplier(Math.max(1, this.waveNumber)) * this.diff.hpMul * (this.levelHpMul || 1) * (this.mapDef.hpMul || 1); }
-  nukeDamage() { return this.specialDamage(CONFIG.nuke.damage); }
+  nukeDamage() { return this.specialDamage(SPC.nuke.damage); }
   specialReady(k) { return !(this.spCd[k] > 0) && !(k === 'nuke' && this.nukes.length) && !this.strikes.some(x => x.k === k); }
   nukeReady() { return this.specialReady('nuke'); }
   dropNuke(x, y) { return this.useSpecial('nuke', x, y); }
   /** Spezialwaffe k an Stelle x/y (Pixel) auslösen */
   useSpecial(k, x, y) {
-    const S = CONFIG.specials[k]; if (!S) return false;
+    const S = SPC[k]; if (!S) return false;
     if (!this.specialReady(k)) { this.floatText(x, y, 'Lädt noch ' + Math.ceil(this.spCd[k] || 0) + ' s', '#ff8080', 13); this.sfx('error'); return false; }
     if (this.money < S.cost) { this.floatText(x, y, 'Zu wenig Geld (' + S.cost + ')', '#ff8080', 13); this.sfx('error'); return false; }
     this.money -= S.cost; this.spCd[k] = S.cooldown; this.aimNuke = false; this.nukeTarget = null; this.stats.specials = (this.stats.specials || 0) + 1;
@@ -8302,7 +8342,7 @@ class Game {
     return true;
   }
   detonateEmp(x, y) {
-    const S = CONFIG.specials.emp, R = S.radius * T, D = this.specialDamage(S.damage), P = this.particles; let hits = 0;
+    const S = SPC.emp, R = S.radius * T, D = this.specialDamage(S.damage), P = this.particles; let hits = 0;
     for (const e of this.enemies) {
       if (!e.alive || dist2(x, y, e.x, e.y) > (R + e.radius * 0.5) ** 2) continue;
       e.stunT = Math.max(e.stunT || 0, e.boss ? 1 : S.stun);
@@ -8320,7 +8360,7 @@ class Game {
   updateStrike(st, dt) {
     st.t += dt;
     if (st.k === 'air') {
-      const S = CONFIG.specials.air, R = S.radius * T, D = this.specialDamage(S.damage);
+      const S = SPC.air, R = S.radius * T, D = this.specialDamage(S.damage);
       for (const b of st.bombs) {
         if (b.done || st.t < b.at) continue;
         b.done = true;
@@ -8328,7 +8368,7 @@ class Game {
         this.explosion(b.x, b.y, R, false); this.shakeIt(2.5); this.sfx("explode");
       }
     } else if (st.k === 'orbital') {
-      const S = CONFIG.specials.orbital, R = S.radius * T;
+      const S = SPC.orbital, R = S.radius * T;
       st.tick -= dt;
       if (st.tick <= 0 && st.t < st.dur) {
         st.tick += 0.1; const D = this.specialDamage(S.damage) * 0.1;
@@ -8341,7 +8381,7 @@ class Game {
     if (st.t >= st.dur) st.done = true;
   }
   detonateNuke(n) {
-    const N = CONFIG.nuke, R = N.radius * T, D = this.nukeDamage(), P = this.particles;
+    const N = SPC.nuke, R = N.radius * T, D = this.nukeDamage(), P = this.particles;
     let hits = 0;
     for (const e of this.enemies) {
       if (!e.alive) continue;
@@ -8694,7 +8734,7 @@ class Game {
     c.globalAlpha = 1;
     if (this.aimNuke && this.nukeTarget) {
       const p = R3D.project(this.nukeTarget.x, this.nukeTarget.y, T * 1.6);
-      this.label(c, 'Nochmal tippen zum Auslösen', p.x, p.y, CONFIG.specials[this.aimNuke] ? CONFIG.specials[this.aimNuke].color : '#ffd27a', 13 * ks);
+      this.label(c, 'Nochmal tippen zum Auslösen', p.x, p.y, SPC[this.aimNuke] ? SPC[this.aimNuke].color : '#ffd27a', 13 * ks);
     }
     if (this.placingType && this.pendingCell && this.canPlaceAt(this.pendingCell.c, this.pendingCell.r)) {
       const p = R3D.project((this.pendingCell.c + 0.5) * T, (this.pendingCell.r + 0.5) * T, T * 1.6);
@@ -10496,7 +10536,7 @@ const R3D = {
       const ob = game.strikes && game.strikes.find(x => x.k === 'orbital'), air = game.strikes && game.strikes.find(x => x.k === 'air');
       this.orbBeam.visible = !!ob;
       if (ob) {
-        const S = CONFIG.specials.orbital, x = this.X(ob.x), z = this.Z(ob.y), on = Math.min(1, ob.t / 0.25) * Math.min(1, (ob.dur - ob.t) / 0.3 + 0.2), w = S.radius * 0.55 * on * (0.9 + 0.1 * Math.sin(this.time * 40));
+        const S = SPC.orbital, x = this.X(ob.x), z = this.Z(ob.y), on = Math.min(1, ob.t / 0.25) * Math.min(1, (ob.dur - ob.t) / 0.3 + 0.2), w = S.radius * 0.55 * on * (0.9 + 0.1 * Math.sin(this.time * 40));
         this.orbBeam.position.set(x, 9, z);
         this.orbBeam.getObjectByName('o').scale.set(w, 18, w); this.orbBeam.getObjectByName('c').scale.set(w * 0.3, 18, w * 0.3);
         this.addGlow(x, 0.15, z, S.radius * 2.2 * on, 0.9, 0.45, 1, 1.2); this.addGlow(x, 0.4, z, S.radius * 1.1, 1, 0.85, 1, 1.4 * on);
@@ -10504,7 +10544,7 @@ const R3D = {
       }
       this.plane.visible = !!air;
       if (air) {
-        const k = air.t / (air.dur - 0.4), L = CONFIG.specials.air.length * 0.5 + 6, f = (k - 0.5) * 2 * L;
+        const k = air.t / (air.dur - 0.4), L = SPC.air.length * 0.5 + 6, f = (k - 0.5) * 2 * L;
         this.plane.position.set(this.X(air.x) + air.dx * f, 3.2, this.Z(air.y) + air.dy * f); this.plane.rotation.y = -Math.atan2(air.dy, air.dx);
         this.addGlow(this.plane.position.x - air.dx * 0.6, 3.2, this.plane.position.z - air.dy * 0.6, 0.22, 1, 0.5, 0.15, 1.2);
       }
@@ -10656,7 +10696,7 @@ const R3D = {
       const nk = game.nukes && game.nukes[0], tp = nk || (game.aimNuke ? game.nukeTarget || game.hoverPt : null);
       this.nukeMesh.visible = !!tp;
       if (tp) {
-        const k = nk ? 'nuke' : game.aimNuke, S = CONFIG.specials[k] || CONFIG.specials.nuke;
+        const k = nk ? 'nuke' : game.aimNuke, S = SPC[k] || SPC.nuke;
         const ok = !!nk || (game.specialReady(k) && game.money >= S.cost), u = this.nukeMesh.material.uniforms;
         this.nukeMesh.position.set(this.X(tp.x), 0.045, this.Z(tp.y)); this.nukeMesh.scale.setScalar(k === 'air' ? S.length / 2 : S.radius);
         u.uCol.value.set(nk ? '#ff3a22' : ok ? S.color : '#ff5a5a'); u.uStrong.value = nk ? 0.75 + 0.25 * Math.sin(this.time * 18) : 0.85 + 0.15 * Math.sin(this.time * 6);
@@ -11067,13 +11107,13 @@ const UI = {
     $('startBtn').textContent = sel.tab === 'free' ? '▶ Einsatz starten' : daily ? '▶ Tagesmission starten' : '▶ Level ' + (L + 1) + ' starten';
   },
   renderResearch() {
-    const groups = [['eco', 'Wirtschaft & Basis']].concat(Object.keys(CONFIG.towers).map(k => [k, CONFIG.towers[k].name]));
+    const groups = [['eco', 'Wirtschaft & Basis'], ['special', 'Spezialwaffen']].concat(Object.keys(CONFIG.towers).map(k => [k, CONFIG.towers[k].name]));
     let h = `<div class="research-top"><span class="st">${Meta.starsFree()} ★ verfügbar</span>
       <span class="help">Sterne bekommst du für Kampagnen-Level, Erfolge und Tagesmissionen. Forschung wirkt dauerhaft in allen Spielen (außer im Hintergrund-Demo).</span>
       <button id="resReset">↺ Alles zurücksetzen</button></div><div class="research-grid">`;
     for (const [g, name] of groups) {
       const nodes = CONFIG.research.filter(r => r.group === g); if (!nodes.length) continue;
-      h += `<div class="rgroup"><h4>${g === 'eco' ? '<span class="ico">💰</span>' : this.towerImg(g)}${name}</h4>`;
+      h += `<div class="rgroup"><h4>${g === 'eco' ? '<span class="ico">💰</span>' : g === 'special' ? '<span class="ico">☢</span>' : this.towerImg(g)}${name}</h4>`;
       for (const r of nodes) {
         const own = Meta.has(r.id), lock = r.req && !Meta.has(r.req), poor = !own && !lock && Meta.starsFree() < r.cost;
         const cls = own ? 'owned' : lock ? 'locked' : poor ? 'poor' : 'avail';
@@ -11170,7 +11210,7 @@ const UI = {
   toggleNuke() { this.toggleSpecial('nuke'); },
   toggleSpecial(k) {
     if (!game || game.state !== 'playing' || game.demo) return;
-    const S = CONFIG.specials[k];
+    const S = SPC[k];
     if (game.aimNuke !== k && !game.specialReady(k)) { game.sfx('error'); this.toastNuke(S.name + ' lädt noch ' + Math.ceil(game.spCd[k] || 0) + ' s'); return; }
     if (game.aimNuke !== k && game.money < S.cost) { game.sfx('error'); this.toastNuke('Zu wenig Geld: ' + S.name + ' kostet ' + S.cost); return; }
     game.aimNuke = game.aimNuke === k ? false : k; game.nukeTarget = null;
@@ -11217,7 +11257,7 @@ const UI = {
     document.body.classList.toggle('placing', !t && !!(game.placingType || aim) && !game.demo);
     const X = '<button class="x" data-action="close" title="Schließen">✕</button>';
     if (aim) {
-      const k = game.aimNuke, N = CONFIG.specials[k] || CONFIG.specials.nuke, D = fmt(game.specialDamage(N.damage));
+      const k = game.aimNuke, N = SPC[k] || SPC.nuke, D = fmt(game.specialDamage(N.damage));
       const rows = k === 'emp' ? [['Lähmung', N.stun + ' s'], ['Radius', N.radius.toFixed(1)], ['Schaden', D]]
         : k === 'air' ? [['Bomben', N.bombs + ' × ' + D], ['Länge', N.length + ' Felder'], ['Trifft', 'Bodendrohnen']]
         : k === 'orbital' ? [['Schaden/s', D], ['Dauer', String(N.time).replace('.', ',') + ' s'], ['Radius', N.radius.toFixed(1)]]
@@ -11349,7 +11389,7 @@ const UI = {
     {
       const on = !game.demo && game.state === 'playing' && !!R3D.ok;
       $('spDiv').classList.toggle('on', on);
-      for (const [k, S] of Object.entries(CONFIG.specials)) {
+      for (const [k, S] of Object.entries(SPC)) {
         const nb = $(k === 'nuke' ? 'nukeBtn' : 'sp_' + k); nb.classList.toggle('on', on); if (!on) continue;
         const ready = game.specialReady(k), rich = game.money >= S.cost, cd = game.spCd[k] || 0;
         nb.style.setProperty('--p', ready ? 0 : (cd / S.cooldown).toFixed(3));
