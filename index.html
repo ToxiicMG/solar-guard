@@ -310,6 +310,14 @@
   .chal-btn.on .sw{background:#ff8a3c} .chal-btn.on .sw::after{left:19px;background:#fff}
   .chal-btn.locked{opacity:.55;filter:grayscale(.6)}
   .end-chal{font-size:20px;font-weight:900;color:#ffb070;margin-top:6px;text-shadow:0 0 14px rgba(255,120,40,.6)}
+  .skins{margin-bottom:14px;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid var(--line)}
+  .skins h4{font-size:14px;font-weight:900;margin-bottom:8px}
+  .skin-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+  .skin{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 8px;border-radius:12px;border:2px solid var(--line);background:rgba(0,0,0,.25);text-align:center}
+  .skin canvas,.skin .ph{width:76px;height:76px;border-radius:10px;background:radial-gradient(circle at 40% 35%,#3a5a3a,#1d2e1f);display:grid;place-items:center;font-size:34px}
+  .skin b{font-size:13px} .skin small{font-size:11px;color:var(--muted);line-height:1.25}
+  .skin.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 18px rgba(255,216,74,.25)} .skin.sel small{color:var(--gold);font-weight:800}
+  .skin.locked canvas,.skin.locked .ph{filter:grayscale(1) brightness(.55)} .skin.locked{opacity:.75}
   .wk-board{margin:12px auto 0;max-width:360px;text-align:left;background:rgba(0,0,0,.3);border:1px solid rgba(200,130,255,.35);border-radius:12px;padding:8px 12px}
   .wk-board h4{font-size:12px;letter-spacing:.12em;color:#e0bcff;margin-bottom:4px}
   .wk-board div{display:flex;gap:8px;font-size:14px;padding:2px 0;color:#c5d2df}
@@ -555,6 +563,7 @@
     #dailyCard .daily img{width:70px}
     .daily .dr small{font-size:10px}
     .chal-btn{font-size:12px;padding:5px 9px;margin-top:5px} .chal-btn small{font-size:10.5px}
+    .skin-row{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px} .skin canvas,.skin .ph{width:58px;height:58px}
     .daily .kicker{font-size:10px;letter-spacing:.08em}
     .daily .tag{font-size:11px;padding:2px 7px;margin:3px 3px 0 0}
     .daily .dr{font-size:16px;padding:0 4px}
@@ -660,7 +669,7 @@
       </div>
     </div>
     <div id="tab-research" class="tab hidden"><div id="researchList"></div></div>
-    <div id="tab-ach" class="tab hidden"><div id="achList" class="ach-grid"></div></div>
+    <div id="tab-ach" class="tab hidden"><div id="skinPanel"></div><div id="achList" class="ach-grid"></div></div>
     <div id="playRow">
       <h3 id="diffHead">Schwierigkeitsgrad</h3>
       <div id="diffList" class="diffs"></div>
@@ -6404,6 +6413,17 @@ const CONFIG = {
       tower3:  { icon: '🎲', name: 'Drei Türme',      desc: 'Nur 3 verschiedene Turmtypen – du wählst sie mit deinen ersten Bauten' },
     },
   },
+  /* Turm-Lackierungen: gelten für alle Türme, werden durch Erfolge (ach) freigeschaltet.
+     tint/mix = neue Lackfarbe (Textur-Helligkeit bleibt), metal/rough/env = Oberfläche, rim/rim0/rimK = Leuchtkanten */
+  skins: [
+    { id: 'std',    name: 'Werkslack',     icon: '🔧', desc: 'Der Standard aus der Fabrik' },
+    { id: 'night',  name: 'Nachtschatten', icon: '🌑', ach: 'camp6',   tint: '#2b3442', mix: 0.78, metal: 0.4, rough: 0.55, rim: '#6fa8ff', rim0: 0.3 },
+    { id: 'arctic', name: 'Polarweiß',     icon: '❄️', ach: 'daily3',  tint: '#f1f6fa', mix: 0.72, metal: 0.15, rough: 0.7, rim: '#bff4ff', rim0: 0.12 },
+    { id: 'lava',   name: 'Glutkern',      icon: '🌋', ach: 'weekly1', tint: '#3a1a12', mix: 0.8, metal: 0.35, rough: 0.5, rim: '#ff5a12', rim0: 0.7, rimK: 1.4 },
+    { id: 'neon',   name: 'Neon',          icon: '💠', ach: 'chal3',   tint: '#161c30', mix: 0.82, metal: 0.55, rough: 0.3, rim: '#20ffe8', rim0: 0.8, rimK: 1.4 },
+    { id: 'chrome', name: 'Spiegelchrom',  icon: '🪞', ach: 'kills2k', tint: '#9fb0c4', mix: 0.88, metal: 1, rough: 0.08, env: 3.6, rim: '#bfe2ff', rim0: 0.55 },
+    { id: 'gold',   name: 'Solargold',     icon: '👑', ach: 'camp40',  tint: '#ffc94a', mix: 0.78, metal: 1, rough: 0.22, env: 2.0, rim: '#fff1b0', rim0: 0.15 },
+  ],
   endless: { countCap: 34 },   // Endlos-Modus: ab dieser Welle wächst nur noch die Stärke der Drohnen, nicht ihre Anzahl
 
   /* ---------------- KAMPAGNE ----------------
@@ -8274,6 +8294,11 @@ const Meta = {
   },
   dailyDone(date = this.today()) { return !!this.load().daily[date]; },
 
+  /* ---- Lackierungen ---- */
+  skinOpen(sk) { return !sk.ach || this.load().ach.includes(sk.ach); },
+  skin() { const p = this.load(), sk = CONFIG.skins.find(x => x.id === p.skin); return sk && this.skinOpen(sk) ? sk : CONFIG.skins[0]; },
+  setSkin(id) { const sk = CONFIG.skins.find(x => x.id === id); if (!sk || !this.skinOpen(sk)) return false; this.load().skin = id; this.save(); return true; },
+
   /* ---- Herausforderung ---- */
   chalTotal() { const p = this.load(); let n = 0; for (const k in p.camp) if (p.camp[k].ch) n++; return n; },
   campWon(i) { const c = this.load().camp[i]; return !!(c && c.won); },
@@ -9555,9 +9580,11 @@ const R3D = {
 
   /* ---------- Türme ---------- */
   towerTemplates: {},
-  towerModel(type, level) {
-    const key = type + level;
-    if (!this.towerTemplates[key]) { const tm = this.modelsReady && this.TOWER_MODELS[type]; this.towerTemplates[key] = tm && this.glb[tm.glb] ? this.buildTowerGLB(type, level) : this.buildTower(type, level); }
+  towerModel(type, level, skinId) {
+    const tm = this.modelsReady && this.TOWER_MODELS[type], glbOk = !!(tm && this.glb[tm.glb]);
+    const sk = glbOk ? (skinId ? CONFIG.skins.find(x => x.id === skinId) || CONFIG.skins[0] : Meta.skin()) : CONFIG.skins[0];
+    const key = type + level + (sk.id !== 'std' ? ':' + sk.id : '');
+    if (!this.towerTemplates[key]) this.towerTemplates[key] = glbOk ? this.buildTowerGLB(type, level, sk) : this.buildTower(type, level);
     const tp = this.towerTemplates[key];
     return tp.userData.skinned ? THREE.skeletonClone(tp) : tp.clone();
   },
@@ -9762,7 +9789,7 @@ const R3D = {
     pulse:   { glb: 'stampfer_mech',          size: 0.62, h: 0.84, yaw: 0.5, still: true, skinned: true },
     flak:    { glb: 'flak_aa',                size: 0.8,  h: 0.86, yaw: 0 },
   },
-  buildTowerGLB(type, lvl) {
+  buildTowerGLB(type, lvl, sk = CONFIG.skins[0]) {
     const cfg = this.TOWER_MODELS[type], M = this.M, root = new THREE.Group();
     // Sockel: Beton-Achteck, leuchtender Ring in Turmfarbe, Stufen-Lämpchen, Goldrand ab Stufe 3
     const b = this.builder();
@@ -9793,7 +9820,15 @@ const R3D = {
       let mt = mats.get(o.material); if (!mt) { mt = o.material.clone(); mt.envMapIntensity = 1.25 + lvl * 0.15; if (mt.color) mt.color.multiplyScalar(0.9);
         // ab Stufe 1 leuchtende Kanten in Turmfarbe (stärker je Stufe), auf Max-Stufe Goldton
         if (lvl >= 3 && mt.color) { mt.color.lerp(new THREE.Color('#ffcf6a'), 0.32); if (mt.metalness !== undefined) mt.metalness = Math.min(1, mt.metalness + 0.25); if (mt.roughness !== undefined) mt.roughness *= 0.7; }
-        if (lvl >= 1) this.towerRim(mt, CONFIG.towers[type].color, [0, 0.35, 0.7, 1.1][lvl] * (cfg.skinned ? 0.45 : 1));
+        // Lackierung (Erfolge): neue Farbe und Oberfläche, eigene Leuchtkanten
+        if (sk.tint) {
+          this.towerSkin(mt, sk);
+          if (sk.metal !== undefined && mt.metalness !== undefined) mt.metalness = Math.min(1, sk.metal + (lvl >= 3 ? 0.15 : 0));
+          if (sk.rough !== undefined && mt.roughness !== undefined) mt.roughness = sk.rough * (lvl >= 3 ? 0.8 : 1);
+          if (sk.env) mt.envMapIntensity = sk.env + lvl * 0.15;
+        }
+        const rimS = ([0, 0.35, 0.7, 1.1][lvl] * (sk.rimK || 1) + (sk.rim0 || 0)) * (cfg.skinned ? 0.45 : 1);
+        if (rimS > 0) this.towerRim(mt, sk.rim || CONFIG.towers[type].color, rimS);
         mats.set(o.material, mt); } o.material = mt; } });
     const yaw = new THREE.Group(); yaw.name = 'yaw'; root.add(yaw);
     const recoil = new THREE.Group(); recoil.name = 'recoil'; yaw.add(recoil);
@@ -10068,6 +10103,17 @@ const R3D = {
       if (typeof UI !== 'undefined' && game && !game.selectedTower && !game.placingType) UI.renderInfo();
     });
   },
+  /** Lackierung: Farbe der Textur durch den Lack ersetzen, Helligkeit (Details, Schmutz, Kanten) bleibt erhalten */
+  towerSkin(mat, sk) {
+    const tint = new THREE.Color(sk.tint), prev = mat.onBeforeCompile;
+    mat.onBeforeCompile = (sh, r) => {
+      if (prev) prev(sh, r);
+      sh.uniforms.uSkT = { value: tint }; sh.uniforms.uSkM = { value: sk.mix };
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkT; uniform float uSkM;')
+        .replace('#include <map_fragment>', '#include <map_fragment>\n  { float skL = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(diffuseColor.rgb, uSkT * (0.3 + 1.4 * skL), uSkM); }');
+    };
+    mat.userData.skin = sk.id; mat.customProgramCacheKey = () => 'sk'; mat.needsUpdate = true;
+  },
   /** Leuchtkanten für verbesserte Türme (Fresnel in Turmfarbe) */
   towerRim(mat, color, strength) {
     const c = new THREE.Color(color).multiplyScalar(strength), prev = mat.onBeforeCompile;
@@ -10077,7 +10123,8 @@ const R3D = {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTRim;')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += uTRim * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.6);');
     };
-    mat.customProgramCacheKey = () => 'tRim';
+    const pk = mat.userData.skin ? 'sk+' : '';
+    mat.customProgramCacheKey = () => pk + 'tRim';
     mat.needsUpdate = true;
     return c;
   },
@@ -11143,7 +11190,7 @@ const R3D = {
       const o = this.track(t, () => ({ obj: new THREE.Group(), kind: 'tower' }));
       if (o.level !== t.level) {
         if (o.model) o.obj.remove(o.model);
-        o.model = this.towerModel(t.type, t.level); o.obj.add(o.model); o.level = t.level;
+        o.model = this.towerModel(t.type, t.level); o.s0 = o.model.scale.x; o.obj.add(o.model); o.level = t.level;
         o.yaw = o.model.getObjectByName('yaw'); o.recoil = o.model.getObjectByName('recoil');
         o.crystal = o.model.getObjectByName('crystal'); o.rings = o.model.getObjectByName('rings');
         o.muzzles = o.model.userData.muzzles;
@@ -11156,7 +11203,7 @@ const R3D = {
       const drop = t.dropAnim > 0 ? Math.pow(t.dropAnim, 2) * 4 : 0;
       o.model.position.y = drop;
       const bump = 1 + Math.sin(t.spawnAnim * Math.PI) * 0.18;
-      o.model.scale.setScalar(this.towerTemplates[t.type + t.level].scale.x * (t.type === 'wall' ? 1 : bump));
+      o.model.scale.setScalar(o.s0 * (t.type === 'wall' ? 1 : bump));
       if (o.yaw && t.cfg.kind !== 'aura') o.yaw.rotation.y = -t.angle;
       if (o.radar) o.radar.rotation.y = this.time * 2.6 + t.x;
       if (o.holder) {
@@ -11677,9 +11724,9 @@ const R3D = {
     const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
     return (this._icon = { s, cam });
   },
-  towerIcon(type, canvas) {
+  towerIcon(type, canvas, level = 0, skinId) {
     const { s, cam } = this.iconStage();
-    const m = this.towerModel(type, 0); const yaw = m.getObjectByName('yaw'); if (yaw) yaw.rotation.y = 0.6;
+    const m = this.towerModel(type, level, skinId); const yaw = m.getObjectByName('yaw'); if (yaw) yaw.rotation.y = 0.6;
     s.add(m); cam.position.set(1.0, 1.1, 1.25); cam.lookAt(0, 0.42, 0);
     this.snapshot(s, cam, 160, 160, { canvas, transparent: true });
     s.remove(m);
@@ -12060,12 +12107,32 @@ const UI = {
       Meta.resetResearch(); SFX.play('click'); this.buildStartScreen();
     };
   },
+  renderSkins() {
+    const cur = Meta.skin(), ready = R3D.ok && R3D.modelsReady;
+    this._skI = this._skI || {};
+    $('skinPanel').innerHTML = `<div class="skins"><h4>🎨 Turm-Lackierung <span class="help">· gilt für alle Türme · neue Lackierungen schaltest du mit Erfolgen frei</span></h4><div class="skin-row">${CONFIG.skins.map(sk => {
+      const open = Meta.skinOpen(sk), a = sk.ach && ACHIEVEMENTS.find(x => x.id === sk.ach), sel = sk.id === cur.id;
+      return `<button class="skin${sel ? ' sel' : ''}${open ? '' : ' locked'}" data-skin="${sk.id}" title="${sk.name}${a ? ' – Erfolg „' + a.name + '“: ' + a.desc : ''}">${ready ? `<canvas width="152" height="152" data-sk="${sk.id}"></canvas>` : `<span class="ph">${sk.icon}</span>`}
+        <b>${sk.name}</b><small>${sel ? '✓ aktiv' : open ? 'Auswählen' : '🔒 ' + (a ? a.name : '')}</small></button>`; }).join('')}</div></div>`;
+    $('skinPanel').querySelectorAll('canvas[data-sk]').forEach(cv => {
+      const id = cv.dataset.sk;
+      if (!this._skI[id]) { const c = document.createElement('canvas'); c.width = c.height = 152; try { R3D.towerIcon('cannon', c, 0, id); } catch (e) {} this._skI[id] = c; }
+      cv.getContext('2d').drawImage(this._skI[id], 0, 0);
+    });
+    $('skinPanel').querySelectorAll('[data-skin]').forEach(b => b.onclick = () => {
+      SFX.init();
+      if (!Meta.setSkin(b.dataset.skin)) { SFX.play('error'); return; }
+      SFX.play('upgrade'); this._ti = {}; this.refreshTowerIcons(); this.renderSkins();
+      if (game && game.demo) startDemo();
+    });
+  },
   renderAchievements() {
+    this.renderSkins();
     const p = Meta.load();
     $('achList').innerHTML = ACHIEVEMENTS.map(a => {
       const done = p.ach.includes(a.id), pr = a.prog ? a.prog(p) : null;
       const bar = pr && !done ? `<div class="bar"><i style="width:${Math.min(100, pr[0] / pr[1] * 100).toFixed(0)}%"></i></div><span class="help">${fmt(Math.min(pr[0], pr[1]))} / ${fmt(pr[1])}</span>` : '';
-      return `<div class="ach${done ? ' done' : ''}"><span class="ic">${a.icon}</span><span class="tx"><span class="an">${a.name}</span><br><span class="ad">${a.desc}</span>${bar}</span><span class="rw">${done ? '✓' : '+' + Meta.achStars(a) + ' ★'}</span></div>`;
+      return `<div class="ach${done ? ' done' : ''}"><span class="ic">${a.icon}</span><span class="tx"><span class="an">${a.name}</span><br><span class="ad">${a.desc}${(sk => sk ? ' · 🎨 Lackierung „' + sk.name + '“' : '')(CONFIG.skins.find(x => x.ach === a.id))}</span>${bar}</span><span class="rw">${done ? '✓' : '+' + Meta.achStars(a) + ' ★'}</span></div>`;
     }).join('');
   },
   startSelected() {
@@ -12084,7 +12151,7 @@ const UI = {
     const a = this._tq.shift(), el = $('toast');
     if (!a) { this._tbusy = false; return; }
     this._tbusy = true;
-    el.innerHTML = `<span class="ic">${a.icon}</span><span><small>Erfolg freigeschaltet · +${Meta.achStars(a)} ★</small><b>${a.name}</b><br><span style="font-size:12px;color:#c5d2df">${a.desc}</span></span>`;
+    el.innerHTML = `<span class="ic">${a.icon}</span><span><small>Erfolg freigeschaltet · +${Meta.achStars(a)} ★</small><b>${a.name}</b><br><span style="font-size:12px;color:#c5d2df">${a.desc}${(sk => sk ? '<br>🎨 Neue Turm-Lackierung: ' + sk.name : '')(CONFIG.skins.find(x => x.ach === a.id))}</span></span>`;
     el.classList.add('show'); if (game && !game.demo) game.sfx('bonus');
     setTimeout(() => { el.classList.remove('show'); setTimeout(() => this.nextToast(), 450); }, 3400);
   },
