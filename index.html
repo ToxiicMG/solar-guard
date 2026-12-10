@@ -88,6 +88,19 @@
 
   #gl{display:none}
   #stage.three{padding:0;overflow:hidden;background:#9fb6cf}
+  #nukeBtn{position:absolute;left:12px;bottom:12px;z-index:5;display:none;align-items:center;gap:8px;padding:7px 12px 7px 8px;border-radius:14px;
+    background:linear-gradient(180deg,rgba(60,22,18,.92),rgba(30,12,10,.92));border:1px solid rgba(255,120,60,.55);color:#ffe2c8;box-shadow:0 4px 16px rgba(0,0,0,.45);
+    --p:0;overflow:hidden}
+  #nukeBtn::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.55);transform-origin:left;transform:scaleX(var(--p));pointer-events:none}
+  #nukeBtn .ic{font-size:24px;line-height:1;color:#ffcf4a;text-shadow:0 0 10px rgba(255,170,40,.7);position:relative}
+  #nukeBtn .tx{display:flex;flex-direction:column;align-items:flex-start;line-height:1.1;position:relative}
+  #nukeBtn b{font-size:12.5px;letter-spacing:.02em}
+  #nukeBtn small{font-size:11px;color:#ffcf8a;font-weight:700}
+  #nukeBtn.on{display:flex}
+  #nukeBtn.cant{filter:saturate(.35) brightness(.8)}
+  #nukeBtn.aim{border-color:#ffd24a;box-shadow:0 0 0 2px rgba(255,210,74,.55),0 0 22px rgba(255,160,40,.55)}
+  #nukeBtn.ready .ic{animation:nukePulse 1.6s ease-in-out infinite}
+  @keyframes nukePulse{50%{transform:scale(1.15);text-shadow:0 0 16px rgba(255,190,60,.95)}}
   #stage.three #gl{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   #stage.three #game{position:absolute;inset:0;width:100%;height:100%;border-radius:0;box-shadow:none;background:transparent}
   /* ---------- Seitenleiste ---------- */
@@ -414,6 +427,10 @@
   }
   /* ---------- Handy: Menüs kompakt ---------- */
   @media (max-height: 520px) and (orientation: landscape), (max-width: 600px) and (orientation: portrait){
+    #nukeBtn{left:8px;bottom:8px;padding:5px 9px 5px 6px;gap:6px;border-radius:12px}
+    #nukeBtn .ic{font-size:20px}
+    #nukeBtn b{font-size:11px}
+    #nukeBtn small{font-size:10px}
     .resume{flex-wrap:wrap;gap:8px;padding:8px 10px;margin-top:8px}
     .resume #resumeBtn{order:3;flex:1 1 100%;font-size:16px;padding:10px}
     .overlay{padding:6px;padding-left:max(6px,env(safe-area-inset-left));padding-right:max(6px,env(safe-area-inset-right));align-items:flex-start}
@@ -485,7 +502,8 @@
     <button id="menuBtn" title="Menü (Esc)">☰</button>
   </header>
   <div id="main">
-    <div id="stage"><canvas id="gl"></canvas><canvas id="game"></canvas></div>
+    <div id="stage"><canvas id="gl"></canvas><canvas id="game"></canvas>
+      <button id="nukeBtn" title="Atombombe (Taste B): frei auf die Karte werfen"><span class="ic">☢</span><span class="tx"><b>Atombombe</b><small id="nukeInfo">💰 400</small></span></button></div>
     <aside id="sidebar">
       <section id="shopSec">
         <h2>Roboter-Werkstatt</h2>
@@ -554,7 +572,7 @@
     <h1>PAUSE</h1>
     <button id="resumeBtn" class="primary">▶ Weiterspielen</button>
     <button id="restartBtn">↻ Neu starten</button>
-    <div class="toggle-row"><button id="menuMuteBtn">🔊 Ton an</button><button id="brightBtn">☀ Hell</button></div>
+    <div class="toggle-row"><button id="menuMuteBtn">🔊 Ton an</button><button id="brightBtn">☀ Hell</button><button id="gfxBtn">🔍 Scharf</button></div>
     <button id="mainMenuBtn" class="danger">⌂ Hauptmenü</button>
   </div>
 </div>
@@ -5951,6 +5969,18 @@ const CONFIG = {
         { cost: 270, range: 2.3, dmg: 0.4,  rng: 0.12 },
       ],
     },
+    pulse: {
+      name: 'Stampfer', role: 'Schockwelle rundum', short: 'Stampft · trifft alles im Umkreis, auch Flieger', key: 'S', kind: 'pulse', color: '#ff5a4a',
+      description: 'Schwerer Stampf-Mech. Sobald Drohnen in seine Nähe kommen, stampft er auf: Die Schockwelle trifft alle Drohnen im Kreis um ihn herum gleichzeitig, auch Flieger.',
+      canHitFlying: true,
+      // damage = Schaden pro Stampfer an JEDE Drohne im Radius, fireRate = Stampfer pro Sekunde
+      levels: [
+        { cost: 140, damage: 30,  range: 1.6,  fireRate: 0.6 },
+        { cost: 100, damage: 46,  range: 1.75, fireRate: 0.66 },
+        { cost: 170, damage: 68,  range: 1.9,  fireRate: 0.72 },
+        { cost: 280, damage: 100, range: 2.1,  fireRate: 0.8 },
+      ],
+    },
     plasma: {
       name: 'Plasmawerfer', role: 'Panzerbrecher', short: 'Ignoriert Panzerung, setzt in Brand · gegen Boss', key: 'P', kind: 'projectile', color: '#3ff2ff',
       description: 'Schwebende Plasma-Artillerie. Die Plasmakugel durchdringt jede Panzerung, explodiert und setzt Drohnen in Brand. Ideal gegen Panzer und den Koloss. Erreicht keine Flieger.',
@@ -6083,17 +6113,20 @@ const CONFIG = {
      Startgeld (money), Kopfgeld (kill) und schwächere Drohnen (hpMul), der Boss hat nur bossMul seiner Lebenspunkte.
      Erschwernisse: money/hp/speed/reward = Anteil, lives = Leben, towers = nur so viele zufällige Turmtypen
      (immer mit einem günstigen Turm und einem, der Flieger trifft), shield/splitter = ab Welle */
+  /* Atombombe: frei auf die Karte werfen. Schaden wächst mit der Welle mit (wie die Lebenspunkte der Drohnen),
+     am Rand des Radius noch 50 %. cooldown in Sekunden Spielzeit, fall = Flugzeit bis zum Einschlag. */
+  nuke: { cost: 400, cooldown: 45, radius: 2.4, damage: 300, fall: 1.1 },
   daily: {
-    waves: 15, reward: 3, money: 1.2, kill: 1.05, hpMul: 0.95, bossMul: 0.7,
+    waves: 12, reward: 3, money: 1.4, kill: 1.2, hpMul: 0.75, bossMul: 0.55,
     modifiers: [
-      { id: 'poor',   name: 'Sparkurs',           desc: '−20 % Startgeld',                         money: -0.2 },
-      { id: 'fast',   name: 'Turbo-Drohnen',      desc: 'Drohnen 10 % schneller',                  speed: 0.1 },
-      { id: 'tough',  name: 'Panzerschrott',      desc: 'Drohnen +20 % Lebenspunkte',              hp: 0.2 },
+      { id: 'poor',   name: 'Sparkurs',           desc: '−10 % Startgeld',                         money: -0.1 },
+      { id: 'fast',   name: 'Turbo-Drohnen',      desc: 'Drohnen 6 % schneller',                   speed: 0.06 },
+      { id: 'tough',  name: 'Panzerschrott',      desc: 'Drohnen +10 % Lebenspunkte',              hp: 0.1 },
       { id: 'few',    name: 'Begrenztes Arsenal', desc: 'Nur 5 zufällige Turmtypen',               towers: 5 },
-      { id: 'shield', name: 'Schildwall',         desc: 'Schildträger ab Welle 5',                 shield: 5 },
-      { id: 'split',  name: 'Splitterflut',       desc: 'Splitterdrohnen ab Welle 4',              splitter: 4 },
-      { id: 'glass',  name: 'Glaskanone',         desc: 'Nur 10 Leben, dafür +20 % Kopfgeld',      lives: -10, reward: 0.2 },
-      { id: 'rich',   name: 'Goldrausch',         desc: '+40 % Kopfgeld, Drohnen +20 % Lebenspunkte', reward: 0.4, hp: 0.2 },
+      { id: 'shield', name: 'Schildwall',         desc: 'Schildträger ab Welle 6',                 shield: 6 },
+      { id: 'split',  name: 'Splitterflut',       desc: 'Splitterdrohnen ab Welle 5',              splitter: 5 },
+      { id: 'glass',  name: 'Glaskanone',         desc: 'Nur 15 Leben, dafür +20 % Kopfgeld',      lives: -5, reward: 0.2 },
+      { id: 'rich',   name: 'Goldrausch',         desc: '+40 % Kopfgeld, Drohnen +10 % Lebenspunkte', reward: 0.4, hp: 0.1 },
     ],
   },
   endless: { countCap: 34 },   // Endlos-Modus: ab dieser Welle wächst nur noch die Stärke der Drohnen, nicht ihre Anzahl
@@ -6108,14 +6141,14 @@ const CONFIG = {
     { map: 'doppelkurve',    waves: 12, hpMul: 0.95, bossMul: 0.8, money: 260, towers: ['blaster', 'cannon', 'frost'], intro: 'Neu: Frostfeld – verlangsamt alle Bodendrohnen.' },
     { map: 'kupferschlucht', waves: 14, hpMul: 1.0,  money: 250, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak'], intro: 'Neu: Laser gegen Panzer und Flak gegen Flieger.' },
     { map: 'hakenpass',      waves: 15, hpMul: 1.05, bossMul: 0.95, money: 250, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla'], intro: 'Neu: Blitzspule – Kettenblitz gegen Schwärme.' },
-    { map: 'spiralkern',     waves: 18, hpMul: 1.1,  money: 250, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket'], splitter: 8, intro: 'Neu: Raketenwerfer. Achtung: Splitterdrohnen zerfallen in kleine Teile!' },
-    { map: 'freifeld',       waves: 18, hpMul: 0.95, money: 260, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'plasma', 'wall'], splitter: 6, intro: 'Kein fester Weg! Baue mit Solarblöcken ein Labyrinth. Neu: Plasmawerfer gegen Panzer.' },
-    { map: 'kreuzweg',       waves: 20, hpMul: 1.15, money: 250, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'plasma', 'rail'], splitter: 5, shield: 9, intro: 'Neu: Railgun. Achtung: Schildträger laden ihren Schild wieder auf!' },
-    { map: 'schlangenbiss',  waves: 22, hpMul: 1.25, money: 250, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'plasma', 'rail', 'booster'], splitter: 4, shield: 7, intro: 'Neu: Verstärker – macht benachbarte Türme stärker.' },
-    { map: 'felsenfeld',     waves: 24, hpMul: 1.1,  money: 260, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'plasma', 'rail', 'booster', 'wall'], splitter: 4, shield: 6, intro: 'Felsen versperren schon Teile des Feldes. Nutze sie!' },
-    { map: 'kurzschluss',    waves: 25, hpMul: 1.35, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, intro: 'Ein kurzer Weg. Jeder Turm muss sitzen.' },
-    { map: 'saegezahn',      waves: 28, hpMul: 1.45, money: 260, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, intro: 'Die Drohnen werden zäher. Halte durch!' },
-    { map: 'kernschmelze',   waves: 30, hpMul: 1.6,  money: 260, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'plasma', 'rail', 'booster'], splitter: 2, shield: 3, intro: 'Das Finale. Drei Kolosse und alles dazwischen.' },
+    { map: 'spiralkern',     waves: 18, hpMul: 1.1,  money: 250, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse'], splitter: 8, intro: 'Neu: Raketenwerfer und Stampfer (Schockwelle rundum). Achtung: Splitterdrohnen zerfallen in kleine Teile!' },
+    { map: 'freifeld',       waves: 18, hpMul: 0.95, money: 260, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'wall'], splitter: 6, intro: 'Kein fester Weg! Baue mit Solarblöcken ein Labyrinth. Neu: Plasmawerfer gegen Panzer.' },
+    { map: 'kreuzweg',       waves: 20, hpMul: 1.15, money: 250, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail'], splitter: 5, shield: 9, intro: 'Neu: Railgun. Achtung: Schildträger laden ihren Schild wieder auf!' },
+    { map: 'schlangenbiss',  waves: 22, hpMul: 1.25, money: 250, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 7, intro: 'Neu: Verstärker – macht benachbarte Türme stärker.' },
+    { map: 'felsenfeld',     waves: 24, hpMul: 1.1,  money: 260, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster', 'wall'], splitter: 4, shield: 6, intro: 'Felsen versperren schon Teile des Feldes. Nutze sie!' },
+    { map: 'kurzschluss',    waves: 25, hpMul: 1.35, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, intro: 'Ein kurzer Weg. Jeder Turm muss sitzen.' },
+    { map: 'saegezahn',      waves: 28, hpMul: 1.45, money: 260, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, intro: 'Die Drohnen werden zäher. Halte durch!' },
+    { map: 'kernschmelze',   waves: 30, hpMul: 1.6,  money: 260, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 3, intro: 'Das Finale. Drei Kolosse und alles dazwischen.' },
   ],
 };
 
@@ -6287,6 +6320,9 @@ const SFX = {
         case 'cannon': if (this.gate(name, 70)) { this.tone('sine', 140, 45, 0.25, 0.3); this.burst(0.18, 0.2, 1400, 200); } break;
         case 'explode': if (this.gate(name, 60)) { this.burst(0.5, 0.28, 1100, 60); this.tone('sine', 90, 30, 0.35, 0.18); } break;
         case 'bigexplode': this.burst(1.2, 0.5, 1500, 40); this.tone('sine', 70, 25, 1.0, 0.4); this.tone('sawtooth', 120, 30, 0.8, 0.08); break;
+        case 'stomp': if (this.gate(name, 90)) { this.tone('sine', 120, 34, 0.26, 0.22); this.burst(0.16, 0.12, 700, 80); } break;
+        case 'nukefall': this.tone('sine', 1500, 260, 1.05, 0.05); this.tone('triangle', 900, 180, 1.05, 0.03); break;
+        case 'nuke': this.burst(2.4, 0.7, 2200, 30); this.tone('sine', 60, 18, 2.2, 0.55); this.tone('sawtooth', 90, 22, 1.6, 0.1); this.burst(1.2, 0.3, 4000, 300, 'lowpass', 0.15); break;
         case 'zap': if (this.gate(name, 120)) this.tone('sawtooth', 900, 2200, 0.09, 0.03); break;
         case 'tesla': if (this.gate(name, 90)) { this.burst(0.12, 0.09, 5000, 1500, 'highpass'); this.tone('sawtooth', 2400, 600, 0.1, 0.035); this.tone('square', 120, 90, 0.08, 0.03); } break;
         case 'rocket': if (this.gate(name, 110)) { this.burst(0.35, 0.12, 600, 2600, 'bandpass'); this.tone('sawtooth', 220, 520, 0.3, 0.03); } break;
@@ -7117,6 +7153,29 @@ class Tower {
         this.active = any;
         break;
       }
+      case 'pulse': {
+        // Stampfer: sobald eine Drohne im Kreis ist, Schockwelle an alle im Radius (auch Flieger)
+        const range = this.range; let any = false;
+        for (const e of game.enemies) if (e.alive && dist2(this.x, this.y, e.x, e.y) <= (range + e.radius * 0.5) ** 2) { any = true; break; }
+        this.active = any;
+        if (any && this.cooldown <= 0) {
+          this.cooldown = 1 / s.fireRate; this.flash = 0.35;
+          const dmg = s.damage * this.dm;
+          for (const e of game.enemies) {
+            if (!e.alive || dist2(this.x, this.y, e.x, e.y) > (range + e.radius * 0.5) ** 2) continue;
+            e.takeDamage(dmg, false, this, game);
+            if (e.alive && !e.flying && !e.boss) e.applySlow(0.45, 0.3);
+          }
+          const P = game.particles;
+          P.ring(this.x, this.y, range / 1.1, this.cfg.color, 0.45);
+          P.ring(this.x, this.y, range * 0.55, '#ffd9b0', 0.28);
+          P.burst(this.x, this.y, { count: 8, colors: ['#8a7a68', '#6b5a48', '#a89070'], speed: 80, life: 0.6, size: 3.5, type: 'debris', gravity: 220, drag: 2 });
+          for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.random(); P.smoke(this.x + Math.cos(a) * range * 0.45, this.y + Math.sin(a) * range * 0.45, 7, 0.45, 2); }
+          game.shakeIt(1.2);
+          game.sfx('stomp');
+        } else if (!any && this.cooldown < 0) this.cooldown = 0;
+        break;
+      }
       case 'beam': {
         const t = this.findTarget(game.enemies);
         if (t !== this.target) { this.target = t; this.heat = 1; if (t) game.sfx('zap'); }
@@ -7345,7 +7404,7 @@ class ParticleSystem {
     const l = 0.8 + Math.random() * 0.6;
     this.list.push({ x, y, z, vz: 14 + Math.random() * 14, vx: (Math.random() - 0.5) * 12, vy: (Math.random() - 0.5) * 10, life: l, max: l, size, color: '#5a5e63', gravity: 0, type: 'smoke', drag: 1, grow: size * 1.6, alpha, rot: 0, vr: 0 });
   }
-  ring(x, y, radius, color) { this.rings.push({ x, y, radius, color, life: 0.4, max: 0.4 }); }
+  ring(x, y, radius, color, life = 0.4) { this.rings.push({ x, y, radius, color, life, max: life }); }
   flash(x, y, r, color, life = 0.15) { this.flashes.push({ x, y, r, color, life, max: life }); }
   update(dt) {
     for (const p of this.list) {
@@ -7544,10 +7603,11 @@ const Meta = {
   today() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
   dailyDef(date = this.today()) {
     const rnd = seededRandom(hashStr('solarguard-daily-' + date));
-    const map = CONFIG.maps[Math.floor(rnd() * CONFIG.maps.length)];
+    // Tagesmission nur auf Karten mit festem Weg (Labyrinth-Karten sind dafür zu knifflig)
+    const maps = CONFIG.maps.filter(m => !m.open), map = maps[Math.floor(rnd() * maps.length)];
     const pool = CONFIG.daily.modifiers.slice(), mods = [];
     while (mods.length < 2) mods.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
-    const D = CONFIG.daily, d = { date, map: map.id, waves: D.waves, mods, moneyMul: D.money, hpMul: D.hpMul, speedMul: 1, rewardMul: D.kill, bossMul: D.bossMul, lives: 0, towers: null, splitter: 10, shield: 12 };
+    const D = CONFIG.daily, d = { date, map: map.id, waves: D.waves, mods, moneyMul: D.money, hpMul: D.hpMul, speedMul: 1, rewardMul: D.kill, bossMul: D.bossMul, lives: 0, towers: null, splitter: 8, shield: 10 };
     for (const o of mods) {
       if (o.money) d.moneyMul *= 1 + o.money; if (o.hp) d.hpMul *= 1 + o.hp; if (o.speed) d.speedMul *= 1 + o.speed;
       if (o.reward) d.rewardMul *= 1 + o.reward; if (o.lives) d.lives += o.lives;
@@ -7695,6 +7755,7 @@ class Game {
     this.selectedTower = null; this.placingType = null; this.hoverCell = null; this.pendingCell = null; this.hoverTower = null;
     this.speed = 1; this.paused = false; this.state = 'playing'; this.time = 0; this.flash = 0; this.banner = null; this.shake = 0;
     this.demo = false; this.coins = [];
+    this.nukeCd = 0; this.nukes = []; this.aimNuke = false; this.nukeTarget = null; this.hoverPt = null;
     const rnd = seededRandom(hashStr(this.mapDef.id) + 3);
     this.clouds = Array.from({ length: 4 }, (_, i) => ({ x: rnd() * W * 1.4 - W * 0.2, y: rnd() * H, s: 1.2 + rnd() * 1.2, v: 6 + rnd() * 6 }));
     this.stats = { kills: 0, leaked: 0, earned: 0, built: 0, upgrades: 0, damage: 0, time: 0, wavesCleared: 0, bosses: 0, early: 0 };
@@ -7784,6 +7845,49 @@ class Game {
     for (let i = 0; i < 5; i++) this.particles.smoke(t.x + (Math.random() - 0.5) * T * 0.6, t.y, 5);
     this.floatText(t.x, t.y, '+' + v, '#ffd84a');
     this.sfx('sell');
+  }
+
+  /* ---------- Atombombe ---------- */
+  /** Schaden in der Mitte: wächst mit der Welle wie die Lebenspunkte der Drohnen */
+  nukeDamage() { return CONFIG.nuke.damage * Game.hpMultiplier(Math.max(1, this.waveNumber)) * this.diff.hpMul * (this.levelHpMul || 1) * (this.mapDef.hpMul || 1); }
+  nukeReady() { return this.nukeCd <= 0 && !this.nukes.length; }
+  dropNuke(x, y) {
+    const N = CONFIG.nuke;
+    if (!this.nukeReady()) { this.floatText(x, y, 'Lädt noch ' + Math.ceil(this.nukeCd) + ' s', '#ff8080', 13); this.sfx('error'); return false; }
+    if (this.money < N.cost) { this.floatText(x, y, 'Zu wenig Geld (' + N.cost + ')', '#ff8080', 13); this.sfx('error'); return false; }
+    this.money -= N.cost; this.nukeCd = N.cooldown; this.nukes.push({ x, y, t: 0 });
+    this.aimNuke = false; this.nukeTarget = null; this.stats.nukes = (this.stats.nukes || 0) + 1;
+    this.sfx('nukefall');
+    return true;
+  }
+  detonateNuke(n) {
+    const N = CONFIG.nuke, R = N.radius * T, D = this.nukeDamage(), P = this.particles;
+    let hits = 0;
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      const d = Math.sqrt(dist2(n.x, n.y, e.x, e.y));
+      if (d > R + e.radius * 0.5) continue;
+      e.takeDamage(D * (1 - 0.5 * Math.min(1, d / R)), true, null, this); hits++;
+    }
+    P.flash(n.x, n.y, R * 1.5, '#fff1c8', 0.7);
+    P.flash(n.x, n.y, R * 0.8, '#ffffff', 0.3);
+    P.ring(n.x, n.y, R / 1.1, '#ffd27a', 0.7);
+    P.ring(n.x, n.y, R * 1.45, '#ff8a3a', 1.2);
+    P.ring(n.x, n.y, R * 0.45, '#ffffff', 0.35);
+    P.burst(n.x, n.y, { count: 22, colors: ['#ffe08a', '#ff9a3a', '#ff5a2a', '#fff3c0'], speed: 240, life: 0.8, size: 6, type: 'glow' });
+    P.burst(n.x, n.y, { count: 46, colors: ['#fff3b0', '#ffb347'], speed: 420, life: 0.55, size: 2.4, type: 'spark' });
+    P.burst(n.x, n.y, { count: 30, colors: ['#4a4f57', '#6b5a48', '#2e3238', '#8a6a48'], speed: 280, life: 1.3, size: 6, type: 'debris', gravity: 240, drag: 1.2 });
+    // Pilzwolke: Säule aus Rauch, oben ein breiter Hut, am Boden ein Staubring
+    const puff = (x, y, z, size, life, vz, color, alpha) => P.list.push({ x, y, z, vz, vx: (Math.random() - 0.5) * 10, vy: (Math.random() - 0.5) * 8, life, max: life, size, color, gravity: 0, type: 'smoke', drag: 0.6, grow: size * 1.4, alpha, rot: 0, vr: 0 });
+    for (let i = 0; i < 10; i++) puff(n.x + (Math.random() - 0.5) * T * 0.5, n.y + (Math.random() - 0.5) * T * 0.5, 6 + i * T * 0.28, 14 + i * 1.2, 3.0 + Math.random() * 0.6, 28 + i * 4, i < 3 ? '#7a4a30' : '#4e4846', 0.85);
+    for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, r = T * (0.5 + Math.random() * 0.6); puff(n.x + Math.cos(a) * r, n.y + Math.sin(a) * r, T * 2.6 + Math.random() * T * 0.5, 24, 3.2 + Math.random() * 0.6, 30, i % 3 ? '#5a5250' : '#7a4a30', 0.8); }
+    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; puff(n.x + Math.cos(a) * R * 0.8, n.y + Math.sin(a) * R * 0.8, 3, 12, 1.8 + Math.random() * 0.5, 6, '#7a6e60', 0.6); }
+    // Feuerball, der mit der Wolke aufsteigt
+    P.burst(n.x, n.y, { count: 12, colors: ['#ffb040', '#ff7a20', '#ffd27a'], speed: 35, life: 1.1, size: 9, type: 'glow', z: T * 0.6 });
+    P.burst(n.x, n.y, { count: 8, colors: ['#ff9a30', '#ff6a20'], speed: 25, life: 1.4, size: 8, type: 'glow', z: T * 1.8 });
+    this.shakeIt(18);
+    this.floatText(n.x - 40, n.y - T * 1.2, hits ? '☢ ' + hits + ' getroffen' : '☢ Einschlag', '#ffd27a', 18);
+    this.sfx('nuke');
   }
 
   /* ---------- Effekte ---------- */
@@ -7912,6 +8016,12 @@ class Game {
     this.applyBuffs();
     for (const t of this.towers) t.update(dt, this);
     for (const p of this.projectiles) p.update(dt, this);
+    if (this.nukeCd > 0) this.nukeCd = Math.max(0, this.nukeCd - dt);
+    if (this.nukes.length) {
+      for (const n of this.nukes) { n.t += dt; if (n.t >= CONFIG.nuke.fall) { n.done = true; this.detonateNuke(n); } }
+      this.nukes = this.nukes.filter(n => !n.done);
+      if (this.state !== 'playing') return;
+    }
     for (const z of this.zaps) z.life -= dt;
     if (this.zaps.length) this.zaps = this.zaps.filter(z => z.life > 0);
     this.particles.update(dt);
@@ -8069,6 +8179,10 @@ class Game {
       this.label(c, tx.text, p.x, p.y, tx.color, tx.size * sc * ks);
     }
     c.globalAlpha = 1;
+    if (this.aimNuke && this.nukeTarget) {
+      const p = R3D.project(this.nukeTarget.x, this.nukeTarget.y, T * 1.6);
+      this.label(c, 'Nochmal tippen zum Abwerfen', p.x, p.y, '#ffd27a', 13 * ks);
+    }
     if (this.placingType && this.pendingCell && this.canPlaceAt(this.pendingCell.c, this.pendingCell.r)) {
       const p = R3D.project((this.pendingCell.c + 0.5) * T, (this.pendingCell.r + 0.5) * T, T * 1.6);
       this.label(c, 'Nochmal tippen zum Bauen', p.x, p.y, '#ffffff', 13 * ks);
@@ -8103,7 +8217,7 @@ class Game {
     for (const t of this.towers) {
       light(t.x, t.y - 6, T * 1.0, t.cfg.color, 0.5);
       if (t.cfg.kind === 'aura') light(t.x, t.y, t.range * 1.05, '#8fe3ff', t.active ? 0.45 : 0.25);
-      if (t.flash > 0 && t.cfg.kind !== 'beam') light(t.x + Math.cos(t.angle) * T * 0.5, t.y + Math.sin(t.angle) * T * 0.5, T * 1.6, '#ffcf6a', t.flash * 10);
+      if (t.flash > 0 && t.cfg.kind !== 'beam' && t.cfg.kind !== 'pulse') light(t.x + Math.cos(t.angle) * T * 0.5, t.y + Math.sin(t.angle) * T * 0.5, T * 1.6, '#ffcf6a', t.flash * 10);
       if (t.cfg.kind === 'beam' && t.target && t.target.alive) {
         const tt = t.target;
         for (let i = 0; i <= 4; i++) { const f = i / 4; light(t.x + (tt.x - t.x) * f, t.y + (tt.y - t.y) * f, T * 0.9, '#ff4fb0', 0.55); }
@@ -8231,7 +8345,7 @@ function enemyZ(e) { return (ENEMY_Z[e.type] || 0.3) * T; }
 /** Handy (Touch + kleiner Bildschirm): etwas niedrigere Startauflösung, damit es flüssig läuft */
 const PHONE = (() => { try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; } catch (e) { return false; } })();
 const R3D = {
-  ok: false, w: 1, h: 1, dpr: 1, maxDpr: 2, minDpr: PHONE ? 1.5 : 1, time: 0, zoom: 1, panX: 0, panZ: 0,
+  ok: false, w: 1, h: 1, dpr: 1, maxDpr: 3, minDpr: 1, time: 0, zoom: 1, panX: 0, panZ: 0,
   quality: { shadows: PHONE ? 1024 : 2048, bloom: true, msaa: 0, smaa: !PHONE, ao: !PHONE },   // Handy: AO und SMAA aus, dafür volle Auflösung (schärfer, flüssiger)
     // msaa: Apple-Grafik (Metal) zeichnet mit MSAA-Puffern verschoben -> Kantenglättung per SMAA
 
@@ -8545,7 +8659,7 @@ const R3D = {
       const mz = new THREE.Vector3(len + 0.08, 0, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), 0.32).add(pivot.position);
       muzzles.push(mz);
       yaw.add(recoil);
-    } else if (type === 'frost') {
+    } else if (type === 'frost' || type === 'pulse') {
       const h = this.builder();
       h.add(M.metal, this.g('fCol', () => new THREE.CylinderGeometry(0.1, 0.17, 0.36, 8)), 0, 0.18, 0);
       for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; h.add(M.white, this.g('fProng', () => new THREE.BoxGeometry(0.06, 0.34, 0.08)), Math.cos(a) * 0.17, 0.36, Math.sin(a) * 0.17, Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45); }
@@ -8668,6 +8782,7 @@ const R3D = {
     tesla:   { glb: 'blitzspule',             size: 0.56, h: 0.6,  yaw: 0, still: true },
     booster: { glb: 'schildgenerator',        size: 0.78, h: 0.55, yaw: 0, still: true },
     plasma:  { glb: 'schwebeartillerie',      size: 0.9,  h: 0.6,  yaw: Math.PI,     mz: [[0.98, 0]] },
+    pulse:   { glb: 'mech',                   size: 0.74, h: 0.86, yaw: Math.PI / 4, still: true },
     flak:    { glb: 'gatling_turm',           size: 0.74, h: 0.78, yaw: Math.PI / 2, mz: [[0.97, -0.12], [0.97, 0.12]] },
   },
   buildTowerGLB(type, lvl) {
@@ -8688,12 +8803,12 @@ const R3D = {
     root.add(b.build('base'));
     // Modell einpassen: Drehung, Größe, Mitte des Sockels auf die Turmachse
     const m = this.glb[cfg.glb].clone(true); m.rotation.y = cfg.yaw;
-    const holder = new THREE.Group(); holder.add(m); root.add(holder); root.updateMatrixWorld(true);
+    const holder = new THREE.Group(); holder.name = 'holder'; holder.add(m); root.add(holder); root.updateMatrixWorld(true);
     const sock = m.getObjectByName('Sockel'), turm = m.getObjectByName('Turm');
     const box = new THREE.Box3().setFromObject(holder), sz = box.getSize(new THREE.Vector3());
     const cb = sock ? new THREE.Box3().setFromObject(sock) : box, c = cb.getCenter(new THREE.Vector3());
     const k = Math.min(cfg.size / Math.max(sz.x, sz.z), cfg.h / sz.y) * (1 + lvl * 0.07);
-    holder.scale.setScalar(k); holder.position.set(-c.x * k, 0.165 - box.min.y * k, -c.z * k);
+    holder.scale.setScalar(k); holder.position.set(-c.x * k, 0.165 - box.min.y * k, -c.z * k); holder.userData.y0 = holder.position.y; holder.userData.k = k;
     const mats = new Map();
     m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true;
       // eigene Materialkopie pro Turmtyp: etwas dunkler und metallischer (düster), ab Stufe 2 leichter Glanz
@@ -8935,6 +9050,16 @@ const R3D = {
   },
   /** Helligkeit (Pause-Menü): 1 = Normal, 1.2 = Hell (Standard), 1.45 = Sehr hell – wird gespeichert */
   BRIGHT: [[1, '☀ Normal'], [1.2, '☀ Hell'], [1.45, '☀ Sehr hell']],
+  /* Grafik-Stufen: Auflösung (Bildpunkte je CSS-Pixel), cap = höchstens, floor = so weit darf die Automatik bei Ruckeln absenken */
+  GFX: { sharp: { label: '🔍 Scharf', cap: 3, floor: 2.5 }, normal: { label: '⚖ Ausgewogen', cap: 2, floor: 1.5 }, fast: { label: '⚡ Flüssig', cap: 1.5, floor: 1 } },
+  get gfx() { const v = localStorage.getItem('solarguard_gfx'); return this.GFX[v] ? v : PHONE ? 'sharp' : 'normal'; },
+  get gfxCap() { return this.GFX[this.gfx].cap; },
+  cycleGfx() {
+    const keys = Object.keys(this.GFX), n = keys[(keys.indexOf(this.gfx) + 1) % keys.length];
+    try { localStorage.setItem('solarguard_gfx', n); } catch (e) {}
+    this.maxDpr = this.GFX[n].cap; this.minDpr = this.GFX[n].floor; resize();
+    return this.GFX[n].label;
+  },
   get bright() { const v = +localStorage.getItem('solarguard_bright'); return this.BRIGHT.some(b => b[0] === v) ? v : 1.2; },
   cycleBright() {
     const i = this.BRIGHT.findIndex(b => b[0] === this.bright), n = this.BRIGHT[(i + 1) % this.BRIGHT.length];
@@ -8965,7 +9090,7 @@ const R3D = {
     const BR = this.bright; this.renderer.toneMappingExposure = L.exp * BR; this.scene.environmentIntensity = L.env * (0.6 + 0.4 * BR);
     if (this.bloom) this.bloom.strength = L.bloom;
     (this.uRim || (this.uRim = { value: new THREE.Color() })).value.setRGB(...(L.rim || [0.1, 0.12, 0.16]));
-    if (this.grade && L.g) { const u = this.grade.uniforms; u.uSat.value = L.g[0]; u.uCon.value = L.g[1]; u.uShadow.value.set(L.g[2]).lerp(new THREE.Color(1, 1, 1), (this.bright - 1) * 0.8); u.uHigh.value.set(L.g[3]); u.uGrain.value = L.g[4]; u.uVig.value = 0.3 - (this.bright - 1) * 0.3; }
+    if (this.grade && L.g) { const u = this.grade.uniforms; u.uSat.value = L.g[0]; u.uCon.value = L.g[1]; u.uShadow.value.set(L.g[2]).lerp(new THREE.Color(1, 1, 1), (this.bright - 1) * 0.8); u.uHigh.value.set(L.g[3]); u.uGrain.value = PHONE ? 0 : L.g[4]; u.uVig.value = 0.3 - (this.bright - 1) * 0.3; }
     this.uTint.value.set(B.tint); this.uSat.value = B.sat;
     this.M.rock.color.set(B.rock); this.M.trunk.color.set(B.trunk); this.matRoad.color.set(B.road);
   },
@@ -9271,6 +9396,7 @@ const R3D = {
   buildUIObjects(W3) {
     const disc = new THREE.PlaneGeometry(2, 2); disc.rotateX(-Math.PI / 2);
     this.rangeMesh = new THREE.Mesh(disc, this.ringShader('#8ce6ff')); this.rangeMesh.position.y = 0.04; this.rangeMesh.renderOrder = 5; this.rangeMesh.visible = false; W3.add(this.rangeMesh);
+    this.nukeMesh = new THREE.Mesh(disc, this.ringShader('#ffb020')); this.nukeMesh.position.y = 0.045; this.nukeMesh.renderOrder = 5; this.nukeMesh.visible = false; W3.add(this.nukeMesh);
     // Frost-Auren (eine pro Frost-Turm, werden in sync erzeugt)
     this.auraMat = new THREE.ShaderMaterial({
       uniforms: { uTime: this.uTime, uCol: { value: new THREE.Color(0.45, 0.85, 1.0) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -9411,7 +9537,7 @@ const R3D = {
     this.camera.aspect = this.w / this.h; this.camera.updateProjectionMatrix();
     const ps = this.h * dpr / (2 * Math.tan(this.camera.fov * Math.PI / 360));
     this.fx.glow.material.uniforms.uScale.value = ps; this.fx.smoke.material.uniforms.uScale.value = ps;
-    const pmax = Math.min(200, this.h * dpr * 0.08); this.fx.glow.material.uniforms.uMax.value = pmax; this.fx.smoke.material.uniforms.uMax.value = pmax;
+    const pmax = Math.min(200, this.h * dpr * 0.08); this.fx.glow.material.uniforms.uMax.value = pmax; this.fx.smoke.material.uniforms.uMax.value = Math.min(380, this.h * dpr * 0.2);  // Rauch deckend statt additiv: darf größer werden (Atompilz)
     this.fitCamera();
   },
   /** Kamera so platzieren, dass das ganze Spielbrett sichtbar ist (bei jedem Seitenverhältnis). */
@@ -9536,7 +9662,7 @@ const R3D = {
         o.muzzles = o.model.userData.muzzles;
         o.obj.position.set(this.X(t.x), 0, this.Z(t.y));
         if ((t.cfg.kind === 'aura' || t.cfg.kind === 'buff') && !o.aura) { o.aura = new THREE.Mesh(this.discGeo, t.cfg.kind === 'buff' ? this.buffAuraMat : this.auraMat); o.aura.renderOrder = 3; o.aura.position.y = 0.03; o.obj.add(o.aura); }
-        o.orb = o.model.getObjectByName('orb');
+        o.orb = o.model.getObjectByName('orb'); o.holder = t.cfg.kind === 'pulse' ? o.model.getObjectByName('holder') : null;
       }
       // Fallanimation beim Bauen, Hüpfer beim Upgrade
       const drop = t.dropAnim > 0 ? Math.pow(t.dropAnim, 2) * 4 : 0;
@@ -9544,6 +9670,11 @@ const R3D = {
       const bump = 1 + Math.sin(t.spawnAnim * Math.PI) * 0.18;
       o.model.scale.setScalar(this.towerTemplates[t.type + t.level].scale.x * (t.type === 'wall' ? 1 : bump));
       if (o.yaw && t.cfg.kind !== 'aura') o.yaw.rotation.y = -t.angle;
+      if (o.holder) {
+        // Stampfer: kurz anheben, wenn der nächste Stampfer kommt, dann aufschlagen und stauchen
+        const f = t.flash / 0.35, lift = t.active && t.flash <= 0 && t.cooldown < 0.3 ? (0.3 - Math.max(0, t.cooldown)) / 0.3 : 0, u = o.holder.userData;
+        o.holder.position.y = u.y0 + lift * lift * 0.12; o.holder.scale.set(u.k * (1 + 0.06 * f * f), u.k * (1 - 0.14 * f * f), u.k * (1 + 0.06 * f * f));
+      }
       if (o.recoil) o.recoil.position.x = -t.recoil * 0.09;
       if (o.crystal) { o.crystal.rotation.y = time * 1.6; o.crystal.position.y = o.crystal.userData.baseY + Math.sin(time * 2.2 + t.x) * 0.04; if (t.cfg.kind === 'aura') o.crystal.material.emissiveIntensity = t.active ? 2.8 : 1.6; }
       if (o.orb) { const f = t.flash > 0 ? 1 : 0; o.orb.material.emissiveIntensity = 2.2 + f * 6 + Math.sin(time * 9 + t.x) * 0.4; o.orb.scale.setScalar((o.orb.userData.s || 1) * (1 + f * 0.25)); }
@@ -9694,9 +9825,30 @@ const R3D = {
     for (const t of game.towers) {
       if (t.flash <= 0 || t.cfg.kind === 'beam' || t.cfg.kind === 'aura' || t.cfg.kind === 'buff' || t.cfg.kind === 'chain') continue;
       const o = this.objects.get(t); if (!o || !o.muzzles) continue;
+      if (t.cfg.kind === 'pulse') { this.light(o.obj.position.x, 0.35, o.obj.position.z, t.cfg.color, t.flash / 0.35 * 7, 0); continue; }
       o.model.updateMatrixWorld(true);
       for (const m of o.muzzles) { a.copy(m); a.x += 0.05; o.yaw.localToWorld(a); this.addGlow(a.x, a.y, a.z, t.type === 'cannon' ? 0.9 : 0.45, 1, 0.8, 0.4, t.flash * 12); }
       this.light(o.obj.position.x, 0.8, o.obj.position.z, '#ffcf6a', t.flash * 18, 0);
+    }
+    // Atombombe im Fall
+    if (!this.bomb) {
+      const g = new THREE.Group(), M = this.M;
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.34, 14), M.dark); g.add(body);
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), M.dark); nose.position.y = -0.17; g.add(nose);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.079, 0.079, 0.05, 14), this.glowMat('#ffb020', 3)); band.position.y = -0.04; g.add(band);
+      for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.12, 0.13), M.metal); f.position.y = 0.16; f.rotation.y = i * Math.PI / 2; f.position.x = Math.cos(i * Math.PI / 2) * 0.07; f.position.z = -Math.sin(i * Math.PI / 2) * 0.07; f.rotation.y = -i * Math.PI / 2; g.add(f); }
+      g.scale.setScalar(1.6); g.visible = false; this.world.add(g); this.bomb = g;
+    }
+    {
+      const nk = game.nukes && game.nukes[0];
+      this.bomb.visible = !!nk;
+      if (nk) {
+        const k = Math.min(1, nk.t / CONFIG.nuke.fall), h = 0.35 + (1 - k * k) * 6;
+        this.bomb.position.set(this.X(nk.x) - (1 - k) * 0.8, h, this.Z(nk.y) - (1 - k) * 0.4); this.bomb.rotation.set(0.12 * (1 - k), this.time * 3, 0.15 * (1 - k));
+        this.addGlow(this.bomb.position.x, h + 0.3, this.bomb.position.z, 0.32, 1, 0.55, 0.12, 1);
+        if (Math.random() < 0.7) game.particles.smoke(nk.x - (1 - k) * 0.8 * T, nk.y - (1 - k) * 0.4 * T, 4, 0.5, h * T + T * 0.45);
+        this.light(this.bomb.position.x, h, this.bomb.position.z, '#ffb020', 2.5, 0);
+      }
     }
     // Partikel aus der Spiellogik (Pixel → Felder)
     const P = game.particles;
@@ -9838,6 +9990,16 @@ const R3D = {
       this.rangeMesh.position.set(this.X(rng.x), 0.04, this.Z(rng.y)); this.rangeMesh.scale.setScalar(rng.r / T);
       this.rangeMesh.material.uniforms.uCol.value.set(rng.ok ? '#8ce6ff' : '#ff5a5a'); this.rangeMesh.material.uniforms.uStrong.value = rng.strong;
     }
+    // Atombombe: Zielkreis beim Zielen und während des Falls
+    {
+      const nk = game.nukes && game.nukes[0], tp = nk || (game.aimNuke ? game.nukeTarget || game.hoverPt : null);
+      this.nukeMesh.visible = !!tp;
+      if (tp) {
+        const ok = !!nk || (game.nukeReady() && game.money >= CONFIG.nuke.cost), u = this.nukeMesh.material.uniforms;
+        this.nukeMesh.position.set(this.X(tp.x), 0.045, this.Z(tp.y)); this.nukeMesh.scale.setScalar(CONFIG.nuke.radius);
+        u.uCol.value.set(nk ? '#ff3a22' : ok ? '#ffb020' : '#ff5a5a'); u.uStrong.value = nk ? 0.75 + 0.25 * Math.sin(this.time * 18) : 0.85 + 0.15 * Math.sin(this.time * 6);
+      }
+    }
     // Auswahlring
     const st = game.selectedTower;
     this.selMesh.visible = !!st;
@@ -9964,7 +10126,7 @@ let menuSelection = { map: 0, diff: 'normal', tab: 'camp', sub: 'level', level: 
 function resize() {
   const stage = $('stage');
   if (R3D.ok) {
-    const sw = Math.max(1, stage.clientWidth), sh = Math.max(1, stage.clientHeight), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const sw = Math.max(1, stage.clientWidth), sh = Math.max(1, stage.clientHeight), dpr = Math.min(window.devicePixelRatio || 1, R3D.gfxCap);
     canvas.width = Math.floor(sw * dpr); canvas.height = Math.floor(sh * dpr);
     view.rs = dpr; view.sw = sw; view.sh = sh;
     R3D.resize(sw, sh, Math.min(dpr, R3D.maxDpr));
@@ -9999,6 +10161,7 @@ function statRows(type, lvl) {
     case 'chain': return [['Schaden', s.damage], ['Reichweite', s.range.toFixed(1)], ['Feuerrate', s.fireRate.toFixed(1) + '/s'], ['Sprünge', s.chains]];
     case 'missile': return [['Schaden', s.damage], ['Reichweite', s.range.toFixed(1)], ['Feuerrate', s.fireRate.toFixed(2) + '/s'], ['Raketen', s.missiles]];
     case 'rail': return [['Schaden', s.damage], ['Reichweite', s.range.toFixed(1)], ['Nachladen', (1 / s.fireRate).toFixed(1) + ' s']];
+    case 'pulse': return [['Schaden', s.damage], ['Reichweite', s.range.toFixed(1)], ['Stampft alle', (1 / s.fireRate).toFixed(1) + ' s']];
     case 'buff': return [['Bonus-Schaden', '+' + Math.round(s.dmg * 100) + ' %'], ['Bonus-Reichweite', '+' + Math.round(s.rng * 100) + ' %'], ['Wirkradius', s.range.toFixed(1)]];
     case 'aura': return [['Schaden/s', s.damage], ['Reichweite', s.range.toFixed(1)], ['Verlangsamung', Math.round(s.slow * 100) + ' %']];
     case 'beam': return [['Schaden/s', s.damage], ['Reichweite', s.range.toFixed(1)], ['Aufheizen', '+' + Math.round(s.ramp * 100) + '%/s']];
@@ -10015,6 +10178,7 @@ function towerNotes(type) {
   if (c.kind === 'missile') return ['Zielsuchend, kleine Explosion', '+50 % Schaden gegen Flieger'];
   if (c.kind === 'rail') return ['Durchschlägt alle Gegner in einer Linie', 'Ignoriert Panzerung'];
   if (type === 'flak') return ['Zielt immer zuerst auf Flieger', '2,5× Schaden gegen Flieger, schwach am Boden'];
+  if (type === 'pulse') return ['Trifft alle Drohnen im Umkreis gleichzeitig, auch Flieger', 'Bodendrohnen geraten kurz ins Stolpern'];
   if (type === 'plasma') return ['Ignoriert Panzerung, setzt Drohnen in Brand', 'Trifft keine Flieger'];
   if (!c.canHitFlying) n.push(c.kind === 'aura' ? 'Wirkt nicht auf Flieger' : 'Trifft keine Flieger');
   if (c.kind === 'beam' || c.kind === 'aura') n.push('Ignoriert Panzerung');
@@ -10041,9 +10205,10 @@ const UI = {
       if (btn.dataset.action === 'upgrade' && t) { game.upgradeTower(t); this.renderInfo(); }
       else if (btn.dataset.action === 'sell' && t) { game.sellTower(t); this.renderInfo(); }
       else if (btn.dataset.mode && t) { t.targetMode = btn.dataset.mode; game.sfx('click'); this.renderInfo(); }
-      else if (btn.dataset.action === 'cancel' || btn.dataset.action === 'close') { game.placingType = null; game.pendingCell = null; game.selectedTower = null; this.renderInfo(); }
+      else if (btn.dataset.action === 'cancel' || btn.dataset.action === 'close') { game.placingType = null; game.pendingCell = null; game.selectedTower = null; game.aimNuke = false; game.nukeTarget = null; this.renderInfo(); }
     });
     $('nextWaveBtn').addEventListener('click', () => game && game.callNextWave());
+    $('nukeBtn').addEventListener('click', () => this.toggleNuke());
     $('pauseBtn').addEventListener('click', () => this.togglePause());
     document.querySelectorAll('.speedBtn').forEach(b => b.addEventListener('click', () => { if (game) { game.speed = +b.dataset.speed; game.sfx('click'); } }));
     $('menuBtn').addEventListener('click', () => this.openMenu());
@@ -10051,6 +10216,8 @@ const UI = {
     $('menuMuteBtn').addEventListener('click', () => this.toggleMute());
     $('brightBtn').textContent = (R3D.BRIGHT.find(b => b[0] === R3D.bright) || R3D.BRIGHT[1])[1];
     $('brightBtn').addEventListener('click', () => { $('brightBtn').textContent = R3D.cycleBright(); });
+    { const G = R3D.GFX[R3D.gfx]; R3D.maxDpr = G.cap; R3D.minDpr = G.floor; $('gfxBtn').textContent = G.label; }
+    $('gfxBtn').addEventListener('click', () => { $('gfxBtn').textContent = R3D.cycleGfx(); });
     $('resumeBtn').addEventListener('click', () => this.closeMenu());
     $('restartBtn').addEventListener('click', () => { $('menuScreen').classList.add('hidden'); startGame(game.mapIndex, game.diffKey, game.levelIndex, game.opts); });
     $('mainMenuBtn').addEventListener('click', () => { $('menuScreen').classList.add('hidden'); if (game && game.meta && game.waveNumber > 0) SaveGame.write(game); this.showStart(); });
@@ -10279,9 +10446,19 @@ const UI = {
   togglePause() { if (game && game.state === 'playing' && !game.demo) { game.paused = !game.paused; game.autoPaused = false; game.sfx('click'); } },
 
   /* ---------- Shop & Tooltip ---------- */
+  toggleNuke() {
+    if (!game || game.state !== 'playing' || game.demo) return;
+    if (!game.aimNuke && !game.nukeReady()) { game.sfx('error'); this.toastNuke('Die Atombombe lädt noch ' + Math.ceil(game.nukeCd) + ' s'); return; }
+    if (!game.aimNuke && game.money < CONFIG.nuke.cost) { game.sfx('error'); this.toastNuke('Zu wenig Geld: Die Atombombe kostet ' + CONFIG.nuke.cost); return; }
+    game.aimNuke = !game.aimNuke; game.nukeTarget = null;
+    if (game.aimNuke) { game.placingType = null; game.pendingCell = null; game.selectedTower = null; }
+    game.sfx('click'); this.renderInfo();
+  },
+  toastNuke(text) { if (game) game.floatText(game.hoverPt ? game.hoverPt.x : W / 2, game.hoverPt ? game.hoverPt.y : H / 2, text, '#ff9a8a', 13); },
   selectShop(type) {
     if (!game || game.state !== 'playing' || game.demo) return;
     if (!game.allowed.has(type)) return;
+    game.aimNuke = false; game.nukeTarget = null;
     game.placingType = game.placingType === type ? null : type;
     game.pendingCell = null; game.selectedTower = null;
     game.sfx('click');
@@ -10311,10 +10488,21 @@ const UI = {
     const info = $('info');
     if (!game) { info.innerHTML = ''; document.body.classList.remove('sel'); return; }
     const t = game.selectedTower;
-    info.className = t ? 'i-tower' : game.placingType ? 'i-placing' : 'i-legend';
-    document.body.classList.toggle('sel', !!(t || game.placingType) && !game.demo);
-    document.body.classList.toggle('placing', !t && !!game.placingType && !game.demo);
+    const aim = !t && !game.placingType && game.aimNuke;
+    info.className = t ? 'i-tower' : game.placingType || aim ? 'i-placing' : 'i-legend';
+    document.body.classList.toggle('sel', !!(t || game.placingType || aim) && !game.demo);
+    document.body.classList.toggle('placing', !t && !!(game.placingType || aim) && !game.demo);
     const X = '<button class="x" data-action="close" title="Schließen">✕</button>';
+    if (aim) {
+      const N = CONFIG.nuke;
+      info.innerHTML = `<div class="title" style="color:#ffcf4a">☢ Atombombe<span class="lvl">💰 ${N.cost}</span>${X}</div>
+        <p class="desc">Wirf sie, wohin du willst: Riesige Explosion, die alles im Kreis trifft – auch Flieger und den Koloss. Ignoriert Panzerung. Danach muss sie ${N.cooldown} s nachladen.</p>
+        <table><tr><td>Schaden (Mitte)</td><td class="v">${fmt(game.nukeDamage())}</td></tr><tr><td>Radius</td><td class="v">${N.radius.toFixed(1)}</td></tr><tr><td>Nachladen</td><td class="v">${N.cooldown} s</td></tr></table>
+        <p class="muted hint" style="margin-top:6px">Auf die Karte klicken. Touch: Ziel antippen, dann nochmal tippen zum Abwerfen.</p>
+        <p class="muted thint">Ziel antippen, nochmal tippen zum Abwerfen</p>
+        <div class="actions" style="grid-template-columns:1fr"><button data-action="cancel">Abbrechen (Esc)</button></div>`;
+      return;
+    }
     if (t) {
       const c = t.cfg, cur = statRows(t.type, t.level), next = t.level < t.maxLevel ? statRows(t.type, t.level + 1) : null;
       const dm = (t.dmgMul || 1) - 1, rm = (t.rngMul || 1) - 1, s0 = t.stats, isBuff = c.kind === 'buff';
@@ -10330,7 +10518,7 @@ const UI = {
       const rows = cur.map(([k, v], i) => `<tr><td>${k}</td><td class="v">${v}${bonus(k)}</td><td class="n">${next ? '→ ' + next[i][1] : ''}</td></tr>`).join('');
       const buffLine = isBuff ? `<div class="muted">Stärkt gerade <b id="tBuffN">0 Türme</b> · Bonus-Schaden erzeugt: <b class="bn" id="tBonus">+0</b></div>` :
         `<div class="muted">Schaden gesamt: <b id="tDmg">0</b>${dm > 0 || t.bonusDealt >= 1 ? '<b class="bn" id="tBonus">+0</b>' : ''} · Abschüsse: <b id="tKills">0</b></div>${dm > 0 ? `<div class="note" style="color:#9dff5a">• Verstärkt: +${Math.round(dm * 100)} % Schaden${rm > 0 ? ', +' + Math.round(rm * 100) + ' % Reichweite' : ''}</div>` : ''}`;
-      const modes = isBuff ? '' : c.kind === 'aura' ? `<div class="muted">Wirkt auf alle Bodendrohnen im Radius.</div>` :
+      const modes = isBuff ? '' : c.kind === 'pulse' ? `<div class="muted">Stampft, sobald Drohnen im Umkreis sind.</div>` : c.kind === 'aura' ? `<div class="muted">Wirkt auf alle Bodendrohnen im Radius.</div>` :
         `<div class="muted">Zielmodus</div><div class="modes">${TARGET_MODES.map(m => `<button data-mode="${m.id}" class="${t.targetMode === m.id ? 'active' : ''}" title="${m.hint}">${m.label}</button>`).join('')}</div>`;
       const up = t.upgradeCost;
       info.innerHTML = `<div class="title" style="color:${c.color}">${c.name}<span class="lvl">Upgrade ${t.level}/${t.maxLevel}</span>${X}</div>
@@ -10420,6 +10608,16 @@ const UI = {
     const now = performance.now();
     if (now - (this._uiT || 0) < 100) { this.refreshInfo(); return; }
     this._uiT = now;
+    {
+      const nb = $('nukeBtn'), on = !game.demo && game.state === 'playing' && !!R3D.ok, N = CONFIG.nuke;
+      nb.classList.toggle('on', on);
+      if (on) {
+        const ready = game.nukeReady(), rich = game.money >= N.cost;
+        nb.style.setProperty('--p', ready ? 0 : (game.nukeCd / N.cooldown).toFixed(3));
+        setText($('nukeInfo'), !ready ? (game.nukes.length ? 'Einschlag…' : 'lädt ' + Math.ceil(game.nukeCd) + ' s') : '💰 ' + N.cost);
+        nb.classList.toggle('cant', !ready || !rich); nb.classList.toggle('ready', ready && rich && !game.aimNuke); nb.classList.toggle('aim', !!game.aimNuke);
+      }
+    }
     (this._speedBtns || (this._speedBtns = [...document.querySelectorAll('.speedBtn')])).forEach(b => b.classList.toggle('active', +b.dataset.speed === game.speed));
     (this._shopBtns || (this._shopBtns = [...document.querySelectorAll('.shop-item')])).forEach(b => {
       const cost = TCFG[b.dataset.type].levels[0].cost;
@@ -10591,10 +10789,11 @@ canvas.addEventListener('pointermove', e => {
   if (!game || e.pointerType !== 'mouse') return;
   const p = eventToCell(e);
   game.hoverCell = (p.c >= 0 && p.c < COLS && p.r >= 0 && p.r < ROWS) ? { c: p.c, r: p.r } : null;
+  game.hoverPt = game.hoverCell ? { x: p.x, y: p.y } : null;
   game.hoverTower = game.hoverCell ? game.towerAt(p.c, p.r) : null;
   canvas.style.cursor = game.hoverTower && !game.placingType ? 'pointer' : 'crosshair';
 });
-canvas.addEventListener('pointerleave', () => { if (game) { game.hoverCell = null; game.hoverTower = null; } });
+canvas.addEventListener('pointerleave', () => { if (game) { game.hoverCell = null; game.hoverTower = null; game.hoverPt = null; } });
 /* ---------- 3D-Kamera: Mausrad-Zoom, Verschieben mit rechter/mittlerer Maustaste, Zwei-Finger-Geste ---------- */
 const camDrag = { pointers: new Map(), panning: false, moved: 0, pinchD: 0, mx: 0, my: 0 };
 canvas.addEventListener('wheel', e => {
@@ -10633,9 +10832,16 @@ document.addEventListener('visibilitychange', resetTouches); window.addEventList
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 /* Tippen/Klicken aufs Spielfeld: bauen, Turm auswählen. Touch entscheidet erst beim Loslassen (Tippen oder mit einem Finger verschieben). */
 const tap = { id: null, x: 0, y: 0, pan: false };
-function deselect() { game.placingType = null; game.pendingCell = null; game.selectedTower = null; UI.renderInfo(); }
+function deselect() { game.placingType = null; game.pendingCell = null; game.selectedTower = null; game.aimNuke = false; game.nukeTarget = null; UI.renderInfo(); }
 function handleTap(e) {
   const p = eventToCell(e);
+  if (game.aimNuke) {
+    if (p.c < 0 || p.c >= COLS || p.r < 0 || p.r >= ROWS) return;
+    const nt = game.nukeTarget, near = nt && dist2(nt.x, nt.y, p.x, p.y) < (T * 0.9) ** 2;
+    if (e.pointerType === 'mouse' || near) { if (game.dropNuke(near ? nt.x : p.x, near ? nt.y : p.y)) UI.renderInfo(); }
+    else game.nukeTarget = { x: p.x, y: p.y };
+    return;
+  }
   if (game.placingType) {
     const existing = game.towerAt(p.c, p.r);
     if (existing) { game.placingType = null; game.pendingCell = null; game.selectedTower = existing; UI.renderInfo(); return; }
@@ -10689,7 +10895,7 @@ window.addEventListener('keydown', e => {
   const menuOpen = !$('menuScreen').classList.contains('hidden');
   if (e.key === 'Escape') {
     if (menuOpen) UI.closeMenu();
-    else if (game.placingType || game.selectedTower) { game.placingType = null; game.pendingCell = null; game.selectedTower = null; UI.renderInfo(); }
+    else if (game.placingType || game.selectedTower || game.aimNuke) { game.placingType = null; game.pendingCell = null; game.selectedTower = null; game.aimNuke = false; game.nukeTarget = null; UI.renderInfo(); }
     else UI.openMenu();
     return;
   }
@@ -10698,6 +10904,7 @@ window.addEventListener('keydown', e => {
   const shopKey = Object.entries(CONFIG.towers).find(([, c]) => c.key.toLowerCase() === String(e.key).toLowerCase());
   if (shopKey) { UI.selectShop(shopKey[0]); return; }
   if (e.key === 'n' || e.key === 'N') game.callNextWave();
+  if (e.key === 'b' || e.key === 'B') UI.toggleNuke();
   if (e.key === 'Home' || e.key === '0') R3D.resetView();
   if ((e.key === 'u' || e.key === 'U') && game.selectedTower) { game.upgradeTower(game.selectedTower); UI.renderInfo(); }
   if ((e.key === 'Delete' || e.key === 'Backspace') && game.selectedTower) { game.sellTower(game.selectedTower); UI.renderInfo(); }
