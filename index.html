@@ -726,7 +726,7 @@
     <button id="resumeBtn" class="primary">▶ Weiterspielen</button>
     <button id="statsBtn">📊 Statistik</button>
     <button id="restartBtn">↻ Neu starten</button>
-    <div class="toggle-row"><button id="menuMuteBtn">🔊 Ton an</button><button id="brightBtn">☀ Hell</button><button id="gfxBtn">🔍 Scharf</button><button id="musicBtn">🎵 Musik an</button><button id="lexBtn">🆕 Gegner-Hinweise an</button></div>
+    <div class="toggle-row"><button id="menuMuteBtn">🔊 Ton an</button><button id="brightBtn">☀ Hell</button><button id="gfxBtn">🔍 Scharf</button><button id="musicBtn">🎵 Musik an</button><button id="hapBtn" style="display:none">📳 Vibration an</button><button id="lexBtn">🆕 Gegner-Hinweise an</button></div>
     <button id="mainMenuBtn" class="danger">⌂ Hauptmenü</button>
   </div>
 </div>
@@ -6708,6 +6708,25 @@ const ASSETS = {
    3. SOUND – prozedural mit Web Audio erzeugt (keine Dateien nötig)
    ===================================================================== */
 /** Gegner-Lexikon: beim ersten Treffen eine Karte mit Stärken, Schwächen und Tipp (Spiel pausiert solange) */
+/* Vibration (Haptik): nur wo der Browser navigator.vibrate kann, also Android (Chrome, Firefox, Samsung).
+   Safari auf iPhone/iPad hat keine Vibrations-Schnittstelle für Webseiten – dort bleibt der Schalter ausgeblendet. */
+const Haptics = {
+  ok: typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' && !!(window.matchMedia && matchMedia('(pointer: coarse)').matches),   // nur Touch-Geräte
+  on: (() => { try { return localStorage.getItem('solarguard_haptics') !== '0'; } catch (e) { return true; } })(),
+  last: 0,
+  // Muster in Millisekunden je Spielereignis (kurz und sparsam, damit es nicht nervt)
+  map: { leak: [70], boss: [60, 50, 110], nuke: [120, 60, 200], emp: [45], build: [12], error: [18, 40, 18], wavedone: [25], explode: [16], upgrade: [14] },
+  fx(name) {
+    if (!this.ok || !this.on) return;
+    const p = this.map[name]; if (!p) return;
+    const now = performance.now(), big = name === 'leak' || name === 'boss' || name === 'nuke';
+    if (!big && now - this.last < 150) return;
+    this.last = now;
+    try { navigator.vibrate(p); } catch (e) {}
+  },
+  toggle() { this.on = !this.on; try { localStorage.setItem('solarguard_haptics', this.on ? '1' : '0'); } catch (e) {} if (this.on) this.fx('build'); return this.on; },
+  label() { return this.on ? '📳 Vibration an' : '📳 Vibration aus'; },
+};
 const Lexicon = {
   key: 'solarguard_seen_v1', queue: [], open: false,
   seen() { if (!this._s) { try { this._s = JSON.parse(localStorage.getItem(this.key) || '[]'); } catch (e) { this._s = []; } } return this._s; },
@@ -8648,7 +8667,7 @@ class Game {
     this.waveLog = {}; this.dmgSrc = null; this.soldTowers = [];   // Statistik: pro Welle Schaden/Abschüsse je Quelle
   }
 
-  sfx(name) { if (!this.demo) SFX.play(name); }
+  sfx(name) { if (!this.demo) { SFX.play(name); Haptics.fx(name); } }
   spawnHero() { this.hero = new Hero(this); return this.hero; }
   shakeIt(a) { if (!this.demo) this.shake = Math.max(this.shake, a); }
 
@@ -12318,6 +12337,7 @@ const UI = {
     $('musicBtn').textContent = Music.on ? '🎵 Musik an' : '🎵 Musik aus';
     $('musicBtn').addEventListener('click', () => { SFX.init(); $('musicBtn').textContent = Music.toggle() ? '🎵 Musik an' : '🎵 Musik aus'; });
     $('lexBtn').textContent = Lexicon.hintLabel();
+    if (Haptics.ok) { const hb = $('hapBtn'); hb.style.display = ''; hb.textContent = Haptics.label(); hb.addEventListener('click', () => { Haptics.toggle(); hb.textContent = Haptics.label(); }); }
     $('lexBtn').addEventListener('click', () => { Lexicon.toggleHints(); $('lexBtn').textContent = Lexicon.hintLabel(); });
     $('brightBtn').textContent = (R3D.BRIGHT.find(b => b[0] === R3D.bright) || R3D.BRIGHT[1])[1];
     $('brightBtn').addEventListener('click', () => { $('brightBtn').textContent = R3D.cycleBright(); });
