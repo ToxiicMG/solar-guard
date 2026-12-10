@@ -91,7 +91,13 @@
   .shop-item.nuke-item{display:none;--p:0}
   .shop-item.nuke-item.on{display:flex}
   .sp-div{grid-column:1/-1;display:none;align-items:center;gap:8px;margin:6px 0 0;font-size:10.5px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#ffcf6a}
-  .sp-div.on{display:flex} .sp-div::before,.sp-div::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(255,207,106,.45),transparent)}
+  .sp-div.on{display:flex} .sp-div.hero-div{color:#7ff6ff} .sp-div.hero-div::before,.sp-div.hero-div::after{background:linear-gradient(90deg,transparent,rgba(127,246,255,.45),transparent)}
+  .hlv{display:inline-block;min-width:15px;padding:0 4px;border-radius:8px;background:#0e3a48;color:#7ff6ff;font-size:10.5px;line-height:15px;text-align:center;margin-left:2px;font-weight:900}
+  .hero-item canvas{background:radial-gradient(circle at 40% 35%,#1d3a48,#0e161c)!important}
+  .hero-item.aim{border-color:#4cf0ff;box-shadow:0 0 0 1px #4cf0ff,0 0 22px rgba(76,240,255,.4)}
+  .xpbar{position:relative;height:15px;border-radius:8px;background:rgba(255,255,255,.08);margin:2px 0 7px;overflow:hidden;border:1px solid rgba(127,246,255,.25)}
+  .xpbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#1fa8d8,#7ff6ff);border-radius:8px}
+  .xpbar span{position:relative;display:block;text-align:center;font-size:10px;font-weight:800;line-height:15px;color:#fff;text-shadow:0 1px 2px #000} .sp-div::before,.sp-div::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(255,207,106,.45),transparent)}
   .nuke-item::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.55);transform-origin:left;transform:scaleX(var(--p));pointer-events:none}
   .nuke-item canvas{background:radial-gradient(circle at 40% 35%,#3a2c3c,#16121a)!important}
   .nuke-item.aim{border-color:#ffd24a;box-shadow:0 0 0 1px #ffd24a,0 0 22px rgba(255,170,40,.45)}
@@ -6231,6 +6237,11 @@ const CONFIG = {
     { id: 'em1', group: 'special', name: 'Überladener Puls', desc: 'EMP: lähmt 1 s länger, +15 % Radius', cost: 2, eff: { special: 'emp', add: { stun: 1 }, mul: { radius: 0.15 } } },
     { id: 'ai1', group: 'special', name: 'Zweite Staffel',   desc: 'Luftschlag: +3 Bomben, +20 % Schaden', cost: 2, eff: { special: 'air', add: { bombs: 3, length: 2 }, mul: { damage: 0.2 } } },
     { id: 'or1', group: 'special', name: 'Fokuslinse',       desc: 'Orbitallaser: +1 s länger, +20 % Schaden', cost: 3, eff: { special: 'orbital', add: { time: 1 }, mul: { damage: 0.2 } } },
+    { id: 'he1', group: 'hero', name: 'Veteran',             desc: 'Volt startet auf Stufe 2', cost: 2, eff: { heroLv: 1 } },
+    { id: 'he2', group: 'hero', name: 'Lernchip',            desc: '+30 % Erfahrung für Volt', cost: 2, req: 'he1', eff: { heroXp: 0.3 } },
+    { id: 'he3', group: 'hero', name: 'Schwere Armkanonen',  desc: '+20 % Schaden für Volt', cost: 3, req: 'he2', eff: { heroDmg: 0.2 } },
+    { id: 'he4', group: 'hero', name: 'Kühlrippen',          desc: 'Überladung lädt 25 % schneller', cost: 2, eff: { heroCd: -0.25 } },
+    { id: 'he5', group: 'hero', name: 'Elite-Ausbildung',    desc: 'Volt startet auf Stufe 4', cost: 4, req: 'he3', eff: { heroLv: 2 } },
   ],
   /* Tagesmission: jeden Tag eine neue Karte mit zwei Erschwernissen (gleich für alle, aus dem Datum berechnet).
      Der erste Sieg des Tages bringt reward Sterne. Als Ausgleich für die Erschwernisse gibt es immer etwas mehr
@@ -6252,6 +6263,16 @@ const CONFIG = {
     orbital: { icon: '🛰', name: 'Orbitallaser', key: 'O', color: '#d07bff', role: 'Strahl aus dem All', cost: 320, cooldown: 40, radius: 1.3, damage: 190, time: 3.5,
                desc: 'Ein Satellit brennt 3,5 s lang auf die Stelle – trifft alles im Kreis, auch Flieger, und ignoriert Panzerung.' },
   },
+  /* Held-Roboter: einer pro Spiel, schwebt frei über die Karte (antippen, dann Ziel antippen). Schießt selbst auf Boden und
+     Flieger und sammelt Erfahrung: eigene Abschüsse und alles, was im Umkreis near (Felder) stirbt, zählt voll, alle anderen
+     Abschüsse zu teamXp. Erfahrung pro Abschuss = Kopfgeld der Drohnenart, wächst mit der Welle. xp[i] = Erfahrung für Stufe i+1.
+     perLevel: pro Stufe mehr Schaden/Feuerrate (Anteil) und Reichweite (Felder). Fähigkeit Überladung: Schockwelle um den Helden,
+     lähmt kurz, Schaden wächst mit der Welle und der Stufe. */
+  hero: { name: 'Volt', icon: '🤖', color: '#4cf0ff', key: 'H', abilityKey: 'Q', speed: 2.6,
+          damage: 15, range: 2.5, fireRate: 2.2, perLevel: { damage: 0.3, fireRate: 0.05, range: 0.06 }, near: 3.5, teamXp: 0.35,
+          xp: [0, 60, 150, 280, 450, 670, 940, 1260, 1650, 2100],
+          ability: { name: 'Überladung', icon: '⚡', cooldown: 24, radius: 2.0, damage: 45, stun: 1.5 },
+          desc: 'Dein Held-Roboter. Tippe ihn an und dann auf die Karte, um ihn dorthin zu schicken. Er schießt auf alles und wird mit jedem Abschuss in seiner Nähe stärker.' },
   /* Spezialisierung auf der letzten Stufe: zwei Richtungen je Turm (einmalig, nicht umkehrbar außer durch Verkaufen).
      mul = Werte malnehmen, add = dazuzählen, set = festsetzen. Preis = specCost × Kosten der letzten Stufe. */
   specCost: 0.9,
@@ -6663,6 +6684,8 @@ const SFX = {
         case 'jet': this.burst(2.2, 0.16, 300, 2400, 'bandpass'); this.burst(1.6, 0.12, 2600, 400, 'bandpass', 0.7); break;
         case 'orbital': this.tone('sine', 220, 1400, 0.4, 0.08); this.tone('sawtooth', 70, 70, 3.4, 0.05, 0.3); this.burst(3.4, 0.1, 2000, 2000, 'bandpass', 0.3); this.tone('sine', 900, 120, 0.7, 0.08, 3.4); break;
         case 'nuke': this.burst(2.4, 0.7, 2200, 30); this.tone('sine', 60, 18, 2.2, 0.55); this.tone('sawtooth', 90, 22, 1.6, 0.1); this.burst(1.2, 0.3, 4000, 300, 'lowpass', 0.15); break;
+        case 'herozap': if (this.gate(name, 70)) { this.tone('sine', 1500, 650, 0.08, 0.04); this.tone('square', 2400, 1300, 0.04, 0.012); } break;
+        case 'levelup': [392, 523, 659, 784, 1047].forEach((f, i) => this.tone('triangle', f, f * 1.01, 0.18, 0.08, i * 0.07)); this.burst(0.5, 0.05, 6000, 2000, 'highpass', 0.3); break;
         case 'zap': if (this.gate(name, 120)) this.tone('sawtooth', 900, 2200, 0.09, 0.03); break;
         case 'tesla': if (this.gate(name, 90)) { this.burst(0.12, 0.09, 5000, 1500, 'highpass'); this.tone('sawtooth', 2400, 600, 0.1, 0.035); this.tone('square', 120, 90, 0.08, 0.03); } break;
         case 'rocket': if (this.gate(name, 110)) { this.burst(0.35, 0.12, 600, 2600, 'bandpass'); this.tone('sawtooth', 220, 520, 0.3, 0.03); } break;
@@ -7787,6 +7810,117 @@ class Projectile {
    8. PARTIKEL
    type: 'spark' (Lichtstreifen), 'glow' (leuchtender Punkt), 'smoke' (wachsender Rauch), 'debris' (Trümmer mit Schwerkraft)
    ===================================================================== */
+/* =====================================================================
+   Held-Roboter "Volt": schwebt frei über die Karte, schießt selbst, sammelt Erfahrung (CONFIG.hero)
+   ===================================================================== */
+class Hero {
+  constructor(game) {
+    const HC = CONFIG.hero, wp = game.map.waypoints;
+    this.mods = game.mods || {};
+    // Startplatz: etwas mehr als halber Weg, neben dem Weg
+    let total = 0; const seg = [];
+    for (let i = 1; i < wp.length; i++) { const l = Math.hypot(wp[i].x - wp[i - 1].x, wp[i].y - wp[i - 1].y); seg.push(l); total += l; }
+    let want = total * 0.58, x = W / 2, y = H / 2;
+    for (let i = 1; i < wp.length; i++) {
+      if (want <= seg[i - 1]) { const k = want / (seg[i - 1] || 1), a = wp[i - 1], b = wp[i], L = seg[i - 1] || 1; x = a.x + (b.x - a.x) * k - (b.y - a.y) / L * T * 0.7; y = a.y + (b.y - a.y) * k + (b.x - a.x) / L * T * 0.7; break; }
+      want -= seg[i - 1];
+    }
+    this.x = this.tx = clamp(x, T * 0.4, W - T * 0.4); this.y = this.ty = clamp(y, T * 0.4, H - T * 0.4);
+    this.level = clamp(1 + (this.mods.heroLv || 0), 1, HC.xp.length); this.xp = HC.xp[this.level - 1];
+    this.angle = -Math.PI / 2; this.cd = 0; this.abCd = 0; this.abMax = 1; this.kills = 0; this.damageDealt = 0; this.bonusDealt = 0;
+    this.recoil = 0; this.lvlFx = 0; this.moving = false; this.target = null; this.side = 1; this._s = null;
+  }
+  get maxLevel() { return CONFIG.hero.xp.length; }
+  get stats() {
+    if (this._s && this._s.l === this.level) return this._s;
+    const HC = CONFIG.hero, n = this.level - 1, P = HC.perLevel;
+    return (this._s = { l: this.level, damage: HC.damage * (1 + P.damage * n) * (1 + (this.mods.heroDmg || 0)), fireRate: HC.fireRate * (1 + P.fireRate * n), range: HC.range + P.range * n });
+  }
+  get range() { return this.stats.range * T; }
+  /** Anteil der Erfahrung bis zur nächsten Stufe (0..1) */
+  get xpFrac() { const X = CONFIG.hero.xp; if (this.level >= X.length) return 1; return clamp((this.xp - X[this.level - 1]) / (X[this.level] - X[this.level - 1]), 0, 1); }
+  addDealt(x) { this.damageDealt += x; }
+  moveTo(x, y) { this.tx = clamp(x, T * 0.35, W - T * 0.35); this.ty = clamp(y, T * 0.35, H - T * 0.35); }
+  findTarget(enemies) {
+    const R = this.range; let best = null, bv = -Infinity;
+    for (const e of enemies) {
+      if (!e.alive || e.hidden) continue;
+      if (dist2(this.x, this.y, e.x, e.y) > (R + e.radius * 0.5) ** 2) continue;
+      const v = e.traveled + (e.boss ? 1e6 : 0);
+      if (v > bv) { bv = v; best = e; }
+    }
+    return best;
+  }
+  update(dt, game) {
+    const HC = CONFIG.hero;
+    this.cd -= dt; if (this.abCd > 0) this.abCd = Math.max(0, this.abCd - dt);
+    if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - dt * 6);
+    if (this.lvlFx > 0) this.lvlFx = Math.max(0, this.lvlFx - dt);
+    const dx = this.tx - this.x, dy = this.ty - this.y, d = Math.hypot(dx, dy);
+    this.moving = d > 1.5;
+    if (this.moving) { const st = Math.min(d, HC.speed * T * dt); this.x += dx / d * st; this.y += dy / d * st; this.moveAng = Math.atan2(dy, dx); }
+    this.target = this.findTarget(game.enemies);
+    const want = this.target ? Math.atan2(this.target.y - this.y, this.target.x - this.x) : this.moving ? this.moveAng : this.angle;
+    const diff = ((want - this.angle + Math.PI) % TAU + TAU) % TAU - Math.PI;
+    this.angle += clamp(diff, -10 * dt, 10 * dt);
+    if (this.target && this.cd <= 0 && Math.abs(diff) < 0.6) { this.fire(game); this.cd = 1 / this.stats.fireRate; }
+  }
+  fire(game) {
+    const s = this.stats, a = this.angle; this.side = -this.side;
+    const ox = -Math.sin(a) * T * 0.3 * this.side, oy = Math.cos(a) * T * 0.3 * this.side;
+    const mx = this.x + Math.cos(a) * T * 0.34 + ox, my = this.y + Math.sin(a) * T * 0.34 + oy;
+    game.projectiles.push(new Projectile(mx, my, this.target, { speed: 13 * T, damage: s.damage, splash: 0, color: '#7ff6ff', size: 2.6, canHitFlying: true, source: this, hero: true }));
+    this.recoil = 1; game.sfx('herozap');
+  }
+  /** Fähigkeit: Schockwelle um den Helden */
+  useAbility(game) {
+    const A = CONFIG.hero.ability;
+    if (this.abCd > 0) { game.sfx('error'); game.floatText(this.x, this.y - 22, 'Lädt noch ' + Math.ceil(this.abCd) + ' s', '#ff8080', 13); return false; }
+    const R = A.radius * T, D = this.abilityDamage(game), P = game.particles;
+    for (const e of game.enemies) {
+      if (!e.alive || dist2(this.x, this.y, e.x, e.y) > (R + e.radius * 0.5) ** 2) continue;
+      e.stunT = Math.max(e.stunT || 0, e.boss ? 0.5 : A.stun);
+      e.takeDamage(D, true, this, game);
+    }
+    this.abMax = this.abCd = A.cooldown * Math.max(0.3, 1 + (this.mods.heroCd || 0));
+    P.flash(this.x, this.y, R * 1.3, '#bff8ff', 0.35); P.ring(this.x, this.y, R, '#4cf0ff', 0.55); P.ring(this.x, this.y, R * 0.6, '#ffffff', 0.35);
+    P.burst(this.x, this.y, { count: 30, colors: ['#7ff6ff', '#ffffff', '#4cb8ff'], speed: 260, life: 0.5, size: 2.2, type: 'spark', z: T * 0.5 });
+    game.shakeIt(3); game.sfx('emp');
+    game.floatText(this.x, this.y - 24, A.name + '!', '#7ff6ff', 15);
+    return true;
+  }
+  abilityDamage(game) { return game.specialDamage(CONFIG.hero.ability.damage) * (1 + 0.12 * (this.level - 1)) * (1 + (this.mods.heroDmg || 0)); }
+  onKill(e, source, game) {
+    const HC = CONFIG.hero;
+    if (this.level >= HC.xp.length) return;
+    const near = source === this || dist2(this.x, this.y, e.x, e.y) <= (HC.near * T) ** 2;
+    const wn = e.wave ? e.wave.number : Math.max(1, game.waveNumber);
+    this.gainXp(e.cfg.reward * (1 + 0.05 * (wn - 1)) * (near ? 1 : HC.teamXp) * (1 + (this.mods.heroXp || 0)), game);
+  }
+  gainXp(n, game) {
+    const X = CONFIG.hero.xp; this.xp += n;
+    let up = false;
+    while (this.level < X.length && this.xp >= X[this.level]) { this.level++; up = true; }
+    if (!up) return;
+    this.lvlFx = 1.2;
+    const P = game.particles;
+    P.ring(this.x, this.y, T * 1.1, '#4cf0ff', 0.6); P.flash(this.x, this.y, T, '#bff8ff', 0.3);
+    P.burst(this.x, this.y, { count: 18, colors: ['#ffd84a', '#7ff6ff', '#ffffff'], speed: 150, life: 0.7, size: 2, type: 'spark', z: T * 0.6 });
+    game.floatText(this.x, this.y - 26, 'STUFE ' + this.level + '!', '#7ff6ff', 16);
+    game.sfx('levelup');
+    if (game.heroSel && typeof UI !== 'undefined') UI.renderInfo();
+    if (game.meta && this.level >= X.length) Meta.check(game);
+  }
+  /** 2D-Ansicht (ohne WebGL) */
+  draw(c, time) {
+    const y = this.y - 6 + Math.sin(time * 2.6) * 2;
+    GFX.glow(c, this.x, y, T * 0.5, '#4cf0ff', 0.35);
+    c.fillStyle = '#e8edf2'; c.beginPath(); c.arc(this.x, y, T * 0.24, 0, TAU); c.fill();
+    c.fillStyle = '#1fa8d8'; c.beginPath(); c.arc(this.x + Math.cos(this.angle) * T * 0.1, y + Math.sin(this.angle) * T * 0.1, T * 0.09, 0, TAU); c.fill();
+    c.font = `900 ${Math.round(T * 0.22)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#0a1620'; c.fillText(this.level, this.x, y);
+  }
+}
+
 class ParticleSystem {
   constructor() { this.list = []; this.rings = []; this.flashes = []; this.max = 900; }
   burst(x, y, { count = 8, colors = ['#ffffff'], speed = 60, life = 0.5, size = 3, gravity = 0, type = 'glow', drag = 3, grow = 0, z = 6 } = {}) {
@@ -7925,6 +8059,7 @@ const ACHIEVEMENTS = [
   { id: 'endless60', icon: '🛡️', name: 'Unaufhaltsam',         desc: 'Erreiche Welle 60 im Endlos-Modus.', stars: 2, prog: p => [p.stats.endless, 60] },
   { id: 'daily3',    icon: '📅', name: 'Pflichtbewusst',       desc: 'Schaffe 3 Tagesmissionen.', prog: p => [p.stats.dailyWins, 3] },
   { id: 'daily10',   icon: '🗓️', name: 'Stammgast',            desc: 'Schaffe 10 Tagesmissionen.', stars: 2, prog: p => [p.stats.dailyWins, 10] },
+  { id: 'hero10',    icon: '🤖', name: 'Heldenhaft',           desc: 'Bringe Volt in einem Spiel auf Stufe 10.', stars: 2, test: (p, g) => !!g && !!g.hero && g.hero.level >= 10 },
   { id: 'research10', icon: '🔬', name: 'Forscher',            desc: 'Schalte 10 Forschungen frei.', prog: p => [p.research.length, 10] },
   { id: 'research_all', icon: '🧪', name: 'Genie',             desc: 'Schalte alle Forschungen frei.', prog: p => [p.research.length, CONFIG.research.length] },
 ];
@@ -7974,7 +8109,7 @@ const Meta = {
     for (const id of this.load().research) {
       const r = CONFIG.research.find(x => x.id === id); if (!r) continue;
       const e = r.eff;
-      for (const k of ['money', 'reward', 'sell', 'early', 'lives', 'upTime', 'specCost']) if (e[k]) m[k] += e[k];
+      for (const k of ['money', 'reward', 'sell', 'early', 'lives', 'upTime', 'specCost', 'heroLv', 'heroXp', 'heroDmg', 'heroCd']) if (e[k]) m[k] = (m[k] || 0) + e[k];
       if (e.special) for (const sk of e.special === '*' ? Object.keys(CONFIG.specials) : [e.special]) {
         const t = m.specials[sk] || (m.specials[sk] = { mul: {}, add: {} });
         for (const k in e.mul || {}) t.mul[k] = (t.mul[k] || 0) + e.mul[k];
@@ -8109,7 +8244,8 @@ const SaveGame = {
     if (!this.quiet(g)) return false;
     const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily ? Meta.today() : null,
       money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best,
-      towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined })) };
+      towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined })),
+      hero: g.hero ? { l: g.hero.level, xp: Math.round(g.hero.xp), x: Math.round(g.hero.x), y: Math.round(g.hero.y), k: g.hero.kills, d: Math.round(g.hero.damageDealt) } : null };
     try { localStorage.setItem(this.KEY, JSON.stringify(d)); return true; } catch (e) { return false; }
   },
   label(d) {
@@ -8130,6 +8266,7 @@ const SaveGame = {
       t.level = Math.min(q.l, t.maxLevel); t.invested = q.inv; t.targetMode = q.m || 'first'; t.damageDealt = q.dmg || 0; t.bonusDealt = q.bd || 0; t.kills = q.k || 0; t.spec = q.sp || null; t.dropAnim = 0;
       g.towers.push(t); if (g.map.open) g.map.setBlocked(q.c, q.r, true);
     }
+    if (d.hero && g.hero) { const h = g.hero; h.level = clamp(d.hero.l, 1, h.maxLevel); h.xp = d.hero.xp; h.x = h.tx = d.hero.x; h.y = h.ty = d.hero.y; h.kills = d.hero.k || 0; h.damageDealt = d.hero.d || 0; }
     g.nextWaveTimer = Math.max(CONFIG.waves.breakTime, 8);
     g.banner = { text: 'WEITER GEHT\'S', sub: 'Spielstand geladen · Welle ' + (d.wave + 1) + ' kommt gleich', life: 3.5, max: 3.5 };
     UI.renderInfo();
@@ -8190,6 +8327,7 @@ class Game {
     this.selectedTower = null; this.placingType = null; this.hoverCell = null; this.pendingCell = null; this.hoverTower = null;
     this.speed = 1; this.paused = false; this.state = 'playing'; this.time = 0; this.flash = 0; this.banner = null; this.shake = 0;
     this.demo = false; this.coins = [];
+    this.hero = null; this.heroSel = false;
     this.spCd = {}; this.nukes = []; this.strikes = []; this.aimNuke = false; this.nukeTarget = null; this.hoverPt = null;   // aimNuke = Schlüssel der Spezialwaffe beim Zielen
     const rnd = seededRandom(hashStr(this.mapDef.id) + 3);
     this.clouds = Array.from({ length: 4 }, (_, i) => ({ x: rnd() * W * 1.4 - W * 0.2, y: rnd() * H, s: 1.2 + rnd() * 1.2, v: 6 + rnd() * 6 }));
@@ -8197,6 +8335,7 @@ class Game {
   }
 
   sfx(name) { if (!this.demo) SFX.play(name); }
+  spawnHero() { this.hero = new Hero(this); return this.hero; }
   shakeIt(a) { if (!this.demo) this.shake = Math.max(this.shake, a); }
 
   /* ---------- Geld & Punkte ---------- */
@@ -8481,6 +8620,7 @@ class Game {
     this.stats.kills++;
     Meta.onKill(this, e);
     if (source) source.kills++;
+    if (this.hero) this.hero.onKill(e, source, this);
     if (e.boss) {
       this.stats.bosses++;
       if (!this.demo) this.slowmo = 1.5;   // Zeitlupe (echte Sekunden)
@@ -8537,6 +8677,7 @@ class Game {
     if (this.state !== 'playing') return;
     this.applyBuffs();
     for (const t of this.towers) t.update(dt, this);
+    if (this.hero) this.hero.update(dt, this);
     for (const p of this.projectiles) p.update(dt, this);
     for (const k in this.spCd) if (this.spCd[k] > 0) this.spCd[k] = Math.max(0, this.spCd[k] - dt);
     if (this.strikes.length) { for (const st of this.strikes) this.updateStrike(st, dt); this.strikes = this.strikes.filter(st => !st.done); }
@@ -8595,6 +8736,7 @@ class Game {
     // Türme von oben nach unten zeichnen (korrekte Überlappung im 2,5D-Look)
     const towers = this.towers.slice().sort((a, b) => a.y - b.y);
     for (const t of towers) t.draw(c, this.time);
+    if (this.hero) this.hero.draw(c, this.time);
     this.particles.drawBase(c);
     for (const e of this.enemies) if (e.flying) e.draw(c, this.time);
     const cs = GFX.cloudSprite();
@@ -8689,6 +8831,24 @@ class Game {
         if (sp) { c.font = `${Math.round(w * 1.15)}px system-ui, sans-serif`; c.fillStyle = 'rgba(40,20,70,0.8)'; c.beginPath(); c.arc(p.x, y - w * 0.15, w * 0.72, 0, TAU); c.fill(); c.strokeStyle = '#d9a8ff'; c.lineWidth = 1.5; c.stroke(); c.fillStyle = '#fff'; c.fillText(sp.icon, p.x, y - w * 0.1); }
         else { c.font = `900 ${Math.round(w * 0.9)}px system-ui, sans-serif`; c.lineWidth = 3; c.strokeStyle = 'rgba(8,10,14,0.85)'; c.strokeText('★', p.x, y); c.fillStyle = '#ffe07a'; c.fillText('★', p.x, y); }
       }
+    }
+    // Held: Laufziel, Stufe und Erfahrungsbalken
+    if (this.hero) {
+      const h = this.hero, HC = CONFIG.hero;
+      if (h.moving) {
+        const a = R3D.project(h.x, h.y, 2), b = R3D.project(h.tx, h.ty, 2);
+        c.setLineDash([5, 6]); c.lineWidth = 2; c.strokeStyle = 'rgba(76,240,255,0.55)'; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); c.setLineDash([]);
+        c.beginPath(); for (let i = 0; i <= 24; i++) { const an = i / 24 * TAU, q = R3D.project(h.tx + Math.cos(an) * T * 0.3, h.ty + Math.sin(an) * T * 0.3, 2); if (i) c.lineTo(q.x, q.y); else c.moveTo(q.x, q.y); }
+        c.strokeStyle = HC.color; c.lineWidth = 2.5; c.stroke();
+      }
+      const p = R3D.project(h.x, h.y, T * 1.45), r = clamp(tp * 0.16, 8, 13), max = h.level >= h.maxLevel;
+      const bw = r * 3.4, bh = Math.max(4, r * 0.42), bx = p.x - bw / 2 + r * 0.7, by = p.y - bh / 2;
+      c.fillStyle = 'rgba(6,9,14,0.82)'; rr(c, bx - 2, by - 2, bw + 4, bh + 4, bh / 2 + 2); c.fill();
+      c.fillStyle = max ? '#ffd24a' : HC.color; rr(c, bx, by, Math.max(bh, bw * h.xpFrac), bh, bh / 2); c.fill();
+      const cx = bx - r * 0.35;
+      c.beginPath(); c.arc(cx, p.y, r, 0, TAU); c.fillStyle = '#0a1620'; c.fill(); c.lineWidth = 2; c.strokeStyle = max ? '#ffd24a' : h.level >= 5 ? '#b08cff' : HC.color; c.stroke();
+      c.font = `900 ${Math.round(r * 1.15)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffffff'; c.fillText(String(h.level), cx, p.y + 0.5);
+      if (h.abCd <= 0 && !this.demo) { c.font = `${Math.round(r * 1.1)}px system-ui, sans-serif`; c.fillText('⚡', bx + bw + r * 0.75, p.y); }
     }
     // Ladebalken über Türmen, die gerade verbessert werden
     for (const t of this.towers) {
@@ -9439,6 +9599,50 @@ const R3D = {
     add(radar, new THREE.CylinderGeometry(0.012, 0.012, 0.16, 6), dark, 0, 0.02, 0.1, Math.PI / 2 - 0.35, 0, 0);
     add(radar, new THREE.SphereGeometry(0.03, 10, 8), this.glowMat('#ff4a3a', 3), 0, 0.05, 0.17);
     return S;
+  },
+  /** Held "Volt": schwebender Roboter mit Visier, Brustkern und zwei Armkanonen (Blickrichtung +x) */
+  makeHeroModel() {
+    const S = new THREE.Group(), yaw = new THREE.Group(); yaw.name = 'yaw'; S.add(yaw);
+    const white = this.std('#e9eef3', 0.3, 0.32), dark = this.std('#262c34', 0.65, 0.4), steel = this.std('#9aa4ae', 0.9, 0.3);
+    const accent = this.std('#1fa8d8', 0.45, 0.32), core = this.glowMat('#4cf0ff', 2.6), visor = this.glowMat('#4cf0ff', 2.2), thr = this.glowMat('#7ff6ff', 2.4);
+    const add = (p, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); p.add(m); return m; };
+    // Schwebedüse
+    add(yaw, new THREE.CylinderGeometry(0.15, 0.2, 0.1, 18), dark, 0, 0.13, 0);
+    add(yaw, new THREE.CylinderGeometry(0.12, 0.06, 0.05, 18), thr, 0, 0.065, 0);
+    // Rumpf
+    const body = add(yaw, new THREE.SphereGeometry(0.25, 24, 16), white, 0, 0.36, 0); body.scale.set(1, 0.92, 1.05);
+    add(yaw, new THREE.TorusGeometry(0.24, 0.028, 8, 32), accent, 0, 0.3, 0, Math.PI / 2);
+    add(yaw, new THREE.SphereGeometry(0.075, 14, 10), core, 0.215, 0.37, 0);
+    add(yaw, new THREE.TorusGeometry(0.085, 0.016, 6, 18), steel, 0.205, 0.37, 0, 0, Math.PI / 2);
+    // Kopf mit Visier und Antenne
+    const head = new THREE.Group(); head.position.set(0, 0.66, 0); yaw.add(head);
+    add(head, new THREE.BoxGeometry(0.3, 0.2, 0.3), white, 0, 0, 0);
+    add(head, new THREE.BoxGeometry(0.31, 0.05, 0.31), accent, 0, -0.1, 0);
+    add(head, new THREE.BoxGeometry(0.04, 0.075, 0.25), visor, 0.15, 0.015, 0);
+    add(head, new THREE.CylinderGeometry(0.012, 0.012, 0.16, 6), dark, -0.07, 0.17, 0.06);
+    add(head, new THREE.SphereGeometry(0.032, 10, 8), this.glowMat('#ffc94a', 3), -0.07, 0.26, 0.06);
+    // Schultern und Armkanonen
+    for (const sd of [-1, 1]) {
+      add(yaw, new THREE.SphereGeometry(0.1, 14, 10), accent, 0, 0.47, sd * 0.27);
+      const arm = new THREE.Group(); arm.name = sd < 0 ? 'armL' : 'armR'; arm.position.set(0.02, 0.4, sd * 0.33); yaw.add(arm);
+      add(arm, new THREE.BoxGeometry(0.2, 0.13, 0.12), dark, 0.04, 0, 0);
+      add(arm, new THREE.CylinderGeometry(0.045, 0.055, 0.26, 12), steel, 0.24, 0, 0, 0, 0, -Math.PI / 2);
+      add(arm, new THREE.CylinderGeometry(0.06, 0.05, 0.05, 12), visor, 0.38, 0, 0, 0, 0, -Math.PI / 2);
+    }
+    // Rucksack mit zwei Düsen
+    add(yaw, new THREE.BoxGeometry(0.12, 0.24, 0.22), dark, -0.23, 0.42, 0);
+    for (const sd of [-1, 1]) { add(yaw, new THREE.CylinderGeometry(0.035, 0.05, 0.12, 10), steel, -0.26, 0.27, sd * 0.07); add(yaw, new THREE.SphereGeometry(0.03, 8, 6), thr, -0.26, 0.2, sd * 0.07); }
+    S.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    S.userData = { accent, core, visor };
+    S.scale.setScalar(1.25);
+    return S;
+  },
+  heroIcon(canvas) {
+    const { s, cam } = this.iconStage();
+    const m = this.makeHeroModel(); m.getObjectByName('yaw').rotation.y = 0.5;
+    s.add(m); cam.position.set(1.0, 1.0, 1.25); cam.lookAt(0, 0.4, 0);
+    this.snapshot(s, cam, 160, 160, { canvas, transparent: true });
+    s.remove(m);
   },
   loadModels() {
     if (typeof EMBEDDED_MODELS === 'undefined' || !THREE.GLTFLoader) return;
@@ -10348,6 +10552,21 @@ const R3D = {
       if (o.rings) { o.rings.rotation.y = time * (t.active ? 2.4 : 0.9); o.rings.children.forEach((r, i) => { r.rotation.z = time * (0.7 + i * 0.4) * (i % 2 ? -1 : 1); }); }
       if (o.aura) { o.aura.scale.setScalar(t.range / T / 1); o.aura.visible = t.dropAnim <= 0; }
     }
+    // ---- Held ----
+    if (game.hero) {
+      const h = game.hero, o = this.track(h, () => { const m = this.makeHeroModel(), obj = new THREE.Group(); obj.add(m); return { obj, kind: 'hero', model: m, yaw: m.getObjectByName('yaw'), arms: [m.getObjectByName('armL'), m.getObjectByName('armR')], u: m.userData, tier: -1 }; });
+      const bob = Math.sin(time * 2.6) * 0.045, x = this.X(h.x), z = this.Z(h.y);
+      o.obj.position.set(x, 0, z);
+      o.model.position.y = 0.1 + bob;
+      o.yaw.rotation.y = -h.angle; o.yaw.rotation.z = h.moving && !h.target ? -0.2 : 0;
+      o.model.scale.setScalar(1.25 * (1 + Math.sin(Math.min(1, h.lvlFx) * Math.PI) * 0.18));
+      const tier = h.level >= 10 ? 2 : h.level >= 5 ? 1 : 0;
+      if (o.tier !== tier) { o.tier = tier; o.u.accent.color.set(['#1fa8d8', '#8a5cff', '#ffc94a'][tier]); o.u.accent.metalness = tier === 2 ? 0.85 : 0.45; }
+      o.u.core.emissiveIntensity = 2.2 + Math.sin(time * 5) * 0.5 + (h.lvlFx > 0 ? 4 * h.lvlFx : 0);
+      for (let i = 0; i < 2; i++) if (o.arms[i]) o.arms[i].position.x = 0.02 - ((i === 0) === (h.side < 0) ? h.recoil * 0.06 : 0);
+      this.addGlow(x, 0.05, z, 0.42, 0.25, 0.85, 1, 0.5 + 0.15 * Math.sin(time * 7));
+      if (h.recoil > 0.75) { const a = h.angle, sd = h.side * 0.3, mx = x + Math.cos(a) * 0.4 - Math.sin(a) * sd, mz = z + Math.sin(a) * 0.4 + Math.cos(a) * sd; this.addGlow(mx, 0.48 + bob, mz, 0.22, 0.5, 1, 1, 1.2); }
+    }
     // ---- Gegner ----
     for (const e of game.enemies) {
       const o = this.track(e, () => {
@@ -10421,6 +10640,9 @@ const R3D = {
         if (nm < 200) { for (const m of fx.missiles) m.setMatrixAt(nm, dummy.matrix); nm++; }
         const bx = X(p.x) - Math.cos(p.angle) * 0.14, bz = Z(p.y) - Math.sin(p.angle) * 0.14;
         this.addGlow(bx, h, bz, 0.42, 1, 0.55, 0.15, 1.3); this.addGlow(bx, h, bz, 0.16, 1, 0.95, 0.7, 1.5);
+      } else if (p.hero) {
+        this.addGlow(X(p.x), 0.5, Z(p.y), 0.32, 0.25, 0.9, 1, 1.3); this.addGlow(X(p.x), 0.5, Z(p.y), 0.12, 0.85, 1, 1, 1.8);
+        const bx = X(p.x) - Math.cos(p.angle) * 0.16, bz = Z(p.y) - Math.sin(p.angle) * 0.16; this.addGlow(bx, 0.5, bz, 0.18, 0.2, 0.7, 1, 0.8);
       } else if (p.plasma) {
         const prog = clamp(1 - Math.hypot(p.tx - p.x, p.ty - p.y) / p.dist0, 0, 1), h = p.z ? p.z / T : 0.6 + Math.sin(prog * Math.PI) * 1.4 * Math.min(1, p.dist0 / (T * 3));
         this.addGlow(X(p.x), h, Z(p.y), 0.55, 0.2, 0.95, 1, 1.4); this.addGlow(X(p.x), h, Z(p.y), 0.2, 0.85, 1, 1, 2);
@@ -10683,8 +10905,8 @@ const R3D = {
       const cell = game.pendingCell || game.hoverCell;
       if (cell) { const ok = game.canPlaceAt(cell.c, cell.r) && game.money >= TCFG[game.placingType].levels[0].cost; rng = { x: (cell.c + 0.5) * T, y: (cell.r + 0.5) * T, r: TCFG[game.placingType].levels[0].range * T, ok, strong: 1 }; }
     }
-    const sel = game.selectedTower || (!game.placingType && game.hoverTower);
-    if (!rng && sel) rng = { x: sel.x, y: sel.y, r: sel.range, ok: true, strong: sel === game.selectedTower ? 1 : 0.6 };
+    const sel = game.selectedTower || (!game.placingType && game.heroSel && game.hero) || (!game.placingType && game.hoverTower);
+    if (!rng && sel) rng = { x: sel.x, y: sel.y, r: sel.range, ok: true, strong: sel === game.selectedTower || sel === game.hero ? 1 : 0.6 };
     if (rng && rng.r <= 0) rng = null;
     this.rangeMesh.visible = !!rng;
     if (rng) {
@@ -10703,7 +10925,7 @@ const R3D = {
       }
     }
     // Auswahlring
-    const st = game.selectedTower;
+    const st = game.selectedTower || (game.heroSel && game.hero);
     this.selMesh.visible = !!st;
     if (st) { this.selMesh.position.set(this.X(st.x), 0.05, this.Z(st.y)); this.selMesh.rotation.z = this.time * 0.8; }
     // Bauraster + Geisterturm
@@ -10912,6 +11134,14 @@ const UI = {
     }
     {
       // Spezialwaffen: eigener Bereich unter den Türmen
+      // Held: eigener Bereich über den Spezialwaffen
+      const HC = CONFIG.hero, hd = document.createElement('div'); hd.className = 'sp-div hero-div'; hd.id = 'heroDiv'; hd.innerHTML = '<span>Held</span>'; shop.appendChild(hd);
+      const hb = document.createElement('button');
+      hb.className = 'shop-item nuke-item hero-item'; hb.id = 'heroBtn'; hb.style.setProperty('--c', HC.color); hb.title = HC.name + ' (Taste H), Fähigkeit ' + HC.ability.name + ' (Taste Q)';
+      hb.innerHTML = `<canvas width="100" height="100"></canvas><span class="txt"><span class="nm">${HC.name} <b class="hlv" id="heroLvB">1</b></span><span class="role" id="heroLvl">Stufe 1</span><span class="cost" id="heroAbInfo">⚡ bereit</span></span><span class="key">H</span>`;
+      { const ic = hb.querySelector('canvas').getContext('2d'); ic.textAlign = 'center'; ic.textBaseline = 'middle'; ic.font = '64px system-ui, sans-serif'; ic.fillText(HC.icon, 50, 54); }
+      hb.addEventListener('click', () => this.selectHero());
+      shop.appendChild(hb);
       const dv = document.createElement('div'); dv.className = 'sp-div'; dv.id = 'spDiv'; dv.innerHTML = '<span>Spezialwaffen</span>'; shop.appendChild(dv);
       for (const [k, S] of Object.entries(CONFIG.specials)) {
         const nb = document.createElement('button');
@@ -10930,7 +11160,8 @@ const UI = {
       else if (btn.dataset.action === 'sell' && t) { game.sellTower(t); this.renderInfo(); }
       else if (btn.dataset.mode && t) { t.targetMode = btn.dataset.mode; game.sfx('click'); this.renderInfo(); }
       else if (btn.dataset.spec && t) { game.specTower(t, btn.dataset.spec); this.renderInfo(); }
-      else if (btn.dataset.action === 'cancel' || btn.dataset.action === 'close') { game.placingType = null; game.pendingCell = null; game.selectedTower = null; game.aimNuke = false; game.nukeTarget = null; this.renderInfo(); }
+      else if (btn.dataset.action === 'heroAb') this.heroAbility();
+      else if (btn.dataset.action === 'cancel' || btn.dataset.action === 'close') { game.placingType = null; game.pendingCell = null; game.selectedTower = null; game.aimNuke = false; game.nukeTarget = null; game.heroSel = false; this.renderInfo(); }
     });
     $('nextWaveBtn').addEventListener('click', () => game && game.callNextWave());
     $('pauseBtn').addEventListener('click', () => this.togglePause());
@@ -11107,13 +11338,13 @@ const UI = {
     $('startBtn').textContent = sel.tab === 'free' ? '▶ Einsatz starten' : daily ? '▶ Tagesmission starten' : '▶ Level ' + (L + 1) + ' starten';
   },
   renderResearch() {
-    const groups = [['eco', 'Wirtschaft & Basis'], ['special', 'Spezialwaffen']].concat(Object.keys(CONFIG.towers).map(k => [k, CONFIG.towers[k].name]));
+    const groups = [['eco', 'Wirtschaft & Basis'], ['special', 'Spezialwaffen'], ['hero', 'Held Volt']].concat(Object.keys(CONFIG.towers).map(k => [k, CONFIG.towers[k].name]));
     let h = `<div class="research-top"><span class="st">${Meta.starsFree()} ★ verfügbar</span>
       <span class="help">Sterne bekommst du für Kampagnen-Level, Erfolge und Tagesmissionen. Forschung wirkt dauerhaft in allen Spielen (außer im Hintergrund-Demo).</span>
       <button id="resReset">↺ Alles zurücksetzen</button></div><div class="research-grid">`;
     for (const [g, name] of groups) {
       const nodes = CONFIG.research.filter(r => r.group === g); if (!nodes.length) continue;
-      h += `<div class="rgroup"><h4>${g === 'eco' ? '<span class="ico">💰</span>' : g === 'special' ? '<span class="ico">☢</span>' : this.towerImg(g)}${name}</h4>`;
+      h += `<div class="rgroup"><h4>${g === 'eco' ? '<span class="ico">💰</span>' : g === 'special' ? '<span class="ico">☢</span>' : g === 'hero' ? '<span class="ico">🤖</span>' : this.towerImg(g)}${name}</h4>`;
       for (const r of nodes) {
         const own = Meta.has(r.id), lock = r.req && !Meta.has(r.req), poor = !own && !lock && Meta.starsFree() < r.cost;
         const cls = own ? 'owned' : lock ? 'locked' : poor ? 'poor' : 'avail';
@@ -11208,6 +11439,13 @@ const UI = {
     return `<img src="${cv._url}" alt="">`;
   },
   toggleNuke() { this.toggleSpecial('nuke'); },
+  selectHero() {
+    if (!game || game.state !== 'playing' || game.demo || !game.hero) return;
+    const on = !game.heroSel;
+    game.placingType = null; game.pendingCell = null; game.selectedTower = null; game.aimNuke = false; game.nukeTarget = null;
+    game.heroSel = on; game.sfx('click'); this.renderInfo();
+  },
+  heroAbility() { if (game && game.hero && game.state === 'playing' && !game.demo) { game.hero.useAbility(game); if (game.heroSel) this.refreshInfo(); } },
   toggleSpecial(k) {
     if (!game || game.state !== 'playing' || game.demo) return;
     const S = SPC[k];
@@ -11252,10 +11490,28 @@ const UI = {
     if (!game) { info.innerHTML = ''; document.body.classList.remove('sel'); return; }
     const t = game.selectedTower;
     const aim = !t && !game.placingType && game.aimNuke;
-    info.className = t ? 'i-tower' : game.placingType || aim ? 'i-placing' : 'i-legend';
-    document.body.classList.toggle('sel', !!(t || game.placingType || aim) && !game.demo);
+    if (t || game.placingType || aim || !game.hero) game.heroSel = false;
+    const hs = game.heroSel;
+    info.className = t || hs ? 'i-tower' : game.placingType || aim ? 'i-placing' : 'i-legend';
+    document.body.classList.toggle('sel', !!(t || hs || game.placingType || aim) && !game.demo);
     document.body.classList.toggle('placing', !t && !!(game.placingType || aim) && !game.demo);
     const X = '<button class="x" data-action="close" title="Schließen">✕</button>';
+    if (hs) {
+      const h = game.hero, HC = CONFIG.hero, s = h.stats, A = HC.ability;
+      this._heroLv = h.level;
+      info.innerHTML = `<div class="title" style="color:${HC.color}">${HC.icon} ${HC.name}<span class="lvl">Stufe ${h.level}/${h.maxLevel}</span>${X}</div>
+        <div class="xpbar"><i id="hXp" style="width:${Math.round(h.xpFrac * 100)}%"></i><span id="hXpT"></span></div>
+        <table><tr><td>Schaden</td><td class="v">${fmt(s.damage)}</td></tr><tr><td>Schüsse/s</td><td class="v">${s.fireRate.toFixed(1).replace('.', ',')}</td></tr>
+        <tr><td>Reichweite</td><td class="v">${s.range.toFixed(1).replace('.', ',')}</td></tr><tr><td>Trifft</td><td class="v">Boden + Flieger</td></tr>
+        <tr><td>${A.icon} ${A.name}</td><td class="v">${fmt(h.abilityDamage(game))} · lähmt ${String(A.stun).replace('.', ',')} s</td></tr></table>
+        <div class="muted">Schaden gesamt: <b id="tDmg">0</b> · Abschüsse: <b id="tKills">0</b></div>
+        <div class="note">• Tippe auf die Karte, um ${HC.name} dorthin zu schicken.</div>
+        <div class="note">• Erfahrung: eigene Abschüsse und alles, was in seiner Nähe abgeschossen wird.</div>
+        <p class="muted thint">Karte antippen: ${HC.name} läuft dorthin</p>
+        <div class="actions" style="grid-template-columns:1fr"><button data-action="heroAb" id="heroAbBtn" class="primary">${A.icon} ${A.name} (Q)</button></div>`;
+      this.refreshInfo();
+      return;
+    }
     if (aim) {
       const k = game.aimNuke, N = SPC[k] || SPC.nuke, D = fmt(game.specialDamage(N.damage));
       const rows = k === 'emp' ? [['Lähmung', N.stun + ' s'], ['Radius', N.radius.toFixed(1)], ['Schaden', D]]
@@ -11336,6 +11592,15 @@ const UI = {
     });
   },
   refreshInfo() {
+    if (game && game.heroSel && game.hero && !game.selectedTower) {
+      const h = game.hero, X = CONFIG.hero.xp, b = $('heroAbBtn'), A = CONFIG.hero.ability;
+      if (this._heroLv !== h.level) { this.renderInfo(); return; }
+      const xb = $('hXp'); if (xb) xb.style.width = Math.round(h.xpFrac * 100) + '%';
+      const xt = $('hXpT'); if (xt) setText(xt, h.level >= X.length ? 'Höchste Stufe erreicht' : 'Erfahrung ' + fmt(h.xp - X[h.level - 1]) + ' / ' + fmt(X[h.level] - X[h.level - 1]));
+      if (b) { b.disabled = h.abCd > 0; setText(b, h.abCd > 0 ? '⏳ ' + A.name + ' ' + Math.ceil(h.abCd) + ' s' : A.icon + ' ' + A.name + ' (Q)'); }
+      const d = $('tDmg'), k = $('tKills'); if (d) setText(d, fmt(h.damageDealt)); if (k) setText(k, String(h.kills));
+      return;
+    }
     if (!game || !game.selectedTower) return;
     const t = game.selectedTower, up = $('upBtn');
     if (up) up.disabled = t.upT > 0 || t.upgradeCost === null || game.money < t.upgradeCost;
@@ -11354,7 +11619,7 @@ const UI = {
   dodgeInfo() {
     const sec = $('infoSec'), st = sec.style, body = document.body;
     const floating = body.classList.contains('sel') && !body.classList.contains('placing') && (this._fixedW === innerWidth + 'x' + innerHeight ? this._fixed : (this._fixedW = innerWidth + 'x' + innerHeight, this._fixed = getComputedStyle(sec).position === 'fixed'));
-    const t = game && game.selectedTower;
+    const t = game && (game.selectedTower || (game.heroSel && game.hero));
     if (!floating || !t || !R3D.ok) { if (sec.dataset.at) { st.top = st.right = st.left = st.bottom = ''; sec.dataset.at = ''; } return; }
     const p = R3D.project(t.x, t.y, T * 0.5), cr = $('gl').getBoundingClientRect(), x = cr.left + p.x, y = cr.top + p.y;
     const portrait = innerHeight > innerWidth, bar = $('topbar').getBoundingClientRect().bottom, side = $('sidebar').getBoundingClientRect();
@@ -11389,6 +11654,16 @@ const UI = {
     {
       const on = !game.demo && game.state === 'playing' && !!R3D.ok;
       $('spDiv').classList.toggle('on', on);
+      {
+        const hb = $('heroBtn'), h = game.hero, hon = on && !!h; hb.classList.toggle('on', hon); $('heroDiv').classList.toggle('on', hon);
+        if (hon) {
+          if (!hb._icon && R3D.ok) { hb._icon = true; try { R3D.heroIcon(hb.querySelector('canvas')); } catch (e) {} }
+          setText($('heroLvB'), String(h.level)); setText($('heroLvl'), 'Stufe ' + h.level + (h.level < h.maxLevel ? ' · ' + Math.floor(h.xpFrac * 100) + ' %' : ' · max'));
+          setText($('heroAbInfo'), h.abCd > 0 ? '⏳ ' + Math.ceil(h.abCd) + ' s' : '⚡ bereit');
+          hb.style.setProperty('--p', h.abCd > 0 ? (h.abCd / h.abMax).toFixed(3) : 0);
+          hb.classList.toggle('aim', !!game.heroSel); hb.classList.toggle('ready', h.abCd <= 0 && !game.heroSel);
+        }
+      }
       for (const [k, S] of Object.entries(SPC)) {
         const nb = $(k === 'nuke' ? 'nukeBtn' : 'sp_' + k); nb.classList.toggle('on', on); if (!on) continue;
         const ready = game.specialReady(k), rich = game.money >= S.cost, cd = game.spCd[k] || 0;
@@ -11444,6 +11719,7 @@ function startGame(mapIndex, diffKey, levelIndex = null, opts = {}, resuming = f
   if (!resuming) SaveGame.clear();
   game = new Game(mapIndex, diffKey, levelIndex, Object.assign({ meta: true }, opts, { meta: true }));
   window.game = game; // zum Debuggen in der Konsole
+  game.spawnHero();
   $('startScreen').classList.add('hidden');
   $('endScreen').classList.add('hidden');
   const g = game;
@@ -11613,9 +11889,31 @@ document.addEventListener('visibilitychange', resetTouches); window.addEventList
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 /* Tippen/Klicken aufs Spielfeld: bauen, Turm auswählen. Touch entscheidet erst beim Loslassen (Tippen oder mit einem Finger verschieben). */
 const tap = { id: null, x: 0, y: 0, pan: false };
-function deselect() { game.placingType = null; game.pendingCell = null; game.selectedTower = null; game.aimNuke = false; game.nukeTarget = null; UI.renderInfo(); }
+function deselect() { game.placingType = null; game.pendingCell = null; game.selectedTower = null; game.aimNuke = false; game.nukeTarget = null; game.heroSel = false; UI.renderInfo(); }
+/** Trifft der Klick den Helden? (am Bildschirm, er schwebt über dem Boden) */
+function heroHit(e) {
+  const h = game && game.hero; if (!h) return false;
+  const r = canvas.getBoundingClientRect();
+  if (R3D.ok) { const p = R3D.project(h.x, h.y, T * 0.6), px = e.clientX - r.left, py = e.clientY - r.top; return (p.x - px) ** 2 + (p.y - py) ** 2 < (R3D.tilePx * R3D.zoom * 0.55) ** 2; }
+  const x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height; return dist2(x, y, h.x, h.y - 6) < (T * 0.6) ** 2;
+}
+/** Bodenpunkt unter dem Zeiger (ohne Einrasten auf Türme) */
+function eventToWorld(e) {
+  const r = canvas.getBoundingClientRect();
+  if (R3D.ok) return R3D.pick(e.clientX - r.left, e.clientY - r.top);
+  return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+}
 function handleTap(e) {
   const p = eventToCell(e);
+  // Held: antippen = auswählen; ausgewählt + Karte antippen = dorthin schicken
+  if (game.hero && !game.aimNuke && !game.placingType) {
+    if (heroHit(e)) { const on = !game.heroSel; game.selectedTower = null; game.heroSel = on; game.sfx('click'); UI.renderInfo(); return; }
+    if (game.heroSel) {
+      const w = eventToWorld(e);
+      if (w && w.x > 0 && w.x < W && w.y > 0 && w.y < H) { game.hero.moveTo(w.x, w.y); game.sfx('click'); }
+      return;
+    }
+  }
   if (game.aimNuke) {
     if (p.c < 0 || p.c >= COLS || p.r < 0 || p.r >= ROWS) return;
     const nt = game.nukeTarget, near = nt && dist2(nt.x, nt.y, p.x, p.y) < (T * 0.9) ** 2;
@@ -11676,7 +11974,7 @@ window.addEventListener('keydown', e => {
   const menuOpen = !$('menuScreen').classList.contains('hidden');
   if (e.key === 'Escape') {
     if (menuOpen) UI.closeMenu();
-    else if (game.placingType || game.selectedTower || game.aimNuke) { game.placingType = null; game.pendingCell = null; game.selectedTower = null; game.aimNuke = false; game.nukeTarget = null; UI.renderInfo(); }
+    else if (game.placingType || game.selectedTower || game.aimNuke || game.heroSel) { game.placingType = null; game.pendingCell = null; game.selectedTower = null; game.aimNuke = false; game.nukeTarget = null; game.heroSel = false; UI.renderInfo(); }
     else UI.openMenu();
     return;
   }
@@ -11685,6 +11983,8 @@ window.addEventListener('keydown', e => {
   const shopKey = Object.entries(CONFIG.towers).find(([, c]) => c.key.toLowerCase() === String(e.key).toLowerCase());
   if (shopKey) { UI.selectShop(shopKey[0]); return; }
   if (e.key === 'n' || e.key === 'N') game.callNextWave();
+  if (e.key === 'h' || e.key === 'H') UI.selectHero();
+  if (e.key === 'q' || e.key === 'Q') UI.heroAbility();
   for (const [k, S] of Object.entries(CONFIG.specials)) if (e.key.toUpperCase() === S.key) UI.toggleSpecial(k);
   if (e.key === 'Home' || e.key === '0') R3D.resetView();
   if ((e.key === 'u' || e.key === 'U') && game.selectedTower) { game.upgradeTower(game.selectedTower); UI.renderInfo(); }
@@ -11824,6 +12124,7 @@ if (location.search.includes('selftest')) {
     const g = new Game(mi, dk, li, { meta: resKey !== 'none', daily });  g.selftest = true;
     g.endGame = function (v) { this.state = 'over'; this.victory = v; };
     g.particles = NOP; g.sfx = () => {}; g.meta = false;
+    if (/hero=1/.test(location.search)) g.spawnHero();
     const bot = BOTS[botKey], st = { seq: 0, maze: [] };
     if (g.map.open) { for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (g.map.canBuild(c, r)) st.maze.push({ c, r, n: 0 }); mazePlan(st.maze, g.map); st.maze.sort((a, b) => b.n - a.n); }
     let steps = 0, firstLeak = 0; const lives0 = g.lives;
@@ -11835,7 +12136,7 @@ if (location.search.includes('selftest')) {
     const fight = g.towers.filter(t => t.cfg.kind !== 'wall');
     const lost = lives0 - g.lives, S = CONFIG.stars;
     const stars = g.victory ? (lost <= S.three ? 3 : lost <= S.two ? 2 : 1) : 0;
-    return { lv: daily ? daily.date + ' ' + daily.map + ' ' + daily.mods.map(m => m.id).join('+') + (daily.towers ? ' [' + daily.towers.join(',') + ']' : '') : li === null ? CONFIG.maps[mi].id : li + 1, dk, bot: botKey, res: resKey, win: g.victory, wave: g.waveNumber, of: g.totalWaves, lost, stars, firstLeak, towers: fight.length, walls: g.towers.length - fight.length, route: g.map.open ? g.map.route().length : 0, lvl: fight.reduce((s, t) => s + t.level, 0), money: Math.round(g.money) };
+    return { lv: daily ? daily.date + ' ' + daily.map + ' ' + daily.mods.map(m => m.id).join('+') + (daily.towers ? ' [' + daily.towers.join(',') + ']' : '') : li === null ? CONFIG.maps[mi].id : li + 1, dk, bot: botKey, res: resKey, win: g.victory, wave: g.waveNumber, of: g.totalWaves, lost, stars, firstLeak, towers: fight.length, walls: g.towers.length - fight.length, route: g.map.open ? g.map.route().length : 0, lvl: fight.reduce((s, t) => s + t.level, 0), money: Math.round(g.money), hero: g.hero ? g.hero.level + ' k' + g.hero.kills + ' d' + Math.round(g.hero.damageDealt / Math.max(1, g.stats.damage) * 100) + '%' : undefined };
   }
   try {
     const diffs = (Q.get('d') || 'normal').split(','), bots = (Q.get('bot') || 'good').split(','), res = (Q.get('res') || 'none').split(',');
