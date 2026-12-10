@@ -6323,6 +6323,14 @@ const CONFIG = {
                desc: 'Ein Bomber wirft 8 Bomben in einer Reihe entlang des Weges. Trifft alle Bodendrohnen in der Reihe.' },
     orbital: { icon: '🛰', name: 'Orbitallaser', key: 'O', color: '#d07bff', role: 'Strahl aus dem All', cost: 320, cooldown: 40, radius: 1.3, damage: 190, time: 3.5,
                desc: 'Ein Satellit brennt 3,5 s lang auf die Stelle – trifft alles im Kreis, auch Flieger, und ignoriert Panzerung.' },
+    /* Fallen: werden auf ein Wegfeld gelegt (offene Karten: auf ein freies Feld), treffen nur Bodendrohnen.
+       damage wächst mit der Welle wie bei den Spezialwaffen, time = Haltbarkeit in Kampfsekunden, max = gleichzeitig auf der Karte */
+    mine:    { trap: true, icon: '💣', name: 'Mine', key: 'J', color: '#ff5a3a', role: 'Explodiert bei Kontakt', cost: 60, cooldown: 3, radius: 1.0, damage: 75, max: 6,
+               desc: 'Auf den Weg legen: explodiert, sobald eine Bodendrohne darüberfährt, und trifft alle Bodendrohnen im Umkreis. Hält nur einmal.' },
+    oil:     { trap: true, icon: '🛢', name: 'Ölfleck', key: 'K', color: '#c9a64a', role: 'Bremst stark', cost: 70, cooldown: 3, radius: 0.8, slow: 0.55, time: 40, max: 4,
+               desc: 'Rutschiger Ölfleck auf dem Weg: Bodendrohnen darauf sind 55 % langsamer (Bosse die Hälfte). Trocknet nach 40 s Kampf.' },
+    fence:   { trap: true, icon: '🔌', name: 'Elektrozaun', key: 'G', color: '#7ad8ff', role: 'Strom + Lähmung', cost: 110, cooldown: 3, radius: 0.65, damage: 16, stun: 0.5, time: 30, max: 4,
+               desc: 'Quer über den Weg: Stromschläge (Schaden pro Sekunde) für alle Bodendrohnen darin und alle 1,5 s eine kurze Lähmung. Hält 30 s Kampf.' },
   },
   /* Held-Roboter: einer pro Spiel, schwebt frei über die Karte (antippen, dann Ziel antippen). Schießt selbst auf Boden und
      Flieger und sammelt Erfahrung: eigene Abschüsse und alles, was im Umkreis near (Felder) stirbt, zählt voll, alle anderen
@@ -8280,7 +8288,7 @@ const Meta = {
       const r = CONFIG.research.find(x => x.id === id); if (!r) continue;
       const e = r.eff;
       for (const k of ['money', 'reward', 'sell', 'early', 'lives', 'upTime', 'specCost', 'heroLv', 'heroXp', 'heroDmg', 'heroCd']) if (e[k]) m[k] = (m[k] || 0) + e[k];
-      if (e.special) for (const sk of e.special === '*' ? Object.keys(CONFIG.specials) : [e.special]) {
+      if (e.special) for (const sk of e.special === '*' ? Object.keys(CONFIG.specials).filter(k => !CONFIG.specials[k].trap) : [e.special]) {
         const t = m.specials[sk] || (m.specials[sk] = { mul: {}, add: {} });
         for (const k in e.mul || {}) t.mul[k] = (t.mul[k] || 0) + e.mul[k];
         for (const k in e.add || {}) t.add[k] = (t.add[k] || 0) + e.add[k];
@@ -8303,7 +8311,7 @@ const Meta = {
       const n = out[k] = Object.assign({}, c);
       for (const s in sm.mul) if (typeof n[s] === 'number') n[s] = n[s] * (1 + sm.mul[s]);
       for (const s in sm.add) if (typeof n[s] === 'number') n[s] = n[s] + sm.add[s];
-      n.cost = Math.round(n.cost / 5) * 5; n.cooldown = Math.round(n.cooldown * 2) / 2; n.radius = +n.radius.toFixed(2); n.damage = Math.round(n.damage);
+      n.cost = Math.round(n.cost / 5) * 5; n.cooldown = Math.round(n.cooldown * 2) / 2; n.radius = +n.radius.toFixed(2); if (n.damage) n.damage = Math.round(n.damage);
     }
     return out;
   },
@@ -8473,6 +8481,7 @@ const SaveGame = {
     const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily && !g.weekly ? Meta.today() : null, weekly: g.weekly ? g.daily.week : null, chal: g.chal || null, ct: g.chalTypes && g.chalTypes.length ? g.chalTypes : undefined,
       money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best,
       towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined })),
+      traps: g.traps.map(t => ({ k: t.k, c: t.c, r: t.r, t: Math.round(t.t * 10) / 10, h: t.horiz ? 1 : 0 })),
       hero: g.hero ? { l: g.hero.level, xp: Math.round(g.hero.xp), x: Math.round(g.hero.x), y: Math.round(g.hero.y), k: g.hero.kills, d: Math.round(g.hero.damageDealt) } : null };
     try { localStorage.setItem(this.KEY, JSON.stringify(d)); return true; } catch (e) { return false; }
   },
@@ -8495,6 +8504,7 @@ const SaveGame = {
       t.level = Math.min(q.l, t.maxLevel); t.invested = q.inv; t.targetMode = q.m || 'first'; t.damageDealt = q.dmg || 0; t.bonusDealt = q.bd || 0; t.kills = q.k || 0; t.spec = q.sp || null; t.dropAnim = 0;
       g.towers.push(t); if (g.map.open) g.map.setBlocked(q.c, q.r, true);
     }
+    for (const q of d.traps || []) if (SPC[q.k] && g.trapCellOk(q.c, q.r)) g.traps.push({ k: q.k, c: q.c, r: q.r, x: (q.c + 0.5) * T, y: (q.r + 0.5) * T, t: q.t, max: SPC[q.k].time || 0, horiz: !!q.h, seed: Math.random() });
     if (d.hero && g.hero) { const h = g.hero; h.level = clamp(d.hero.l, 1, h.maxLevel); h.xp = d.hero.xp; h.x = h.tx = d.hero.x; h.y = h.ty = d.hero.y; h.kills = d.hero.k || 0; h.damageDealt = d.hero.d || 0; }
     g.nextWaveTimer = Math.max(CONFIG.waves.breakTime, 8);
     g.banner = { text: 'WEITER GEHT\'S', sub: 'Spielstand geladen · Welle ' + (d.wave + 1) + ' kommt gleich', life: 3.5, max: 3.5 };
@@ -8563,7 +8573,7 @@ class Game {
     this.speed = 1; this.paused = false; this.state = 'playing'; this.time = 0; this.flash = 0; this.banner = null; this.shake = 0;
     this.demo = false; this.coins = [];
     this.hero = null; this.heroSel = false;
-    this.spCd = {}; this.nukes = []; this.strikes = []; this.aimNuke = false; this.nukeTarget = null; this.hoverPt = null;   // aimNuke = Schlüssel der Spezialwaffe beim Zielen
+    this.spCd = {}; this.nukes = []; this.strikes = []; this.traps = []; this.aimNuke = false; this.nukeTarget = null; this.hoverPt = null;   // aimNuke = Schlüssel der Spezialwaffe beim Zielen
     const rnd = seededRandom(hashStr(this.mapDef.id) + 3);
     this.clouds = Array.from({ length: 4 }, (_, i) => ({ x: rnd() * W * 1.4 - W * 0.2, y: rnd() * H, s: 1.2 + rnd() * 1.2, v: 6 + rnd() * 6 }));
     this.stats = { kills: 0, leaked: 0, earned: 0, built: 0, upgrades: 0, damage: 0, time: 0, wavesCleared: 0, bosses: 0, early: 0 };
@@ -8591,7 +8601,7 @@ class Game {
   }
   /* ---------- Türme ---------- */
   towerAt(c, r) { return this.towers.find(t => t.col === c && t.row === r) || null; }
-  canPlaceAt(c, r) { return this.map.canBuild(c, r) && !this.towerAt(c, r) && (!this.map.open || !this.blocksPath(c, r)); }
+  canPlaceAt(c, r) { return this.map.canBuild(c, r) && !this.towerAt(c, r) && !this.trapAt(c, r) && (!this.map.open || !this.blocksPath(c, r)); }
   /** Offene Karte: würde ein Turm auf (c, r) den Weg versperren oder auf einer Drohne landen? */
   blocksPath(c, r) {
     const m = this.map, idx = r * COLS + c;
@@ -8710,9 +8720,20 @@ class Game {
   dropNuke(x, y) { return this.useSpecial('nuke', x, y); }
   /** Spezialwaffe k an Stelle x/y (Pixel) auslösen */
   useSpecial(k, x, y) {
-    const S = SPC[k]; if (!S || this.noSpecials) return false;
+    const S = SPC[k]; if (!S || (this.noSpecials && !S.trap)) return false;
     if (!this.specialReady(k)) { this.floatText(x, y, 'Lädt noch ' + Math.ceil(this.spCd[k] || 0) + ' s', '#ff8080', 13); this.sfx('error'); return false; }
     if (this.money < S.cost) { this.floatText(x, y, 'Zu wenig Geld (' + S.cost + ')', '#ff8080', 13); this.sfx('error'); return false; }
+    if (S.trap) {
+      const c = Math.floor(x / T), r = Math.floor(y / T);
+      if (!this.trapCellOk(c, r)) { this.floatText(x, y, this.map.open ? 'Nur auf freie Felder' : 'Fallen nur auf den Weg', '#ff8080', 13); this.sfx('error'); return false; }
+      if (this.traps.filter(t => t.k === k).length >= S.max) { this.floatText(x, y, 'Höchstens ' + S.max + '× ' + S.name, '#ff8080', 13); this.sfx('error'); return false; }
+      this.money -= S.cost; this.spCd[k] = S.cooldown; this.aimNuke = false; this.nukeTarget = null; this.stats.traps = (this.stats.traps || 0) + 1;
+      // Zaun quer zum Weg: verläuft der Weg links-rechts, steht der Zaun senkrecht dazu
+      const m = this.map, nx = m.open ? m.nextCell(c, r) : null, horiz = m.open ? !!nx && nx.r === r : (m.isPath(c - 1, r) || m.isPath(c + 1, r)) && !(m.isPath(c, r - 1) || m.isPath(c, r + 1));
+      this.traps.push({ k, c, r, x: (c + 0.5) * T, y: (r + 0.5) * T, t: S.time || 0, max: S.time || 0, horiz, seed: Math.random() });
+      this.particles.ring((c + 0.5) * T, (r + 0.5) * T, T * 0.6, S.color, 0.4); this.sfx('build');
+      return true;
+    }
     this.money -= S.cost; this.spCd[k] = S.cooldown; this.aimNuke = false; this.nukeTarget = null; this.stats.specials = (this.stats.specials || 0) + 1;
     if (k === 'nuke') { this.nukes.push({ x, y, t: 0 }); this.stats.nukes = (this.stats.nukes || 0) + 1; this.sfx('nukefall'); }
     else if (k === 'emp') this.detonateEmp(x, y);
@@ -8729,6 +8750,45 @@ class Game {
       this.sfx('jet');
     } else if (k === 'orbital') { this.strikes.push({ k, x, y, t: 0, dur: S.time, tick: 0 }); this.sfx('orbital'); }
     return true;
+  }
+  /* ---------- Fallen ---------- */
+  trapAt(c, r) { return this.traps.find(t => t.c === c && t.r === r) || null; }
+  trapCount(k) { let n = 0; for (const t of this.traps) if (t.k === k) n++; return n; }
+  trapCellOk(c, r) {
+    if (c < 0 || r < 0 || c >= COLS || r >= ROWS || this.trapAt(c, r)) return false;
+    return this.map.open ? this.map.canBuild(c, r) && !this.towerAt(c, r) : this.map.isPath(c, r);
+  }
+  updateTraps(dt) {
+    if (!this.traps.length) return;
+    const fight = this.activeWaves.length > 0 || this.enemies.length > 0;
+    for (const tr of this.traps) {
+      const S = SPC[tr.k], R = S.radius * T;
+      if (tr.k === 'mine') {
+        const hit = this.enemies.find(e => e.alive && !e.flying && dist2(e.x, e.y, tr.x, tr.y) < (T * 0.42 + e.radius * 0.5) ** 2);
+        if (hit) {
+          const D = this.specialDamage(S.damage);
+          for (const e of this.enemies) if (e.alive && !e.flying && dist2(e.x, e.y, tr.x, tr.y) <= (R + e.radius * 0.5) ** 2) e.takeDamage(D, false, null, this);
+          this.explosion(tr.x, tr.y, R, false); this.shakeIt(4); this.sfx('explode'); tr.dead = true;
+        }
+        continue;
+      }
+      if (fight) tr.t -= dt;
+      if (tr.t <= 0) { tr.dead = true; this.particles.smoke(tr.x, tr.y, 6, 0.6); continue; }
+      for (const e of this.enemies) {
+        if (!e.alive || e.flying || dist2(e.x, e.y, tr.x, tr.y) > (R + e.radius * 0.3) ** 2) continue;
+        if (tr.k === 'oil') e.applySlow(S.slow * (e.boss ? 0.5 : 1), 0.3);
+        else if (tr.k === 'fence') {
+          e.takeDamage(this.specialDamage(S.damage) * dt, true, null, this);
+          e.fenceT = (e.fenceT || 0) - dt;
+          if (e.fenceT <= 0 && e.alive) {
+            e.fenceT = 1.5; e.stunT = Math.max(e.stunT || 0, e.boss ? 0.15 : S.stun);
+            this.particles.burst(e.x, e.y, { count: 5, colors: ['#bff0ff', '#7ad8ff', '#ffffff'], speed: 110, life: 0.25, size: 2, type: 'spark', z: enemyZ(e) });
+            if (Math.random() < 0.5) this.sfx('zap');
+          }
+        }
+      }
+    }
+    if (this.traps.some(t => t.dead)) this.traps = this.traps.filter(t => !t.dead);
   }
   detonateEmp(x, y) {
     const S = SPC.emp, R = S.radius * T, D = this.specialDamage(S.damage), P = this.particles; let hits = 0;
@@ -8956,6 +9016,7 @@ class Game {
     if (this.hero) this.hero.update(dt, this);
     for (const p of this.projectiles) p.update(dt, this);
     for (const k in this.spCd) if (this.spCd[k] > 0) this.spCd[k] = Math.max(0, this.spCd[k] - dt);
+    this.updateTraps(dt);
     if (this.strikes.length) { for (const st of this.strikes) this.updateStrike(st, dt); this.strikes = this.strikes.filter(st => !st.done); }
     if (this.nukes.length) {
       for (const n of this.nukes) { n.t += dt; if (n.t >= CONFIG.nuke.fall) { n.done = true; this.detonateNuke(n); } }
@@ -9170,7 +9231,7 @@ class Game {
     c.globalAlpha = 1;
     if (this.aimNuke && this.nukeTarget) {
       const p = R3D.project(this.nukeTarget.x, this.nukeTarget.y, T * 1.6);
-      this.label(c, 'Nochmal tippen zum Auslösen', p.x, p.y, SPC[this.aimNuke] ? SPC[this.aimNuke].color : '#ffd27a', 13 * ks);
+      this.label(c, SPC[this.aimNuke] && SPC[this.aimNuke].trap ? 'Nochmal tippen zum Legen' : 'Nochmal tippen zum Auslösen', p.x, p.y, SPC[this.aimNuke] ? SPC[this.aimNuke].color : '#ffd27a', 13 * ks);
     }
     if (this.placingType && this.pendingCell && this.canPlaceAt(this.pendingCell.c, this.pendingCell.r)) {
       const p = R3D.project((this.pendingCell.c + 0.5) * T, (this.pendingCell.r + 0.5) * T, T * 1.6);
@@ -11276,6 +11337,73 @@ const R3D = {
     // Mündungsfeuer an der rechten Faust
     if (R.mz > 0) { R.mz -= dt; const v = this._hMz || (this._hMz = new THREE.Vector3()); R.palm.getWorldPosition(v); this.addGlow(v.x, v.y, v.z, 0.26, 0.5, 1, 1, 1.5); }
   },
+  trapKit() {
+    if (this._trapKit) return this._trapKit;
+    const K = this._trapKit = {};
+    K.mBase = new THREE.CylinderGeometry(0.2, 0.25, 0.07, 22); K.mTop = new THREE.CylinderGeometry(0.135, 0.165, 0.05, 20);
+    K.mBand = new THREE.CylinderGeometry(0.252, 0.252, 0.022, 24, 1, true); K.mBtn = new THREE.CylinderGeometry(0.045, 0.05, 0.035, 12);
+    K.mBolt = new THREE.CylinderGeometry(0.018, 0.018, 0.02, 6);
+    K.band = this.std('#f0b92a', 0.2, 0.5, { emissive: '#3a2600', emissiveIntensity: 0.4 });
+    K.post = new THREE.BoxGeometry(0.085, 0.5, 0.085); K.foot = new THREE.BoxGeometry(0.18, 0.05, 0.18); K.ins = new THREE.CylinderGeometry(0.032, 0.032, 0.06, 10);
+    K.stripe = new THREE.BoxGeometry(0.092, 0.05, 0.092); K.field = new THREE.PlaneGeometry(1, 1);
+    K.wireG = new THREE.CylinderGeometry(0.014, 0.014, 1, 6); K.lampG = new THREE.SphereGeometry(0.03, 10, 8); K.signG = new THREE.BoxGeometry(0.13, 0.09, 0.012);
+    K.drop = new THREE.CircleGeometry(1, 14);
+    {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d');
+      c.fillStyle = '#0c0a07'; c.fillRect(0, 0, 256, 256);
+      c.globalCompositeOperation = 'lighter';
+      const blobs = [['#6a3cff', 70, 90, 70], ['#11c4b0', 170, 80, 60], ['#e0a030', 150, 170, 70], ['#d03ab0', 80, 180, 55], ['#2a7cff', 128, 128, 45]];
+      for (const [col, x, y, r] of blobs) { const gr = c.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col + '55'); gr.addColorStop(1, col + '00'); c.fillStyle = gr; c.fillRect(0, 0, 256, 256); }
+      c.lineWidth = 3;
+      for (let i = 0; i < 9; i++) { c.strokeStyle = ['#7a5cff', '#20d0b8', '#f0b040', '#e050c0'][i % 4] + '30'; c.beginPath(); c.ellipse(128 + Math.sin(i * 2.1) * 30, 128 + Math.cos(i * 1.7) * 30, 30 + i * 9, 20 + i * 7, i * 0.7, 0, TAU * 0.7); c.stroke(); }
+      K.oilTex = new THREE.CanvasTexture(cv); K.oilTex.colorSpace = THREE.SRGBColorSpace;
+    }
+    return K;
+  },
+  buildTrap(tr) {
+    const K = this.trapKit(), M = this.M, g = new THREE.Group(), add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+    const o = { obj: g, kind: 'trap', drop: 0, mats: [] };
+    if (tr.k === 'mine') {
+      add(K.mBase, M.dark, 0, 0.035, 0); add(K.mBand, K.band, 0, 0.04, 0); add(K.mTop, M.metal, 0, 0.085, 0);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3; add(K.mBolt, M.steel, Math.cos(a) * 0.19, 0.072, Math.sin(a) * 0.19); }
+      o.led = this.glowMat('#ff2a1a', 4); o.mats.push(o.led); add(K.mBtn, o.led, 0, 0.12, 0);
+      g.rotation.y = tr.seed * TAU;
+    } else if (tr.k === 'oil') {
+      // unregelmäßige Pfütze mit schillerndem Ölfilm
+      const sh = new THREE.Shape(), n = 40, R = 0.36, sd = tr.seed * 20;
+      for (let i = 0; i <= n; i++) {
+        const a = i / n * TAU, r = R * (1 + 0.16 * Math.sin(3 * a + sd) + 0.09 * Math.sin(5 * a + sd * 1.7) + 0.05 * Math.sin(9 * a + sd * 0.6));
+        if (i === 0) sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); else sh.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      o.mat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: K.oilTex, roughness: 0.08, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03, iridescence: 0.8, iridescenceIOR: 1.32, iridescenceThicknessRange: [180, 620],
+        envMapIntensity: 2.2, transparent: true, opacity: 0.95, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+      o.mats.push(o.mat);
+      const pg = new THREE.ShapeGeometry(sh, 2), pu = pg.attributes.uv, pp = pg.attributes.position;
+      for (let i = 0; i < pu.count; i++) pu.setXY(i, pp.getX(i) / (R * 2.8) + 0.5, pp.getY(i) / (R * 2.8) + 0.5);
+      const p = new THREE.Mesh(pg, o.mat); p.rotation.x = -Math.PI / 2; p.position.y = 0.018; p.receiveShadow = true; p.renderOrder = 3; g.add(p); o.puddle = p;
+      for (let i = 0; i < 5; i++) {
+        const a = tr.seed * 31 + i * 1.37, r = R * (1.12 + 0.18 * ((i * 0.618 + tr.seed) % 1)), s = 0.025 + 0.025 * ((i * 0.37 + tr.seed * 3) % 1);
+        const d = new THREE.Mesh(K.drop, o.mat); d.scale.setScalar(s); d.rotation.x = -Math.PI / 2; d.position.set(Math.cos(a) * r, 0.018, Math.sin(a) * r); d.renderOrder = 3; p.add(d); d.rotation.x = 0; d.position.set(Math.cos(a) * r, Math.sin(a) * r, 0);
+      }
+      o.obj.renderOrder = 3;
+    } else if (tr.k === 'fence') {
+      // zwei Pfosten am Wegrand, drei leuchtende Drähte quer über den Weg
+      const half = 0.44;
+      o.wire = this.glowMat('#7ad8ff', 2.4); o.lamp = this.glowMat('#ffb020', 5); o.mats.push(o.wire, o.lamp);
+      o.fieldMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.9, 1.4), transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); o.mats.push(o.fieldMat);
+      for (const sx of [-half, half]) {
+        add(K.foot, M.dark, sx, 0.025, 0); add(K.post, M.dark, sx, 0.27, 0);
+        for (const h of [0.08, 0.44]) add(K.stripe, K.band, sx, h, 0);
+        for (const h of [0.14, 0.24, 0.34]) add(K.ins, M.white, sx, h, 0).rotation.z = Math.PI / 2;
+        add(K.lampG, o.lamp, sx, 0.54, 0);
+      }
+      add(K.signG, K.band, -half, 0.4, 0.05);
+      { const f = new THREE.Mesh(K.field, o.fieldMat); f.scale.set(half * 2, 0.28, 1); f.position.y = 0.24; f.renderOrder = 6; g.add(f); }
+      for (const h of [0.14, 0.24, 0.34]) { const w = add(K.wireG, o.wire, 0, h, 0); w.rotation.z = Math.PI / 2; w.scale.y = half * 2; w.castShadow = false; }
+      g.rotation.y = tr.horiz ? Math.PI / 2 : 0;
+    }
+    return o;
+  },
   sync(game, dt) {
     const time = this.time;
     for (const [, o] of this.objects) o.seen = false;
@@ -11356,6 +11484,29 @@ const R3D = {
       if (o.tier !== tier) { o.tier = tier; u.accent.color.set(['#13a4e2', '#7b4dff', '#ffb820'][tier]); u.accent.metalness = tier === 2 ? 0.9 : 0.55; u.accent.roughness = tier === 2 ? 0.18 : 0.26; }
       this.addGlow(x, 0.04, z, 0.5, 0.25, 0.85, 1, 0.4 + 0.12 * Math.sin(time * 7) + (h.moving ? 0.2 : 0));
       if (o.vel[0] > 24 || o.vel[1] > 24) { const v = this._hMz || (this._hMz = new THREE.Vector3()); u.muzzles[o.vel[1] > 24 ? 1 : 0].getWorldPosition(v); this.addGlow(v.x, v.y, v.z, 0.2, 0.5, 1, 1, 1.3); }
+      }
+    }
+    // ---- Fallen ----
+    for (const tr of game.traps) {
+      const o = this.track(tr, () => this.buildTrap(tr)), x = this.X(tr.x), z = this.Z(tr.y), life = tr.max ? clamp(tr.t / tr.max, 0, 1) : 1;
+      o.obj.position.set(x, 0, z);
+      if (o.drop < 1) { o.drop = Math.min(1, o.drop + dt * 3.5); o.obj.position.y = (1 - o.drop) ** 2 * 1.2; }
+      if (tr.k === 'mine') {
+        const bl = (Math.sin(time * 5 + tr.seed * 9) > 0.55 ? 1 : 0.15), near = game.enemies.some(e => e.alive && !e.flying && dist2(e.x, e.y, tr.x, tr.y) < (T * 1.6) ** 2);
+        o.led.emissiveIntensity = near ? 4 + 3 * Math.sin(time * 30) : 0.6 + bl * 5;
+        this.addGlow(x, 0.16, z, near ? 0.32 : 0.2, 1, 0.18, 0.08, near ? 1.2 : bl * 0.85);
+      } else if (tr.k === 'oil') {
+        const f = 0.72 + 0.28 * Math.min(1, life * 1.6); o.puddle.scale.set(f, f, 1); o.mat.opacity = 0.55 + 0.4 * Math.min(1, life * 3);
+        o.puddle.rotation.z = tr.seed * 6;
+      } else if (tr.k === 'fence') {
+        const zap = game.enemies.some(e => e.alive && !e.flying && dist2(e.x, e.y, tr.x, tr.y) < (SPC.fence.radius * T + e.radius * 0.3) ** 2);
+        const fl = Math.random() < (zap ? 0.5 : 0.06) ? 2.2 : 1;
+        o.wire.emissiveIntensity = (1.6 + 2.2 * life) * fl * (zap ? 1.8 : 1);
+        o.fieldMat.opacity = (0.05 + 0.08 * life) * fl * (zap ? 2.5 : 1) * (0.8 + 0.2 * Math.sin(time * 23 + tr.seed * 5));
+        o.lamp.emissiveIntensity = Math.sin(time * 4 + tr.seed * 7) > 0 ? 5 : 0.5;
+        const ax = tr.horiz ? 0 : 1, az = tr.horiz ? 1 : 0;
+        if (zap) { const f = Math.random() - 0.5; this.addGlow(x + ax * f * 0.8, 0.12 + Math.random() * 0.22, z + az * f * 0.8, 0.28, 0.55, 0.9, 1, 1.4); if (Math.random() < 0.3) this.light(x, 0.35, z, '#7ad8ff', 2.5, 0); }
+        else if (fl > 1) { const f = Math.random() - 0.5; this.addGlow(x + ax * f * 0.8, 0.22, z + az * f * 0.8, 0.16, 0.55, 0.9, 1, 0.9); }
       }
     }
     // ---- Gegner ----
@@ -11748,9 +11899,9 @@ const R3D = {
       const nk = game.nukes && game.nukes[0], tp = nk || (game.aimNuke ? game.nukeTarget || game.hoverPt : null);
       this.nukeMesh.visible = !!tp;
       if (tp) {
-        const k = nk ? 'nuke' : game.aimNuke, S = SPC[k] || SPC.nuke;
-        const ok = !!nk || (game.specialReady(k) && game.money >= S.cost), u = this.nukeMesh.material.uniforms;
-        this.nukeMesh.position.set(this.X(tp.x), 0.045, this.Z(tp.y)); this.nukeMesh.scale.setScalar(k === 'air' ? S.length / 2 : S.radius);
+        const k = nk ? 'nuke' : game.aimNuke, S = SPC[k] || SPC.nuke, tc = S.trap ? { c: Math.floor(tp.x / T), r: Math.floor(tp.y / T) } : null;
+        const ok = !!nk || (game.specialReady(k) && game.money >= S.cost && (!tc || (game.trapCellOk(tc.c, tc.r) && game.trapCount(k) < S.max))), u = this.nukeMesh.material.uniforms;
+        if (tc) this.nukeMesh.position.set(tc.c + 0.5 - COLS / 2, 0.045, tc.r + 0.5 - ROWS / 2); else this.nukeMesh.position.set(this.X(tp.x), 0.045, this.Z(tp.y)); this.nukeMesh.scale.setScalar(k === 'air' ? S.length / 2 : S.radius);
         u.uCol.value.set(nk ? '#ff3a22' : ok ? S.color : '#ff5a5a'); u.uStrong.value = nk ? 0.75 + 0.25 * Math.sin(this.time * 18) : 0.85 + 0.15 * Math.sin(this.time * 6);
       }
     }
@@ -11779,6 +11930,14 @@ const R3D = {
         this.hoverMesh.visible = true; this.hoverMesh.position.set(cell.c + 0.5 - COLS / 2, 0.04, cell.r + 0.5 - ROWS / 2);
         this.hoverMesh.material.color.set(ok ? '#3ee68c' : '#ff4646');
       } else { if (this.ghost) this.ghost.visible = false; this.hoverMesh.visible = false; }
+    } else if (game.aimNuke && SPC[game.aimNuke] && SPC[game.aimNuke].trap) {
+      let n = 0;
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (game.trapCellOk(c, r)) { this.M4.makeTranslation(c + 0.5 - COLS / 2, 0, r + 0.5 - ROWS / 2); this.gridMesh.setMatrixAt(n++, this.M4); }
+      this.gridMesh.count = n; this.gridMesh.instanceMatrix.needsUpdate = true;
+      const tp = game.nukeTarget || game.hoverPt, cell = tp && { c: Math.floor(tp.x / T), r: Math.floor(tp.y / T) };
+      this.hoverMesh.visible = !!cell;
+      if (cell) { this.hoverMesh.position.set(cell.c + 0.5 - COLS / 2, 0.04, cell.r + 0.5 - ROWS / 2); this.hoverMesh.material.color.set(game.trapCellOk(cell.c, cell.r) ? '#3ee68c' : '#ff4646'); }
+      if (this.ghost) this.ghost.visible = false;
     } else {
       this.gridMesh.count = 0; this.hoverMesh.visible = false;
       if (this.ghost) this.ghost.visible = false;
@@ -11974,6 +12133,7 @@ const UI = {
       shop.appendChild(hb);
       const dv = document.createElement('div'); dv.className = 'sp-div'; dv.id = 'spDiv'; dv.innerHTML = '<span>Spezialwaffen</span>'; shop.appendChild(dv);
       for (const [k, S] of Object.entries(CONFIG.specials)) {
+        if (S.trap && !$('trapDiv')) { const td = document.createElement('div'); td.className = 'sp-div'; td.id = 'trapDiv'; td.innerHTML = '<span>Fallen</span>'; shop.appendChild(td); }
         const nb = document.createElement('button');
         nb.className = 'shop-item nuke-item'; nb.id = k === 'nuke' ? 'nukeBtn' : 'sp_' + k; nb.style.setProperty('--c', S.color); nb.title = S.name + ' (Taste ' + S.key + '): ' + S.role;
         nb.innerHTML = `<canvas width="100" height="100"></canvas><span class="txt"><span class="nm">${S.name}</span><span class="role">${S.role}</span><span class="cost" id="${k === 'nuke' ? 'nukeInfo' : 'spInfo_' + k}">💰 ${S.cost}</span></span><span class="key">${S.key}</span>`;
@@ -12332,8 +12492,9 @@ const UI = {
   },
   heroAbility() { if (game && game.hero && game.state === 'playing' && !game.demo) { game.hero.useAbility(game); if (game.heroSel) this.refreshInfo(); } },
   toggleSpecial(k) {
-    if (!game || game.state !== 'playing' || game.demo || game.noSpecials) return;
     const S = SPC[k];
+    if (!game || game.state !== 'playing' || game.demo || !S || (game.noSpecials && !S.trap)) return;
+    if (game.aimNuke !== k && S.trap && game.trapCount(k) >= S.max) { game.sfx('error'); this.toastNuke('Höchstens ' + S.max + '× ' + S.name + ' gleichzeitig'); return; }
     if (game.aimNuke !== k && !game.specialReady(k)) { game.sfx('error'); this.toastNuke(S.name + ' lädt noch ' + Math.ceil(game.spCd[k] || 0) + ' s'); return; }
     if (game.aimNuke !== k && game.money < S.cost) { game.sfx('error'); this.toastNuke('Zu wenig Geld: ' + S.name + ' kostet ' + S.cost); return; }
     game.aimNuke = game.aimNuke === k ? false : k; game.nukeTarget = null;
@@ -12398,17 +12559,21 @@ const UI = {
       return;
     }
     if (aim) {
-      const k = game.aimNuke, N = SPC[k] || SPC.nuke, D = fmt(game.specialDamage(N.damage));
-      const rows = k === 'emp' ? [['Lähmung', N.stun + ' s'], ['Radius', N.radius.toFixed(1)], ['Schaden', D]]
+      const k = game.aimNuke, N = SPC[k] || SPC.nuke, D = N.damage ? fmt(game.specialDamage(N.damage)) : '';
+      const rows = k === 'mine' ? [['Schaden', D], ['Radius', N.radius.toFixed(1)], ['Trifft', 'Bodendrohnen, einmal']]
+        : k === 'oil' ? [['Bremst', Math.round(N.slow * 100) + ' %'], ['Hält', N.time + ' s Kampf'], ['Trifft', 'Bodendrohnen']]
+        : k === 'fence' ? [['Schaden/s', D], ['Lähmung', String(N.stun).replace('.', ',') + ' s alle 1,5 s'], ['Hält', N.time + ' s Kampf']]
+        : k === 'emp' ? [['Lähmung', N.stun + ' s'], ['Radius', N.radius.toFixed(1)], ['Schaden', D]]
         : k === 'air' ? [['Bomben', N.bombs + ' × ' + D], ['Länge', N.length + ' Felder'], ['Trifft', 'Bodendrohnen']]
         : k === 'orbital' ? [['Schaden/s', D], ['Dauer', String(N.time).replace('.', ',') + ' s'], ['Radius', N.radius.toFixed(1)]]
         : [['Schaden (Mitte)', D], ['Radius', N.radius.toFixed(1)]];
-      rows.push(['Nachladen', N.cooldown + ' s']);
+      if (N.trap) rows.push(['Liegen', game.trapCount(k) + ' / ' + N.max]); else rows.push(['Nachladen', N.cooldown + ' s']);
+      const tip = N.trap ? (game.map.open ? 'Auf ein freies Feld legen, über das die Drohnen fahren.' : 'Auf ein Wegfeld legen.') + ' Touch: Feld antippen, dann nochmal tippen zum Legen.' : 'Auf die Karte klicken. Touch: Ziel antippen, dann nochmal tippen zum Auslösen.';
       info.innerHTML = `<div class="title" style="color:${N.color}">${N.icon} ${N.name}<span class="lvl">💰 ${N.cost}</span>${X}</div>
         <p class="desc">${N.desc}</p>
         <table>${rows.map(([a, b]) => `<tr><td>${a}</td><td class="v">${b}</td></tr>`).join('')}</table>
-        <p class="muted hint" style="margin-top:6px">Auf die Karte klicken. Touch: Ziel antippen, dann nochmal tippen zum Auslösen.</p>
-        <p class="muted thint">Ziel antippen, nochmal tippen zum Auslösen</p>
+        <p class="muted hint" style="margin-top:6px">${tip}</p>
+        <p class="muted thint">${N.trap ? 'Wegfeld antippen, nochmal tippen zum Legen' : 'Ziel antippen, nochmal tippen zum Auslösen'}</p>
         <div class="actions" style="grid-template-columns:1fr"><button data-action="cancel">Abbrechen (Esc)</button></div>`;
       return;
     }
@@ -12540,7 +12705,7 @@ const UI = {
     Ambience.want = !game.demo && game.state === 'playing' && game.weather ? game.mapDef.weather : null; Ambience.tick();
     {
       const on = !game.demo && game.state === 'playing' && !!R3D.ok;
-      $('spDiv').classList.toggle('on', on && !game.noSpecials);
+      $('spDiv').classList.toggle('on', on && !game.noSpecials); $('trapDiv').classList.toggle('on', on);
       {
         const hb = $('heroBtn'), h = game.hero, hon = on && !!h; hb.classList.toggle('on', hon); $('heroDiv').classList.toggle('on', hon);
         if (hon) {
@@ -12552,11 +12717,11 @@ const UI = {
         }
       }
       for (const [k, S] of Object.entries(SPC)) {
-        const non = on && !game.noSpecials, nb = $(k === 'nuke' ? 'nukeBtn' : 'sp_' + k); nb.classList.toggle('on', non); if (!non) continue;
-        const ready = game.specialReady(k), rich = game.money >= S.cost, cd = game.spCd[k] || 0;
+        const non = on && (!game.noSpecials || S.trap), nb = $(k === 'nuke' ? 'nukeBtn' : 'sp_' + k); nb.classList.toggle('on', non); if (!non) continue;
+        const ready = game.specialReady(k), rich = game.money >= S.cost, cd = game.spCd[k] || 0, full = S.trap && game.trapCount(k) >= S.max;
         nb.style.setProperty('--p', ready ? 0 : (cd / S.cooldown).toFixed(3));
-        setText($(k === 'nuke' ? 'nukeInfo' : 'spInfo_' + k), !ready ? (cd > 0 ? '⏳ ' + Math.ceil(cd) + ' s' : S.icon + ' …') : '💰 ' + S.cost);
-        nb.classList.toggle('cant', !ready || !rich); nb.classList.toggle('ready', ready && rich && game.aimNuke !== k); nb.classList.toggle('aim', game.aimNuke === k);
+        setText($(k === 'nuke' ? 'nukeInfo' : 'spInfo_' + k), !ready ? (cd > 0 ? '⏳ ' + Math.ceil(cd) + ' s' : S.icon + ' …') : '💰 ' + S.cost + (S.trap ? ' · ' + game.trapCount(k) + '/' + S.max : ''));
+        nb.classList.toggle('cant', !ready || !rich || full); nb.classList.toggle('ready', ready && rich && game.aimNuke !== k); nb.classList.toggle('aim', game.aimNuke === k);
       }
     }
     (this._speedBtns || (this._speedBtns = [...document.querySelectorAll('.speedBtn')])).forEach(b => b.classList.toggle('active', +b.dataset.speed === game.speed));
@@ -12822,6 +12987,7 @@ function handleTap(e) {
   }
   if (game.aimNuke) {
     if (p.c < 0 || p.c >= COLS || p.r < 0 || p.r >= ROWS) return;
+    if (SPC[game.aimNuke] && SPC[game.aimNuke].trap) { p.x = (p.c + 0.5) * T; p.y = (p.r + 0.5) * T; }
     const nt = game.nukeTarget, near = nt && dist2(nt.x, nt.y, p.x, p.y) < (T * 0.9) ** 2;
     if (e.pointerType === 'mouse' || near) { if (game.useSpecial(game.aimNuke, near ? nt.x : p.x, near ? nt.y : p.y)) UI.renderInfo(); }
     else game.nukeTarget = { x: p.x, y: p.y };
