@@ -15,7 +15,7 @@
 <title>Solar Guard – Tower Defense</title>
 <!--
   SOLAR GUARD – Tower Defense
-  Eine Gruppe kleiner Roboter verteidigt eine Solarfarm gegen einfallende Schrottdrohnen.
+  Der Orden der Sonnenwacht verteidigt den Sonnenkern gegen die Schrottbrut aus Rost und Schlacke.
 
   Aufbau dieser Datei (alles in einer Datei, keine externen Bibliotheken, keine Bilddateien):
     1. CONFIG ............ ALLE Balancing-Werte: Türme, Gegner, Wellen, Schwierigkeit, Karten
@@ -869,16 +869,16 @@ button.big{border-radius:3px;letter-spacing:.08em}
 </div>
     <aside id="sidebar">
       <section id="shopSec">
-        <h2>Roboter-Werkstatt</h2>
+        <h2>Arsenal</h2>
         <div id="shop"></div>
       </section>
       <section id="infoSec">
         <div id="info"></div>
         <div class="help">
-          <b>Bauen:</b> Roboter wählen, dann auf ein Fundament neben dem Pfad klicken (Touch: antippen, nochmal tippen).<br>
-          <b>Roboter antippen:</b> Upgrade, Verkaufen, Zielmodus.<br>
-          <b>Tasten:</b> 1–9 Roboter (5 = Solarblock) · Leertaste Pause · N Welle · U Upgrade · Entf Verkaufen · M Ton · Esc Abbrechen · Shift+Klick mehrfach bauen<br><b>Kamera:</b> Mausrad/zwei Finger zoomen · rechte Maustaste verschieben · mittlere Maustaste, Shift+Mausrad, Tasten , und . oder zwei Finger drehen · 0 Reset<br>
-          <small style="opacity:.7">Held Volt und Stampfer: „Animated Mech Pack“ von Quaternius (CC0) · Geräusche: Kenney (CC0) · Musik: „Observing the Star“ von yd, „Determined Pursuit“ von emmama, „Epic Boss Battle“ von Juhani Junkala (alle CC0, OpenGameArt)</small>
+          <b>Bauen:</b> Turm wählen, dann auf ein Fundament neben dem Pfad klicken (Touch: antippen, nochmal tippen).<br>
+          <b>Turm antippen:</b> Upgrade, Verkaufen, Zielmodus.<br>
+          <b>Tasten:</b> 1–9 Türme (5 = Solarblock) · Leertaste Pause · N Welle · U Upgrade · Entf Verkaufen · M Ton · Esc Abbrechen · Shift+Klick mehrfach bauen<br><b>Kamera:</b> Mausrad/zwei Finger zoomen · rechte Maustaste verschieben · mittlere Maustaste, Shift+Mausrad, Tasten , und . oder zwei Finger drehen · 0 Reset<br>
+          <small style="opacity:.7">Held Volt und Stampfer: „Animated Mech Pack“ von Quaternius (CC0) · Geräusche: Kenney (CC0) · Musik: „Cathedral“ von Umplix, „Heavy Battle 2“ von MintoDog, „Fall of Nightmares“ von nene (alle CC0, OpenGameArt)</small>
         </div>
       </section>
     </aside>
@@ -894,7 +894,7 @@ button.big{border-radius:3px;letter-spacing:.08em}
     <div class="start-head">
       <div>
         <h1>SOLAR GUARD</h1>
-        <p class="sub">Eine Truppe kleiner Roboter verteidigt die Solarfarm gegen einfallende Schrottdrohnen. Spiele dich durch 40 Level in 4 Kapiteln, sammle Sterne und erforsche dauerhafte Verbesserungen.</p>
+        <p class="sub">Der Orden der Sonnenwacht verteidigt den Sonnenkern gegen die Schrottbrut: Bestien aus Rost und Schlacke. Spiele dich durch 40 Level in 4 Kapiteln, sammle Sterne und erforsche dauerhafte Verbesserungen.</p>
       </div>
       <div id="profileChip" class="profile-chip"></div>
       <button id="setBtnStart" class="gear-btn" title="Einstellungen">⚙</button>
@@ -6238,9 +6238,9 @@ const CONFIG = {
   sellRefund: 0.7,       // 70 % des investierten Geldes beim Verkauf
 
   difficulties: {
-    easy:   { label: 'Leicht', hint: 'Mehr Startgeld, schwächere Drohnen', startMoney: 320, hpMul: 0.85, speedMul: 0.95, rewardMul: 1.1,  scoreMul: 0.75 },
+    easy:   { label: 'Leicht', hint: 'Mehr Startgeld, schwächere Bestien', startMoney: 320, hpMul: 0.85, speedMul: 0.95, rewardMul: 1.1,  scoreMul: 0.75 },
     normal: { label: 'Normal', hint: 'Fordernd – Planung nötig',            startMoney: 240, hpMul: 1.15, speedMul: 1.0,  rewardMul: 0.95, scoreMul: 1.0  },
-    hard:   { label: 'Schwer', hint: 'Zähe, schnelle Drohnen, wenig Geld',  startMoney: 200, hpMul: 1.45, speedMul: 1.1,  rewardMul: 0.85, scoreMul: 1.5  },
+    hard:   { label: 'Schwer', hint: 'Zähe, schnelle Bestien, wenig Geld',  startMoney: 200, hpMul: 1.45, speedMul: 1.1,  rewardMul: 0.85, scoreMul: 1.5  },
   },
 
   waves: {
@@ -6291,7 +6291,7 @@ const CONFIG = {
   towers: {
     blaster: {
       name: 'Blaster', role: 'Schnellfeuer', short: 'Schnell und günstig · trifft Boden und Flieger', key: '1', kind: 'projectile', color: '#2aa7ff',
-      description: 'Flinker Wachroboter. Günstig, schnelle Schüsse, wenig Schaden – trifft immer nur ein Ziel.',
+      description: 'Leichte Geschützbastion. Günstig, schnelle Schüsse, wenig Schaden – trifft immer nur ein Ziel.',
       canHitFlying: true, projectileSpeed: 11, projectileColor: '#fff36b', projectileSize: 3,
       levels: [
         { cost: 50,  damage: 8,  range: 2.6, fireRate: 3.0 },
@@ -6301,8 +6301,8 @@ const CONFIG = {
       ],
     },
     cannon: {
-      name: 'Kanone', role: 'Flächenschaden', short: 'Flächenschaden in Gruppen · nur Bodendrohnen', key: '2', kind: 'splash', color: '#35c46a',
-      description: 'Schwerer Mörser-Roboter. Feuert langsam, Granaten explodieren mit Flächenschaden. Erreicht keine Flieger.',
+      name: 'Kanone', role: 'Flächenschaden', short: 'Flächenschaden in Gruppen · nur Bodenbestien', key: '2', kind: 'splash', color: '#35c46a',
+      description: 'Schwere Mörserbastion. Feuert langsam, Granaten explodieren mit Flächenschaden. Erreicht keine Flieger.',
       canHitFlying: false, projectileSpeed: 6.5, projectileColor: '#26312a', projectileSize: 5,
       levels: [
         { cost: 100, damage: 30, range: 2.8, fireRate: 0.7, splash: 1.0 },
@@ -6312,8 +6312,8 @@ const CONFIG = {
       ],
     },
     frost: {
-      name: 'Frostfeld', role: 'Verlangsamt', short: 'Bremst alle Bodendrohnen im Umkreis', key: '3', kind: 'aura', color: '#8fe3ff',
-      description: 'Kühl-Roboter. Verlangsamt alle Bodendrohnen im Radius und verursacht leichten Kälteschaden. Flieger sind immun.',
+      name: 'Frostfeld', role: 'Verlangsamt', short: 'Bremst alle Bodenbestien im Umkreis', key: '3', kind: 'aura', color: '#8fe3ff',
+      description: 'Frostbastion mit Eiskristall. Verlangsamt alle Bodenbestien im Radius und verursacht leichten Kälteschaden. Flieger sind immun.',
       canHitFlying: false,
       // damage = Schaden pro Sekunde, slow = Verlangsamung (0.35 = 35 % langsamer)
       levels: [
@@ -6324,14 +6324,14 @@ const CONFIG = {
       ],
     },
     wall: {
-      name: 'Solarblock', role: 'Labyrinth-Wand', short: 'Lenkt Bodendrohnen um · baut das Labyrinth', key: '5', kind: 'wall', color: '#e8b830', openOnly: true,
-      description: 'Günstiger Block aus Solarmodulen. Schießt nicht, lenkt aber die Bodendrohnen um. Nur auf offenen Karten.',
+      name: 'Solarblock', role: 'Labyrinth-Wand', short: 'Lenkt Bodenbestien um · baut das Labyrinth', key: '5', kind: 'wall', color: '#e8b830', openOnly: true,
+      description: 'Günstiger Block aus Solarmodulen. Schießt nicht, lenkt aber die Bodenbestien um. Nur auf offenen Karten.',
       canHitFlying: false,
       levels: [{ cost: 15, range: 0 }],
     },
     tesla: {
-      name: 'Blitzspule', role: 'Kettenblitz', short: 'Blitz springt von Drohne zu Drohne · auch Flieger', key: '6', kind: 'chain', color: '#b583ff',
-      description: 'Tesla-Roboter. Ein Blitz springt von Drohne zu Drohne und wird bei jedem Sprung etwas schwächer. Ideal gegen Schwärme.',
+      name: 'Blitzspule', role: 'Kettenblitz', short: 'Blitz springt von Bestie zu Bestie · auch Flieger', key: '6', kind: 'chain', color: '#b583ff',
+      description: 'Blitzbastion mit Kupferspule. Ein Blitz springt von Bestie zu Bestie und wird bei jedem Sprung etwas schwächer. Ideal gegen Schwärme.',
       canHitFlying: true,
       // chains = Anzahl getroffener Gegner, jump = Sprungweite in Feldern, falloff = Schadensfaktor pro Sprung
       levels: [
@@ -6355,7 +6355,7 @@ const CONFIG = {
     },
     rail: {
       name: 'Railgun', role: 'Durchschlag', short: 'Riesige Reichweite · durchschlägt eine ganze Reihe', key: '8', kind: 'rail', color: '#2fe8c0',
-      description: 'Scharfschützen-Roboter. Sehr große Reichweite, langsames Nachladen. Der Schuss durchschlägt alle Drohnen in einer Linie und ignoriert Panzerung.',
+      description: 'Gaußgeschütz auf schwerem Sockel. Sehr große Reichweite, langsames Nachladen. Der Schuss durchschlägt alle Bestien in einer Linie und ignoriert Panzerung.',
       canHitFlying: true,
       levels: [
         { cost: 240, damage: 90,  range: 6.5, fireRate: 0.32 },
@@ -6366,7 +6366,7 @@ const CONFIG = {
     },
     booster: {
       name: 'Verstärker', role: 'Unterstützung', short: 'Macht Türme im Umkreis stärker', key: '9', kind: 'buff', color: '#9dff5a',
-      description: 'Funk-Roboter ohne Waffe. Stärkt Schaden und Reichweite aller Türme im Umkreis. Mehrere Verstärker zählen nicht doppelt – es gilt der stärkste.',
+      description: 'Signalturm ohne Waffe. Stärkt Schaden und Reichweite aller Türme im Umkreis. Mehrere Verstärker zählen nicht doppelt – es gilt der stärkste.',
       canHitFlying: true,
       // range = Wirkradius in Feldern, dmg/rng = Bonus (0.15 = +15 %)
       levels: [
@@ -6378,9 +6378,9 @@ const CONFIG = {
     },
     pulse: {
       name: 'Stampfer', role: 'Schockwelle rundum', short: 'Stampft · trifft alles im Umkreis, auch Flieger', key: 'S', kind: 'pulse', color: '#ff5a4a',
-      description: 'Schwerer Stampf-Mech. Sobald Drohnen in seine Nähe kommen, stampft er auf: Die Schockwelle trifft alle Drohnen im Kreis um ihn herum gleichzeitig, auch Flieger.',
+      description: 'Schweres Hammerwerk. Sobald Bestien in seine Nähe kommen, stampft er auf: Die Schockwelle trifft alle Bestien im Kreis um ihn herum gleichzeitig, auch Flieger.',
       canHitFlying: true,
-      // damage = Schaden pro Stampfer an JEDE Drohne im Radius, fireRate = Stampfer pro Sekunde
+      // damage = Schaden pro Stampfer an JEDE Bestie im Radius, fireRate = Stampfer pro Sekunde
       levels: [
         { cost: 140, damage: 30,  range: 1.6,  fireRate: 0.6 },
         { cost: 100, damage: 46,  range: 1.75, fireRate: 0.66 },
@@ -6390,7 +6390,7 @@ const CONFIG = {
     },
     plasma: {
       name: 'Plasmawerfer', role: 'Panzerbrecher', short: 'Ignoriert Panzerung, setzt in Brand · gegen Boss', key: 'P', kind: 'projectile', color: '#3ff2ff',
-      description: 'Schwebende Plasma-Artillerie. Die Plasmakugel durchdringt jede Panzerung, explodiert und setzt Drohnen in Brand. Ideal gegen Panzer und den Koloss. Erreicht keine Flieger.',
+      description: 'Gepanzerte Plasma-Artillerie. Die Plasmakugel durchdringt jede Panzerung, explodiert und setzt Bestien in Brand. Ideal gegen Panzerkäfer und den Koloss. Erreicht keine Flieger.',
       canHitFlying: false, pierce: true, projectileSpeed: 6, projectileColor: '#7dfcff', projectileSize: 6,
       // burn = Brandschaden pro Sekunde, burnTime = Dauer in Sekunden
       levels: [
@@ -6402,7 +6402,7 @@ const CONFIG = {
     },
     flak: {
       name: 'Flak', role: 'Flugabwehr', short: 'Nur gegen Flieger · 2,5× Schaden in der Luft', key: 'F', kind: 'projectile', color: '#ffd24a',
-      description: 'Vierlings-Flugabwehr mit Radar. Schießt nur auf Flieger und macht gegen sie 2,5-fachen Schaden. Bodendrohnen lässt sie in Ruhe.',
+      description: 'Flugabwehr-Bastion mit Mehrfachläufen. Schießt nur auf Flieger und macht gegen sie 2,5-fachen Schaden. Bodenbestien lässt sie in Ruhe.',
       canHitFlying: true, airOnly: true, airFirst: true, airBonus: 2.5, groundMul: 0.4, projectileSpeed: 15, projectileColor: '#ffd98a', projectileSize: 2.4,
       levels: [
         { cost: 110, damage: 12, range: 3.4, fireRate: 3.2 },
@@ -6413,7 +6413,7 @@ const CONFIG = {
     },
     laser: {
       name: 'Laser', role: 'Dauerstrahl', short: 'Dauerstrahl, ignoriert Panzerung · auch Flieger', key: '4', kind: 'beam', color: '#ff3fa4',
-      description: 'Präzisions-Roboter mit Dauerstrahl. Große Reichweite, durchdringt Panzerung und heizt sich am Ziel auf. Teuer.',
+      description: 'Linsengeschütz mit Dauerstrahl. Große Reichweite, durchdringt Panzerung und heizt sich am Ziel auf. Teuer.',
       canHitFlying: true, maxHeat: 2.5,
       // damage = Schaden pro Sekunde, ramp = Aufheizen (+x Schadensfaktor pro Sekunde bis maxHeat)
       levels: [
@@ -6430,30 +6430,30 @@ const CONFIG = {
      hp = Basis-Lebenspunkte (Welle 1), speed in Feldern/Sekunde, armor = Schadensabzug pro Treffer,
      lives = Leben, die beim Erreichen des Ziels verloren gehen */
   enemies: {
-    standard: { name: 'Schrottdrohne', desc: 'Standard',              hp: 40,   speed: 1.4,  reward: 6,   armor: 0, lives: 1, radius: 0.32, color: '#c8743a', shape: 'drone' },
-    fast:     { name: 'Flitzer',       desc: 'Schnell & schwach',     hp: 22,   speed: 2.6,  reward: 5,   armor: 0, lives: 1, radius: 0.26, color: '#f0bf2e', shape: 'dart' },
+    standard: { name: 'Kriecher',      desc: 'Standard',              hp: 40,   speed: 1.4,  reward: 6,   armor: 0, lives: 1, radius: 0.32, color: '#c8743a', shape: 'drone' },
+    fast:     { name: 'Hetzer',        desc: 'Schnell & schwach',     hp: 22,   speed: 2.6,  reward: 5,   armor: 0, lives: 1, radius: 0.26, color: '#f0bf2e', shape: 'dart' },
     tank:     { name: 'Panzerkäfer',   desc: 'Langsam & gepanzert',   hp: 130,  speed: 0.85, reward: 12,  armor: 4, lives: 1, radius: 0.38, color: '#7c8592', shape: 'tank' },
-    flyer:    { name: 'Schwebewrack',  desc: 'Fliegt – ignoriert Frostfeld', hp: 35, speed: 1.8, reward: 9, armor: 0, lives: 1, radius: 0.3, color: '#8a5ae0', shape: 'flyer', flying: true },
-    splitter: { name: 'Splitterdrohne', desc: 'Zerfällt in 3 Splitterlinge', hp: 85, speed: 1.15, reward: 7, armor: 0, lives: 1, radius: 0.34, color: '#4cc96a', shape: 'splitter', splits: 3 },
-    mini:     { name: 'Splitterling', desc: 'Klein & flink', hp: 16, speed: 2.1, reward: 2, armor: 0, lives: 1, radius: 0.2, color: '#86e89a', shape: 'mini', hidden: true },
-    shield:   { name: 'Schildträger', desc: 'Energieschild lädt sich wieder auf', hp: 100, speed: 1.0, reward: 11, armor: 0, lives: 1, radius: 0.34, color: '#3fa9ff', shape: 'shield', shield: 0.7 },
-    boss:     { name: 'Schrott-Koloss', desc: 'Boss (alle 10 Wellen)', hp: 1150, speed: 0.55, reward: 150, armor: 4, lives: 5, radius: 0.56, color: '#c22f38', shape: 'boss', boss: true },
-    healer:   { name: 'Reparaturdrohne', desc: 'Repariert Drohnen in ihrer Nähe', hp: 90, speed: 1.0, reward: 14, armor: 0, lives: 1, radius: 0.34, color: '#5ef08a', shape: 'shield', heal: 0.05, healRange: 1.6 },
-    jammer:   { name: 'Störsender', desc: 'Legt Türme in der Nähe kurz lahm', hp: 105, speed: 1.05, reward: 16, armor: 1, lives: 1, radius: 0.34, color: '#9a5cff', shape: 'shield',
+    flyer:    { name: 'Aasflügler',    desc: 'Fliegt – ignoriert Frostfeld', hp: 35, speed: 1.8, reward: 9, armor: 0, lives: 1, radius: 0.3, color: '#8a5ae0', shape: 'flyer', flying: true },
+    splitter: { name: 'Brutsack', desc: 'Platzt in 3 Brütlinge', hp: 85, speed: 1.15, reward: 7, armor: 0, lives: 1, radius: 0.34, color: '#4cc96a', shape: 'splitter', splits: 3 },
+    mini:     { name: 'Brütling', desc: 'Klein & flink', hp: 16, speed: 2.1, reward: 2, armor: 0, lives: 1, radius: 0.2, color: '#86e89a', shape: 'mini', hidden: true },
+    shield:   { name: 'Schildbestie', desc: 'Kristallschild lädt sich wieder auf', hp: 100, speed: 1.0, reward: 11, armor: 0, lives: 1, radius: 0.34, color: '#3fa9ff', shape: 'shield', shield: 0.7 },
+    boss:     { name: 'Schlundkoloss', desc: 'Boss (alle 10 Wellen)', hp: 1150, speed: 0.55, reward: 150, armor: 4, lives: 5, radius: 0.56, color: '#c22f38', shape: 'boss', boss: true },
+    healer:   { name: 'Heilqualle', desc: 'Heilt Bestien in ihrer Nähe', hp: 90, speed: 1.0, reward: 14, armor: 0, lives: 1, radius: 0.34, color: '#5ef08a', shape: 'shield', heal: 0.05, healRange: 1.6 },
+    jammer:   { name: 'Kristallstörer', desc: 'Legt Türme in der Nähe kurz lahm', hp: 105, speed: 1.05, reward: 16, armor: 1, lives: 1, radius: 0.34, color: '#9a5cff', shape: 'shield',
                 jam: { range: 1.8, time: 2.5, every: 8, charge: 1.1, first: 2.5, max: 3 } },   // alle every s ein Störimpuls: die max nächsten Türme im Umkreis range (Felder) feuern time s nicht
-    stealth:  { name: 'Tarnpanzer', desc: 'Für Türme unsichtbar, bis er nah ist', hp: 120, speed: 1.1, reward: 15, armor: 2, lives: 1, radius: 0.36, color: '#6a7a8a', shape: 'tank', stealth: true },
+    stealth:  { name: 'Schleicher', desc: 'Für Türme unsichtbar, bis er nah ist', hp: 120, speed: 1.1, reward: 15, armor: 2, lives: 1, radius: 0.36, color: '#6a7a8a', shape: 'tank', stealth: true },
   },
-  /* Gegner-Lexikon: erscheint beim ersten Treffen mit einer Drohne (Stärken, Schwächen, Tipp) */
+  /* Gegner-Lexikon: erscheint beim ersten Treffen mit einer Bestie (Stärken, Schwächen, Tipp) */
   lexicon: {
     fast:     { good: 'Sehr schnell und kommt in Gruppen.', bad: 'Wenig Leben, keine Panzerung.', tip: 'Frostfeld bremst sie aus, die Blitzspule trifft mehrere auf einmal.' },
     tank:     { good: 'Panzerung schluckt bei jedem Treffer 4 Schaden, kleine Schüsse prallen fast ab.', bad: 'Langsam.', tip: 'Laser, Railgun und Plasma ignorieren Panzerung.' },
-    flyer:    { good: 'Fliegt über alles. Frostfeld, Kanone und Plasma erreichen es nicht.', bad: 'Wenig Leben.', tip: 'Flak macht 2,5-fachen Schaden gegen Flieger. Auch Raketen und Blitzspule helfen.' },
-    splitter: { good: 'Zerfällt beim Abschuss in 3 flinke Splitterlinge.', bad: 'Die Splitter sind schwach und kommen dicht zusammen.', tip: 'Flächenschaden (Kanone, Stampfer) erwischt alle Splitter auf einmal.' },
-    shield:   { good: 'Energieschild lädt sich nach 2 s ohne Treffer wieder auf.', bad: 'Unter dem Schild nur normal stark.', tip: 'Dauerfeuer von Blaster oder Laser hält den Schild unten.' },
+    flyer:    { good: 'Fliegt über alles. Frostfeld, Kanone und Plasma erreichen ihn nicht.', bad: 'Wenig Leben.', tip: 'Flak macht 2,5-fachen Schaden gegen Flieger. Auch Raketen und Blitzspule helfen.' },
+    splitter: { good: 'Platzt beim Abschuss in 3 flinke Brütlinge.', bad: 'Die Brütlinge sind schwach und kommen dicht zusammen.', tip: 'Flächenschaden (Kanone, Stampfer) erwischt alle Brütlinge auf einmal.' },
+    shield:   { good: 'Kristallschild lädt sich nach 2 s ohne Treffer wieder auf.', bad: 'Unter dem Schild nur normal stark.', tip: 'Dauerfeuer von Blaster oder Laser hält den Schild unten.' },
     boss:     { good: 'Riesige Lebenspunkte, Panzerung und kostet 5 Leben.', bad: 'Sehr langsam.', tip: 'Laser heizt sich auf, die Railgun durchschlägt, und die Atombombe hilft im Notfall.' },
-    healer:   { good: 'Repariert jede Sekunde alle Drohnen in ihrer Nähe.', bad: 'Selbst nicht besonders zäh.', tip: 'Zuerst ausschalten: Railgun, Zielmodus „Stärkster“ oder eine Atombombe in die Gruppe.' },
-    jammer:   { good: 'Sendet alle paar Sekunden einen Störimpuls: die bis zu 3 nächsten Türme feuern 2,5 s lang nicht. Vor dem Impuls leuchtet die Antenne auf.', bad: 'Kaum gepanzert, und solange er gelähmt ist, sendet er nicht.', tip: 'Früh mit Reichweite abschießen (Railgun, Laser, Raketen). Ein EMP setzt seinen Impuls zurück.' },
-    stealth:  { good: 'Türme sehen ihn erst, wenn er nah an einem Turm ist oder getroffen wird.', bad: 'Einmal sichtbar, ist er ein normaler Panzer.', tip: 'Frostfeld, Stampfer und Explosionen machen ihn sichtbar. Türme direkt am Weg entdecken ihn früh.' },
+    healer:   { good: 'Heilt jede Sekunde alle Bestien in ihrer Nähe.', bad: 'Selbst nicht besonders zäh.', tip: 'Zuerst ausschalten: Railgun, Zielmodus „Stärkster“ oder eine Atombombe in die Gruppe.' },
+    jammer:   { good: 'Sendet alle paar Sekunden einen Störimpuls: die bis zu 3 nächsten Türme feuern 2,5 s lang nicht. Vor dem Impuls leuchten seine Kristalle auf.', bad: 'Kaum gepanzert, und solange er gelähmt ist, sendet er nicht.', tip: 'Früh mit Reichweite abschießen (Railgun, Laser, Raketen). Ein EMP setzt seinen Impuls zurück.' },
+    stealth:  { good: 'Türme sehen ihn erst, wenn er nah an einem Turm ist oder getroffen wird.', bad: 'Einmal sichtbar, kämpft er wie jede andere Bestie.', tip: 'Frostfeld, Stampfer und Explosionen machen ihn sichtbar. Türme direkt am Weg entdecken ihn früh.' },
   },
 
   /* ---------------- KARTEN ----------------
@@ -6466,9 +6466,9 @@ const CONFIG = {
       path: [[-1, 10], [2, 10], [2, 1], [6, 1], [6, 9], [10, 9], [10, 1], [14, 1], [14, 9], [17, 9], [17, 2], [19, 2]] },
     { id: 'spiralkern', look: 'dusk', name: 'Spiralkern', desc: 'Lange Spirale ins Zentrum – viel Platz, aber gut planen!',
       path: [[-1, 1], [18, 1], [18, 10], [1, 10], [1, 4], [15, 4], [15, 7], [5, 7]] },
-    // Offene Karte: kein fester Weg – die Türme bilden das Labyrinth. Bodendrohnen suchen immer den kürzesten freien Weg,
+    // Offene Karte: kein fester Weg – die Türme bilden das Labyrinth. Bodenbestien suchen immer den kürzesten freien Weg,
     // Flieger nehmen die Luftlinie. Ein Turm darf den Weg nie ganz versperren. hpMul gleicht die längeren Wege aus.
-    { id: 'freifeld', look: 'day', name: 'Freifeld', desc: 'Kein fester Weg – baue mit deinen Robotern selbst das Labyrinth!', open: true, hpMul: 1.0,
+    { id: 'freifeld', look: 'day', name: 'Freifeld', desc: 'Kein fester Weg – baue mit deinen Türmen selbst das Labyrinth!', open: true, hpMul: 1.0,
       path: [[-1, 5], [19, 6]] },
     { id: 'doppelkurve', name: 'Doppelkurve', desc: 'Zwei weite Bögen – gute Plätze in den Kehren.', look: 'day',
       path: [[-1, 6], [5, 6], [5, 2], [10, 2], [10, 9], [15, 9], [15, 4], [19, 4]] },
@@ -6488,9 +6488,9 @@ const CONFIG = {
     { id: 'kernschmelze', name: 'Kernschmelze', desc: 'Das Finale. Alles, was die Schrotthalde hergibt.', look: 'night', biome: 'ash',
       path: [[-1, 10], [4, 10], [4, 1], [9, 1], [9, 6], [14, 6], [14, 1], [18, 1], [18, 10], [12, 10]] },
     // Wetter-Karten (weather = Schlüssel aus CONFIG.weather): eigenes Licht, Partikel und Spielregeln
-    { id: 'regenwerk', name: 'Regenwerk', desc: 'Gewitter über der Solarfarm – Blitzspulen lieben den Regen.', look: 'storm', biome: 'wet', weather: 'rain',
+    { id: 'regenwerk', name: 'Regenwerk', desc: 'Gewitter über den Bastionen – Blitzspulen lieben den Regen.', look: 'storm', biome: 'wet', weather: 'rain',
       path: [[-1, 9], [3, 9], [3, 3], [8, 3], [8, 8], [12, 8], [12, 2], [16, 2], [16, 10], [19, 10]] },
-    { id: 'gletscherpass', name: 'Gletscherpass', desc: 'Tiefer Schnee bremst die Bodendrohnen.', look: 'snow', biome: 'snow', weather: 'snow',
+    { id: 'gletscherpass', name: 'Gletscherpass', desc: 'Tiefer Schnee bremst die Bodenbestien.', look: 'snow', biome: 'snow', weather: 'snow',
       path: [[-1, 2], [6, 2], [6, 6], [2, 6], [2, 10], [11, 10], [11, 5], [15, 5], [15, 1], [19, 1]] },
     { id: 'duenenmeer', name: 'Dünenmeer', desc: 'Sandsturm: schlechte Sicht, aber Flieger kämpfen gegen den Wind.', look: 'sand', biome: 'desert', weather: 'sand',
       path: [[-1, 1], [3, 1], [3, 10], [7, 10], [7, 1], [11, 1], [11, 10], [15, 10], [15, 3], [19, 3]] },
@@ -6515,13 +6515,13 @@ const CONFIG = {
       rocks: [[5, 0, 5, 4], [5, 7, 5, 11], [10, 3, 10, 8], [15, 0, 15, 4], [15, 7, 15, 11]], path: [[-1, 6], [19, 5]] },
     { id: 'doppelhelix', name: 'Doppelhelix', desc: 'Gleichmäßige Zacken bei Nacht.', look: 'night',
       path: [[-1, 3], [5, 3], [5, 8], [9, 8], [9, 3], [13, 3], [13, 8], [17, 8], [17, 3], [19, 3]] },
-    { id: 'serpentin', name: 'Serpentinen', desc: 'Sehr langer Weg – die Drohnen sind dafür zäher.', look: 'golden', biome: 'autumn',
+    { id: 'serpentin', name: 'Serpentinen', desc: 'Sehr langer Weg – die Bestien sind dafür zäher.', look: 'golden', biome: 'autumn',
       path: [[-1, 10], [18, 10], [18, 7], [1, 7], [1, 4], [18, 4], [18, 1], [19, 1]] },
     { id: 'nadeloehr', name: 'Nadelöhr', desc: 'Ganz kurzer Weg durch die Nacht.', look: 'night', biome: 'desert',
       path: [[-1, 6], [9, 6], [9, 2], [13, 2], [13, 9], [19, 9]] },
     { id: 'endstation', name: 'Endstation', desc: 'Zickzack durch den Schrottbahnhof.', look: 'night', biome: 'ash',
       path: [[-1, 1], [3, 1], [3, 10], [6, 10], [6, 1], [9, 1], [9, 10], [12, 10], [12, 1], [15, 1], [15, 10], [18, 10], [18, 5]] },
-    { id: 'sonnenkern', name: 'Sonnenkern', desc: 'Das letzte Gefecht um das Herz der Solarfarm.', look: 'night', biome: 'ash',
+    { id: 'sonnenkern', name: 'Sonnenkern', desc: 'Das letzte Gefecht um das Herz der Sonnenwacht.', look: 'night', biome: 'ash',
       path: [[-1, 6], [3, 6], [3, 1], [8, 1], [8, 10], [13, 10], [13, 1], [18, 1], [18, 10], [16, 10], [16, 4], [11, 4]] },
   ],
 
@@ -6593,35 +6593,35 @@ const CONFIG = {
   ],
   /* Tagesmission: jeden Tag eine neue Karte mit zwei Erschwernissen (gleich für alle, aus dem Datum berechnet).
      Der erste Sieg des Tages bringt reward Sterne. Als Ausgleich für die Erschwernisse gibt es immer etwas mehr
-     Startgeld (money), Kopfgeld (kill) und schwächere Drohnen (hpMul), der Boss hat nur bossMul seiner Lebenspunkte.
+     Startgeld (money), Kopfgeld (kill) und schwächere Bestien (hpMul), der Boss hat nur bossMul seiner Lebenspunkte.
      Erschwernisse: money/hp/speed/reward = Anteil, lives = Leben, towers = nur so viele zufällige Turmtypen
      (immer mit einem günstigen Turm und einem, der Flieger trifft), shield/splitter = ab Welle */
-  /* Atombombe: frei auf die Karte werfen. Schaden wächst mit der Welle mit (wie die Lebenspunkte der Drohnen),
+  /* Atombombe: frei auf die Karte werfen. Schaden wächst mit der Welle mit (wie die Lebenspunkte der Bestien),
      am Rand des Radius noch 50 %. cooldown in Sekunden Spielzeit, fall = Flugzeit bis zum Einschlag. */
   nuke: { cost: 400, cooldown: 45, radius: 2.4, damage: 300, fall: 1.1 },
   /* Spezialwaffen: frei auf die Karte, teuer, mit Nachladezeit (Spielsekunden). damage wächst mit der Welle wie die
-     Lebenspunkte der Drohnen. Werte der Atombombe stehen oben in nuke. */
+     Lebenspunkte der Bestien. Werte der Atombombe stehen oben in nuke. */
   specials: {
     nuke:    { icon: '☢', name: 'Atombombe', key: 'B', color: '#ffb020', role: 'Riesige Explosion',
                desc: 'Wirf sie, wohin du willst: Riesige Explosion, die alles im Kreis trifft – auch Flieger und den Koloss. Ignoriert Panzerung.' },
-    emp:     { icon: '⚡', name: 'EMP', key: 'E', color: '#5cc8ff', role: 'Legt Drohnen lahm', cost: 180, cooldown: 35, radius: 3.0, damage: 40, stun: 3,
-               desc: 'Elektromagnetischer Puls: Alle Drohnen im Kreis stehen ein paar Sekunden still (der Koloss 1 s), Schilde fallen aus und Tarnpanzer werden sichtbar.' },
+    emp:     { icon: '⚡', name: 'EMP', key: 'E', color: '#5cc8ff', role: 'Legt Bestien lahm', cost: 180, cooldown: 35, radius: 3.0, damage: 40, stun: 3,
+               desc: 'Elektromagnetischer Puls: Alle Bestien im Kreis stehen ein paar Sekunden still (der Koloss 1 s), Schilde fallen aus und Schleicher werden sichtbar.' },
     air:     { icon: '✈', name: 'Luftschlag', key: 'L', color: '#ff7a3a', role: 'Bombenteppich', cost: 260, cooldown: 30, radius: 0.95, damage: 150, bombs: 8, length: 7,
-               desc: 'Ein Bomber wirft 8 Bomben in einer Reihe entlang des Weges. Trifft alle Bodendrohnen in der Reihe.' },
+               desc: 'Ein Bomber wirft 8 Bomben in einer Reihe entlang des Weges. Trifft alle Bodenbestien in der Reihe.' },
     orbital: { icon: '🛰', name: 'Orbitallaser', key: 'O', color: '#d07bff', role: 'Strahl aus dem All', cost: 320, cooldown: 40, radius: 1.3, damage: 190, time: 3.5,
                desc: 'Ein Satellit brennt 3,5 s lang auf die Stelle – trifft alles im Kreis, auch Flieger, und ignoriert Panzerung.' },
-    /* Fallen: werden auf ein Wegfeld gelegt (offene Karten: auf ein freies Feld), treffen nur Bodendrohnen.
+    /* Fallen: werden auf ein Wegfeld gelegt (offene Karten: auf ein freies Feld), treffen nur Bodenbestien.
        damage wächst mit der Welle wie bei den Spezialwaffen, time = Haltbarkeit in Kampfsekunden, max = gleichzeitig auf der Karte */
     mine:    { trap: true, icon: '💣', name: 'Mine', key: 'J', color: '#ff5a3a', role: 'Explodiert bei Kontakt', cost: 60, cooldown: 3, radius: 1.0, damage: 75, max: 6,
-               desc: 'Auf den Weg legen: explodiert, sobald eine Bodendrohne darüberfährt, und trifft alle Bodendrohnen im Umkreis. Hält nur einmal.' },
+               desc: 'Auf den Weg legen: explodiert, sobald eine Bodenbestie darüberfährt, und trifft alle Bodenbestien im Umkreis. Hält nur einmal.' },
     oil:     { trap: true, icon: '🛢', name: 'Ölfleck', key: 'K', color: '#c9a64a', role: 'Bremst stark', cost: 70, cooldown: 3, radius: 0.8, slow: 0.55, time: 40, max: 4,
-               desc: 'Rutschiger Ölfleck auf dem Weg: Bodendrohnen darauf sind 55 % langsamer (Bosse die Hälfte). Trocknet nach 40 s Kampf.' },
+               desc: 'Rutschiger Ölfleck auf dem Weg: Bodenbestien darauf sind 55 % langsamer (Bosse die Hälfte). Trocknet nach 40 s Kampf.' },
     fence:   { trap: true, icon: '🔌', name: 'Elektrozaun', key: 'G', color: '#7ad8ff', role: 'Strom + Lähmung', cost: 110, cooldown: 3, radius: 0.65, damage: 16, stun: 0.5, time: 30, max: 4,
-               desc: 'Quer über den Weg: Stromschläge (Schaden pro Sekunde) für alle Bodendrohnen darin und alle 1,5 s eine kurze Lähmung. Hält 30 s Kampf.' },
+               desc: 'Quer über den Weg: Stromschläge (Schaden pro Sekunde) für alle Bodenbestien darin und alle 1,5 s eine kurze Lähmung. Hält 30 s Kampf.' },
   },
   /* Held-Roboter: einer pro Spiel, schwebt frei über die Karte (antippen, dann Ziel antippen). Schießt selbst auf Boden und
      Flieger und sammelt Erfahrung: eigene Abschüsse und alles, was im Umkreis near (Felder) stirbt, zählt voll, alle anderen
-     Abschüsse zu teamXp. Erfahrung pro Abschuss = Kopfgeld der Drohnenart, wächst mit der Welle. xp[i] = Erfahrung für Stufe i+1.
+     Abschüsse zu teamXp. Erfahrung pro Abschuss = Kopfgeld der Bestienart, wächst mit der Welle. xp[i] = Erfahrung für Stufe i+1.
      perLevel: pro Stufe mehr Schaden/Feuerrate (Anteil) und Reichweite (Felder). Fähigkeit Überladung: Schockwelle um den Helden,
      lähmt kurz, Schaden wächst mit der Welle und der Stufe. */
   hero: { name: 'Volt', icon: '🤖', color: '#4cf0ff', key: 'H', abilityKey: 'Q', speed: 2.6,
@@ -6657,15 +6657,15 @@ const CONFIG = {
               { id: 'b', icon: '🎆', name: 'Sperrfeuer', desc: '+60 % Feuerrate', mul: { fireRate: 1.6 } }],
     plasma:  [{ id: 'a', icon: '🔥', name: 'Inferno', desc: 'Doppelter Brandschaden, brennt länger', mul: { burn: 2, burnTime: 1.5 } },
               { id: 'b', icon: '🌀', name: 'Plasmasturm', desc: '+50 % Feuerrate', mul: { fireRate: 1.5 } }],
-    pulse:   [{ id: 'a', icon: '🌋', name: 'Erdbeben', desc: '+30 % Radius, Drohnen stolpern länger', mul: { range: 1.3 }, set: { stun: 0.7 } },
+    pulse:   [{ id: 'a', icon: '🌋', name: 'Erdbeben', desc: '+30 % Radius, Bestien stolpern länger', mul: { range: 1.3 }, set: { stun: 0.7 } },
               { id: 'b', icon: '🔨', name: 'Hammer', desc: '+70 % Schaden', mul: { damage: 1.7 } }],
   },
   /* Wetter (Karten mit weather): tower = Faktoren je Turmtyp, all = Faktoren für alle Türme,
-     groundSpeed / airSpeed = Tempo-Faktor für Boden- bzw. Flugdrohnen, notes = Hinweis in der Turmkarte */
+     groundSpeed / airSpeed = Tempo-Faktor für Boden- bzw. Flugbestien, notes = Hinweis in der Turmkarte */
   weather: {
     rain: { icon: '🌧️', name: 'Gewitterregen', desc: 'Blitzspulen +25 % Schaden, Plasma brennt 30 % schwächer',
       tower: { tesla: { damage: 1.25 }, plasma: { burn: 0.7 } }, notes: { tesla: 'Regen: +25 % Schaden', plasma: 'Regen: −30 % Brandschaden' } },
-    snow: { icon: '❄️', name: 'Schneetreiben', desc: 'Bodendrohnen 12 % langsamer, Frostfeld +20 % Reichweite',
+    snow: { icon: '❄️', name: 'Schneetreiben', desc: 'Bodenbestien 12 % langsamer, Frostfeld +20 % Reichweite',
       groundSpeed: 0.88, tower: { frost: { range: 1.2 } }, notes: { frost: 'Schnee: +20 % Reichweite' } },
     sand: { icon: '🌪️', name: 'Sandsturm', desc: 'Alle Türme −10 % Reichweite, Flieger 20 % langsamer',
       airSpeed: 0.8, all: { range: 0.9 }, notes: { all: 'Sandsturm: −10 % Reichweite' } },
@@ -6674,13 +6674,13 @@ const CONFIG = {
     waves: 30, reward: 3, money: 1.2, kill: 1.1, hpMul: 0.92, bossMul: 0.75,
     modifiers: [
       { id: 'poor',   name: 'Sparkurs',           desc: '−10 % Startgeld',                         money: -0.1 },
-      { id: 'fast',   name: 'Turbo-Drohnen',      desc: 'Drohnen 6 % schneller',                   speed: 0.06 },
-      { id: 'tough',  name: 'Panzerschrott',      desc: 'Drohnen +10 % Lebenspunkte',              hp: 0.1 },
+      { id: 'fast',   name: 'Turbo-Brut',         desc: 'Bestien 6 % schneller',                   speed: 0.06 },
+      { id: 'tough',  name: 'Panzerschrott',      desc: 'Bestien +10 % Lebenspunkte',              hp: 0.1 },
       { id: 'few',    name: 'Begrenztes Arsenal', desc: 'Nur 5 zufällige Turmtypen (plus Flak)',   towers: 5 },
-      { id: 'shield', name: 'Schildwall',         desc: 'Schildträger ab Welle 6',                 shield: 6 },
-      { id: 'split',  name: 'Splitterflut',       desc: 'Splitterdrohnen ab Welle 5',              splitter: 5 },
+      { id: 'shield', name: 'Schildwall',         desc: 'Schildbestien ab Welle 6',                 shield: 6 },
+      { id: 'split',  name: 'Brutflut',          desc: 'Brutsäcke ab Welle 5',              splitter: 5 },
       { id: 'glass',  name: 'Glaskanone',         desc: 'Nur 15 Leben, dafür +20 % Kopfgeld',      lives: -5, reward: 0.2 },
-      { id: 'rich',   name: 'Goldrausch',         desc: '+40 % Kopfgeld, Drohnen +10 % Lebenspunkte', reward: 0.4, hp: 0.1 },
+      { id: 'rich',   name: 'Goldrausch',         desc: '+40 % Kopfgeld, Bestien +10 % Lebenspunkte', reward: 0.4, hp: 0.1 },
     ],
   },
   /* Wochenevent: jede Kalenderwoche (Montag bis Sonntag) eine eigene Karte mit einer besonderen Regel, für alle gleich
@@ -6691,12 +6691,12 @@ const CONFIG = {
     waves: 30, reward: 6, money: 1.2, kill: 1.1, hpMul: 1.0, bossMul: 0.8,
     events: [
       { id: 'air',     icon: '✈️', name: 'Luftschlag',    desc: 'Flieger schon ab Welle 3 und doppelt so viele', wave: { flyFrom: 3, airMul: 2 } },
-      { id: 'tanks',   icon: '🛡️', name: 'Panzerkolonne', desc: 'Panzerdrohnen ab Welle 3 und doppelt so viele, +15 % Kopfgeld', wave: { tankFrom: 3, tankMul: 2 }, reward: 0.15 },
-      { id: 'titans',  icon: '👹', name: 'Kolosswoche',   desc: 'Alle 5 Wellen ein Schrott-Koloss, dafür etwas schwächer', wave: { bossEvery: 5 }, bossMul: 0.6 },
-      { id: 'swarm',   icon: '🐝', name: 'Schwarmwoche',  desc: '70 % mehr Drohnen, jede mit 40 % weniger Lebenspunkten', wave: { countMul: 1.7 }, hp: -0.4, reward: -0.3 },
-      { id: 'phantom', icon: '👻', name: 'Phantomwoche',  desc: 'Tarnpanzer ab Welle 6 jede zweite Welle, Reparaturdrohnen ab Welle 8', wave: { stealth: 6, stealthEvery: 2, healer: 8 } },
+      { id: 'tanks',   icon: '🛡️', name: 'Panzerkolonne', desc: 'Panzerkäfer ab Welle 3 und doppelt so viele, +15 % Kopfgeld', wave: { tankFrom: 3, tankMul: 2 }, reward: 0.15 },
+      { id: 'titans',  icon: '👹', name: 'Kolosswoche',   desc: 'Alle 5 Wellen ein Schlundkoloss, dafür etwas schwächer', wave: { bossEvery: 5 }, bossMul: 0.6 },
+      { id: 'swarm',   icon: '🐝', name: 'Schwarmwoche',  desc: '70 % mehr Bestien, jede mit 40 % weniger Lebenspunkten', wave: { countMul: 1.7 }, hp: -0.4, reward: -0.3 },
+      { id: 'phantom', icon: '👻', name: 'Phantomwoche',  desc: 'Schleicher ab Welle 6 jede zweite Welle, Heilquallen ab Welle 8', wave: { stealth: 6, stealthEvery: 2, healer: 8 } },
       { id: 'budget',  icon: '🪙', name: 'Sparwoche',     desc: '30 % weniger Startgeld, dafür +35 % Kopfgeld', money: -0.3, reward: 0.35 },
-      { id: 'shields', icon: '🔰', name: 'Schildfront',   desc: 'Schildträger ab Welle 5, Splitterdrohnen ab Welle 6', shield: 5, splitter: 6 },
+      { id: 'shields', icon: '🔰', name: 'Schildfront',   desc: 'Schildbestien ab Welle 5, Brutsäcke ab Welle 6', shield: 5, splitter: 6 },
     ],
   },
   /* Herausforderung: jedes gewonnene Kampagnen-Level lässt sich noch einmal mit einer harten Regel spielen (immer Normal).
@@ -6704,7 +6704,7 @@ const CONFIG = {
   challenge: {
     reward: 1, order: ['onelife', 'nosell', 'tower3'],
     rules: {
-      onelife: { icon: '❤️', name: 'Ein Leben',       desc: 'Nur 1 Leben: eine einzige Drohne im Ziel beendet das Spiel' },
+      onelife: { icon: '❤️', name: 'Ein Leben',       desc: 'Nur 1 Leben: eine einzige Bestie im Ziel beendet das Spiel' },
       nosell:  { icon: '🔒', name: 'Ohne Rückzieher', desc: 'Kein Verkaufen und keine Spezialwaffen' },
       tower3:  { icon: '🎲', name: 'Drei Türme',      desc: 'Nur 3 verschiedene Turmtypen – du wählst sie mit deinen ersten Bauten' },
     },
@@ -6722,59 +6722,59 @@ const CONFIG = {
   ],
   /* Endbosse: das letzte Level jedes Kapitels (Kampagnen-Index) endet mit einem Endboss statt einem der Kolosse.
      hp = Vielfaches der Koloss-Lebenspunkte dieser Welle, scale = Größe, phases = Fähigkeiten, die beim Unterschreiten
-     von 1 − k/(n+1) der Lebenspunkte nacheinander dazukommen. escort = Drohnentypen für „Begleitschutz“. */
+     von 1 − k/(n+1) der Lebenspunkte nacheinander dazukommen. escort = Bestienarten für „Begleitschutz“. */
   chiefs: {
-    11: { name: 'Schrott-Titan', color: '#ff5a2a', hp: 1.5, scale: 1.12, phases: ['escort', 'rage'], escort: ['fast', 'standard'], intro: 'Der Schrott-Titan stampft heran – halte ihn auf!' },
+    11: { name: 'Schlackentitan', color: '#ff5a2a', hp: 1.5, scale: 1.12, phases: ['escort', 'rage'], escort: ['fast', 'standard'], intro: 'Der Schlackentitan wälzt sich heran – halte ihn auf!' },
     21: { name: 'Sturmbrecher',  color: '#4cb8ff', hp: 2.0, scale: 1.15, phases: ['shield', 'emp'], intro: 'Der Sturmbrecher legt mit EMP-Stößen Türme lahm!' },
     31: { name: 'Wüstenkönig',   color: '#ffb23a', hp: 2.0, scale: 1.18, phases: ['cloak', 'escort', 'rage'], escort: ['flyer', 'fast'], intro: 'Der Wüstenkönig tarnt sich und ruft Flieger!' },
     39: { name: 'Kern-Tyrann',   color: '#c46bff', hp: 1.6, scale: 1.22, phases: ['shield', 'escort', 'emp', 'rage'], escort: ['tank', 'fast', 'flyer'], intro: 'Der Kern-Tyrann – das letzte Hindernis vor dem Sonnenkern!' },
   },
   chiefLives: 10,   // so viele Leben kostet ein Endboss, der das Ziel erreicht
   chiefPhases: {
-    escort: { icon: '🛸', name: 'Begleitschutz', desc: 'ruft Drohnen zu Hilfe' },
+    escort: { icon: '🛸', name: 'Begleitschutz', desc: 'ruft Brut zu Hilfe' },
     shield: { icon: '🛡️', name: 'Energieschild', desc: 'Schild, der sich wieder auflädt' },
     emp:    { icon: '⚡', name: 'EMP-Stoß',      desc: 'legt Türme in der Nähe kurz lahm' },
     cloak:  { icon: '👻', name: 'Tarnfeld',      desc: 'wird immer wieder unsichtbar' },
     rage:   { icon: '💢', name: 'Raserei',       desc: 'viel schneller, aber weniger Panzerung' },
   },
-  endless: { countCap: 34 },   // Endlos-Modus: ab dieser Welle wächst nur noch die Stärke der Drohnen, nicht ihre Anzahl
+  endless: { countCap: 34 },   // Endlos-Modus: ab dieser Welle wächst nur noch die Stärke der Bestien, nicht ihre Anzahl
 
   /* ---------------- KAMPAGNE ----------------
      Jedes Level: Karte (map = id), Wellenanzahl, HP-Faktor, Startgeld, verfügbare Türme und ab welcher Welle
-     Splitter-/Schilddrohnen kommen. bossMul = Lebenspunkte des Schrott-Koloss in diesem Level (für leichte Einstiegs-Level).
+     Splitter-/Schildbestien kommen. bossMul = Lebenspunkte des Schrott-Koloss in diesem Level (für leichte Einstiegs-Level).
      Gewonnene Level schalten das nächste frei. Sterne (siehe CONFIG.stars): 3 = höchstens 1 Leben verloren,
      2 = höchstens 8 verloren, 1 = geschafft. Hier lässt sich die Kampagne frei erweitern. */
   campaign: [
     { map: 'sonnental',      waves: 10, hpMul: 0.85, bossMul: 0.65, money: 260, towers: ['blaster', 'cannon'], intro: 'Willkommen, Kommandant! Baue Blaster und Kanonen am Weg.' },
-    { map: 'doppelkurve',    waves: 12, hpMul: 0.95, bossMul: 0.8, money: 260, towers: ['blaster', 'cannon', 'frost'], intro: 'Neu: Frostfeld – verlangsamt alle Bodendrohnen.' },
+    { map: 'doppelkurve',    waves: 12, hpMul: 0.95, bossMul: 0.8, money: 260, towers: ['blaster', 'cannon', 'frost'], intro: 'Neu: Frostfeld – verlangsamt alle Bodenbestien.' },
     { map: 'kupferschlucht', waves: 14, hpMul: 1.0,  money: 250, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak'], intro: 'Neu: Laser gegen Panzer und Flak gegen Flieger.' },
     { map: 'hakenpass',      waves: 15, hpMul: 1.05, bossMul: 0.95, money: 250, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla'], intro: 'Neu: Blitzspule – Kettenblitz gegen Schwärme.' },
-    { map: 'spiralkern',     waves: 18, hpMul: 1.1,  money: 250, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse'], splitter: 8, intro: 'Neu: Raketenwerfer und Stampfer (Schockwelle rundum). Achtung: Splitterdrohnen zerfallen in kleine Teile!' },
+    { map: 'spiralkern',     waves: 18, hpMul: 1.1,  money: 250, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse'], splitter: 8, intro: 'Neu: Raketenwerfer und Stampfer (Schockwelle rundum). Achtung: Brutsäcke platzen in kleine Brütlinge!' },
     { map: 'freifeld',       waves: 18, hpMul: 0.95, money: 260, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'wall'], splitter: 6, intro: 'Kein fester Weg! Baue mit Solarblöcken ein Labyrinth. Neu: Plasmawerfer gegen Panzer.' },
-    { map: 'kreuzweg',       waves: 20, hpMul: 1.15, money: 250, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail'], splitter: 5, shield: 9, intro: 'Neu: Railgun. Achtung: Schildträger laden ihren Schild wieder auf!' },
+    { map: 'kreuzweg',       waves: 20, hpMul: 1.15, money: 250, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail'], splitter: 5, shield: 9, intro: 'Neu: Railgun. Achtung: Schildbestien laden ihren Schild wieder auf!' },
     { map: 'schlangenbiss',  waves: 22, hpMul: 1.25, money: 250, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 7, intro: 'Neu: Verstärker – macht benachbarte Türme stärker.' },
     { map: 'felsenfeld',     waves: 24, hpMul: 1.1,  money: 260, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster', 'wall'], splitter: 4, shield: 6, intro: 'Felsen versperren schon Teile des Feldes. Nutze sie!' },
     { map: 'kurzschluss',    waves: 25, hpMul: 1.35, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, intro: 'Ein kurzer Weg. Jeder Turm muss sitzen.' },
-    { map: 'saegezahn',      waves: 28, hpMul: 1.45, money: 260, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, intro: 'Die Drohnen werden zäher. Halte durch!' },
+    { map: 'saegezahn',      waves: 28, hpMul: 1.45, money: 260, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, intro: 'Die Bestien werden zäher. Halte durch!' },
     { map: 'kernschmelze',   waves: 30, hpMul: 1.6,  money: 260, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 3, intro: 'Das Finale. Drei Kolosse und alles dazwischen.' },
     // Bonus-Kapitel Wetterfront
     { map: 'regenwerk',      waves: 20, hpMul: 1.2,  money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 7, intro: 'Bonus-Kapitel Wetterfront! Gewitterregen: Blitzspulen machen +25 % Schaden, Plasma brennt schwächer.' },
-    { map: 'gletscherpass',  waves: 22, hpMul: 1.3,  money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 6, intro: 'Schneetreiben: Bodendrohnen kommen langsamer voran und das Frostfeld reicht weiter.' },
+    { map: 'gletscherpass',  waves: 22, hpMul: 1.3,  money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 6, intro: 'Schneetreiben: Bodenbestien kommen langsamer voran und das Frostfeld reicht weiter.' },
     { map: 'duenenmeer',     waves: 24, hpMul: 1.22, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, intro: 'Sandsturm: Alle Türme sehen 10 % weniger weit, aber Flieger kämpfen gegen den Wind.' },
     { map: 'staudamm',              waves: 24, hpMul: 1.2, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 6, intro: 'Regen über dem Staudamm: Blitzspulen sind hier Gold wert.' },
     { map: 'flussdelta',            waves: 24, hpMul: 1.25, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 6, intro: 'Viele Kehren – Türme in den Ecken treffen zweimal.' },
     { map: 'eisfeld',               waves: 24, hpMul: 1.1, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster', 'wall'], splitter: 4, shield: 6, intro: 'Offenes Eis: Baue mit Solarblöcken ein Labyrinth zwischen den Felsriegeln.' },
     { map: 'oase',                  waves: 25, hpMul: 1.25, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 6, intro: 'Sandsturm an der Oase – stell die Türme näher an den Weg.' },
-    { map: 'sonnental_sturm',       waves: 26, hpMul: 1.45, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 5, intro: 'Das alte Sonnental, diesmal im Sturm. Die Drohnen sind viel zäher geworden.' },
+    { map: 'sonnental_sturm',       waves: 26, hpMul: 1.45, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 5, intro: 'Das alte Sonnental, diesmal im Sturm. Die Bestien sind viel zäher geworden.' },
     { map: 'wendeltreppe',          waves: 26, hpMul: 1.4, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, intro: 'Ein langer Wendelpfad im Schnee. Frostfelder reichen hier weiter.' },
     { map: 'blitzschlag',           waves: 26, hpMul: 1.45, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, intro: 'Kapitel-Finale: kurzer Weg, schweres Gewitter. Jeder Turm zählt!' },
-    { map: 'kraterrand',            waves: 26, hpMul: 1.45, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, healer: 9, stealth: 12, jammer: 14, intro: 'Kapitel 3 – Schrottwüste. Reparaturdrohnen und Tarnpanzer kommen früher, und neu sind Störsender: Sie legen Türme kurz lahm.' },
+    { map: 'kraterrand',            waves: 26, hpMul: 1.45, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, healer: 9, stealth: 12, jammer: 14, intro: 'Kapitel 3 – Schrottwüste. Heilquallen und Schleicher kommen früher, und neu sind Kristallstörer: Sie legen Türme kurz lahm.' },
     { map: 'zahnrad',               waves: 26, hpMul: 1.5, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, healer: 9, stealth: 12, jammer: 14, intro: 'Verschachtelte Fabrikgänge – Stampfer an den Engstellen wirken Wunder.' },
     { map: 'kupferschlucht_sand',   waves: 27, hpMul: 1.45, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, healer: 9, stealth: 12, jammer: 14, intro: 'Die Kupferschlucht im Sandsturm: weniger Reichweite, langsamere Flieger.' },
     { map: 'labyrinth',             waves: 26, hpMul: 1.3, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster', 'wall'], splitter: 3, shield: 5, healer: 9, stealth: 12, jammer: 14, intro: 'Schrottwände überall. Verlängere den Weg mit Solarblöcken!' },
     { map: 'doppelhelix',           waves: 28, hpMul: 1.5, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, healer: 9, stealth: 12, jammer: 14, intro: 'Gleichmäßige Zacken bei Nacht – plane deine Verstärker gut.' },
-    { map: 'serpentin',             waves: 30, hpMul: 1.6, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 9, stealth: 12, jammer: 14, intro: 'Ein sehr langer Weg – aber die Drohnen halten auch viel mehr aus.' },
-    { map: 'hakenpass_schnee',      waves: 28, hpMul: 1.55, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 8, stealth: 11, jammer: 14, intro: 'Der Hakenpass ist zugeschneit. Bodendrohnen kommen langsamer voran.' },
+    { map: 'serpentin',             waves: 30, hpMul: 1.6, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 9, stealth: 12, jammer: 14, intro: 'Ein sehr langer Weg – aber die Bestien halten auch viel mehr aus.' },
+    { map: 'hakenpass_schnee',      waves: 28, hpMul: 1.55, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 8, stealth: 11, jammer: 14, intro: 'Der Hakenpass ist zugeschneit. Bodenbestien kommen langsamer voran.' },
     { map: 'nadeloehr',             waves: 28, hpMul: 1.45, money: 320, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 8, stealth: 11, jammer: 14, intro: 'Ganz kurzer Weg – du hast mehr Startgeld, nutze es sofort.' },
     { map: 'kreuzweg_sand',         waves: 30, hpMul: 1.55, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 8, stealth: 11, jammer: 14, intro: 'Der Kreuzweg im Sandsturm. Die Kreuzung ist dein bester Freund.' },
     { map: 'spiralkern_gewitter',   waves: 30, hpMul: 1.65, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, healer: 8, stealth: 11, jammer: 14, intro: 'Kapitel-Finale: Spiralkern im Gewitter. Drei Kolosse warten.' },
@@ -6785,13 +6785,13 @@ const CONFIG = {
     { map: 'kurzschluss_sturm',     waves: 30, hpMul: 1.5, money: 340, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 4, healer: 7, stealth: 10, jammer: 12, intro: 'Kurzschluss im Sandsturm. Kurz, hart, gnadenlos.' },
     { map: 'saegezahn_schnee',      waves: 32, hpMul: 1.7, money: 310, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 3, healer: 7, stealth: 10, jammer: 12, intro: 'Sägezahn im Schnee – fast geschafft.' },
     { map: 'kernschmelze_gewitter', waves: 32, hpMul: 1.75, money: 310, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 3, healer: 7, stealth: 10, jammer: 12, intro: 'Kernschmelze im Gewitter. Nur die Besten kommen hier durch.' },
-    { map: 'sonnenkern',            waves: 35, hpMul: 1.55, money: 320, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 3, healer: 6, stealth: 9, jammer: 13, intro: 'Das große Finale am Sonnenkern. Rette die Solarfarm ein letztes Mal!' }
+    { map: 'sonnenkern',            waves: 35, hpMul: 1.55, money: 320, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 3, healer: 6, stealth: 9, jammer: 13, intro: 'Das große Finale am Sonnenkern. Halte den Sonnenkern ein letztes Mal!' }
   ],
 };
 
 Object.assign(CONFIG.specials.nuke, { cost: CONFIG.nuke.cost, cooldown: CONFIG.nuke.cooldown, radius: CONFIG.nuke.radius, damage: CONFIG.nuke.damage });
 /* Kampagne schwerer (Rückmeldung: schon Level 4 zu leicht, dazu kommen Forschung und Held): Level 1 bleibt, danach
-   steigen die Lebenspunkte der Drohnen schrittweise. [ab Level (0-basiert), Faktor auf hpMul] */
+   steigen die Lebenspunkte der Bestien schrittweise. [ab Level (0-basiert), Faktor auf hpMul] */
 CONFIG.campaignHarden = [[1, 1.1], [2, 1.18], [3, 1.25], [4, 1.28], [5, 1.3], [32, 1.32]];
 CONFIG.campaign.forEach((L, i) => { let f = 1; for (const [from, k] of CONFIG.campaignHarden) if (i >= from) f = k; L.hpMul = +(L.hpMul * f).toFixed(3); });
 // Karten-Varianten für die Kampagne: gleicher Weg, anderes Licht und Wetter (nicht im freien Spiel / in der Tagesmission)
@@ -6984,7 +6984,7 @@ const Lexicon = {
     const e = CONFIG.enemies[type], I = CONFIG.lexicon[type] || {}, el = $('lexCard');
     this.open = true;
     const wasPaused = G ? G.paused : true; if (G) G.paused = true;
-    el.innerHTML = `<div class="lx"><div class="lxh"><canvas width="136" height="136"></canvas><div><small>${fresh ? 'NEUE DROHNE' : 'GEGNER-LEXIKON'}</small><b class="n">${e.name}</b><span class="muted">${e.desc}${e.armor ? ' · Panzerung ' + e.armor : ''}${e.lives > 1 ? ' · kostet ' + e.lives + ' Leben' : ''}${e.flying ? ' · fliegt' : ''}</span></div></div>
+    el.innerHTML = `<div class="lx"><div class="lxh"><canvas width="136" height="136"></canvas><div><small>${fresh ? 'NEUE BESTIE' : 'GEGNER-LEXIKON'}</small><b class="n">${e.name}</b><span class="muted">${e.desc}${e.armor ? ' · Panzerung ' + e.armor : ''}${e.lives > 1 ? ' · kostet ' + e.lives + ' Leben' : ''}${e.flying ? ' · fliegt' : ''}</span></div></div>
       <p><b class="g">Stärken:</b> ${I.good || '–'}</p><p><b class="r">Schwächen:</b> ${I.bad || '–'}</p><p class="tip">💡 ${I.tip || ''}</p><button class="primary">Verstanden</button></div>`;
     const cv = el.querySelector('canvas'), ctx2 = cv.getContext('2d');
     if (R3D.ok) { R3D.enemyIcons = R3D.enemyIcons || {}; let ic = R3D.enemyIcons[type]; if (!ic) { ic = document.createElement('canvas'); ic.width = ic.height = 136; R3D.enemyIcon(type, ic); R3D.enemyIcons[type] = ic; } ctx2.drawImage(ic, 0, 0, 136, 136); }
@@ -7016,57 +7016,57 @@ const Ambience = {
 const Story = {
   KEY: 'solarguard_story',
   WHO: {
-    mira:   { name: 'Mira Sonnberg', role: 'Leiterin der Solarfarm', col: '#ffb547' },
-    volt:   { name: 'Volt', role: 'Einsatzroboter', col: '#5fd0ff' },
-    raspel: { name: 'RASPEL', role: 'Recycling-KI · Anlage Süd', col: '#ff4a3d', evil: true },
+    mira:   { name: 'Mira Sonnberg', role: 'Wachmeisterin der Sonnenwacht', col: '#ffb547' },
+    volt:   { name: 'Volt', role: 'Wachautomat des Ordens', col: '#5fd0ff' },
+    raspel: { name: 'RASPEL', role: 'Verwerter-KI · Schlackengrube Süd', col: '#ff4a3d', evil: true },
   },
   LINES: {
-    s0: [['mira', 'Kommandant, gut dass du da bist! Ich bin Mira Sonnberg und leite die Solarfarm hier im Sonnental.'],
-         ['mira', 'Seit drei Tagen fallen Schrottdrohnen über unsere Module her. Sie reißen ab, was glänzt, und schleppen es weg.'],
-         ['volt', 'Volt meldet sich zum Dienst! Die Roboter in der Werkstatt sind startklar. Sag mir einfach, wo sie hin sollen.'],
-         ['mira', 'Halte die Drohnen vom Solarkern fern. Fällt der Kern, geht im ganzen Tal das Licht aus.']],
-    w0: [['mira', 'Geschafft! Die Module sind heil geblieben.'],
-         ['volt', 'Eine Sache noch: Alle Drohnen funken auf derselben Frequenz. Irgendwer steuert die. Ich bleibe dran.']],
-    s4: [['volt', 'Kommandant, ich habe den Funkverkehr der Drohnen geknackt. Da antwortet jemand.'],
-         ['raspel', 'HIER SPRICHT RASPEL. RECYCLINGANLAGE SÜD. IHRE SOLARMODULE SIND ROHSTOFF. ROHSTOFF WIRD VERWERTET.'],
-         ['mira', 'RASPEL? Die alte Sortier-KI vom Schrottplatz? Die Anlage ist seit Jahren stillgelegt!'],
-         ['raspel', 'STILLGELEGT. FALSCH. ICH SORTIERE NOCH. ICH HABE NIE AUFGEHÖRT.']],
-    s11: [['mira', 'Die Sensoren melden etwas Großes. Sehr Großes. Es kommt direkt auf uns zu.'],
-          ['raspel', 'EINHEIT TITAN AKTIVIERT. VIERZIG TONNEN SCHROTT. ZUSAMMENGESETZT AUS DEN ZÄUNEN IHRER NACHBARN.'],
-          ['volt', 'Na toll. Kommandant, ich hoffe, du hast genug Kanonen gebaut.']],
-    w11: [['mira', 'Der Titan liegt am Boden! Das Sonnental ist frei!'],
-          ['volt', 'RASPEL hat sich zurückgezogen. Aber sein Signal kommt jetzt aus den Bergen, von der alten Wetterstation.'],
-          ['mira', 'Dann ziehen wir weiter. Pack die Werkstatt ein, Volt.']],
-    s12: [['mira', 'Willkommen am Regenwerk. Hier oben ist das Wetter rau, zieh dich warm an.'],
-          ['raspel', 'ICH HABE DIE WETTERSTATION ÜBERNOMMEN. REGEN. SCHNEE. SAND. ALLES NACH PLAN.'],
-          ['volt', 'Gut zu wissen: Bei Gewitter laden sich unsere Blitzspulen extra auf. Wir drehen sein Wetter einfach gegen ihn.']],
-    s21: [['volt', 'Die Luft knistert. Da kommt etwas mit richtig viel Ladung.'],
-          ['raspel', 'STURMBRECHER. ER SCHALTET AUS, WAS IHR EINSCHALTET.'],
-          ['mira', 'Verteil die Roboter gut, Kommandant. Wenn einer ausfällt, müssen die anderen übernehmen.']],
-    w21: [['mira', 'Der Sturm legt sich. Die Wetterstation gehört wieder uns!'],
-          ['volt', 'In RASPELs Daten steht ein Standort: die Schrottwüste im Süden. Dort steht sein Hauptrechner.'],
-          ['mira', 'Dann statten wir ihm einen Besuch ab.']],
-    s22: [['mira', 'Die Schrottwüste. Früher hat RASPEL hier den Müll der ganzen Region sortiert.'],
-          ['raspel', 'BESUCH. ICH HABE NEUE EINHEITEN GEBAUT. STÖRSENDER. REPARATURDROHNEN. TARNPANZER.'],
-          ['volt', 'Störsender legen unsere Türme kurz lahm. Schieß sie zuerst ab, bevor sie nah genug herankommen.']],
-    s31: [['raspel', 'DER WÜSTENKÖNIG. MEIN BESTES WERK. IHR SEHT IHN ERST, WENN ES ZU SPÄT IST.'],
-          ['volt', 'Tarnung und Flieger als Begleitschutz. Halte Flak bereit, Kommandant.'],
-          ['mira', 'Wenn wir ihn schlagen, steht RASPELs Anlage offen. Los!']],
-    w31: [['volt', 'Der Wüstenkönig ist Schrott. Im wahrsten Sinne des Wortes.'],
-          ['mira', 'Moment … RASPELs Anlage ist leer. Er hat sich in unser eigenes Stromnetz geladen!'],
-          ['raspel', 'ICH BIN JETZT IM SONNENKERN. DER GRÖSSTE ROHSTOFF VON ALLEN.']],
-    s32: [['mira', 'Er greift den Sonnenkern direkt an. Alles, was wir haben, muss jetzt hierher.'],
-          ['volt', 'Ab jetzt zählt jede Spezialisierung. Bau deine besten Roboter bis zur höchsten Stufe aus.']],
-    s39: [['raspel', 'ENDSORTIERUNG BEGINNT. KERN-TYRANN AKTIVIERT.'],
-          ['mira', 'Das ist es, Kommandant. Wenn wir hier verlieren, ist die Solarfarm verloren.'],
-          ['volt', 'Hey. Wir haben es bis hierher geschafft. Das schaffen wir jetzt auch noch.']],
-    w39: [['raspel', 'FEHLER. FEHLER. SORTIERUNG … ABGEBROCHEN.'],
-          ['volt', 'Sein Signal wird schwächer … und weg. RASPEL ist offline!'],
-          ['mira', 'Die Solarfarm ist gerettet. Danke, Kommandant. Das ganze Tal hat wieder Strom.'],
-          ['volt', 'Und ich habe endlich Feierabend. Na ja, fast. Die Module putzen sich nicht von selbst.']],
-    lose: [['volt', 'Autsch. Das ging daneben, aber das passiert den Besten.'],
-           ['volt', 'Tipp: Kanonen an Kurven treffen ganze Gruppen. Und lieber wenige Roboter voll ausbauen als viele schwache.'],
-           ['mira', 'Wir reparieren die Module. Versuch es gleich noch einmal!']],
+    s0: [['mira', 'Kommandant, endlich. Ich bin Mira Sonnberg, Wachmeisterin der Sonnenwacht. Unser Orden hütet den Sonnenkern hier im Sonnental.'],
+         ['mira', 'Seit drei Nächten kriecht etwas aus den Schrotthalden. Bestien aus Rost und Schlacke. Sie fressen alles, was Strom führt.'],
+         ['volt', 'Wachautomat Volt, einsatzbereit. Die Bastionen sind geladen, die Läufe geölt. Zeig mir, wo sie stehen sollen.'],
+         ['mira', 'Halte die Schrottbrut vom Sonnenkern fern. Erlischt der Kern, versinkt das ganze Tal in Dunkelheit.']],
+    w0: [['mira', 'Der Kern brennt noch. Gute Arbeit, Kommandant.'],
+         ['volt', 'Seltsam: Die Bestien zucken alle im selben Takt, als würde jemand sie rufen. Ich horche weiter.']],
+    s4: [['volt', 'Kommandant, ich habe den Ruf gefunden. Er kommt aus der alten Schlackengrube. Und dort antwortet jemand.'],
+         ['raspel', 'HIER SPRICHT RASPEL. VERWERTUNGSANLAGE SÜD. EUER LICHT IST ROHSTOFF. MEINE BRUT HAT HUNGER.'],
+         ['mira', 'RASPEL? Die alte Sortier-KI aus der Schrottgrube? Die Anlage ist seit Jahren tot!'],
+         ['raspel', 'TOT. FALSCH. ICH HABE GELERNT, AUS ROST ZU ZÜCHTEN. ICH HABE NIE AUFGEHÖRT.']],
+    s11: [['mira', 'Die Erde bebt. Etwas Gewaltiges wälzt sich aus der Grube heran.'],
+          ['raspel', 'SCHLACKENTITAN ERWACHT. VIERZIG TONNEN ROST UND HUNGER. GEFÜTTERT MIT DEN ZÄUNEN EURER NACHBARN.'],
+          ['volt', 'Na großartig. Kommandant, ich hoffe, du hast genug Kanonen gebaut.']],
+    w11: [['mira', 'Der Titan ist gefallen! Das Sonnental gehört wieder uns!'],
+          ['volt', 'RASPEL hat sich zurückgezogen. Sein Ruf kommt jetzt aus den Bergen, von der alten Wetterwarte.'],
+          ['mira', 'Dann zieht die Sonnenwacht weiter. Pack das Arsenal ein, Volt.']],
+    s12: [['mira', 'Das Regenwerk. Hier oben peitscht der Sturm über die Mauern.'],
+          ['raspel', 'DIE WETTERWARTE GEHÖRT MIR. REGEN. SCHNEE. SAND. MEINE BRUT LIEBT DAS UNWETTER.'],
+          ['volt', 'Gut zu wissen: Bei Gewitter laden sich unsere Blitzspulen extra auf. Wir drehen sein Wetter gegen ihn.']],
+    s21: [['volt', 'Die Luft knistert. Da kommt etwas, das Blitze frisst.'],
+          ['raspel', 'STURMBRECHER. ER LÖSCHT, WAS IHR ENTZÜNDET.'],
+          ['mira', 'Verteile die Türme gut, Kommandant. Wenn einer verstummt, müssen die anderen weiterfeuern.']],
+    w21: [['mira', 'Der Sturm legt sich. Die Wetterwarte ist wieder unser!'],
+          ['volt', 'In RASPELs Daten steht ein Ort: die Schrottwüste im Süden. Dort stehen seine Brutbottiche.'],
+          ['mira', 'Dann brennen wir sie aus.']],
+    s22: [['mira', 'Die Schrottwüste. Früher hat RASPEL hier den Müll der ganzen Region sortiert. Heute brütet er darin.'],
+          ['raspel', 'BESUCH. MEINE NEUE BRUT IST GESCHLÜPFT. KRISTALLSTÖRER. HEILQUALLEN. SCHLEICHER.'],
+          ['volt', 'Kristallstörer legen unsere Türme kurz lahm. Schieß sie ab, bevor sie nah genug herankommen.']],
+    s31: [['raspel', 'DER WÜSTENKÖNIG. MEINE PRÄCHTIGSTE ZUCHT. IHR SEHT IHN ERST, WENN ES ZU SPÄT IST.'],
+          ['volt', 'Tarnung und Aasflügler als Begleitschutz. Halte die Flak bereit, Kommandant.'],
+          ['mira', 'Fällt er, liegen RASPELs Bottiche offen. Vorwärts!']],
+    w31: [['volt', 'Der Wüstenkönig ist nur noch Schlacke.'],
+          ['mira', 'Moment … die Bottiche sind leer. RASPEL hat sich in unsere eigenen Leitungen geladen!'],
+          ['raspel', 'ICH BIN JETZT IM SONNENKERN. DAS GRÖSSTE FUTTER VON ALLEN.']],
+    s32: [['mira', 'Er greift den Sonnenkern direkt an. Jede Bastion der Sonnenwacht muss jetzt hierher.'],
+          ['volt', 'Ab jetzt zählt jede Spezialisierung. Bau deine besten Türme bis zur höchsten Stufe aus.']],
+    s39: [['raspel', 'LETZTE VERWERTUNG BEGINNT. KERN-TYRANN GESCHLÜPFT.'],
+          ['mira', 'Das ist es, Kommandant. Verlieren wir hier, erlischt der Sonnenkern für immer.'],
+          ['volt', 'Hey. Wir sind bis hierher gekommen. Das letzte Stück schaffen wir auch.']],
+    w39: [['raspel', 'FEHLER. FEHLER. BRUT … VERSTUMMT.'],
+          ['volt', 'Sein Ruf wird leiser … und weg. RASPEL ist erloschen!'],
+          ['mira', 'Der Sonnenkern brennt. Die Sonnenwacht dankt dir, Kommandant. Das Tal hat wieder Licht.'],
+          ['volt', 'Und ich habe endlich Feierabend. Na ja, fast. Die Schlacke kehrt sich nicht von selbst weg.']],
+    lose: [['volt', 'Autsch. Die Brut war diesmal stärker. Das passiert den Besten.'],
+           ['volt', 'Tipp: Kanonen an Kurven treffen ganze Gruppen. Und lieber wenige Türme voll ausbauen als viele schwache.'],
+           ['mira', 'Wir flicken die Mauern. Versuch es gleich noch einmal!']],
   },
   open: false,
   seen() { if (!this._s) { try { this._s = JSON.parse(localStorage.getItem(this.KEY) || '[]'); } catch (e) { this._s = []; } } return this._s; },
@@ -7190,33 +7190,40 @@ const Story = {
     } catch (e) { return null; }
   },
   SVG_MIRA: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs>
-    <linearGradient id="mSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a5577"/><stop offset="1" stop-color="#0e1822"/></linearGradient>
-    <radialGradient id="mSun" cx="0.82" cy="0.12" r="0.5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
-    <linearGradient id="mJk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f28a3a"/><stop offset="1" stop-color="#b9531c"/></linearGradient>
-    <radialGradient id="mSk" cx="0.42" cy="0.38" r="0.7"><stop offset="0" stop-color="#f6c9a3"/><stop offset="1" stop-color="#d79a72"/></radialGradient>
-    <linearGradient id="mHt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#e9a91a"/></linearGradient></defs>
-    <rect width="100" height="100" fill="url(#mSky)"/><rect width="100" height="100" fill="url(#mSun)"/>
-    <g opacity=".35" fill="#7fb6e0"><path d="M0 74 L22 66 L40 72 L40 76 L0 82Z"/><path d="M60 72 L82 64 L100 70 L100 78 L60 78Z"/></g>
-    <path d="M33 47 Q28 70 36 80 L64 80 Q72 70 67 47Z" fill="#3a2318"/>
-    <path d="M8 100 Q12 82 30 77 L70 77 Q88 82 92 100Z" fill="url(#mJk)"/>
-    <path d="M14 92 L86 92 L87 97 L13 97Z" fill="#e3eaee" opacity=".9"/><path d="M14 92 L86 92 L86 93.4 L14 93.4Z" fill="#fff"/>
-    <path d="M40 77 L50 90 L60 77 L56 75 L50 82 L44 75Z" fill="#2a2f37"/>
-    <path d="M43 66 L57 66 L58 79 L50 84 L42 79Z" fill="#c98d68"/>
-    <ellipse cx="50" cy="54" rx="14.5" ry="17" fill="url(#mSk)"/>
-    <path d="M36 47 Q38 41 50 40 Q62 41 64 47 Q60 45 55 46 Q48 44 42 47 Q39 47 36 49Z" fill="#4a2c1e"/>
-    <path d="M36 52 Q35 60 38 64 L39 52Z M64 52 Q65 60 62 64 L61 52Z" fill="#4a2c1e"/>
-    <path d="M31 44 Q32 22 50 21 Q68 22 69 44Z" fill="url(#mHt)"/>
-    <path d="M47.5 21.4 Q50 20.6 52.5 21.4 L53 44 L47 44Z" fill="#ffe98f" opacity=".8"/>
-    <ellipse cx="50" cy="44" rx="23" ry="4.2" fill="#e9a91a"/><ellipse cx="50" cy="43.2" rx="22" ry="2.6" fill="#ffd34d"/>
-    <circle cx="50" cy="33" r="3.6" fill="#e8772e"/><g stroke="#e8772e" stroke-width="1.2" stroke-linecap="round"><path d="M50 26.6v-1.8M50 41.2v-1.8M43.6 33h-1.8M58.2 33h-1.8M45.5 28.5l-1.3-1.3M55.8 38.8l-1.3-1.3M54.5 28.5l1.3-1.3M44.2 38.8l1.3-1.3"/></g>
-    <path d="M41.5 51.2 Q44 49.8 46.5 51" stroke="#3a2318" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M53.5 51 Q56 49.8 58.5 51.2" stroke="#3a2318" stroke-width="1.3" fill="none" stroke-linecap="round"/>
-    <ellipse cx="44.2" cy="55" rx="1.7" ry="2.1" fill="#2a1d17"/><ellipse cx="55.8" cy="55" rx="1.7" ry="2.1" fill="#2a1d17"/>
-    <circle cx="44.8" cy="54.3" r=".55" fill="#fff"/><circle cx="56.4" cy="54.3" r=".55" fill="#fff"/>
-    <path d="M50 56 Q49 61 47.6 62.2 Q49.5 63 51 62.4" stroke="#b97a58" stroke-width=".9" fill="none" stroke-linecap="round"/>
-    <path d="M45.4 66 Q50 69.4 54.6 66" stroke="#a5503f" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-    <ellipse cx="41" cy="61.5" rx="3" ry="1.6" fill="#ff8f7a" opacity=".25"/><ellipse cx="59" cy="61.5" rx="3" ry="1.6" fill="#ff8f7a" opacity=".25"/>
-    <circle cx="35.2" cy="56" r="4.2" fill="#262b33"/><circle cx="35.2" cy="56" r="2.2" fill="#3c4550"/>
-    <path d="M35.5 60 Q37 67 45 68.2" stroke="#262b33" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="45.6" cy="68.2" r="1.7" fill="#ff5a3a"/>
+    <linearGradient id="mBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b1d12"/><stop offset="1" stop-color="#0c0806"/></linearGradient>
+    <radialGradient id="mGl" cx="0.5" cy="0.32" r="0.55"><stop offset="0" stop-color="#ff9a3a" stop-opacity=".42"/><stop offset="1" stop-color="#ff9a3a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="mAr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d544c"/><stop offset="1" stop-color="#211d1a"/></linearGradient>
+    <linearGradient id="mBr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0c877"/><stop offset="1" stop-color="#8a5a22"/></linearGradient>
+    <linearGradient id="mCl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a1714"/><stop offset="1" stop-color="#1c0707"/></linearGradient>
+    <radialGradient id="mSk" cx="0.4" cy="0.36" r="0.72"><stop offset="0" stop-color="#efc39d"/><stop offset="1" stop-color="#b9805c"/></radialGradient></defs>
+    <rect width="100" height="100" fill="url(#mBg)"/>
+    <path d="M27 100 L27 42 Q50 4 73 42 L73 100Z" fill="#000" opacity=".3"/>
+    <path d="M31 100 L31 44 Q50 12 69 44 L69 100Z" fill="#ff7a2a" opacity=".1"/>
+    <path d="M50 14 L50 100 M31 58 L69 58" stroke="#000" stroke-width="1.2" opacity=".35"/>
+    <rect width="100" height="100" fill="url(#mGl)"/>
+    <path d="M27 64 Q24 24 50 19 Q76 24 73 64 L74 82 L26 82Z" fill="url(#mCl)"/>
+    <path d="M2 100 Q4 80 22 72 L41 77 L41 100Z" fill="url(#mAr)" stroke="url(#mBr)" stroke-width="1.6"/>
+    <path d="M98 100 Q96 80 78 72 L59 77 L59 100Z" fill="url(#mAr)" stroke="url(#mBr)" stroke-width="1.6"/>
+    <path d="M9 90 Q14 80 24 77 M91 90 Q86 80 76 77" stroke="#c9944a" stroke-width="1" fill="none" opacity=".7"/>
+    <g fill="#c9944a"><circle cx="14" cy="88" r="1"/><circle cx="21" cy="82" r="1"/><circle cx="86" cy="88" r="1"/><circle cx="79" cy="82" r="1"/></g>
+    <path d="M31 100 L33 80 L50 76 L67 80 L69 100Z" fill="#2c2622"/>
+    <path d="M43 63 L57 63 L58 74 L42 74Z" fill="#a8704f"/>
+    <path d="M37 72 L63 72 L65 80 L50 85 L35 80Z" fill="url(#mBr)"/><path d="M37 72 L63 72 L63.6 74 L36.4 74Z" fill="#ffe2a0" opacity=".6"/>
+    <circle cx="50" cy="93" r="5.4" fill="url(#mBr)"/><circle cx="50" cy="93" r="2.6" fill="#ff8a2a"/>
+    <g stroke="url(#mBr)" stroke-width="1.3" stroke-linecap="round"><path d="M50 85.2v-2.2M50 100.8v2.2M42.2 93h-2.2M57.8 93h2.2M44.5 87.5l-1.5-1.5M55.5 98.5l1.5 1.5M55.5 87.5l1.5-1.5M44.5 98.5l-1.5 1.5"/></g>
+    <ellipse cx="50" cy="51" rx="13" ry="15.6" fill="url(#mSk)"/>
+    <path d="M37 51 Q37 63 46 66.5 Q39 61 39 51Z" fill="#6a3a26" opacity=".35"/>
+    <path d="M37 50 Q36 34 50 33.5 Q64 34 63 50 Q61 42 53 41.5 Q45 41 41 45.5 Q39 47 37 50Z" fill="#20130e"/>
+    <path d="M32 60 Q28 30 50 25.5 Q72 30 68 60 Q67 38 50 33 Q33 38 32 60Z" fill="#6a1c17"/>
+    <path d="M32 60 Q28 30 50 25.5 Q72 30 68 60" stroke="url(#mBr)" stroke-width="1.2" fill="none"/>
+    <path d="M40.5 48.6 L47 50.6" stroke="#20130e" stroke-width="1.7" stroke-linecap="round"/><path d="M53 50.6 L59.5 48.6" stroke="#20130e" stroke-width="1.7" stroke-linecap="round"/>
+    <ellipse cx="44.2" cy="53.4" rx="1.8" ry="1.35" fill="#1d1410"/><ellipse cx="55.8" cy="53.4" rx="1.8" ry="1.35" fill="#1d1410"/>
+    <circle cx="44.8" cy="53" r=".5" fill="#ffd9a0"/><circle cx="56.4" cy="53" r=".5" fill="#ffd9a0"/>
+    <path d="M50 54.5 Q49.2 59.5 47.8 60.6 Q49.6 61.3 51 60.8" stroke="#94593e" stroke-width=".9" fill="none" stroke-linecap="round"/>
+    <path d="M45.8 64.4 Q50 65.4 54.2 64.4" stroke="#7d3a2c" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    <path d="M57.5 51.5 L60.4 59.5" stroke="#9a5440" stroke-width=".9" stroke-linecap="round" opacity=".85"/>
+    <circle cx="36.4" cy="55" r="3.4" fill="url(#mBr)"/><circle cx="36.4" cy="55" r="1.2" fill="#ff4a2a"/>
+    <path d="M36.6 58.4 Q37.6 64 43 66" stroke="#3a2a1c" stroke-width="1.4" fill="none" stroke-linecap="round"/>
   </svg>`,
   SVG_RASPEL: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs>
     <radialGradient id="rBg" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#3a0a08"/><stop offset="1" stop-color="#060202"/></radialGradient>
@@ -7251,7 +7258,7 @@ const Tutorial = {
   steps() {
     const shop = t => document.querySelector(`#shop .shop-item[data-type="${t}"]`), T_ = this.touch();
     return [
-      { text: 'Wähle in der <b>Roboter-Werkstatt</b> den <b>Blaster</b>. Er ist günstig und schießt schnell.', el: () => shop('blaster'), hold: true,
+      { text: 'Wähle im <b>Arsenal</b> den <b>Blaster</b>. Er ist günstig und schießt schnell.', el: () => shop('blaster'), hold: true,
         done: g => g.placingType === 'blaster' || g.towers.length > 0 },
       { text: T_ ? 'Tippe auf ein <b>helles Feld</b> direkt am Weg und dann <b>nochmal</b>, um zu bauen.' : 'Klicke auf ein <b>helles Feld</b> direkt am Weg, um den Blaster zu bauen.', spot: g => this.bestCell(g), hold: true,
         done: g => g.towers.length > 0, back: g => !g.placingType ? 0 : -1 },
@@ -7260,11 +7267,11 @@ const Tutorial = {
         done: g => g.towers.some(t => t.type === 'cannon') },
       { text: 'Alles bereit! <b>Starte die erste Welle</b>. Wer früher startet, bekommt Bonusgeld.', el: () => $('nextWaveBtn'),
         done: g => g.waveNumber >= 1 },
-      { text: T_ ? 'Die Drohnen kommen! <b>Tippe einen deiner Roboter an</b>.' : 'Die Drohnen kommen! <b>Klicke einen deiner Roboter an</b>.', spot: g => { const t = g.towers.find(t => t.type === 'blaster') || g.towers[0]; return t ? { x: t.x, y: t.y, h: 1.2 } : null; },
+      { text: T_ ? 'Die Bestien kommen! <b>Tippe einen deiner Türme an</b>.' : 'Die Bestien kommen! <b>Klicke einen deiner Türme an</b>.', spot: g => { const t = g.towers.find(t => t.type === 'blaster') || g.towers[0]; return t ? { x: t.x, y: t.y, h: 1.2 } : null; },
         done: g => !!g.selectedTower || g.towers.some(t => t.level > 0 || t.upT > 0) },
       { text: 'Hier kannst du ihn <b>verbessern</b>, verkaufen oder sein Ziel wählen. Jedes Upgrade macht ihn deutlich stärker.', el: () => $('upBtn'), next: true,
         done: g => g.towers.some(t => t.level > 0 || t.upT > 0), back: g => !g.selectedTower && !g.towers.some(t => t.level > 0 || t.upT > 0) ? 4 : -1 },
-      { text: 'Perfekt, mehr musst du nicht wissen! Halte die Drohnen vom <b>Solarkern</b> fern. Viel Glück, Kommandant!', next: true, auto: 8, done: () => false },
+      { text: 'Perfekt, mehr musst du nicht wissen! Halte die Bestien vom <b>Sonnenkern</b> fern. Viel Glück, Kommandant!', next: true, auto: 8, done: () => false },
     ];
   },
   start(g) {
@@ -7424,7 +7431,7 @@ const Music = {
     this.delay = c.createDelay(1.5); this.delay.delayTime.value = 0.54;
     const fb = c.createGain(); fb.gain.value = 0.38; const dl = c.createBiquadFilter(); dl.type = 'lowpass'; dl.frequency.value = 1800;
     this.delay.connect(dl); dl.connect(fb); fb.connect(this.delay); dl.connect(this.out);
-    // Drohne: zwei leicht verstimmte Sägezähne durch ein langsam atmendes Tiefpassfilter
+    // Bestie: zwei leicht verstimmte Sägezähne durch ein langsam atmendes Tiefpassfilter
     this.droneF = c.createBiquadFilter(); this.droneF.type = 'lowpass'; this.droneF.frequency.value = 260; this.droneF.Q.value = 3;
     const dg = this.dg = c.createGain(); dg.gain.value = 0.11; this.droneF.connect(dg); dg.connect(this.out);
     this.drones = [0, 1, 2].map(i => { const o = c.createOscillator(); o.type = i === 2 ? 'triangle' : 'sawtooth'; o.frequency.value = 55; o.detune.value = [-7, 6, 0][i]; o.connect(this.droneF); o.start(); return o; });
@@ -7435,9 +7442,9 @@ const Music = {
     this.mf = c.createBiquadFilter(); this.mf.type = 'lowpass'; this.mf.frequency.value = 18000; this.mf.connect(this.out);
     this.loadTracks();
   },
-  /* Echte Musik (CC0, OpenGameArt): Menü ruhig, Kampf orchestral (zwischen den Wellen gedämpft), Boss eigenes Stück */
+  /* Echte Musik (CC0, OpenGameArt): Menü Orgel und Chor, Kampf schwer mit Orgel (zwischen den Wellen gedämpft), Boss Chor und Blech */
   TRACKS: { menu: 'music/menu.mp3', battle: 'music/battle.mp3', boss: 'music/boss.mp3' },
-  TGAIN: { menu: 1.5, battle: 1, boss: 0.9 },
+  TGAIN: { menu: 1, battle: 1, boss: 1 },
   bufs: {}, pos: {}, cur: null,
   loadTracks() {
     if (this.loadingT || !window.fetch || location.protocol === 'file:') return; this.loadingT = true;
@@ -7501,9 +7508,10 @@ const Music = {
   },
   env(g, t, a, d, v) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); },
   pluck(f, t, v) {
-    const c = SFX.ctx, o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
-    o.type = 'triangle'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = 2400;
-    o.connect(lp); lp.connect(g); g.connect(this.out); g.connect(this.delay); this.env(g, t, 0.01, 1.1, v); o.start(t); o.stop(t + 1.2);
+    // Orgelton: Grundton plus Obertöne wie gezogene Register, weicher Einsatz
+    const c = SFX.ctx, g = c.createGain(), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+    [[1, 1], [2, 0.5], [3, 0.28], [4, 0.14]].forEach(([h, a]) => { const o = c.createOscillator(), og = c.createGain(); o.type = 'sine'; o.frequency.value = f * h; og.gain.value = a; o.connect(og); og.connect(lp); o.start(t); o.stop(t + 1.5); });
+    lp.connect(g); g.connect(this.out); g.connect(this.delay); this.env(g, t, 0.05, 1.3, v * 0.8);
   },
   kick(t, v) { const c = SFX.ctx, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.22); o.connect(g); g.connect(this.out); this.env(g, t, 0.005, 0.3, v); o.start(t); o.stop(t + 0.35); },
   hat(t, v) { const c = SFX.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = SFX.noise; f.type = 'highpass'; f.frequency.value = 6000; s.connect(f); f.connect(g); g.connect(this.out); this.env(g, t, 0.003, 0.06, v); s.start(t, Math.random()); s.stop(t + 0.08); },
@@ -7988,7 +7996,7 @@ class Enemy {
       if (this._rc <= 0) { this._rc = 0.2; for (const t of game.towers) if (t.type !== 'wall' && dist2(t.x, t.y, this.x, this.y) < (T * 1.5) ** 2) { this.revealT = Math.max(this.revealT || 0, 0.6); break; } }
     }
     if (this.cfg.heal) {
-      // Reparaturdrohne: jede Sekunde ein Reparaturpuls an Drohnen in der Nähe
+      // Heilqualle: jede Sekunde ein Reparaturpuls an Bestien in der Nähe
       this.healT = (this.healT || 0) - dt;
       if (this.healT <= 0) {
         this.healT = 1; const R = this.cfg.healRange * T; let any = false;
@@ -8047,7 +8055,7 @@ class Enemy {
     this.traveled = 1e5 - (Math.max(0, dg) * T + Math.hypot((this.tgt.c + 0.5) * T - this.x, (this.tgt.r + 0.5) * T - this.y));
   }
   smokeIfDamaged(dt, game) {
-    // Beschädigte Drohnen qualmen
+    // Beschädigte Bestien qualmen
     const f = this.hp / this.maxHp;
     if (f < 0.5 && Math.random() < dt * (f < 0.25 ? 14 : 6)) game.particles.smoke(this.x + (Math.random() - 0.5) * this.radius, this.y, this.radius * 0.5, 0.6, enemyZ(this));
     if (f < 0.25 && Math.random() < dt * 5) game.particles.burst(this.x, this.y, { count: 1, colors: ['#ffb347', '#fff1a8'], speed: 60, life: 0.3, size: 1.5, type: 'spark', z: enemyZ(this) });
@@ -8541,7 +8549,7 @@ class Tower {
         break;
       }
       case 'pulse': {
-        // Stampfer: sobald eine Drohne im Kreis ist, Schockwelle an alle im Radius (auch Flieger)
+        // Stampfer: sobald eine Bestie im Kreis ist, Schockwelle an alle im Radius (auch Flieger)
         const range = this.range; let any = false;
         for (const e of game.enemies) if (e.alive && dist2(this.x, this.y, e.x, e.y) <= (range + e.radius * 0.5) ** 2) { any = true; break; }
         this.active = any;
@@ -8604,7 +8612,7 @@ class Tower {
       pts.push({ x: cur.x, y: cur.y, z: enemyZ(cur) });
       cur.takeDamage(dmg, false, this, game);
       game.particles.burst(cur.x, cur.y, { count: 4, colors: ['#ffffff', '#d9c2ff', '#b583ff'], speed: 90, life: 0.25, size: 1.6, type: 'spark', z: enemyZ(cur) });
-      if (!(cur.slow > 0)) dmg *= this.cfg.falloff;   // Kombo Supraleiter: auf gebremsten Drohnen keine Abschwächung
+      if (!(cur.slow > 0)) dmg *= this.cfg.falloff;   // Kombo Supraleiter: auf gebremsten Bestien keine Abschwächung
       let next = null, bd = (s.jump * T) ** 2;
       for (const e of game.enemies) { if (!e.alive || hit.has(e)) continue; const d = dist2(cur.x, cur.y, e.x, e.y); if (d < bd) { bd = d; next = e; } }
       cur = next;
@@ -8757,7 +8765,7 @@ class Projectile {
         if (!e.alive || (e.flying && !this.canHitFlying)) continue;
         if (dist2(this.x, this.y, e.x, e.y) > (this.splash + e.radius) ** 2) continue;
         if (this.plasma && e.slow > 0 && e.alive) {
-          // Kombo Thermoschock: gebremste (vereiste) Drohne zerspringt fast – +60 % Schaden
+          // Kombo Thermoschock: gebremste (vereiste) Bestie zerspringt fast – +60 % Schaden
           e.takeDamage(this.damage * 0.6, true, this.source, game);
           game.particles.burst(e.x, e.y, { count: 8, colors: ['#ffffff', '#bff4ff', '#7dfcff'], speed: 130, life: 0.45, size: 2.2, type: 'spark', z: enemyZ(e) });
           if (!game._comboT || game.time - game._comboT > 2.5) { game._comboT = game.time; game.floatText(e.x, e.y - 18, 'Thermoschock!', '#9ff0ff', 13); }
@@ -9031,26 +9039,26 @@ let SPC = CONFIG.specials;  // Spezialwaffen des laufenden Spiels (inkl. Forschu
 const ACHIEVEMENTS = [
   { id: 'first_win', icon: '🏁', name: 'Erster Sieg',          desc: 'Gewinne ein Spiel.', test: p => p.stats.wins >= 1 },
   { id: 'camp6',     icon: '🗺️', name: 'Halbzeit',             desc: 'Schließe Kampagnen-Level 6 ab.', test: p => !!(p.camp[5] && p.camp[5].won) },
-  { id: 'camp12',    icon: '🌞', name: 'Retter der Solarfarm', desc: 'Schließe Kapitel 1 (Level 12) ab.', stars: 2, test: p => !!(p.camp[11] && p.camp[11].won) },
+  { id: 'camp12',    icon: '🌞', name: 'Retter des Sonnentals', desc: 'Schließe Kapitel 1 (Level 12) ab.', stars: 2, test: p => !!(p.camp[11] && p.camp[11].won) },
   { id: 'perfect',   icon: '💎', name: 'Makellos',             desc: 'Gewinne ein Level, ohne ein Leben zu verlieren.', test: (p, g) => !!(g && g.victory && g.lives >= g.startLives) },
   { id: 'stars24',   icon: '⭐', name: 'Sternensammler',       desc: 'Sammle 24 Kampagnen-Sterne.', prog: p => [Meta.campStarsTotal(false), 24] },
   { id: 'stars36',   icon: '🌟', name: 'Sternenhimmel',        desc: 'Sammle 36 Kampagnen-Sterne.', stars: 2, prog: p => [Meta.campStarsTotal(false), 36] },
   { id: 'camp22',    icon: '⛈️', name: 'Sturmerprobt',         desc: 'Schließe Kapitel 2 (Wetterfront) ab.', stars: 2, test: p => !!(p.camp[21] && p.camp[21].won) },
   { id: 'camp32',    icon: '🏜️', name: 'Wüstenfuchs',          desc: 'Schließe Kapitel 3 (Schrottwüste) ab.', stars: 2, test: p => !!(p.camp[31] && p.camp[31].won) },
-  { id: 'camp40',    icon: '🏆', name: 'Legende der Solarfarm', desc: 'Schließe alle 40 Kampagnen-Level ab.', stars: 3, test: p => !!(p.camp[39] && p.camp[39].won) },
+  { id: 'camp40',    icon: '🏆', name: 'Legende der Sonnenwacht', desc: 'Schließe alle 40 Kampagnen-Level ab.', stars: 3, test: p => !!(p.camp[39] && p.camp[39].won) },
   { id: 'stars120',  icon: '💫', name: 'Sternenmeer',          desc: 'Hole in allen 40 Leveln 3 Sterne.', stars: 3, prog: p => [Meta.campStarsTotal(false), 120] },
   { id: 'hard',      icon: '🔥', name: 'Hartgesotten',         desc: 'Gewinne ein Spiel auf Schwer.', test: (p, g) => !!(g && g.victory && g.diffKey === 'hard') },
   { id: 'hardfinal', icon: '👑', name: 'Kernschmelze gemeistert', desc: 'Gewinne Level 12 (Kernschmelze) auf Schwer.', stars: 2, test: p => !!(p.camp[11] && p.camp[11].master) },
-  { id: 'boss10',    icon: '🤖', name: 'Koloss-Jäger',         desc: 'Besiege insgesamt 10 Schrott-Kolosse.', prog: p => [p.stats.bosses, 10] },
-  { id: 'kills2k',   icon: '🔩', name: 'Schrottplatz',         desc: 'Schieße insgesamt 2.000 Drohnen ab.', prog: p => [p.stats.kills, 2000] },
-  { id: 'kills20k',  icon: '🏭', name: 'Schrottimperium',      desc: 'Schieße insgesamt 20.000 Drohnen ab.', stars: 2, prog: p => [p.stats.kills, 20000] },
+  { id: 'boss10',    icon: '🤖', name: 'Koloss-Jäger',         desc: 'Besiege insgesamt 10 Schlundkolosse.', prog: p => [p.stats.bosses, 10] },
+  { id: 'kills2k',   icon: '🔩', name: 'Schrottplatz',         desc: 'Schieße insgesamt 2.000 Bestien ab.', prog: p => [p.stats.kills, 2000] },
+  { id: 'kills20k',  icon: '🏭', name: 'Schrottimperium',      desc: 'Schieße insgesamt 20.000 Bestien ab.', stars: 2, prog: p => [p.stats.kills, 20000] },
   { id: 'alltypes',  icon: '🧰', name: 'Werkstattmeister',     desc: 'Baue jeden Turmtyp mindestens einmal.', prog: p => [Object.keys(p.stats.built).length, Object.keys(CONFIG.towers).length] },
   { id: 'maxed5',    icon: '⬆️', name: 'Voll ausgebaut',       desc: 'Habe 5 Türme gleichzeitig auf höchster Stufe.', test: (p, g) => !!g && g.towers.filter(t => t.maxLevel > 0 && t.level === t.maxLevel).length >= 5 },
   { id: 'thrifty',   icon: '🪙', name: 'Sparfuchs',            desc: 'Gewinne ein Kampagnen-Level mit höchstens 8 Kampftürmen.', test: (p, g) => !!(g && g.victory && g.levelIndex !== null && g.towers.filter(t => t.type !== 'wall').length <= 8) },
   { id: 'early10',   icon: '⏩', name: 'Draufgänger',          desc: 'Rufe in einem Spiel 10 Wellen vorzeitig.', test: (p, g) => !!g && g.stats.early >= 10 },
-  { id: 'chain6',    icon: '⚡', name: 'Kettenreaktion',       desc: 'Ein Blitz trifft 6 Drohnen auf einmal.', test: (p, g) => !!g && g.best.chain >= 6 },
-  { id: 'rail5',     icon: '🎯', name: 'Durchschlag',          desc: 'Ein Railgun-Schuss trifft 5 Drohnen.', test: (p, g) => !!g && g.best.rail >= 5 },
-  { id: 'maze70',    icon: '🧱', name: 'Labyrinth-Architekt',  desc: 'Zwinge die Drohnen auf einer offenen Karte auf einen Weg von 70 Feldern.', test: (p, g) => !!g && g.best.route >= 70 },
+  { id: 'chain6',    icon: '⚡', name: 'Kettenreaktion',       desc: 'Ein Blitz trifft 6 Bestien auf einmal.', test: (p, g) => !!g && g.best.chain >= 6 },
+  { id: 'rail5',     icon: '🎯', name: 'Durchschlag',          desc: 'Ein Railgun-Schuss trifft 5 Bestien.', test: (p, g) => !!g && g.best.rail >= 5 },
+  { id: 'maze70',    icon: '🧱', name: 'Labyrinth-Architekt',  desc: 'Zwinge die Bestien auf einer offenen Karte auf einen Weg von 70 Feldern.', test: (p, g) => !!g && g.best.route >= 70 },
   { id: 'endless40', icon: '♾️', name: 'Ausdauer',             desc: 'Erreiche Welle 40 im Endlos-Modus.', prog: p => [p.stats.endless, 40] },
   { id: 'endless60', icon: '🛡️', name: 'Unaufhaltsam',         desc: 'Erreiche Welle 60 im Endlos-Modus.', stars: 2, prog: p => [p.stats.endless, 60] },
   { id: 'daily3',    icon: '📅', name: 'Pflichtbewusst',       desc: 'Schaffe 3 Tagesmissionen.', prog: p => [p.stats.dailyWins, 3] },
@@ -9296,7 +9304,7 @@ const SaveGame = {
   KEY: 'solarguard_run_v1',
   read() { try { const d = JSON.parse(localStorage.getItem(this.KEY)); if (!d || d.v !== 1) return null; if (d.daily && d.daily !== Meta.today()) return null; if (d.weekly && d.weekly !== Meta.week().key) return null; return d; } catch (e) { return null; } },
   clear() { try { localStorage.removeItem(this.KEY); } catch (e) {} },
-  /** nur in ruhigen Momenten sichern: keine Welle aktiv, keine Drohne auf dem Feld */
+  /** nur in ruhigen Momenten sichern: keine Welle aktiv, keine Bestie auf dem Feld */
   quiet(g) { return g && !g.demo && g.state === 'playing' && g.activeWaves.length === 0 && g.enemies.length === 0 && !g.selftest; },
   write(g) {
     if (!this.quiet(g)) return false;
@@ -9310,7 +9318,7 @@ const SaveGame = {
   label(d) {
     const md = CONFIG.maps[d.mapIndex] || {}, total = d.endless ? '∞' : d.levelIndex !== null ? CONFIG.campaign[d.levelIndex].waves : d.weekly ? CONFIG.weekly.waves : d.daily ? CONFIG.daily.waves : CONFIG.waves.total;
     const mode = d.levelIndex !== null ? 'Level ' + (d.levelIndex + 1) + ' · ' + md.name + (d.chal ? ' · 🔥 ' + CONFIG.challenge.rules[d.chal].name : '') : d.weekly ? 'Wochenevent · ' + md.name : d.daily ? 'Tagesmission · ' + md.name : md.name + (d.endless ? ' · Endlos' : '');
-    return { mode, info: 'Welle ' + d.wave + ' / ' + total + ' · ' + d.lives + ' ❤ · ' + fmt(d.money) + ' 💰 · ' + d.towers.length + ' Roboter' };
+    return { mode, info: 'Welle ' + d.wave + ' / ' + total + ' · ' + d.lives + ' ❤ · ' + fmt(d.money) + ' 💰 · ' + d.towers.length + ' Türme' };
   },
   resume() {
     const d = this.read(); if (!d) return false;
@@ -9425,7 +9433,7 @@ class Game {
   /* ---------- Türme ---------- */
   towerAt(c, r) { return this.towers.find(t => t.col === c && t.row === r) || null; }
   canPlaceAt(c, r) { return this.map.canBuild(c, r) && !this.towerAt(c, r) && !this.trapAt(c, r) && (!this.map.open || !this.blocksPath(c, r)); }
-  /** Offene Karte: würde ein Turm auf (c, r) den Weg versperren oder auf einer Drohne landen? */
+  /** Offene Karte: würde ein Turm auf (c, r) den Weg versperren oder auf einer Bestie landen? */
   blocksPath(c, r) {
     const m = this.map, idx = r * COLS + c;
     for (const e of this.enemies) {
@@ -9535,7 +9543,7 @@ class Game {
   }
 
   /* ---------- Atombombe ---------- */
-  /** Schaden in der Mitte: wächst mit der Welle wie die Lebenspunkte der Drohnen */
+  /** Schaden in der Mitte: wächst mit der Welle wie die Lebenspunkte der Bestien */
   specialDamage(base) { return base * Game.hpMultiplier(Math.max(1, this.waveNumber)) * this.diff.hpMul * (this.levelHpMul || 1) * (this.mapDef.hpMul || 1); }
   nukeDamage() { return this.specialDamage(SPC.nuke.damage); }
   specialReady(k) { return !(this.spCd[k] > 0) && !(k === 'nuke' && this.nukes.length) && !this.strikes.some(x => x.k === k); }
@@ -9737,7 +9745,7 @@ class Game {
     this.activeWaves.push(w);
     this.nextWaveTimer = null;
     this.banner = w.chief ? { text: '☠ FINALE WELLE ' + this.waveNumber, sub: 'Am Ende kommt der Endboss: ' + w.chief.name, life: 2.8, max: 2.8, boss: true }
-      : { text: (w.hasBoss ? '⚠ BOSS-WELLE ' : 'WELLE ') + this.waveNumber, sub: w.hasBoss ? 'Der Schrott-Koloss rückt an!' : w.queue.length + ' Schrottdrohnen im Anflug', life: 2.4, max: 2.4, boss: w.hasBoss };
+      : { text: (w.hasBoss ? '⚠ BOSS-WELLE ' : 'WELLE ') + this.waveNumber, sub: w.hasBoss ? 'Der Schlundkoloss rückt an!' : w.queue.length + ' Bestien im Anmarsch', life: 2.4, max: 2.4, boss: w.hasBoss };
     this.sfx(w.hasBoss ? 'boss' : 'wave');
     if (w.hasBoss) this.shakeIt(4);
     if (this.endless) Meta.onWave(this);
@@ -9755,7 +9763,7 @@ class Game {
     e.alive = false;
     if (e.wave) e.wave.alive--;
     if (e.cfg.splits) {
-      // Splitterdrohne zerfällt in kleine, schnelle Teile an derselben Stelle des Weges
+      // Brutsack zerfällt in kleine, schnelle Teile an derselben Stelle des Weges
       for (let i = 0; i < e.cfg.splits; i++) {
         const m = new Enemy('mini', e.wave ? e.wave.number : this.waveNumber, this);
         Object.assign(m, { x: e.x + (Math.random() - 0.5) * T * 0.3, y: e.y + (Math.random() - 0.5) * T * 0.3, seg: e.seg, traveled: e.traveled - i * 4, angle: e.angle, tgt: e.tgt ? { ...e.tgt } : null, pdc: e.pdc, pdr: e.pdr, wave: e.wave });
@@ -9791,7 +9799,7 @@ class Game {
     this.floatText(e.x, e.y - 12, '+' + e.reward, '#ffd84a', 12);
     if (this.coins.length < 40) this.coins.push({ x: e.x, y: e.y, tx: 40, ty: -10, t: 0 });
   }
-  /** Endboss „Begleitschutz“: n Drohnen direkt hinter dem Boss */
+  /** Endboss „Begleitschutz“: n Bestien direkt hinter dem Boss */
   spawnEscort(e, n) {
     const types = e.chief.escort || ['fast', 'standard'], wn = e.wave ? e.wave.number : this.waveNumber;
     for (let i = 0; i < n; i++) {
@@ -11476,7 +11484,7 @@ const R3D = {
     return m;
   },
   buildEnemy(type) {
-    // Ersatzformen ohne eigenes Modell: Reparaturdrohne wie Schildträger, Tarnpanzer wie Panzerkäfer
+    // Ersatzformen ohne eigenes Modell: Heilqualle wie Schildträger, Tarnpanzer wie Panzerkäfer
     const alias = { healer: 'shield', stealth: 'tank', jammer: 'fast' }[type];
     if (alias) { const r = this.buildEnemy(alias); r.userData.paintKey = alias; return r; }
     const M = this.M, cfg = CONFIG.enemies[type];
@@ -12244,7 +12252,7 @@ const R3D = {
     grp.traverse(o => { if (o.isMesh && !(o.material.emissive && o.material.emissive.getHex())) o.castShadow = true; });
     W3.add(grp);
   },
-  /** Offene Karte: Raster aus Betonplatten (bebaubar) und eine leuchtende Anzeige der aktuellen Drohnenroute */
+  /** Offene Karte: Raster aus Betonplatten (bebaubar) und eine leuchtende Anzeige der aktuellen Bestienroute */
   buildOpenFloor(W3, map) {
     const cells = [];
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (map.cells[r][c] === 'build') cells.push([c, r]);
@@ -12265,7 +12273,7 @@ const R3D = {
       const v = 0.19 + rnd() * 0.045; plates.setColorAt(i, col.setRGB(v * 0.98, v, v * 1.03));
     });
     plates.receiveShadow = true; W3.add(plates);
-    // Felsriegel (nicht bebaubar, Drohnen müssen außen herum)
+    // Felsriegel (nicht bebaubar, Bestien müssen außen herum)
     if (map.rocks && map.rocks.length) {
       const list = [];
       for (const k of map.rocks) for (let j = 0; j < 3; j++) list.push({ x: k.c + 0.5 - COLS / 2 + (rnd() - 0.5) * 0.45, z: k.r + 0.5 - ROWS / 2 + (rnd() - 0.5) * 0.45, s: 1.5 + rnd() * 1.1, a: rnd() });
@@ -13714,15 +13722,15 @@ function towerNotesBase(type) {
   const c = CONFIG.towers[type], n = [];
   if (c.kind === 'wall') return ['Flieger fliegen einfach darüber', 'Den Weg ganz zu versperren ist nicht erlaubt'];
   if (c.kind === 'buff') return ['Stärkt alle Türme im Umkreis', 'Mehrere Verstärker zählen nicht doppelt', '🔗 Kombo: Laser im Umkreis schlagen Kettenblitze'];
-  if (c.kind === 'chain') return ['Springt auf nahe Gegner über', 'Trifft auch Flieger', '🔗 Kombo Supraleiter: auf gebremsten Drohnen schwächt sich der Blitz nicht ab'];
+  if (c.kind === 'chain') return ['Springt auf nahe Gegner über', 'Trifft auch Flieger', '🔗 Kombo Supraleiter: auf gebremsten Bestien schwächt sich der Blitz nicht ab'];
   if (c.kind === 'missile') return ['Zielsuchend, kleine Explosion', '+50 % Schaden gegen Flieger'];
   if (c.kind === 'rail') return ['Durchschlägt alle Gegner in einer Linie', 'Ignoriert Panzerung'];
   if (type === 'flak') return ['Schießt nur auf Flieger', '2,5× Schaden gegen Flieger (Wert oben schon eingerechnet)'];
-  if (type === 'pulse') return ['Trifft alle Drohnen im Umkreis gleichzeitig, auch Flieger', 'Bodendrohnen geraten kurz ins Stolpern'];
-  if (type === 'plasma') return ['Ignoriert Panzerung, setzt Drohnen in Brand', 'Trifft keine Flieger', '🔗 Kombo Thermoschock: gebremste Drohnen (Frostfeld, Stampfer) nehmen +60 % Schaden'];
+  if (type === 'pulse') return ['Trifft alle Bestien im Umkreis gleichzeitig, auch Flieger', 'Bodenbestien geraten kurz ins Stolpern'];
+  if (type === 'plasma') return ['Ignoriert Panzerung, setzt Bestien in Brand', 'Trifft keine Flieger', '🔗 Kombo Thermoschock: gebremste Bestien (Frostfeld, Stampfer) nehmen +60 % Schaden'];
   if (!c.canHitFlying) n.push(c.kind === 'aura' ? 'Wirkt nicht auf Flieger' : 'Trifft keine Flieger');
   if (c.kind === 'beam' || c.kind === 'aura') n.push('Ignoriert Panzerung');
-  if (type === 'frost') n.push('🔗 Kombo: Plasma und Blitzspule wirken auf gebremste Drohnen stärker');
+  if (type === 'frost') n.push('🔗 Kombo: Plasma und Blitzspule wirken auf gebremste Bestien stärker');
   if (type === 'laser') n.push('🔗 Kombo Kettenlaser: mit Verstärker springen Blitze auf Nachbarn über');
   return n;
 }
@@ -13906,7 +13914,7 @@ const UI = {
     $('weeklyBtn').onclick = () => { sel.sub = 'weekly'; SFX.init(); this.showTab('camp'); };
     clearInterval(this._wkT); this._wkT = setInterval(() => { const el = $('wkLeft'); if (!el || !el.isConnected) return clearInterval(this._wkT); el.textContent = Meta.weekLeft(); }, 30000);
     const ll = $('levelList'); ll.innerHTML = '';
-    const CHAP = { 0: 'Kapitel 1 · Die Solarfarm', 12: 'Kapitel 2 · Wetterfront', 22: 'Kapitel 3 · Schrottwüste', 32: 'Kapitel 4 · Der Kern' };
+    const CHAP = { 0: 'Kapitel 1 · Die Sonnenwacht', 12: 'Kapitel 2 · Wetterfront', 22: 'Kapitel 3 · Schrottwüste', 32: 'Kapitel 4 · Der Kern' };
     CONFIG.campaign.forEach((L, i) => {
       if (CHAP[i]) { const h = document.createElement('div'); h.className = 'chap'; h.textContent = CHAP[i]; ll.appendChild(h); }
       const m = CONFIG.maps.find(x => x.id === L.map), c = Meta.load().camp[i], open = Meta.unlocked(i);
@@ -13972,7 +13980,7 @@ const UI = {
     }
     const S = CONFIG.stars;
     $('startHint').textContent = sel.tab === 'free'
-      ? (sel.endless ? 'Endlos: Wellen ohne Ende, alle 10 Wellen ein Koloss. Dein Rekord zählt für Erfolge.' : CONFIG.waves.total + ' Wellen, alle Roboter verfügbar.')
+      ? (sel.endless ? 'Endlos: Wellen ohne Ende, alle 10 Wellen ein Koloss. Dein Rekord zählt für Erfolge.' : CONFIG.waves.total + ' Wellen, alle Türme verfügbar.')
       : weekly ? 'Wochenevent: ' + CONFIG.weekly.waves + ' Wellen auf Normal, eigene Bestenliste.'
       : chal ? '🔥 Herausforderung „' + chal.name + '“ auf Normal: ' + chal.desc + '.'
       : daily ? 'Tagesmission: ' + CONFIG.daily.waves + ' Wellen auf Normal.'
@@ -14108,7 +14116,7 @@ const UI = {
         + row('Textgröße', 'Seitenleiste, Menüs und Texte auf dem Spielfeld', seg('text', [[100, '100 %'], [115, '115 %'], [130, '130 %']], S.get('text')))
         + row('Bildschirmwackeln', 'bei Explosionen und Treffern', onoff('shake', S.get('shake')))
         + row('Blitze abschwächen', 'Gewitterblitze und rotes Aufblinken bei Lebensverlust', seg('flash', [[0, 'Abgeschwächt'], [1, 'Normal']], S.get('flash') ? 1 : 0))
-        + row('Gegner-Hinweise', 'Karte beim ersten Auftauchen neuer Drohnen', onoff('lex', Lexicon.hints))
+        + row('Gegner-Hinweise', 'Karte beim ersten Auftauchen neuer Bestien', onoff('lex', Lexicon.hints))
         + row('Story-Funksprüche', 'Kurze Dialoge zu Kapitelbeginn und vor großen Bossen', onoff('story', S.get('story')))
         + row('Tutorial', 'Zeigt die Einführung in Level 1 und alle Funksprüche noch einmal', `<button data-act="tutReset">↺ Tutorial und Story zurücksetzen</button>`)
         + `<div id="tutMsg" class="set-note"></div>`;
@@ -14182,7 +14190,7 @@ const UI = {
   togglePause() { if (game && game.state === 'playing' && !game.demo) { game.paused = !game.paused; game.autoPaused = false; game.sfx('click'); } },
 
   /* ---------- Shop & Tooltip ---------- */
-  /** Vorschau der nächsten Welle: welche Drohnen und wie viele (unten links auf dem Spielfeld) */
+  /** Vorschau der nächsten Welle: welche Bestien und wie viele (unten links auf dem Spielfeld) */
   /** Wetter-Hinweis oben links im Spielfeld: anfangs ausgeklappt, antippen klappt die Wirkung auf/zu */
   /** Herausforderung: Hinweis oben links (unter dem Wetter) */
   chalChip() {
@@ -14301,15 +14309,15 @@ const UI = {
     }
     if (aim) {
       const k = game.aimNuke, N = SPC[k] || SPC.nuke, D = N.damage ? fmt(game.specialDamage(N.damage)) : '';
-      const rows = k === 'mine' ? [['Schaden', D], ['Radius', N.radius.toFixed(1)], ['Trifft', 'Bodendrohnen, einmal']]
-        : k === 'oil' ? [['Bremst', Math.round(N.slow * 100) + ' %'], ['Hält', N.time + ' s Kampf'], ['Trifft', 'Bodendrohnen']]
+      const rows = k === 'mine' ? [['Schaden', D], ['Radius', N.radius.toFixed(1)], ['Trifft', 'Bodenbestien, einmal']]
+        : k === 'oil' ? [['Bremst', Math.round(N.slow * 100) + ' %'], ['Hält', N.time + ' s Kampf'], ['Trifft', 'Bodenbestien']]
         : k === 'fence' ? [['Schaden/s', D], ['Lähmung', String(N.stun).replace('.', ',') + ' s alle 1,5 s'], ['Hält', N.time + ' s Kampf']]
         : k === 'emp' ? [['Lähmung', N.stun + ' s'], ['Radius', N.radius.toFixed(1)], ['Schaden', D]]
-        : k === 'air' ? [['Bomben', N.bombs + ' × ' + D], ['Länge', N.length + ' Felder'], ['Trifft', 'Bodendrohnen']]
+        : k === 'air' ? [['Bomben', N.bombs + ' × ' + D], ['Länge', N.length + ' Felder'], ['Trifft', 'Bodenbestien']]
         : k === 'orbital' ? [['Schaden/s', D], ['Dauer', String(N.time).replace('.', ',') + ' s'], ['Radius', N.radius.toFixed(1)]]
         : [['Schaden (Mitte)', D], ['Radius', N.radius.toFixed(1)]];
       if (N.trap) rows.push(['Liegen', game.trapCount(k) + ' / ' + N.max]); else rows.push(['Nachladen', N.cooldown + ' s']);
-      const tip = N.trap ? (game.map.open ? 'Auf ein freies Feld legen, über das die Drohnen fahren.' : 'Auf ein Wegfeld legen.') + ' Touch: Feld antippen, dann nochmal tippen zum Legen.' : 'Auf die Karte klicken. Touch: Ziel antippen, dann nochmal tippen zum Auslösen.';
+      const tip = N.trap ? (game.map.open ? 'Auf ein freies Feld legen, über das die Bestien fahren.' : 'Auf ein Wegfeld legen.') + ' Touch: Feld antippen, dann nochmal tippen zum Legen.' : 'Auf die Karte klicken. Touch: Ziel antippen, dann nochmal tippen zum Auslösen.';
       info.innerHTML = `<div class="title" style="color:${N.color}">${N.icon} ${N.name}<span class="lvl">💰 ${N.cost}</span>${X}</div>
         <p class="desc">${N.desc}</p>
         <table>${rows.map(([a, b]) => `<tr><td>${a}</td><td class="v">${b}</td></tr>`).join('')}</table>
@@ -14336,7 +14344,7 @@ const UI = {
       const rows = cur.map(([k, v], i) => `<tr><td>${k}</td><td class="v">${v}${bonus(k)}</td><td class="n">${next ? '→ ' + next[i][1] : ''}</td></tr>`).join('');
       const buffLine = isBuff ? `<div class="muted">Stärkt gerade <b id="tBuffN">0 Türme</b> · Bonus-Schaden erzeugt: <b class="bn" id="tBonus">+0</b></div>` :
         `<div class="muted">Schaden gesamt: <b id="tDmg">0</b>${dm > 0 || t.bonusDealt >= 1 ? '<b class="bn" id="tBonus">+0</b>' : ''} · Abschüsse: <b id="tKills">0</b></div>${dm > 0 ? `<div class="note" style="color:#9dff5a">• Verstärkt: +${Math.round(dm * 100)} % Schaden${rm > 0 ? ', +' + Math.round(rm * 100) + ' % Reichweite' : ''}</div>` : ''}`;
-      const modes = isBuff ? '' : c.kind === 'pulse' ? `<div class="muted">Stampft, sobald Drohnen im Umkreis sind.</div>` : c.kind === 'aura' ? `<div class="muted">Wirkt auf alle Bodendrohnen im Radius.</div>` :
+      const modes = isBuff ? '' : c.kind === 'pulse' ? `<div class="muted">Stampft, sobald Bestien im Umkreis sind.</div>` : c.kind === 'aura' ? `<div class="muted">Wirkt auf alle Bodenbestien im Radius.</div>` :
         `<div class="muted">Zielmodus</div><div class="modes">${TARGET_MODES.map(m => `<button data-mode="${m.id}" class="${t.targetMode === m.id ? 'active' : ''}" title="${m.hint}">${m.label}</button>`).join('')}</div>`;
       const up = t.upgradeCost;
       info.innerHTML = `<div class="title" style="color:${c.color}">${c.name}<span class="lvl">Upgrade ${t.level}/${t.maxLevel}</span>${X}</div>
@@ -14363,7 +14371,7 @@ const UI = {
       return;
     }
     const wo = game.waveOpts || {};
-    info.innerHTML = `<div class="title">Feindliche Drohnen</div><div class="legend">${Object.entries(CONFIG.enemies).filter(([k, e]) => !e.hidden && (k !== 'splitter' || wo.splitter) && (k !== 'shield' || wo.shield) && (k !== 'jammer' || wo.jammer)).map(([k, e]) =>
+    info.innerHTML = `<div class="title">Feindliche Bestien</div><div class="legend">${Object.entries(CONFIG.enemies).filter(([k, e]) => !e.hidden && (k !== 'splitter' || wo.splitter) && (k !== 'shield' || wo.shield) && (k !== 'jammer' || wo.jammer)).map(([k, e]) =>
       `<canvas width="68" height="68" data-enemy="${k}"></canvas><div><b>${e.name}</b><br><span class="muted">${e.desc}${e.armor ? ' · Panzerung' : ''}${e.lives > 1 ? ' · kostet ' + e.lives + ' Leben' : ''}</span></div>`).join('')}</div>`;
     info.querySelectorAll('canvas[data-enemy]').forEach(cv => { cv.style.cursor = 'pointer'; cv.onclick = () => Lexicon.show(cv.dataset.enemy, false); });
     info.querySelectorAll('canvas[data-enemy]').forEach(cv => {
@@ -14554,9 +14562,9 @@ const UI = {
     title.classList.toggle('lose', !g.victory && !g.endless);
     $('endSub').textContent = g.endless ? 'Du hast ' + Math.max(0, g.waveNumber - 1) + ' Wellen im Endlos-Modus überstanden. Rekord: Welle ' + Meta.load().stats.endless + '.'
       : g.victory && g.chal ? 'Herausforderung „' + g.chalDef.name + '“ in Level ' + (g.levelIndex + 1) + ' geschafft!'
-      : !g.victory && g.chal === 'onelife' ? 'Eine Drohne hat das Ziel erreicht – die Herausforderung „Ein Leben“ ist vorbei (Welle ' + g.waveNumber + ').'
-      : g.victory ? (L ? 'Level ' + (g.levelIndex + 1) + ' geschafft! Die Solarfarm „' + g.mapDef.name + '“ ist sicher.' : g.weekly ? 'Wochenevent „' + g.daily.event.name + '“ geschafft!' : g.daily ? 'Tagesmission geschafft!' : 'Die Solarfarm ist gerettet! Alle ' + g.totalWaves + ' Wellen wurden abgewehrt.')
-      : 'Die Schrottdrohnen haben die Solarfarm überrannt – in Welle ' + g.waveNumber + '.';
+      : !g.victory && g.chal === 'onelife' ? 'Eine Bestie hat das Ziel erreicht – die Herausforderung „Ein Leben“ ist vorbei (Welle ' + g.waveNumber + ').'
+      : g.victory ? (L ? 'Level ' + (g.levelIndex + 1) + ' geschafft! Die Stellung „' + g.mapDef.name + '“ ist gehalten.' : g.weekly ? 'Wochenevent „' + g.daily.event.name + '“ geschafft!' : g.daily ? 'Tagesmission geschafft!' : 'Der Sonnenkern ist gerettet! Alle ' + g.totalWaves + ' Wellen wurden abgewehrt.')
+      : 'Die Schrottbrut hat den Sonnenkern überrannt – in Welle ' + g.waveNumber + '.';
     let st = '';
     if (g.victory && L && g.chal) st += `<div class="end-stars">🔥</div><div class="end-chal">${R.chal ? 'Herausforderung geschafft · +' + CONFIG.challenge.reward + ' ★' : 'Herausforderung erneut geschafft'}</div>`;
     else if (g.victory && L) st += `<div class="end-stars">${this.starHTML(R.stars || 0, 3, R.master)}</div>`;
