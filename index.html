@@ -10882,9 +10882,9 @@ const R3D = {
     cannon:  { glb: 'sg_turm_cannon',  split: 0.5,  size: 0.72, h: 0.78, yaw: Math.PI / 2, mz: [[0.97, 0]] },
     rocket:  { glb: 'sg_turm_rocket',  split: 0.49, size: 0.66, h: 0.86, yaw: Math.PI / 2, mz: [[0.95, -0.25], [0.95, 0.25]] },
     rail:    { glb: 'sg_turm_rail',    split: 0.6,  size: 0.66, h: 0.72, yaw: Math.PI / 2, mz: [[0.98, 0]] },
-    frost:   { glb: 'sg_turm_frost',   size: 0.5,  h: 0.9,  yaw: 0, still: true },
-    laser:   { glb: 'sg_turm_laser',   size: 0.52, h: 0.92, yaw: 0, still: true },
-    tesla:   { glb: 'sg_turm_tesla',   size: 0.66, h: 0.86, yaw: 0, still: true },
+    frost:   { glb: 'sg_turm_frost',   size: 0.5,  h: 0.9,  yaw: 0, still: true, wide: 1.5, squat: 0.78 },
+    laser:   { glb: 'sg_turm_laser',   size: 0.52, h: 0.92, yaw: 0, still: true, wide: 1.55, squat: 0.76 },
+    tesla:   { glb: 'sg_turm_tesla',   size: 0.66, h: 0.86, yaw: 0, still: true, wide: 1.25, squat: 0.82 },
     booster: { glb: 'sg_turm_booster', size: 0.78, h: 0.8,  yaw: 0, still: true },
     plasma:  { glb: 'sg_turm_plasma',  split: 0.46, size: 0.72, h: 0.84, yaw: Math.PI / 2, mz: [[0.98, 0]] },
     pulse:   { glb: 'sg_turm_pulse',   size: 0.66, h: 0.9,  yaw: 0, still: true },
@@ -10916,8 +10916,10 @@ const R3D = {
     const sock = m.getObjectByName('Sockel'), turm = m.getObjectByName('Turm');
     const box = new THREE.Box3().setFromObject(holder), sz = box.getSize(new THREE.Vector3());
     const cb = sock ? new THREE.Box3().setFromObject(sock) : box, c = cb.getCenter(new THREE.Vector3());
-    const fz = sock ? cb.getSize(new THREE.Vector3()) : sz, k = Math.min(cfg.size / Math.max(fz.x, fz.z), cfg.h / sz.y) * (1 + lvl * 0.12);
-    holder.scale.setScalar(k); holder.position.set(-c.x * k, H - box.min.y * k, -c.z * k); holder.userData.y0 = holder.position.y; holder.userData.k = k;
+    const fz = sock ? cb.getSize(new THREE.Vector3()) : sz, k = Math.min(cfg.size / Math.max(fz.x, fz.z), cfg.h / sz.y) * (1 + lvl * (own ? 0.08 : 0.12));
+    // Gotik-Türme gedrungener und breiter (wuchtiger), nicht so schlank
+    const kw = own ? (cfg.wide || 1.1) : 1, ky = own ? (cfg.squat || 0.86) : 1;
+    holder.scale.set(k * kw, k * ky, k * kw); holder.position.set(-c.x * k * kw, H - box.min.y * k * ky, -c.z * k * kw); holder.userData.y0 = holder.position.y; holder.userData.k = k; holder.userData.kw = kw; holder.userData.ky = ky;
     const mats = new Map();
     m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true;
       // eigene Materialkopie pro Turmtyp: etwas dunkler und metallischer (düster), ab Stufe 2 leichter Glanz
@@ -10937,7 +10939,7 @@ const R3D = {
     const yaw = new THREE.Group(); yaw.name = 'yaw'; root.add(yaw);
     const recoil = new THREE.Group(); recoil.name = 'recoil'; yaw.add(recoil);
     root.updateMatrixWorld(true);
-    const muzzles = [], top = (box.max.y - box.min.y) * k + H;
+    const muzzles = [], top = (box.max.y - box.min.y) * k * ky + H;
     if (turm && !cfg.still) {
       recoil.attach(turm);
       const tb = new THREE.Box3().setFromObject(turm), tc = tb.getCenter(new THREE.Vector3()), ts = tb.getSize(new THREE.Vector3());
@@ -10945,10 +10947,11 @@ const R3D = {
       turm.traverse(o => { if (o.name === 'mz') muzzles.push(o.getWorldPosition(new THREE.Vector3())); });
       if (!muzzles.length) for (const [f, sd, yf] of cfg.mz) muzzles.push(new THREE.Vector3(tb.max.x * f, yf !== undefined ? tb.min.y + ts.y * yf : tc.y + ts.y * 0.08, tc.z + sd * ts.z * 0.5));
     } else muzzles.push(new THREE.Vector3(0, top + 0.04, 0));
+    if (own) this.towerDetails(root, recoil, turm && !cfg.still ? turm : null, type, lvl, H, top, cfg.size * (1 + lvl * 0.08));
     // Leuchtende Zusätze für Effekt-Türme
     if (type === 'tesla') {
       const orb = new THREE.Mesh(this.g('tOrb', () => new THREE.SphereGeometry(0.12, 20, 14)), this.glowMat('#c9a2ff', 2.4));
-      const gs = 1 + lvl * 0.12; orb.name = 'orb'; orb.scale.setScalar(orb.userData.s = 0.62 * gs); orb.position.y = top - 0.075 * gs; root.add(orb);
+      const gs = 1 + lvl * (own ? 0.08 : 0.12); orb.name = 'orb'; orb.scale.setScalar(orb.userData.s = 0.62 * gs); orb.position.y = top - 0.075 * gs; root.add(orb);
     } else if (type === 'frost' || type === 'booster') {
       const col = type === 'frost' ? '#8ff0ff' : '#b6ff7a', y0 = top + (type === 'frost' ? 0.13 : 0.1);
       const crystal = new THREE.Mesh(this.g('crystal', () => new THREE.OctahedronGeometry(0.15, 0)), this.glowMat(col, 1.8));
@@ -10958,11 +10961,63 @@ const R3D = {
       for (let i = 0; i < nr; i++) { const r = new THREE.Mesh(this.g('fRing', () => new THREE.TorusGeometry(0.27, 0.018, 6, 40)), this.glowMat(col, 1.1)); r.rotation.x = Math.PI / 2 + (i - (nr - 1) / 2) * 0.5; r.scale.setScalar(0.7 + i * 0.14); rings.add(r); }
     } else if (type === 'laser') {
       const lens = new THREE.Mesh(this.g('lOrb', () => new THREE.SphereGeometry(0.07, 14, 10)), this.glowMat('#ff5cc0', 3));
-      const gs = 1 + lvl * 0.12; lens.name = 'orb'; lens.userData.s = 0.62 * gs; lens.position.y = top - 0.06 * gs; root.add(lens);
+      const gs = 1 + lvl * (own ? 0.08 : 0.12); lens.name = 'orb'; lens.userData.s = 0.62 * gs; lens.position.y = top - 0.06 * gs; root.add(lens);
     }
     root.scale.setScalar(1.12);
     root.userData.muzzles = muzzles; root.userData.glb = true;
     return root;
+  },
+  /** Gotische Anbauten je Ausbaustufe (Modelle mit eigenem Steinsockel), damit jede Stufe sichtbar mehr Details hat:
+      1 = Eisenzacken am Sockel, Panzerplatten am Aufsatz; 2 = Spitztürmchen mit Leuchtspitzen, Abgasrohre und Antenne
+      (bzw. Messingring bei festen Türmen); 3 = alles in Gold, goldene Zacken und ein Banner an der Rückseite */
+  towerDetails(root, recoil, turm, type, lvl, H, top, foot) {
+    if (lvl < 1) return;
+    const GK = this.gothicKit(), M = this.M, glow = this.paints[type + 'Glow'], gold = lvl >= 3, d = this.builder();
+    const tip = gold ? M.gold : glow, trim = gold ? M.gold : GK.brass;
+    for (let i = 0; i < 4; i++) {
+      const a = i / 4 * TAU + Math.PI / 4, x = Math.cos(a) * 0.43, z = Math.sin(a) * 0.43;
+      if (lvl === 1) { d.add(GK.iron, this.g('tdSpike', () => new THREE.ConeGeometry(0.032, 0.15, 6)), x, H + 0.075, z); continue; }
+      d.add(GK.stoneDark, this.g('tdPin', () => new THREE.BoxGeometry(0.07, 0.2, 0.07)), x, H + 0.1, z, 0, -a, 0);
+      d.add(trim, this.g('tdPinBand', () => new THREE.BoxGeometry(0.085, 0.022, 0.085)), x, H + 0.19, z, 0, -a, 0);
+      d.add(GK.iron, this.g('tdPinCap', () => { const c = new THREE.ConeGeometry(0.058, 0.14, 4); c.rotateY(Math.PI / 4); return c; }), x, H + 0.27, z, 0, -a, 0);
+      d.add(tip, this.g('tdPinTip', () => new THREE.OctahedronGeometry(0.024, 0)), x, H + 0.365, z, 0, 0, 0, 1, 1.5, 1);
+    }
+    if (gold) {
+      // Banner an einer Stange hinten rechts
+      const px = 0.36, pz = -0.36, py = H + 0.78;
+      d.add(GK.iron, this.g('tdPole', () => new THREE.CylinderGeometry(0.014, 0.018, 0.8, 6)), px, H + 0.4, pz);
+      d.add(M.gold, this.g('tdPoleTip', () => new THREE.ConeGeometry(0.026, 0.07, 6)), px, py + 0.05, pz);
+      this.gothicBanner(root, d, px - 0.07, py - 0.03, pz, 0, 0.32);
+    }
+    if (!turm) {
+      // feste Türme: Messingring mit Zacken um den oberen Teil, ab Stufe 3 golden
+      if (lvl >= 2) {
+        const y = H + (top - H) * 0.55, r = foot * 0.42;
+        d.add(trim, this.g('tdRing', () => new THREE.TorusGeometry(1, 0.06, 6, 36)), 0, y, 0, Math.PI / 2, 0, 0, r, r, r * 0.45);
+        for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; d.add(trim, this.g('tdRSpike', () => new THREE.ConeGeometry(0.018, 0.09, 5)), Math.cos(a) * (r + 0.04), y, Math.sin(a) * (r + 0.04), 0, -a, -Math.PI / 2); }
+      }
+      root.add(d.build('det'));
+      return;
+    }
+    root.add(d.build('det'));
+    // drehbarer Aufsatz: Panzerplatten an den Seiten, ab 2 Abgasrohre und Antenne, auf 3 goldene Zacken
+    const tb = new THREE.Box3().setFromObject(turm), t = this.builder();
+    const sy = tb.max.y - tb.min.y, zr = Math.max(-tb.min.z, tb.max.z), bx = Math.min(-tb.min.x, 0.4), y0 = tb.min.y;
+    for (const sd of [-1, 1]) {
+      t.add(GK.iron, this.g('tdPlate', () => new THREE.BoxGeometry(1, 1, 1)), -bx * 0.35, y0 + sy * 0.45, sd * (zr * 0.9 + 0.012), sd * 0.1, 0, 0, bx * 0.9, sy * 0.28, 0.022);
+      t.add(trim, this.g('tdPlate', () => new THREE.BoxGeometry(1, 1, 1)), -bx * 0.35, y0 + sy * 0.59, sd * (zr * 0.9 + 0.02), sd * 0.1, 0, 0, bx * 0.92, 0.016, 0.02);
+      for (const fx of [-0.35, 0, 0.35]) t.add(trim, this.g('tdRivet', () => new THREE.SphereGeometry(0.012, 6, 4)), -bx * 0.35 + bx * fx, y0 + sy * 0.4, sd * (zr * 0.9 + 0.026));
+    }
+    if (lvl >= 2) {
+      for (const sd of [-1, 1]) {
+        t.add(GK.iron, this.g('tdStack', () => new THREE.CylinderGeometry(0.024, 0.03, 0.16, 8)), -bx * 0.85, tb.max.y + 0.03, sd * zr * 0.4);
+        t.add(M.dark, this.g('tdStackTop', () => new THREE.CylinderGeometry(0.034, 0.026, 0.035, 8)), -bx * 0.85, tb.max.y + 0.12, sd * zr * 0.4);
+      }
+      t.add(GK.iron, this.g('tdAnt', () => new THREE.CylinderGeometry(0.006, 0.009, 0.3, 5)), -bx * 0.55, tb.max.y + 0.12, -zr * 0.7);
+      t.add(tip, this.g('tdAntTip', () => new THREE.SphereGeometry(0.02, 8, 6)), -bx * 0.55, tb.max.y + 0.28, -zr * 0.7);
+    }
+    if (gold) for (let i = -1; i <= 1; i++) t.add(M.gold, this.g('tdCrown', () => new THREE.ConeGeometry(0.022, 0.1, 5)), -bx * 0.25 + i * 0.07, tb.max.y + 0.035, 0);
+    const tm = t.build('detT'); (recoil || root).add(tm);
   },
   glb: {},
   glbAnims: {},
@@ -12887,7 +12942,8 @@ const R3D = {
       if (o.holder) {
         // Stampfer: kurz anheben, wenn der nächste Stampfer kommt, dann aufschlagen und stauchen
         const f = t.flash / 0.35, lift = t.active && t.flash <= 0 && t.cooldown < 0.3 ? (0.3 - Math.max(0, t.cooldown)) / 0.3 : 0, u = o.holder.userData;
-        o.holder.position.y = u.y0 + lift * lift * 0.12; o.holder.scale.set(u.k * (1 + 0.06 * f * f), u.k * (1 - 0.14 * f * f), u.k * (1 + 0.06 * f * f));
+        const kw = u.k * (u.kw || 1), ky = u.k * (u.ky || 1);
+        o.holder.position.y = u.y0 + lift * lift * 0.12; o.holder.scale.set(kw * (1 + 0.06 * f * f), ky * (1 - 0.14 * f * f), kw * (1 + 0.06 * f * f));
       }
       if (o.anim) this.stompAnim(o.anim, t, dt);
       if (o.recoil) o.recoil.position.x = -t.recoil * 0.09;
