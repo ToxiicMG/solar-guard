@@ -8660,7 +8660,7 @@ class Game {
     this.speed = 1; this.paused = false; this.state = 'playing'; this.time = 0; this.flash = 0; this.banner = null; this.shake = 0;
     this.demo = false; this.coins = [];
     this.hero = null; this.heroSel = false;
-    this.spCd = {}; this.nukes = []; this.strikes = []; this.traps = []; this.aimNuke = false; this.nukeTarget = null; this.hoverPt = null;   // aimNuke = Schlüssel der Spezialwaffe beim Zielen
+    this.spCd = {}; this.nukes = []; this.strikes = []; this.traps = []; this.scorches = []; this.aimNuke = false; this.nukeTarget = null; this.hoverPt = null;   // aimNuke = Schlüssel der Spezialwaffe beim Zielen
     const rnd = seededRandom(hashStr(this.mapDef.id) + 3);
     this.clouds = Array.from({ length: 4 }, (_, i) => ({ x: rnd() * W * 1.4 - W * 0.2, y: rnd() * H, s: 1.2 + rnd() * 1.2, v: 6 + rnd() * 6 }));
     this.stats = { kills: 0, leaked: 0, earned: 0, built: 0, upgrades: 0, damage: 0, time: 0, wavesCleared: 0, bosses: 0, early: 0 };
@@ -8924,6 +8924,7 @@ class Game {
   }
   detonateNuke(n) {
     const N = SPC.nuke, R = N.radius * T, D = this.nukeDamage(), P = this.particles;
+    this.addScorch(n.x, n.y, R * 0.6, 0.75, 60);
     let hits = 0; this.dmgSrc = 'sp:nuke';
     for (const e of this.enemies) {
       if (!e.alive) continue;
@@ -8954,8 +8955,15 @@ class Game {
   }
 
   /* ---------- Effekte ---------- */
+  /** Brandfleck am Boden: r in Pixeln, a = Deckkraft, bleibt max Sekunden liegen */
+  addScorch(x, y, r, a = 0.85, max = 30) {
+    if (this.selftest) return;
+    this.scorches.push({ x, y, r, a, max, t: 0, rot: Math.random() * TAU });
+    if (this.scorches.length > 64) this.scorches.shift();
+  }
   explosion(x, y, radius, big) {
     const p = this.particles;
+    this.addScorch(x, y, radius * (big ? 0.6 : 0.42), big ? 0.6 : 0.32, big ? 40 : 20);
     p.flash(x, y, radius * (big ? 2.5 : 1.6), '#ffb347', big ? 0.4 : 0.2);
     p.flash(x, y, radius * 0.8, '#ffffff', 0.1);
     p.burst(x, y, { count: big ? 20 : 7, colors: ['#ffd04a', '#ff8a2a', '#ff5a2a', '#fff3b0'], speed: big ? 220 : 140, life: big ? 0.6 : 0.4, size: big ? 5 : 3.5, type: 'glow' });
@@ -9042,6 +9050,7 @@ class Game {
       p.burst(e.x, e.y, { count: 12, colors: ['#ffd04a', '#ff8a2a', '#fff3b0'], speed: 150, life: 0.4, size: 2, type: 'spark', z: enemyZ(e) });
       p.burst(e.x, e.y, { count: 5, colors: ['#ffb347', '#ff6a2a'], speed: 60, life: 0.35, size: 4, type: 'glow', z: enemyZ(e) });
       p.smoke(e.x, e.y, 6, 0.6, enemyZ(e)); p.smoke(e.x, e.y, 5, 0.6, enemyZ(e));
+      if (!e.flying) this.addScorch(e.x, e.y, e.radius * 0.9, 0.35, 16);
       this.sfx('kill');
     }
     this.floatText(e.x, e.y - 12, '+' + e.reward, '#ffd84a', 12);
@@ -9155,6 +9164,7 @@ class Game {
     for (const p of this.projectiles) p.update(dt, this);
     for (const k in this.spCd) if (this.spCd[k] > 0) this.spCd[k] = Math.max(0, this.spCd[k] - dt);
     this.updateTraps(dt);
+    if (this.scorches.length) { for (const sc of this.scorches) sc.t += dt; if (this.scorches[0].t > this.scorches[0].max) this.scorches = this.scorches.filter(sc => sc.t <= sc.max); }
     if (this.strikes.length) { for (const st of this.strikes) this.updateStrike(st, dt); this.strikes = this.strikes.filter(st => !st.done); }
     if (this.nukes.length) {
       for (const n of this.nukes) { n.t += dt; if (n.t >= CONFIG.nuke.fall) { n.done = true; this.detonateNuke(n); } }
@@ -9679,15 +9689,38 @@ const R3D = {
       for (let i = 0; i < 1800; i++) { const v = 90 + rnd() * 80; g.fillStyle = `rgba(${v},${v * 0.85},${v * 0.7},0.5)`; const s = 1 + rnd() * 4; g.fillRect(rnd() * w, rnd() * h, s, s); }
     });
     // Solarzellen: dunkelblaue Zellen mit feinem Raster
-    this.texPanel = this.canvasTex(256, 160, (g, w, h) => {
-      const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#1b3a78'); gr.addColorStop(1, '#0e2050');
-      g.fillStyle = gr; g.fillRect(0, 0, w, h);
-      g.strokeStyle = 'rgba(190,215,255,0.55)'; g.lineWidth = 2;
-      for (let x = 0; x <= w; x += w / 6) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
-      for (let y = 0; y <= h; y += h / 4) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
-      g.strokeStyle = 'rgba(160,190,240,0.18)'; g.lineWidth = 1;
-      for (let x = 0; x <= w; x += w / 24) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    // Solarmodul: 10 × 6 monokristalline Zellen (abgeschrägte Ecken, Busbars) auf heller Rückseitenfolie
+    this.texPanel = this.canvasTex(512, 320, (g, w, h) => {
+      g.fillStyle = '#1b2433'; g.fillRect(0, 0, w, h);
+      const m = 6, nx = 10, ny = 6, cw = (w - 2 * m) / nx, ch = (h - 2 * m) / ny, gp = 2.2, cut = 5;
+      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+        const x0 = m + i * cw + gp, y0 = m + j * ch + gp, x1 = m + (i + 1) * cw - gp, y1 = m + (j + 1) * ch - gp;
+        const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, '#1a3c80'); gr.addColorStop(1, '#0e2458');
+        g.fillStyle = gr; g.beginPath(); g.moveTo(x0 + cut, y0); g.lineTo(x1 - cut, y0); g.lineTo(x1, y0 + cut); g.lineTo(x1, y1 - cut); g.lineTo(x1 - cut, y1); g.lineTo(x0 + cut, y1); g.lineTo(x0, y1 - cut); g.lineTo(x0, y0 + cut); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(80,110,170,0.22)'; g.lineWidth = 0.6;
+        for (let k = 1; k < 9; k++) { const yy = y0 + (y1 - y0) * k / 9; g.beginPath(); g.moveTo(x0 + 1, yy); g.lineTo(x1 - 1, yy); g.stroke(); }
+        g.strokeStyle = 'rgba(190,205,228,0.42)'; g.lineWidth = 1.1;
+        for (let k = 1; k <= 3; k++) { const xx = x0 + (x1 - x0) * k / 4; g.beginPath(); g.moveTo(xx, y0); g.lineTo(xx, y1); g.stroke(); }
+      }
+      g.globalCompositeOperation = 'screen';
+      const rf = g.createLinearGradient(0, 0, w, h * 0.6); rf.addColorStop(0, 'rgba(120,150,200,0)'); rf.addColorStop(0.45, 'rgba(120,150,200,0.16)'); rf.addColorStop(0.55, 'rgba(160,185,230,0.1)'); rf.addColorStop(1, 'rgba(120,150,200,0)');
+      g.fillStyle = rf; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
     }, false);
+    // Brandfleck (Multiplikation: weiß = unverändert, dunkel = verkohlt)
+    this.texScorch = this.canvasTex(128, 128, (g, w) => {
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, w); g.globalCompositeOperation = 'multiply';
+      const blot = (x, y, r, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(70,60,52,${a})`); gr.addColorStop(0.55, `rgba(110,98,86,${a * 0.6})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); };
+      blot(64, 64, 44, 0.75);
+      for (let i = 0; i < 14; i++) { const a = rnd() * TAU, d = 16 + rnd() * 26; blot(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 8 + rnd() * 16, 0.55 + rnd() * 0.4); }
+      g.strokeStyle = 'rgba(30,26,24,0.5)'; g.lineWidth = 1.4;
+      for (let i = 0; i < 10; i++) { const a = rnd() * TAU; g.beginPath(); g.moveTo(64 + Math.cos(a) * 18, 64 + Math.sin(a) * 18); g.lineTo(64 + Math.cos(a + (rnd() - 0.5) * 0.3) * (40 + rnd() * 20), 64 + Math.sin(a + (rnd() - 0.5) * 0.3) * (40 + rnd() * 20)); g.stroke(); }
+    }, false, false);
+    // Schmutz/Ölfleck (Multiplikation, weiche unregelmäßige Ränder)
+    this.texGrime = this.canvasTex(128, 128, (g, w) => {
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, w); g.globalCompositeOperation = 'multiply';
+      for (let i = 0; i < 22; i++) { const a = rnd() * TAU, d = rnd() * 34, x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d, r = 10 + rnd() * 22, gr = g.createRadialGradient(x, y, 0, x, y, r);
+        gr.addColorStop(0, 'rgba(150,138,124,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); }
+    }, false, false);
     // weiche runde Lichtflecken / Glühen
     this.texGlow = this.canvasTex(128, 128, (g, w) => {
       const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
@@ -9818,7 +9851,8 @@ const R3D = {
         // Schnee: fleckige weiße Decke (vor der Beleuchtung, damit Schatten und Licht erhalten bleiben)
         .replace('#include <color_fragment>', `#include <color_fragment>
           if (uSnow > 0.0) { float sn = smoothstep(0.18, 0.62, texture2D(uCloud, vWP.xz * 0.13 + 0.37).r); float sk = uSnow * ${snowK.toFixed(2)} * (0.55 + 0.45 * sn);
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.83, 0.87, 0.93) * (0.93 + 0.07 * sn), sk); }`)
+            float sd = texture2D(uCloud, vWP.xz * 0.47 + 0.11).r;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.83, 0.9) * (0.8 + 0.2 * sn) * (0.94 + 0.06 * sd), sk * smoothstep(0.08, 0.3, sn * 0.7 + sd * 0.5)); }`)
         .replace('#include <dithering_fragment>', `float cl = texture2D(uCloud, vWP.xz * 0.022 + vec2(uTime * 0.007, uTime * 0.004)).r;
           gl_FragColor.rgb *= mix(1.0, 0.7, smoothstep(0.35, 0.8, cl));
           gl_FragColor.rgb = mix(vec3(dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114))), gl_FragColor.rgb, uSat) * uTint;
@@ -10871,14 +10905,21 @@ const R3D = {
     this.buildProps(W3, map, rnd);
 
     // ---- Laternen entlang des Weges ----
-    const lb = this.builder(), glowList = [];
+    const lb = this.builder(), glowList = []; this.lampHeads = [];
+    const poleMat = this.matPole || (this.matPole = this.std('#8d959e', 0.85, 0.38, { envMapIntensity: 1.4 }));
     for (const lp of map.lamps) {
       const x = this.X(lp.x), z = this.Z(lp.y);
-      lb.add(this.M.dark, this.g('pole', () => new THREE.CylinderGeometry(0.025, 0.035, 0.7, 6)), x, 0.35, z);
-      lb.add(this.M.dark, this.g('poleFoot', () => new THREE.CylinderGeometry(0.06, 0.07, 0.05, 8)), x, 0.025, z);
-      lb.add(this.M.dark, this.g('lampHead', () => new THREE.CylinderGeometry(0.03, 0.08, 0.06, 10)), x, 0.72, z);
-      lb.add(this.M.lampBulb, this.g('bulb', () => new THREE.SphereGeometry(0.045, 10, 8)), x, 0.68, z);
-      glowList.push([x, z]);
+      // Ausleger zeigt zur nächsten Wegmitte
+      let best = null, bd = 9;
+      for (let dc = -2; dc <= 2; dc++) for (let dr = -2; dr <= 2; dr++) { const c = Math.floor(lp.x / T) + dc, r = Math.floor(lp.y / T) + dr; if (!isPath(c, r)) continue; const cx = c + 0.5 - hw, cz = r + 0.5 - hh, d = Math.hypot(cx - x, cz - z); if (d < bd) { bd = d; best = [cx, cz]; } }
+      const ang = best ? Math.atan2(best[1] - z, best[0] - x) : 0, ux = Math.cos(ang), uz = Math.sin(ang), ry = -ang, L = 0.24;
+      lb.add(this.M.concrete, this.g('lamp_lFoot', () => new THREE.BoxGeometry(0.1, 0.04, 0.1)), x, 0.02, z, 0, ry, 0);
+      lb.add(poleMat, this.g('lamp_lPole', () => new THREE.CylinderGeometry(0.016, 0.024, 0.66, 8)), x, 0.37, z);
+      lb.add(poleMat, this.g('lamp_lArm', () => new THREE.BoxGeometry(1, 0.016, 0.016)), x + ux * L / 2, 0.69, z + uz * L / 2, 0, ry, 0.06, L, 1, 1);
+      const hx = x + ux * (L + 0.04), hz = z + uz * (L + 0.04);
+      lb.add(this.M.dark, this.g('lamp_lHead', () => new THREE.BoxGeometry(0.15, 0.028, 0.065)), hx, 0.69, hz, 0, ry, 0);
+      lb.add(this.M.lampBulb, this.g('lamp_lLed', () => new THREE.BoxGeometry(0.115, 0.008, 0.045)), hx, 0.673, hz, 0, ry, 0);
+      glowList.push([hx, hz]); this.lampHeads.push([hx, hz]);
     }
     if (map.lamps.length) W3.add(lb.build('lamps'));
     // warme Lichtflecken am Boden (additiv, statt teurer Echtzeit-Lichter)
@@ -10888,6 +10929,41 @@ const R3D = {
     glowList.forEach(([x, z], i) => { this.M4.makeTranslation(x, 0.03, z); decals.setMatrixAt(i, this.M4); });
     decals.count = glowList.length; decals.renderOrder = 2; W3.add(decals);
 
+    // ---- Schmutz- und Ölflecken, Schotter am Wegrand ----
+    {
+      const mulMat = tex => new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, fog: false, blending: THREE.CustomBlending,
+        blendSrc: 200, blendDst: 202, /* ZeroFactor, SrcColorFactor: Untergrund × Farbe */ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const dq = this.g('decalQ', () => { const q = new THREE.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2); return q; }), dm = new THREE.Object3D();
+      const spots = [];
+      for (const [c, r] of cells) if (c >= 0 && rnd() < 0.3) spots.push({ x: c + 0.5 - hw + (rnd() - 0.5) * 0.5, z: r + 0.5 - hh + (rnd() - 0.5) * 0.5, s: 0.35 + rnd() * 0.45, y: 0.016 });
+      const snowy = map.def.biome === 'snow';
+      for (let i = 0; i < (snowy ? 24 : 70); i++) { const c = Math.floor(rnd() * COLS), r = Math.floor(rnd() * ROWS); if (isPath(c, r)) continue; spots.push({ x: c + rnd() - hw, z: r + rnd() - hh, s: 0.6 + rnd() * 1.1, y: 0.006 }); }
+      if (spots.length) {
+        const gmat = mulMat(this.texGrime);
+        if (snowy) { gmat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb = mix(vec3(1.0), diffuseColor.rgb, 0.45);'); }; gmat.customProgramCacheKey = () => 'grimeSnow'; }
+        const gm = new THREE.InstancedMesh(dq, gmat, spots.length);
+        spots.forEach((p, i) => { dm.position.set(p.x, p.y, p.z); dm.rotation.set(0, rnd() * TAU, 0); dm.scale.set(p.s, 1, p.s * (0.7 + rnd() * 0.5)); dm.updateMatrix(); gm.setMatrixAt(i, dm.matrix); });
+        gm.renderOrder = 1; W3.add(gm);
+      }
+      // Schotter: kleine Steine entlang der Randsteine
+      const peb = [];
+      for (const [c, r] of cells) for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (isPath(c + dc, r + dr) || c + dc >= COLS) continue;
+        for (let k = 0; k < 3; k++) { const t = rnd() - 0.5, side = 0.56 + rnd() * 0.12; peb.push({ x: c + 0.5 - hw + (dc ? dc * side : t), z: r + 0.5 - hh + (dr ? dr * side : t), s: 0.025 + rnd() * 0.035 }); }
+      }
+      if (peb.length) {
+        const pm = new THREE.InstancedMesh(this.g('rock2', () => this.lumpGeo(0.2, 1, 0.28, 0.5, 1.0, 5, true)), this.M.rock2, peb.length);
+        peb.forEach((p, i) => { dm.position.set(p.x, p.s * 0.3, p.z); dm.rotation.set(rnd(), rnd() * 6, rnd()); dm.scale.set(p.s * 5, p.s * 3.2, p.s * 4.4); dm.updateMatrix(); pm.setMatrixAt(i, dm.matrix); });
+        pm.receiveShadow = true; W3.add(pm);
+      }
+      // Brandflecken (werden im Spiel gefüllt)
+      // Stärke pro Fleck in instanceColor.r: 0 = unsichtbar, 1 = voll verkohlt
+      const sm = mulMat(this.texScorch);
+      sm.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )\n diffuseColor.rgb = mix(vec3(1.0), diffuseColor.rgb, vColor.r);\n#endif'); };
+      this.scorchMesh = new THREE.InstancedMesh(dq, sm, 96); this.scorchMesh.count = 0; this.scorchMesh.renderOrder = 2; this.scorchMesh.frustumCulled = false;
+      this.scorchMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(96 * 3), 3);
+      W3.add(this.scorchMesh);
+    }
     // ---- Eingang (Schrott-Portal) und Ziel (Solarkern) ----
     this.buildPortal(W3, map);
     this.buildCore(W3, map);
@@ -10946,7 +11022,7 @@ const R3D = {
     inst(this.g('pLeg', () => new THREE.BoxGeometry(0.05, 0.3, 0.05)), M.dark, panels.flatMap(p => [-1, 1].map(k => ({ p, k }))), ({ p, k }, d) => {
       const ox = k * 0.3 * p.s; d.position.set(p.x + (p.rot ? 0 : ox), 0.15 * p.s, p.z + (p.rot ? ox : 0)); d.scale.setScalar(p.s); d.rotation.set(0, 0, 0);
     });
-    inst(this.g('pFrame', () => new THREE.BoxGeometry(0.86, 0.035, 0.56)), M.metal, panels, (p, d) => { d.position.set(p.x, 0.32 * p.s, p.z); d.scale.setScalar(p.s); d.rotation.set(0, p.rot || 0, 0, 'YXZ'); d.rotateX(-tilt); });
+    inst(this.g('pFrame', () => new THREE.BoxGeometry(0.86, 0.035, 0.56)), this.matAlu || (this.matAlu = this.std('#9aa3ad', 0.85, 0.36, { envMapIntensity: 1.1 })), panels, (p, d) => { d.position.set(p.x, 0.32 * p.s, p.z); d.scale.setScalar(p.s); d.rotation.set(0, p.rot || 0, 0, 'YXZ'); d.rotateX(-tilt); });
     inst(this.g('pCells', () => new THREE.BoxGeometry(0.82, 0.01, 0.52)), M.panel, panels, (p, d) => { d.position.set(p.x, 0.32 * p.s, p.z); d.scale.setScalar(p.s); d.rotation.set(0, p.rot || 0, 0, 'YXZ'); d.rotateX(-tilt); d.translateY(0.022); }, false);
     // Grasbüschel (zwei gekreuzte Ebenen)
     const tg = this.g('tuft', () => { const a = new THREE.PlaneGeometry(1, 0.7); a.translate(0, 0.35, 0); const b2 = a.clone(); b2.rotateY(Math.PI / 2); return THREE.mergeGeometries([a, b2]); });
@@ -11992,9 +12068,19 @@ const R3D = {
       fx.bubbles.setMatrixAt(nbub, dummy.matrix); fx.bubbles.setColorAt(nbub, col.setRGB(0.25, 0.65, 1.4).multiplyScalar(0.25 + fr * 0.6 + hit * 2)); nbub++;
     }
     fx.bubbles.count = nbub; fx.bubbles.instanceMatrix.needsUpdate = true; if (fx.bubbles.instanceColor) fx.bubbles.instanceColor.needsUpdate = true;
+    // Brandflecken: verblassen zum Ende hin (Farbe → weiß = unsichtbar bei Multiplikation)
+    if (this.scorchMesh && game.scorches) {
+      const sm = this.scorchMesh, list = game.scorches, n = Math.min(list.length, 96), off = list.length - n;
+      for (let i = 0; i < n; i++) {
+        const sc = list[off + i], k = Math.min(1, sc.t / 0.15) * (1 - Math.max(0, (sc.t - sc.max * 0.6) / (sc.max * 0.4))), r = sc.r / T * 2;
+        dummy.position.set(X(sc.x), 0.02, Z(sc.y)); dummy.rotation.set(0, sc.rot, 0); dummy.scale.set(r, 1, r); dummy.updateMatrix(); sm.setMatrixAt(i, dummy.matrix);
+        sm.setColorAt(i, col.setScalar(k * sc.a));
+      }
+      sm.count = n; sm.instanceMatrix.needsUpdate = true; if (sm.instanceColor) sm.instanceColor.needsUpdate = true;
+    }
     // Lampen-Glühen
     const lampA = 0.45 * Math.sqrt((this.look ? this.look.lamp : 0.16) / 0.16);
-    for (const lp of game.map.lamps) this.addGlow(X(lp.x), 0.69, Z(lp.y), 0.28, 1, 0.75, 0.4, lampA);
+    for (const [hx, hz] of this.lampHeads || []) this.addGlow(hx, 0.66, hz, 0.32, 1, 0.78, 0.45, lampA);
     // Kern-Puls
     if (this.core) {
       const pu = 0.5 + 0.5 * Math.sin(this.time * 2.5);
