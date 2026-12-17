@@ -270,6 +270,32 @@
   .menu-panel button{display:block;width:100%;margin-top:12px;padding:13px}
   .toggle-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
   .toggle-row button{flex:1 1 40%;margin-top:0}
+  .overlay{animation:ovIn .22s ease-out}
+  @keyframes ovIn{from{opacity:0}}
+  #fader{position:fixed;inset:0;background:#05070b;z-index:60;pointer-events:none;opacity:0}
+  #fader.on{opacity:1;transition:none}
+  #fader.off{opacity:0;transition:opacity .6s ease-out}
+  .settings-panel{max-width:620px}
+  .settings-panel h1{font-size:34px;text-align:center}
+  .set-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
+  .set-tabs button{flex:1 1 auto;padding:9px 10px;font-size:13px;border:2px solid transparent}
+  .set-tabs button.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+  #setBody{margin-top:14px;display:flex;flex-direction:column;gap:12px;min-height:260px}
+  .set-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+  .set-row > label{flex:1 1 170px;font-weight:800;font-size:14px}
+  .set-row > label small{display:block;font-weight:500;color:var(--muted);font-size:11.5px;margin-top:2px}
+  .set-row input[type=range]{flex:1 1 180px;accent-color:var(--gold);height:28px}
+  .set-row .val{min-width:44px;text-align:right;font-variant-numeric:tabular-nums;font-weight:800;color:var(--gold)}
+  .seg{display:flex;gap:4px;flex-wrap:wrap}
+  .seg button{padding:8px 11px;font-size:13px;border:2px solid transparent}
+  .seg button.on{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+  .keybtn{min-width:86px;padding:7px 10px;font-family:ui-monospace,monospace;font-weight:800}
+  .keybtn.wait{border:2px solid var(--gold);animation:bump .6s infinite}
+  .set-note{font-size:12.5px;color:#c5d2df;line-height:1.45}
+  .gear-btn{font-size:20px;padding:8px 12px;border-radius:12px;align-self:flex-start}
+  @media (max-width:760px){.gear-btn{position:absolute;top:12px;right:12px;font-size:18px;padding:6px 10px;z-index:2}}
+  body.ts115 #sidebar,body.ts115 .overlay .panel,body.ts115 #tooltip,body.ts115 #lexCard,body.ts115 #toast{zoom:1.15}
+  body.ts130 #sidebar,body.ts130 .overlay .panel,body.ts130 #tooltip,body.ts130 #lexCard,body.ts130 #toast{zoom:1.3}
 
   /* ---------- Startbildschirm mit Reitern ---------- */
   .start-panel{max-width:1140px;padding:22px 26px}
@@ -686,6 +712,7 @@
         <p class="sub">Eine Truppe kleiner Roboter verteidigt die Solarfarm gegen einfallende Schrottdrohnen. Spiele dich durch 40 Level in 4 Kapiteln, sammle Sterne und erforsche dauerhafte Verbesserungen.</p>
       </div>
       <div id="profileChip" class="profile-chip"></div>
+      <button id="setBtnStart" class="gear-btn" title="Einstellungen">⚙</button>
     </div>
     <div id="resumeBox" class="resume hidden"></div>
     <div class="tabs" id="tabs">
@@ -725,11 +752,23 @@
     <h1>PAUSE</h1>
     <button id="resumeBtn" class="primary">▶ Weiterspielen</button>
     <button id="statsBtn">📊 Statistik</button>
+    <button id="setBtn">⚙ Einstellungen</button>
     <button id="restartBtn">↻ Neu starten</button>
     <div class="toggle-row"><button id="menuMuteBtn">🔊 Ton an</button><button id="brightBtn">☀ Hell</button><button id="gfxBtn">🔍 Scharf</button><button id="musicBtn">🎵 Musik an</button><button id="hapBtn" style="display:none">📳 Vibration an</button><button id="lexBtn">🆕 Gegner-Hinweise an</button></div>
     <button id="mainMenuBtn" class="danger">⌂ Hauptmenü</button>
   </div>
 </div>
+
+<!-- Einstellungen: Ton, Grafik, Zugänglichkeit, Tasten, Spielstand -->
+<div id="settingsScreen" class="overlay hidden">
+  <div class="panel settings-panel">
+    <h1>EINSTELLUNGEN</h1>
+    <div class="set-tabs" id="setTabs"><button data-st="audio">🔊 Ton</button><button data-st="gfx">🖥 Grafik</button><button data-st="acc">♿ Zugänglichkeit</button><button data-st="keys">⌨ Tasten</button><button data-st="save">💾 Spielstand</button></div>
+    <div id="setBody"></div>
+    <div class="start-row"><button id="setBack" class="primary big">✓ Fertig</button></div>
+  </div>
+</div>
+<div id="fader"></div>
 
 <!-- Game-Over / Sieg -->
 <div id="endScreen" class="overlay hidden">
@@ -6781,10 +6820,75 @@ const Ambience = {
     const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
     s.buffer = SFX.noise; s.loop = true; f.type = P[0]; f.frequency.value = P[1]; f.Q.value = P[2];
     lfo.frequency.value = this.want === 'rain' ? 0.21 : 0.11; lg.gain.value = P[1] * 0.4; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
-    g.gain.value = 0; s.connect(f); f.connect(g); g.connect(SFX.master); s.start(); g.gain.setTargetAtTime(P[3], c.currentTime, 1.2);
+    g.gain.value = 0; s.connect(f); f.connect(g); g.connect(SFX.bus || SFX.master); s.start(); g.gain.setTargetAtTime(P[3], c.currentTime, 1.2);
     this.node = { kind: this.want, s, g, lfo };
   },
 };
+
+/** Einstellungen (gespeichert): Lautstärken, Kamera, Zugänglichkeit, Tastenbelegung */
+const Settings = {
+  KEY: 'solarguard_settings',
+  DEF: { vMaster: 100, vSfx: 100, vMusic: 100, cam: 'tilt', dof: 1, shake: 1, flash: 1, cb: 0, text: 100, keys: {} },
+  d: null,
+  load() {
+    if (!this.d) { let s = {}; try { s = JSON.parse(localStorage.getItem(this.KEY)) || {}; } catch (e) {} this.d = Object.assign({}, this.DEF, s); this.d.keys = Object.assign({}, s.keys || {}); }
+    return this.d;
+  },
+  get(k) { return this.load()[k]; },
+  vol(k) { return clamp(+this.get(k) / 100, 0, 1); },
+  textK() { return (+this.get('text') || 100) / 100; },
+  set(k, v) { this.load()[k] = v; try { localStorage.setItem(this.KEY, JSON.stringify(this.d)); } catch (e) {} this.apply(k); },
+  apply(k) {
+    if (k === 'vMaster' || k === 'vSfx') SFX.applyVol();
+    else if (k === 'vMusic') Music.apply();
+    else if (k === 'cam' && R3D.ok) { R3D.applyCam(); resize(); }
+    else if (k === 'cb') { if (R3D.grade) R3D.grade.uniforms.uCB.value = +this.get('cb') || 0; }
+    else if (k === 'text') { document.body.classList.remove('ts115', 'ts130'); if (+this.get('text') > 100) document.body.classList.add('ts' + this.get('text')); if (typeof resize === 'function') resize(); }
+    else if (k === 'keys') Keys.applyConfig();
+  },
+  applyAll() { for (const k of ['cb', 'text']) this.apply(k); },
+  /** sichere Farben für gut/mittel/schlecht und ja/nein (bei Farbsehschwäche ohne Rot-Grün-Gegensatz) */
+  pal() {
+    return +this.get('cb') ? { good: '#4aa8ff', mid: '#ffd84a', bad: '#ff3d6e', yes: '#4aa8ff', no: '#ff8a1a' } : { good: '#5ef08a', mid: '#ffd84a', bad: '#ff5a4a', yes: '#3ee68c', no: '#ff4646' };
+  },
+};
+/** Tastenbelegung: Standard aus CONFIG bzw. fest, eigene Belegung in Settings.keys */
+const Keys = {
+  capturing: null,
+  FIXED: { next: ['N', 'Nächste Welle'], pause: [' ', 'Pause'], hero: ['H', 'Held auswählen'], heroAb: ['Q', 'Held-Fähigkeit'], upgrade: ['U', 'Upgrade'], sell: ['Delete', 'Verkaufen'], mute: ['M', 'Ton an/aus'], view: ['0', 'Kamera zurücksetzen'] },
+  def(id) {
+    if (id.startsWith('t:')) { const c = CONFIG.towers[id.slice(2)]; return c ? (c.key0 || c.key) : ''; }
+    if (id.startsWith('s:')) { const c = CONFIG.specials[id.slice(2)]; return c ? (c.key0 || c.key) : ''; }
+    return this.FIXED[id] ? this.FIXED[id][0] : '';
+  },
+  get(id) { const k = Settings.get('keys'); return (k && k[id]) || this.def(id); },
+  norm(k) { return String(k).length === 1 ? String(k).toUpperCase() : String(k); },
+  is(e, id) { return this.norm(e.key) === this.norm(this.get(id)); },
+  label(id) { const k = this.get(id); return k === ' ' ? 'Leertaste' : k === 'Delete' ? 'Entf' : k === 'Escape' ? 'Esc' : k.startsWith('Arrow') ? ({ ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' })[k] : this.norm(k); },
+  list() {
+    return [...Object.entries(CONFIG.towers).map(([t, c]) => ['t:' + t, (c.icon ? c.icon + ' ' : '') + c.name]), ...Object.entries(CONFIG.specials).map(([k, c]) => ['s:' + k, c.icon + ' ' + c.name]), ...Object.entries(this.FIXED).map(([id, f]) => [id, f[1]])];
+  },
+  bind(id, key) {
+    const keys = Object.assign({}, Settings.get('keys')), nk = this.norm(key), old = this.get(id);
+    for (const [oid] of this.list()) if (oid !== id && this.norm(this.get(oid)) === nk) keys[oid] = old;   // belegte Taste: tauschen
+    keys[id] = key.length === 1 ? key.toUpperCase() : key;
+    Settings.set('keys', keys);
+  },
+  /** Türme und Spezialwaffen lesen ihre Taste aus CONFIG: dort die eigene Belegung eintragen (Standard bleibt in key0) */
+  applyConfig() {
+    for (const [t, c] of Object.entries(CONFIG.towers)) { if (!c.key0) c.key0 = c.key; c.key = this.get('t:' + t); }
+    for (const [k, c] of Object.entries(CONFIG.specials)) { if (!c.key0) c.key0 = c.key; c.key = this.get('s:' + k); }
+    document.querySelectorAll('#shop .shop-item[data-type]').forEach(b => { const s = b.querySelector('.key'); if (s) s.textContent = this.label('t:' + b.dataset.type); });
+    for (const k of Object.keys(CONFIG.specials)) { const b = $(k === 'nuke' ? 'nukeBtn' : 'sp_' + k), s = b && b.querySelector('.key'); if (s) s.textContent = this.label('s:' + k); }
+  },
+};
+/** Spielstand sichern/laden: alle solarguard_*-Einträge als JSON */
+const SaveIO = {
+  dump() { const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('solarguard') && k !== 'solarguard_lasterror' && !k.includes('thumbs')) data[k] = localStorage.getItem(k); } return JSON.stringify({ app: 'solarguard', v: 1, t: Date.now(), data }, null, 1); },
+  parse(txt) { try { const d = JSON.parse(String(txt).trim()); if (!d || d.app !== 'solarguard' || !d.data || typeof d.data !== 'object') return null; if (!Object.keys(d.data).every(k => k.startsWith('solarguard') && typeof d.data[k] === 'string')) return null; return d; } catch (e) { return null; } },
+  write(d) { const old = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('solarguard') && !k.includes('thumbs')) old.push(k); } for (const k of old) localStorage.removeItem(k); for (const [k, v] of Object.entries(d.data)) localStorage.setItem(k, v); },
+};
+
 
 /* =====================================================================
    Musik: düsterer, ruhiger Soundtrack aus Web-Audio (keine Dateien).
@@ -6856,7 +6960,7 @@ const Music = {
     src.connect(g); g.connect(this.mf); src.start(t, b.off + p);
     this.cur = { k, src, g, t0: t - p };
   },
-  apply() { if (this.out && SFX.ctx) this.out.gain.setTargetAtTime(this.on ? 0.55 : 0, SFX.ctx.currentTime, 0.6); },
+  apply() { if (this.out && SFX.ctx) this.out.gain.setTargetAtTime(this.on ? 0.55 * Settings.vol('vMusic') : 0, SFX.ctx.currentTime, 0.6); },
   toggle() { this.on = !this.on; try { localStorage.setItem('solarguard_music', this.on ? '1' : '0'); } catch (e) {} if (this.on) this.start(); this.apply(); return this.on; },
   setMood(m) { this.mood = m; if (!this.started && this.on && SFX.ctx && SFX.ctx.state === 'running') this.start(); if (this.started) this.pickTrack(); },
   tick() {
@@ -6899,8 +7003,9 @@ const SFX = {
     try {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       this.ctx = new AC();
-      this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.45;
+      this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.45 * Settings.vol('vMaster');
       const comp = this.ctx.createDynamicsCompressor(); this.master.connect(comp); comp.connect(this.ctx.destination);
+      this.bus = this.ctx.createGain(); this.bus.gain.value = Settings.vol('vSfx'); this.bus.connect(this.master);   // Effekte (Musik geht direkt auf master)
       const len = this.ctx.sampleRate * 1.5, buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       this.noise = buf;
@@ -6930,7 +7035,7 @@ const SFX = {
     const b = this.smp[name]; if (!b || this.voices > 30) return;
     const c = this.ctx, src = c.createBufferSource(), g = c.createGain();
     src.buffer = b.buf; src.playbackRate.value = rate * (0.95 + Math.random() * 0.1); g.gain.value = vol; src.connect(g);
-    if (this.panX && c.createStereoPanner) { const pn = c.createStereoPanner(); pn.pan.value = this.panX; g.connect(pn); pn.connect(this.master); } else g.connect(this.master);
+    if (this.panX && c.createStereoPanner) { const pn = c.createStereoPanner(); pn.pan.value = this.panX; g.connect(pn); pn.connect(this.bus || this.master); } else g.connect(this.bus || this.master);
     this.voices++; src.onended = () => { this.voices--; };
     src.start(c.currentTime + delay, b.off);
   },
@@ -6969,20 +7074,21 @@ const SFX = {
   },
   setMuted(m) {
     this.muted = m; try { localStorage.setItem('solarguard_muted', m ? '1' : '0'); } catch (e) {}
-    if (this.master) this.master.gain.value = m ? 0 : 0.45;
+    this.applyVol();
   },
+  applyVol() { if (this.master) this.master.gain.value = this.muted ? 0 : 0.45 * Settings.vol('vMaster'); if (this.bus) this.bus.gain.value = Settings.vol('vSfx'); },
   gate(name, ms) { const t = performance.now(); if (this.last[name] && t - this.last[name] < ms) return false; this.last[name] = t; return true; },
   tone(type, f0, f1, dur, vol, delay = 0) {
     const c = this.ctx, t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.02);
+    o.connect(g); g.connect(this.bus || this.master); o.start(t); o.stop(t + dur + 0.02);
   },
   burst(dur, vol, f0, f1, type = 'lowpass', delay = 0) {
     const c = this.ctx, t = c.currentTime + delay, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     s.buffer = this.noise; f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(f); f.connect(g); g.connect(this.master); s.start(t); s.stop(t + dur + 0.02);
+    s.connect(f); f.connect(g); g.connect(this.bus || this.master); s.start(t); s.stop(t + dur + 0.02);
   },
   play(name) {
     if (!this.ctx || this.muted) return;
@@ -9478,7 +9584,7 @@ class Game {
       const f = clamp(e.hp / e.maxHp, 0, 1), fs = clamp(e.hpShown / e.maxHp, 0, 1);
       c.fillStyle = 'rgba(8,10,14,0.75)'; rr(c, x - 1.5, y - 1.5, w + 3, h + 3, 3); c.fill();
       if (fs > f) { c.fillStyle = 'rgba(255,240,200,0.85)'; c.fillRect(x + w * f, y, w * (fs - f), h); }
-      c.fillStyle = f > 0.5 ? '#5ef08a' : f > 0.25 ? '#ffd84a' : '#ff5a4a'; rr(c, x, y, Math.max(2, w * f), h, 2); c.fill();
+      { const P = Settings.pal(); c.fillStyle = f > 0.5 ? P.good : f > 0.25 ? P.mid : P.bad; } rr(c, x, y, Math.max(2, w * f), h, 2); c.fill();
       if (e.armor > 0) { c.fillStyle = '#c8d2dc'; c.fillRect(x - 5, y, 3, h); }
       if (e.slow > 0) { c.fillStyle = '#8fe3ff'; c.fillRect(x + w + 2, y, 3, h); }
     }
@@ -9497,7 +9603,7 @@ class Game {
       const k = tx.life / tx.max, sc = k > 0.85 ? 1 + (k - 0.85) * 3 : 1;
       const p = R3D.project(tx.x, tx.y, T * 1.1 + (1 - k) * 30);
       c.globalAlpha = clamp(k * 1.6, 0, 1);
-      this.label(c, tx.text, p.x, p.y, tx.color, tx.size * sc * ks);
+      this.label(c, tx.text, p.x, p.y, tx.color, tx.size * sc * ks * Settings.textK());
     }
     c.globalAlpha = 1;
     if (this.aimNuke && this.nukeTarget) {
@@ -9741,11 +9847,11 @@ const R3D = {
     comp.addPass(new THREE.OutputPass());
     if (this.quality.smaa && THREE.SMAAPass) { this.smaa = new THREE.SMAAPass(); comp.addPass(this.smaa); }
     this.grade = new THREE.ShaderPass({
-      uniforms: { tDiffuse: { value: null }, uVig: { value: 0.3 }, uRed: { value: 0 }, uSat: { value: 1 }, uCon: { value: 1 }, uShadow: { value: new THREE.Color(1, 1, 1) }, uHigh: { value: new THREE.Color(1, 1, 1) }, uGrain: { value: 0 }, uTime: this.uTime || (this.uTime = { value: 0 }), tDepth: { value: null }, uDof: { value: 0 }, uNear: { value: 0.5 }, uFar: { value: 200 }, uFocus: { value: 40 }, uRange: { value: 12 }, uRes: { value: new THREE.Vector2(1, 1) } },
+      uniforms: { tDiffuse: { value: null }, uVig: { value: 0.3 }, uRed: { value: 0 }, uSat: { value: 1 }, uCon: { value: 1 }, uShadow: { value: new THREE.Color(1, 1, 1) }, uHigh: { value: new THREE.Color(1, 1, 1) }, uGrain: { value: 0 }, uTime: this.uTime || (this.uTime = { value: 0 }), tDepth: { value: null }, uCB: { value: 0 }, uDof: { value: 0 }, uNear: { value: 0.5 }, uFar: { value: 200 }, uFocus: { value: 40 }, uRange: { value: 12 }, uRes: { value: new THREE.Vector2(1, 1) } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader: `#include <packing>
         uniform sampler2D tDiffuse; uniform float uVig; uniform float uRed; uniform float uSat; uniform float uCon; uniform vec3 uShadow; uniform vec3 uHigh; uniform float uGrain; uniform float uTime; varying vec2 vUv;
-        uniform sampler2D tDepth; uniform float uDof; uniform float uNear; uniform float uFar; uniform float uFocus; uniform float uRange; uniform vec2 uRes;
+        uniform sampler2D tDepth; uniform float uCB; uniform float uDof; uniform float uNear; uniform float uFar; uniform float uFocus; uniform float uRange; uniform vec2 uRes;
         float farK(vec2 uv){ float z = -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, uNear, uFar); return smoothstep(uFocus, uFocus + uRange, z); }
         void main(){ vec4 c = texture2D(tDiffuse, vUv); vec2 d = vUv - 0.5;
           if (uDof > 0.0) {                                                    // leichte Unschärfe in der Ferne (hinter dem Spielfeld)
@@ -9769,10 +9875,18 @@ const R3D = {
           c.rgb *= mix(1.0 - uVig, 1.0, v);
           c.rgb += (fract(sin(dot(vUv * 913.7 + fract(uTime * 7.3), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * uGrain;  // Filmkorn
           c.rgb = mix(c.rgb, vec3(0.75, 0.05, 0.04), uRed * (1.0 - v) * 0.9);  // roter Rand bei Lebensverlust
+          if (uCB > 0.5) {                                                     // Farbsehschwäche: Daltonisierung (nicht sichtbare Unterschiede in sichtbare Kanäle schieben)
+            vec3 q = clamp(c.rgb, 0.0, 1.0);
+            float L = 17.8824 * q.r + 43.5161 * q.g + 4.11935 * q.b, M = 3.45565 * q.r + 27.1554 * q.g + 3.86714 * q.b, S = 0.0299566 * q.r + 0.184309 * q.g + 1.46709 * q.b;
+            if (uCB < 1.5) L = 2.02344 * M - 2.52581 * S; else if (uCB < 2.5) M = 0.494207 * L + 1.24827 * S; else S = -0.395913 * L + 0.801109 * M;
+            vec3 sim = vec3(0.0809444479 * L - 0.130504409 * M + 0.116721066 * S, -0.0102485335 * L + 0.0540193266 * M - 0.113614708 * S, -0.000365296938 * L - 0.00412161469 * M + 0.693511405 * S);
+            vec3 e = q - sim; c.rgb += vec3(0.0, 0.7 * e.r + e.g, 0.7 * e.r + e.b);
+          }
           gl_FragColor = c; }`,
     });
     comp.addPass(this.grade);
 
+    this.applyCam(); this.grade.uniforms.uCB.value = +Settings.get('cb') || 0;
     this.makeTextures();
     this.makeMaterials();
     this.makeFX();
@@ -10846,7 +10960,8 @@ const R3D = {
       if (wx.bolts.length) { wx.bt += dt; while (wx.bolts.length && wx.bt >= wx.bolts[0]) { wx.bolts.shift(); wx.flash = 0.7 + Math.random() * 0.5; } }
       if (wx.flash > 0) {
         wx.flash = Math.max(0, wx.flash - dt * 6);
-        this.hemi.intensity = this._hemiBase * (1 + wx.flash * 1.8); this.renderer.toneMappingExposure = this._expBase * (1 + wx.flash * 0.3);
+        const fk = Settings.get('flash') ? 1 : 0.2;
+        this.hemi.intensity = this._hemiBase * (1 + wx.flash * 1.8 * fk); this.renderer.toneMappingExposure = this._expBase * (1 + wx.flash * 0.3 * fk);
       }
     }
   },
@@ -10861,6 +10976,10 @@ const R3D = {
   GFX: { sharp: { label: '🔍 Scharf', cap: 3, floor: 2.5 }, normal: { label: '⚖ Ausgewogen', cap: 2, floor: 1.5 }, fast: { label: '⚡ Flüssig', cap: 1.5, floor: 1 } },
   get gfx() { const v = localStorage.getItem('solarguard_gfx'); return this.GFX[v] ? v : PHONE ? 'sharp' : 'normal'; },
   get gfxCap() { return this.GFX[this.gfx].cap; },
+  setGfx(n) { if (!this.GFX[n]) return; try { localStorage.setItem('solarguard_gfx', n); } catch (e) {} this.maxDpr = this.GFX[n].cap; this.minDpr = this.GFX[n].floor; resize(); },
+  setBright(v) { try { localStorage.setItem('solarguard_bright', v); } catch (e) {} if (this.map) this.applyLook(this.map.def); },
+  /** Kamera-Neigung: schräg (Standard) oder steil wie früher */
+  applyCam() { const top = Settings.get('cam') === 'top'; this.pitchDeg = top ? 61 : 46; if (this.camera) { this.camera.fov = top ? 30 : 38; this.camera.updateProjectionMatrix(); } },
   cycleGfx() {
     const keys = Object.keys(this.GFX), n = keys[(keys.indexOf(this.gfx) + 1) % keys.length];
     try { localStorage.setItem('solarguard_gfx', n); } catch (e) {}
@@ -11661,12 +11780,12 @@ const R3D = {
       const ip = new THREE.Vector3(sx + Math.sin(yaw) * D * 0.6, D * 0.45, sz + D * 0.8);
       pos.lerpVectors(ip, P.pos, k); tgt.lerpVectors(new THREE.Vector3(sx, 0, sz), P.target, k);
     }
-    if (game.shake > 0) { const s = game.shake * 0.012; pos.x += (Math.random() - 0.5) * s; pos.y += (Math.random() - 0.5) * s; pos.z += (Math.random() - 0.5) * s; }
+    if (game.shake > 0 && Settings.get('shake')) { const s = game.shake * 0.012; pos.x += (Math.random() - 0.5) * s; pos.y += (Math.random() - 0.5) * s; pos.z += (Math.random() - 0.5) * s; }
     cam.position.copy(pos); cam.lookAt(tgt); cam.updateMatrixWorld();
   },
   /** Tiefenunschärfe: alles hinter dem hinteren Spielfeldrand wird leicht weich (nur mit AO-Tiefe) */
   updateDof(game) {
-    const u = this.grade.uniforms, on = this.dofOn !== false && this.ao && this.ao.enabled && this.ao.depthTexture;
+    const u = this.grade.uniforms, on = Settings.get('dof') && this.ao && this.ao.enabled && this.ao.depthTexture;
     if (!on) { u.uDof.value = 0; return; }
     const cam = this.camera, fwd = this.V.set(0, 0, -1).applyQuaternion(cam.quaternion);
     // Abstand (entlang der Blickrichtung) zum hinteren Brettrand bzw. im Menü zum Blickziel
@@ -12428,7 +12547,7 @@ const R3D = {
     this.rangeMesh.visible = !!rng;
     if (rng) {
       this.rangeMesh.position.set(this.X(rng.x), 0.04, this.Z(rng.y)); this.rangeMesh.scale.setScalar(rng.r / T);
-      this.rangeMesh.material.uniforms.uCol.value.set(rng.ok ? '#8ce6ff' : '#ff5a5a'); this.rangeMesh.material.uniforms.uStrong.value = rng.strong;
+      this.rangeMesh.material.uniforms.uCol.value.set(rng.ok ? '#8ce6ff' : Settings.pal().no); this.rangeMesh.material.uniforms.uStrong.value = rng.strong;
     }
     // Atombombe: Zielkreis beim Zielen und während des Falls
     {
@@ -12464,7 +12583,7 @@ const R3D = {
         this.ghost.visible = true; this.ghost.position.set(cell.c + 0.5 - COLS / 2, 0, cell.r + 0.5 - ROWS / 2);
         const yaw = this.ghost.getObjectByName('yaw'); if (yaw) yaw.rotation.y = this.time * 0.8;
         this.hoverMesh.visible = true; this.hoverMesh.position.set(cell.c + 0.5 - COLS / 2, 0.04, cell.r + 0.5 - ROWS / 2);
-        this.hoverMesh.material.color.set(ok ? '#3ee68c' : '#ff4646');
+        this.hoverMesh.material.color.set(ok ? Settings.pal().yes : Settings.pal().no);
       } else { if (this.ghost) this.ghost.visible = false; this.hoverMesh.visible = false; }
     } else if (game.aimNuke && SPC[game.aimNuke] && SPC[game.aimNuke].trap) {
       let n = 0;
@@ -12493,7 +12612,7 @@ const R3D = {
     this.time += realDt; this.uTime.value = this.time;
     this.sync(game, dt);
     this.updateCamera(game, realDt);
-    this.grade.uniforms.uRed.value = Math.max(0, game.flash) * 1.6; this.grade.uniforms.uTime.value = this.time;
+    this.grade.uniforms.uRed.value = Math.max(0, game.flash) * (Settings.get('flash') ? 1.6 : 0.45); this.grade.uniforms.uTime.value = this.time;
     this.updateDof(game);
     this.renderer.setClearColor(0x000000, 1);
     this.composer.render(realDt);
@@ -12647,7 +12766,8 @@ function towerNotesBase(type) {
 const UI = {
   init() {
     const shop = $('shop');
-    for (const [type, cfg] of Object.entries(CONFIG.towers).sort((a, b) => a[1].key.localeCompare(b[1].key))) {
+    Keys.applyConfig();
+    for (const [type, cfg] of Object.entries(CONFIG.towers).sort((a, b) => (a[1].key0 || a[1].key).localeCompare(b[1].key0 || b[1].key))) {
       const b = document.createElement('button');
       b.className = 'shop-item'; b.dataset.type = type; b.style.setProperty('--c', cfg.color);
       b.innerHTML = `<canvas width="100" height="100"></canvas><span class="txt"><span class="nm">${cfg.name}</span><span class="role">${cfg.role || ''}</span><span class="cost">💰 ${cfg.levels[0].cost}</span></span><span class="key">${cfg.key}</span>`;
@@ -12708,6 +12828,12 @@ const UI = {
     { const G = R3D.GFX[R3D.gfx]; R3D.maxDpr = G.cap; R3D.minDpr = G.floor; $('gfxBtn').textContent = G.label; }
     $('gfxBtn').addEventListener('click', () => { $('gfxBtn').textContent = R3D.cycleGfx(); });
     $('resumeBtn').addEventListener('click', () => this.closeMenu());
+    $('setBtn').addEventListener('click', () => this.openSettings());
+    $('setBtnStart').addEventListener('click', () => { SFX.init(); this.openSettings(); });
+    $('setBack').addEventListener('click', () => this.closeSettings());
+    document.querySelectorAll('#setTabs button').forEach(b => b.addEventListener('click', () => { SFX.play('click'); this.renderSettings(b.dataset.st); }));
+    $('setBody').addEventListener('input', e => this.onSettingInput(e));
+    $('setBody').addEventListener('click', e => this.onSettingClick(e));
     $('statsBtn').addEventListener('click', () => this.openStats('all'));
     $('statsBack').addEventListener('click', () => this.closeStats());
     $('restartBtn').addEventListener('click', () => { $('menuScreen').classList.add('hidden'); startGame(game.mapIndex, game.diffKey, game.levelIndex, game.opts); });
@@ -12964,7 +13090,14 @@ const UI = {
     el.classList.add('show'); if (game && !game.demo) game.sfx('bonus');
     setTimeout(() => { el.classList.remove('show'); setTimeout(() => this.nextToast(), 450); }, 3400);
   },
+  /** kurz schwarz, dann weich aufblenden (überdeckt auch den Kartenaufbau) */
+  fadeIn() {
+    const f = $('fader'); if (!f) return;
+    f.className = 'on'; clearTimeout(f._t);
+    requestAnimationFrame(() => requestAnimationFrame(() => { f._t = setTimeout(() => { f.className = 'off'; }, 140); }));
+  },
   showStart() {
+    if (game && !game.demo) this.fadeIn();
     this.buildStartScreen();
     $('startScreen').classList.remove('hidden');
     startDemo();
@@ -12977,6 +13110,100 @@ const UI = {
   closeMenu() {
     $('menuScreen').classList.add('hidden');
     if (game) game.paused = !!this.wasPaused;
+  },
+  /* ---------- Einstellungen ---------- */
+  openSettings(tab) { $('settingsScreen').classList.remove('hidden'); this.renderSettings(tab || this.setTab || 'audio'); },
+  closeSettings() {
+    Keys.capturing = null; $('settingsScreen').classList.add('hidden');
+    // Schnellschalter im Pause-Menü angleichen
+    this.updateMuteLabels(); $('musicBtn').textContent = Music.on ? '🎵 Musik an' : '🎵 Musik aus';
+    $('brightBtn').textContent = (R3D.BRIGHT.find(b => b[0] === R3D.bright) || R3D.BRIGHT[1])[1]; $('gfxBtn').textContent = R3D.GFX[R3D.gfx].label; $('lexBtn').textContent = Lexicon.hintLabel();
+  },
+  renderSettings(tab) {
+    this.setTab = tab;
+    document.querySelectorAll('#setTabs button').forEach(b => b.classList.toggle('on', b.dataset.st === tab));
+    const S = Settings, seg = (id, opts, cur) => `<div class="seg" data-seg="${id}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(v) === String(cur) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    const row = (label, help, ctl) => `<div class="set-row"><label>${label}${help ? `<small>${help}</small>` : ''}</label>${ctl}</div>`;
+    const slider = (id, label, help) => row(label, help, `<input type="range" min="0" max="100" step="5" data-k="${id}" value="${S.get(id)}"><span class="val" id="val_${id}">${S.get(id)} %</span>`);
+    const onoff = (id, cur) => seg(id, [[1, 'An'], [0, 'Aus']], cur ? 1 : 0);
+    let h = '';
+    if (tab === 'audio') {
+      h = slider('vMaster', 'Gesamtlautstärke') + slider('vSfx', 'Effekte', 'Schüsse, Explosionen, Knöpfe') + slider('vMusic', 'Musik')
+        + row('Ton', 'Taste ' + Keys.label('mute'), onoff('mute', !SFX.muted)) + row('Musik', '', onoff('music', Music.on))
+        + (Haptics.ok ? row('Vibration', 'nur auf dem Handy', onoff('hap', Haptics.on)) : '');
+    } else if (tab === 'gfx') {
+      h = row('Qualität', 'Flüssig hilft auf älteren Geräten', seg('gfx', Object.entries(R3D.GFX).map(([k, g]) => [k, g.label]), R3D.gfx))
+        + row('Helligkeit', '', seg('bright', R3D.BRIGHT.map(b => [b[0], b[1]]), R3D.bright))
+        + row('Kamera', 'Schräg zeigt mehr Tiefe, Steil mehr Übersicht', seg('cam', [['tilt', '📐 Schräg'], ['top', '⬇ Steil']], S.get('cam')))
+        + row('Tiefenunschärfe', 'Hintergrund hinter dem Spielfeld leicht weich', onoff('dof', S.get('dof')));
+    } else if (tab === 'acc') {
+      h = row('Farbsehschwäche', 'Passt die Farben im Spiel an, Lebensbalken werden blau, gelb, rot', seg('cb', [[0, 'Aus'], [2, 'Rot-Grün (Deuteranopie)'], [1, 'Rot (Protanopie)'], [3, 'Blau-Gelb (Tritanopie)']], S.get('cb')))
+        + row('Textgröße', 'Seitenleiste, Menüs und Texte auf dem Spielfeld', seg('text', [[100, '100 %'], [115, '115 %'], [130, '130 %']], S.get('text')))
+        + row('Bildschirmwackeln', 'bei Explosionen und Treffern', onoff('shake', S.get('shake')))
+        + row('Blitze abschwächen', 'Gewitterblitze und rotes Aufblinken bei Lebensverlust', seg('flash', [[0, 'Abgeschwächt'], [1, 'Normal']], S.get('flash') ? 1 : 0))
+        + row('Gegner-Hinweise', 'Karte beim ersten Auftauchen neuer Drohnen', onoff('lex', Lexicon.hints));
+    } else if (tab === 'keys') {
+      h = Keys.list().map(([id, name]) => row(name, '', `<button class="keybtn${Keys.capturing === id ? ' wait' : ''}" data-key="${id}">${Keys.capturing === id ? 'Taste …' : Keys.label(id)}</button>`)).join('')
+        + `<div class="set-note">Antippen und dann die neue Taste drücken. Ist die Taste schon belegt, tauschen die beiden. Esc bricht ab und öffnet sonst das Menü.</div>`
+        + `<div><button data-act="keysReset">↺ Standard wiederherstellen</button></div>`;
+    } else if (tab === 'save') {
+      h = `<div class="set-note">Dein Fortschritt (Sterne, Forschung, Erfolge, Lackierungen, Einstellungen) liegt nur in diesem Browser. Safari löscht Daten von Web-Apps, die 7 Tage nicht geöffnet wurden. Sichere den Spielstand ab und zu als Datei, dann kannst du ihn auch auf ein anderes Gerät mitnehmen.</div>`
+        + row('Sichern', '', `<div class="seg"><button data-act="exp">💾 Als Datei sichern</button><button data-act="copy">📋 Kopieren</button></div>`)
+        + row('Laden', 'ersetzt den aktuellen Fortschritt', `<div class="seg"><button data-act="imp">📂 Datei laden</button><button data-act="paste">📋 Einfügen</button></div>`)
+        + `<input type="file" id="impFile" accept=".json,application/json,text/plain" style="display:none"><div id="saveMsg" class="set-note"></div>`;
+    }
+    $('setBody').innerHTML = h;
+    const f = $('impFile'); if (f) f.addEventListener('change', () => { const file = f.files && f.files[0]; if (file) file.text().then(t => this.importSave(t)); });
+  },
+  onSettingInput(e) {
+    const k = e.target.dataset.k; if (!k) return;
+    Settings.set(k, +e.target.value); const v = $('val_' + k); if (v) v.textContent = e.target.value + ' %';
+    if (k !== 'vMusic') SFX.play('click');
+  },
+  onSettingClick(e) {
+    const b = e.target.closest('button'); if (!b) return;
+    const sg = b.closest('[data-seg]');
+    if (sg) {
+      const k = sg.dataset.seg, raw = b.dataset.v, v = isNaN(+raw) ? raw : +raw;
+      SFX.play('click');
+      if (k === 'mute') { if ((!SFX.muted) !== !!v) this.toggleMute(); }
+      else if (k === 'music') { SFX.init(); if (Music.on !== !!v) Music.toggle(); }
+      else if (k === 'hap') { if (Haptics.on !== !!v) Haptics.toggle(); }
+      else if (k === 'lex') { if (Lexicon.hints !== !!v) Lexicon.toggleHints(); }
+      else if (k === 'gfx') R3D.setGfx(v);
+      else if (k === 'bright') R3D.setBright(v);
+      else Settings.set(k, v);
+      sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      return;
+    }
+    if (b.dataset.key) { Keys.capturing = b.dataset.key; this.renderSettings('keys'); return; }
+    const act = b.dataset.act;
+    if (act === 'keysReset') { Settings.set('keys', {}); this.renderSettings('keys'); }
+    else if (act === 'exp') this.exportSave(false);
+    else if (act === 'copy') this.exportSave(true);
+    else if (act === 'imp') $('impFile').click();
+    else if (act === 'paste') { if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(t => this.importSave(t)).catch(() => this.saveMsg('Einfügen nicht erlaubt. Nutze „Datei laden“.')); else this.saveMsg('Einfügen geht hier nicht. Nutze „Datei laden“.'); }
+    else if (act === 'impGo') { const d = this._imp; if (d) { SaveIO.write(d); this.saveMsg('Geladen. Das Spiel startet neu …'); setTimeout(() => location.reload(), 700); } }
+  },
+  captureKey(e) {
+    const id = Keys.capturing; if (!id) return;
+    if (e.key !== 'Escape') Keys.bind(id, e.key);
+    Keys.capturing = null; this.renderSettings('keys');
+  },
+  saveMsg(t) { const m = $('saveMsg'); if (m) m.innerHTML = t; },
+  exportSave(clip) {
+    const txt = SaveIO.dump();
+    if (clip) { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => this.saveMsg('✓ In die Zwischenablage kopiert. Füge ihn z. B. in eine Notiz ein.'), () => this.saveMsg('Kopieren nicht erlaubt. Nutze „Als Datei sichern“.')); return; }
+    const a = document.createElement('a'), url = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+    a.href = url; a.download = 'solarguard-spielstand-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    this.saveMsg('✓ Datei gespeichert.');
+  },
+  importSave(txt) {
+    const d = SaveIO.parse(txt);
+    if (!d) { this.saveMsg('⚠ Das ist kein Solar-Guard-Spielstand.'); return; }
+    this._imp = d;
+    this.saveMsg(`Spielstand vom ${new Date(d.t).toLocaleDateString('de-DE')} mit ${Object.keys(d.data).length} Einträgen gefunden. <button data-act="impGo" class="danger">Jetzt laden und aktuellen Stand ersetzen</button>`);
   },
   togglePause() { if (game && game.state === 'playing' && !game.demo) { game.paused = !game.paused; game.autoPaused = false; game.sfx('click'); } },
 
@@ -13392,6 +13619,7 @@ function startGame(mapIndex, diffKey, levelIndex = null, opts = {}, resuming = f
   game = new Game(mapIndex, diffKey, levelIndex, Object.assign({ meta: true }, opts, { meta: true }));
   window.game = game; // zum Debuggen in der Konsole
   game.spawnHero();
+  if (!$('startScreen').classList.contains('hidden') || !$('endScreen').classList.contains('hidden')) UI.fadeIn();
   $('startScreen').classList.add('hidden');
   $('endScreen').classList.add('hidden'); $('statsScreen').classList.add('hidden'); UI.hideWaveReport();
   const g = game;
@@ -13652,7 +13880,8 @@ window.addEventListener('pointerdown', () => SFX.init(), { capture: true });
 /* ---------- Tastatur ---------- */
 window.addEventListener('keydown', e => {
   SFX.init();
-  if (e.key === 'm' || e.key === 'M') { UI.toggleMute(); return; }
+  if (!$('settingsScreen').classList.contains('hidden')) { if (Keys.capturing) { e.preventDefault(); UI.captureKey(e); } else if (e.key === 'Escape') UI.closeSettings(); return; }
+  if (Keys.is(e, 'mute')) { UI.toggleMute(); return; }
   if (!game || game.demo || !$('startScreen').classList.contains('hidden')) return;
   if (!$('statsScreen').classList.contains('hidden')) { if (e.key === 'Escape') UI.closeStats(); return; }
   if (game.state !== 'playing') return;
@@ -13664,16 +13893,16 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (menuOpen) return;
-  if (e.key === ' ') { e.preventDefault(); UI.togglePause(); return; }
-  const shopKey = Object.entries(CONFIG.towers).find(([, c]) => c.key.toLowerCase() === String(e.key).toLowerCase());
+  if (Keys.is(e, 'pause')) { e.preventDefault(); UI.togglePause(); return; }
+  const shopKey = Object.entries(CONFIG.towers).find(([t]) => Keys.is(e, 't:' + t));
   if (shopKey) { UI.selectShop(shopKey[0]); return; }
-  if (e.key === 'n' || e.key === 'N') game.callNextWave();
-  if (e.key === 'h' || e.key === 'H') UI.selectHero();
-  if (e.key === 'q' || e.key === 'Q') UI.heroAbility();
-  for (const [k, S] of Object.entries(CONFIG.specials)) if (e.key.toUpperCase() === S.key) UI.toggleSpecial(k);
-  if (e.key === 'Home' || e.key === '0') R3D.resetView();
-  if ((e.key === 'u' || e.key === 'U') && game.selectedTower) { game.upgradeTower(game.selectedTower); UI.renderInfo(); }
-  if ((e.key === 'Delete' || e.key === 'Backspace') && game.selectedTower) { game.sellTower(game.selectedTower); UI.renderInfo(); }
+  if (Keys.is(e, 'next')) game.callNextWave();
+  if (Keys.is(e, 'hero')) UI.selectHero();
+  if (Keys.is(e, 'heroAb')) UI.heroAbility();
+  for (const k of Object.keys(CONFIG.specials)) if (Keys.is(e, 's:' + k)) UI.toggleSpecial(k);
+  if (e.key === 'Home' || Keys.is(e, 'view')) R3D.resetView();
+  if (Keys.is(e, 'upgrade') && game.selectedTower) { game.upgradeTower(game.selectedTower); UI.renderInfo(); }
+  if ((Keys.is(e, 'sell') || e.key === 'Backspace') && game.selectedTower) { game.sellTower(game.selectedTower); UI.renderInfo(); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && game && game.state === 'playing' && !game.demo && !game.paused) { game.paused = true; game.autoPaused = true; } });
 new ResizeObserver(resize).observe($('stage'));
@@ -13725,6 +13954,7 @@ function frame(now) {
   }
 }
 
+Settings.applyAll();
 UI.init();
 ASSETS.load(() => {
   if (R3D.ok) {
