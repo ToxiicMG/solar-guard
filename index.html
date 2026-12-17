@@ -9677,7 +9677,7 @@ function enemyZ(e) { return (ENEMY_Z[e.type] || 0.3) * T; }
 /** Handy (Touch + kleiner Bildschirm): etwas niedrigere Startauflösung, damit es flüssig läuft */
 const PHONE = (() => { try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; } catch (e) { return false; } })();
 const R3D = {
-  ok: false, w: 1, h: 1, dpr: 1, maxDpr: 3, minDpr: 1, time: 0, zoom: 1, panX: 0, panZ: 0,
+  ok: false, w: 1, h: 1, dpr: 1, maxDpr: 3, minDpr: 1, time: 0, zoom: 1, panX: 0, panZ: 0, pitchDeg: 46,   // schräge Kamera (früher 61° fast von oben)
   quality: { shadows: PHONE ? 1024 : 2048, bloom: true, msaa: 0, smaa: !PHONE, ao: !PHONE },   // Handy: AO und SMAA aus, dafür volle Auflösung (schärfer, flüssiger)
     // msaa: Apple-Grafik (Metal) zeichnet mit MSAA-Puffern verschoben -> Kantenglättung per SMAA
 
@@ -9720,7 +9720,7 @@ const R3D = {
     for (let i = 0; i < 6; i++) { const l = new THREE.PointLight('#ffb347', 0, 3.2, 1.8); l.position.set(0, -10, 0); s.add(l); this.plights.push({ l, life: 0, max: 1, power: 0 }); }
 
     // Kamera
-    this.camera = new THREE.PerspectiveCamera(30, 1, 0.5, 200);
+    this.camera = new THREE.PerspectiveCamera(38, 1, 0.5, 200);   // etwas weiter: mehr Tiefe, Türme zeigen ihre Seiten
     this.camPose = { pos: new THREE.Vector3(0, 20, 14), target: new THREE.Vector3() };
 
     // Nachbearbeitung: MSAA-HDR-Puffer → Bloom → Tonemapping → Vignette
@@ -9741,10 +9741,26 @@ const R3D = {
     comp.addPass(new THREE.OutputPass());
     if (this.quality.smaa && THREE.SMAAPass) { this.smaa = new THREE.SMAAPass(); comp.addPass(this.smaa); }
     this.grade = new THREE.ShaderPass({
-      uniforms: { tDiffuse: { value: null }, uVig: { value: 0.3 }, uRed: { value: 0 }, uSat: { value: 1 }, uCon: { value: 1 }, uShadow: { value: new THREE.Color(1, 1, 1) }, uHigh: { value: new THREE.Color(1, 1, 1) }, uGrain: { value: 0 }, uTime: this.uTime || (this.uTime = { value: 0 }) },
+      uniforms: { tDiffuse: { value: null }, uVig: { value: 0.3 }, uRed: { value: 0 }, uSat: { value: 1 }, uCon: { value: 1 }, uShadow: { value: new THREE.Color(1, 1, 1) }, uHigh: { value: new THREE.Color(1, 1, 1) }, uGrain: { value: 0 }, uTime: this.uTime || (this.uTime = { value: 0 }), tDepth: { value: null }, uDof: { value: 0 }, uNear: { value: 0.5 }, uFar: { value: 200 }, uFocus: { value: 40 }, uRange: { value: 12 }, uRes: { value: new THREE.Vector2(1, 1) } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: `uniform sampler2D tDiffuse; uniform float uVig; uniform float uRed; uniform float uSat; uniform float uCon; uniform vec3 uShadow; uniform vec3 uHigh; uniform float uGrain; uniform float uTime; varying vec2 vUv;
-        void main(){ vec4 c = texture2D(tDiffuse, vUv); vec2 d = vUv - 0.5; float v = smoothstep(0.85, 0.2, length(d * vec2(1.0, 1.25)));
+      fragmentShader: `#include <packing>
+        uniform sampler2D tDiffuse; uniform float uVig; uniform float uRed; uniform float uSat; uniform float uCon; uniform vec3 uShadow; uniform vec3 uHigh; uniform float uGrain; uniform float uTime; varying vec2 vUv;
+        uniform sampler2D tDepth; uniform float uDof; uniform float uNear; uniform float uFar; uniform float uFocus; uniform float uRange; uniform vec2 uRes;
+        float farK(vec2 uv){ float z = -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, uNear, uFar); return smoothstep(uFocus, uFocus + uRange, z); }
+        void main(){ vec4 c = texture2D(tDiffuse, vUv); vec2 d = vUv - 0.5;
+          if (uDof > 0.0) {                                                    // leichte Unschärfe in der Ferne (hinter dem Spielfeld)
+            float k = farK(vUv) * uDof;
+            if (k > 0.02) {
+              vec4 acc = c; float wsum = 1.0; vec2 px = k * 3.2 / uRes;
+              for (int i = 0; i < 12; i++) {
+                float fi = float(i) + 0.5, a = fi * 2.39996, r = sqrt(fi / 12.0);
+                vec2 o = vec2(cos(a), sin(a)) * r * px, uv2 = vUv + o;
+                float w = farK(uv2);                                           // nur ferne Nachbarn mischen: kein Schleier über nahen Kanten
+                acc += texture2D(tDiffuse, uv2) * w; wsum += w;
+              }
+              c = acc / wsum;
+            }
+          } float v = smoothstep(0.85, 0.2, length(d * vec2(1.0, 1.25)));
           float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
           c.rgb = mix(vec3(l), c.rgb, uSat);                                   // entsättigen (düster)
           c.rgb = clamp((c.rgb - 0.42) * uCon + 0.42, 0.0, 8.0);              // Kontrast, Schatten absenken
@@ -10222,7 +10238,7 @@ const R3D = {
     boss:     { glb: 'titan_koloss',      size: 1.55, yaw: Math.PI,      y: 0 },
     healer:   { glb: 'null_emp_fahrzeug', size: 0.74, yaw: Math.PI / 2,  y: 0 },
     stealth:  { glb: 'null_tarnpanzer',   size: 0.9,  yaw: Math.PI / 2,  y: 0 },
-    jammer:   { glb: 'kampfgleiter',      size: 0.84, yaw: Math.PI,      y: 0.26, tint: ['#6a34e0', 0.55] },   // Störsender: getönter Gleiter mit Radarschüssel
+    jammer:   { glb: 'kampfgleiter',      size: 0.84, yaw: Math.PI,      y: 0.26, tint: ['#6a34e0', 0.55] },   // Störsender: getönter Gleiter mit Radarschüssel (Ersatz, falls sg_stoersender fehlt)
   },
   /* ---------- Türme aus Markus' Modellen ----------
      glb = Modellname, size = größte Breite in Feldern, h = maximale Höhe, yaw = Drehung (Rohr nach +X),
@@ -10545,11 +10561,16 @@ const R3D = {
     Promise.all(jobs).then(() => {
       try { this.glb.flak_aa = this.makeFlakModel(); } catch (e) { console.warn('Flak-Modell', e); }
       this.modelsReady = true;
+      if (this.world && this.map) {
+        if (this.glb.sg_portal && this.portal && !this.portal.glb) { this.world.remove(this.portal.g); this.buildPortal(this.world, this.map); }
+        if (this.glb.sg_kern && this.core && !this.core.glb) { this.world.remove(this.core.g); this.buildCore(this.world, this.map); }
+      }
       // vorhandene Gegner neu aufbauen, Vorschaubilder neu rendern
       this.enemyTemplates = {}; this.enemyIcons = null; this.towerTemplates = {}; this.ghostKey = null;
       for (const [k, o] of this.objects) if (o.kind === 'enemy' || o.kind === 'hero') { this.scene.remove(o.obj); this.objects.delete(k); } else if (o.kind === 'tower') o.level = -1;
       { const hb = document.getElementById('heroBtn'); if (hb) hb._icon = false; }
       if (typeof UI !== 'undefined' && UI.refreshTowerIcons) UI.refreshTowerIcons();
+      if (this.glb.sg_stoersender) this.ENEMY_MODELS.jammer = { glb: 'sg_stoersender', size: 0.9, yaw: -Math.PI / 2, y: 0.22, own: true };
       for (const [t, c] of Object.entries(this.ENEMY_MODELS)) if (this.glb[c.glb]) { const tp = this.enemyModel(t); ENEMY_Z[t] = c.y + (tp.userData.height || 0.4) * 0.62; }
       if (typeof UI !== 'undefined' && game && !game.selectedTower && !game.placingType) UI.renderInfo();
     });
@@ -10629,7 +10650,11 @@ const R3D = {
     }
     m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material && o.material.envMapIntensity !== undefined && cfg.glb !== 'titan_koloss') o.material.envMapIntensity = 1.2; } });
     if (cfg.tint) { const tc = new THREE.Color(cfg.tint[0]); m.traverse(o => { if (o.isMesh && o.material && o.material.color) { o.material = o.material.clone(); o.material.color.lerp(tc, cfg.tint[1]); } }); }
-    if (type === 'jammer') {
+    if (type === 'jammer' && cfg.own) {
+      // eigenes Modell hat Schüssel und Antennen: nur der glühende Sender (lädt sich vor dem Impuls auf)
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 10), this.glowMat('#b26bff', 4)); core.name = 'jamCore'; core.castShadow = false;
+      core.position.set(0, sz.y * k * 0.98, 0); body.add(core);
+    } else if (type === 'jammer') {
       // Radarschüssel mit glühendem Sender auf dem Rücken, zwei Stabantennen
       const top = sz.y * k, M = this.M, dish = new THREE.Group(); dish.name = 'jamDish'; dish.position.set(-0.06, top - 0.02, 0);
       const add = (par, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const q = new THREE.Mesh(geo, mat); q.position.set(x, y, z); q.rotation.set(rx, ry, rz); q.castShadow = true; par.add(q); return q; };
@@ -11283,7 +11308,51 @@ const R3D = {
     }
     this.routeMesh.count = n; this.routeMesh.instanceMatrix.needsUpdate = true;
   },
+  /** Bauteil-Modell (Portal, Solarkern) auf Höhe h skalieren, Boden auf y=0, Mitte auf x/z=0 */
+  propGLB(key, h, yaw = 0) {
+    const m = this.glb[key].clone(true); m.rotation.y = yaw;
+    const holder = new THREE.Group(); holder.add(m); holder.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(holder), sz = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3()), k = h / sz.y;
+    holder.scale.setScalar(k); holder.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+    m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) { o.material.envMapIntensity = 1.15; } } });
+    holder.userData.size = sz.clone().multiplyScalar(k);
+    return holder;
+  },
+  /** Punkte eines Modells (in Gruppen-Koordinaten), z. B. um Ring oder Kugel zu finden */
+  propPoints(obj, root) {
+    const pts = [], v = new THREE.Vector3(), inv = new THREE.Matrix4();
+    root.updateMatrixWorld(true); inv.copy(root.matrixWorld).invert();
+    obj.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position, mw = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), step = Math.max(1, Math.floor(p.count / 6000));
+      for (let i = 0; i < p.count; i += step) { v.fromBufferAttribute(p, i).applyMatrix4(mw); pts.push(v.clone()); } });
+    return pts;
+  },
+  buildPortalGLB(W3, map) {
+    const z = map.entry.y / T - ROWS / 2, H = 2.05;
+    const g = new THREE.Group(); W3.add(g);
+    const m = this.propGLB('sg_portal', H, Math.PI / 2); g.add(m);   // Ringöffnung zeigt aufs Spielfeld (+x)
+    const sz = m.userData.size;
+    g.position.set(-COLS / 2 - sz.x / 2 + 0.3, 0, z);                // Rampe endet am Brettrand
+    // Ringebene und -mitte aus der Geometrie: oberes Ringsegment (über der Öffnung) liefert x der Ringebene
+    const pts = this.propPoints(m, g), top = pts.filter(p => p.y > H * 0.86 && Math.abs(p.z) < sz.z * 0.12);
+    const rx = top.length ? top.reduce((a, p) => a + p.x, 0) / top.length : 0;
+    const cy = H * 0.545, rr = H * 0.255;
+    // wirbelnder Energieschleier in der Ringöffnung
+    const swirl = new THREE.Mesh(new THREE.CircleGeometry(rr, 48), new THREE.ShaderMaterial({
+      uniforms: { uTime: this.uTime }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      fragmentShader: `uniform float uTime; varying vec2 vUv;
+        void main(){ vec2 p = vUv - 0.5; float r = length(p) * 2.0; float a = atan(p.y, p.x);
+          float s = sin(a * 5.0 + r * 9.0 - uTime * 4.0) * 0.5 + 0.5, s2 = sin(a * 3.0 - r * 14.0 + uTime * 2.3) * 0.5 + 0.5;
+          float m = smoothstep(1.0, 0.82, r);
+          vec3 col = mix(vec3(1.0, 0.22, 0.04), vec3(1.0, 0.7, 0.28), s * s2) * (0.45 + 1.5 * pow(1.0 - r, 1.6) + 0.6 * smoothstep(0.7, 0.95, r));
+          gl_FragColor = vec4(col * m * (0.5 + 0.5 * s) * 1.9, 1.0); }`,
+    }));
+    swirl.position.set(rx, cy, 0); swirl.rotation.y = Math.PI / 2; g.add(swirl);
+    const pl = new THREE.PointLight('#ff6a2a', 6, 5, 1.6); pl.position.set(rx + 0.7, cy, 0); g.add(pl);
+    this.portal = { g, pl, glb: true, cy, rx };
+  },
   buildPortal(W3, map) {
+    if (this.glb && this.glb.sg_portal) return this.buildPortalGLB(W3, map);
     const M = this.M, x = -COLS / 2 - 0.15, z = map.entry.y / T - ROWS / 2;
     const g = new THREE.Group(); g.position.set(x, 0, z); W3.add(g);
     const b = this.builder();
@@ -11314,7 +11383,28 @@ const R3D = {
     const pl = new THREE.PointLight('#ff6a2a', 6, 5, 1.6); pl.position.set(0.6, 0.8, 0); g.add(pl);
     this.portal = { g, pl };
   },
+  buildCoreGLB(W3, map) {
+    const M = this.M, x = this.X(map.goal.x), z = this.Z(map.goal.y), H = 1.6;
+    const g = new THREE.Group(); g.position.set(x, 0, z); W3.add(g);
+    const m = this.propGLB('sg_kern', H, -Math.PI / 4); g.add(m);
+    const sz = m.userData.size, W = Math.max(sz.x, sz.z);
+    // leuchtende Energiekugel genau über der weißen Kugel des Modells
+    const orb = new THREE.Mesh(this.g('orb', () => new THREE.SphereGeometry(0.2, 24, 16)), M.coreGlow);
+    orb.position.y = H * 0.64; orb.scale.setScalar(1); orb.userData.base = (W * 0.145) / 0.2; g.add(orb);
+    const spin = new THREE.Group(); g.add(spin);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.2, 3.2, 20, 1, true), new THREE.ShaderMaterial({
+      uniforms: { uTime: this.uTime }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      fragmentShader: `uniform float uTime; varying vec2 vUv;
+        void main(){ float f = pow(1.0 - vUv.y, 1.5) * (0.75 + 0.25 * sin(vUv.y * 30.0 - uTime * 6.0));
+          gl_FragColor = vec4(vec3(1.0, 0.8, 0.35) * f * 0.7, 1.0); }`,
+    }));
+    beam.position.y = H * 0.64 + 1.75; g.add(beam);
+    const pl = new THREE.PointLight('#ffcf6a', 7, 6, 1.5); pl.position.y = H * 0.75; g.add(pl);
+    this.core = { g, orb, spin, pl, glb: true };
+  },
   buildCore(W3, map) {
+    if (this.glb && this.glb.sg_kern) return this.buildCoreGLB(W3, map);
     const M = this.M, x = this.X(map.goal.x), z = this.Z(map.goal.y);
     const g = new THREE.Group(); g.position.set(x, 0, z); W3.add(g);
     const b = this.builder();
@@ -11527,7 +11617,7 @@ const R3D = {
   /** Kamera so platzieren, dass das ganze Spielbrett sichtbar ist (bei jedem Seitenverhältnis). */
   fitCamera() {
     if (!this.ok) return;
-    const cam = this.camera, pitch = 61 * Math.PI / 180, mx = 0.2, mz = 0.25;
+    const cam = this.camera, pitch = (this.pitchDeg || 61) * Math.PI / 180, mx = 0.2, mz = 0.25;
     const corners = [[-COLS / 2 - mx, -ROWS / 2 - mz], [COLS / 2 + mx, -ROWS / 2 - mz], [-COLS / 2 - mx, ROWS / 2 + mz], [COLS / 2 + mx, ROWS / 2 + mz]];
     const dir = new THREE.Vector3(0, Math.sin(pitch), Math.cos(pitch)), v = new THREE.Vector3();
     const place = (D, tz) => { cam.position.set(dir.x * D, dir.y * D, tz + dir.z * D); cam.lookAt(0, 0, tz); cam.updateMatrixWorld(); };
@@ -11541,7 +11631,7 @@ const R3D = {
     // vertikal zentrieren (oben etwas Platz für Boss-Balken)
     const midY = tz => { place(best.D, tz); let lo = 9, hi = -9; for (const [x, z] of corners) { v.set(x, 0, z).project(cam); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); } return (lo + hi) / 2; };
     let ta = -5, tb = 5;
-    const yc = this.h > this.w * 1.15 ? 0.3 : -0.035;   // Hochformat (Handy): Spielfeld nach oben, unten bleibt Platz für die Info-Karte
+    const yc = this.h > this.w * 1.15 ? 0.3 : -0.07;   // quer: Brett leicht nach unten, oben mehr Umgebung   // Hochformat (Handy): Spielfeld nach oben, unten bleibt Platz für die Info-Karte
     for (let i = 0; i < 30; i++) { const m = (ta + tb) / 2; if (midY(m) > yc) tb = m; else ta = m; }
     best.tz = (ta + tb) / 2;
     // so nah wie möglich heranfahren
@@ -11573,6 +11663,18 @@ const R3D = {
     }
     if (game.shake > 0) { const s = game.shake * 0.012; pos.x += (Math.random() - 0.5) * s; pos.y += (Math.random() - 0.5) * s; pos.z += (Math.random() - 0.5) * s; }
     cam.position.copy(pos); cam.lookAt(tgt); cam.updateMatrixWorld();
+  },
+  /** Tiefenunschärfe: alles hinter dem hinteren Spielfeldrand wird leicht weich (nur mit AO-Tiefe) */
+  updateDof(game) {
+    const u = this.grade.uniforms, on = this.dofOn !== false && this.ao && this.ao.enabled && this.ao.depthTexture;
+    if (!on) { u.uDof.value = 0; return; }
+    const cam = this.camera, fwd = this.V.set(0, 0, -1).applyQuaternion(cam.quaternion);
+    // Abstand (entlang der Blickrichtung) zum hinteren Brettrand bzw. im Menü zum Blickziel
+    const ref = this.V2.set(this.panX, 0, game && game.demo ? this.camPose.target.z - 0.5 : -ROWS / 2 - 0.6);
+    const dist = ref.sub(cam.position).dot(fwd);
+    u.tDepth.value = this.ao.depthTexture; u.uNear.value = cam.near; u.uFar.value = cam.far;
+    u.uFocus.value = Math.max(4, dist + (game && game.demo ? 6 : 1.5)); u.uRange.value = 14 / this.zoom;
+    u.uRes.value.set(this.w * this.dpr, this.h * this.dpr); u.uDof.value = this.dofAmt ?? 1;
   },
   /** Zoom (Mausrad / zwei Finger) und Verschieben (rechte Maustaste / zwei Finger) */
   applyZoomPan(pos, tgt) {
@@ -11755,6 +11857,63 @@ const R3D = {
     }
     return o;
   },
+  /** Hologramm-Material für den Upgrade-Bau (Fresnel-Leuchten, Scanlinien, oberhalb der Baulinie schwächer) */
+  holoMat(col) {
+    return new THREE.ShaderMaterial({
+      uniforms: { uTime: this.uTime, uCut: { value: 0 }, uCol: { value: new THREE.Color(col) } },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: `varying vec3 vW; varying vec3 vN; varying vec3 vV;
+        void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(normalMatrix * normal); vec4 mv = viewMatrix * w; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform float uTime; uniform float uCut; uniform vec3 uCol; varying vec3 vW; varying vec3 vN; varying vec3 vV;
+        void main(){ float fres = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0);
+          float scan = 0.5 + 0.5 * sin(vW.y * 70.0 - uTime * 7.0);
+          float built = step(vW.y, uCut), edge = smoothstep(0.05, 0.0, abs(vW.y - uCut));
+          float a = (0.14 + 0.8 * fres) * (0.55 + 0.45 * scan) * mix(0.4, 1.0, built) + edge * 2.2;
+          gl_FragColor = vec4(uCol * a, 1.0); }`,
+    });
+  },
+  /** Während ein Upgrade läuft: Hologramm der neuen Stufe baut sich von unten auf, Scanring und Schweißfunken */
+  syncUpgradeFx(o, t, dt) {
+    const want = t.upT > 0 && !o.anim && t.dropAnim <= 0;
+    if (!want) { if (o.holo) { o.obj.remove(o.holo); o.holo.userData.mat.dispose(); o.holo = null; } }
+    else {
+      const key = t.upSpec ? 's' + t.upSpec : 'l' + t.upTo;
+      if (!o.holo || o.holo.userData.key !== key) {
+        if (o.holo) { o.obj.remove(o.holo); o.holo.userData.mat.dispose(); }
+        const g = new THREE.Group(), mat = this.holoMat(t.upSpec ? '#b070ff' : '#30b8ff');
+        const m = this.towerModel(t.type, t.upSpec ? t.level : Math.min(t.upTo, t.maxLevel));
+        m.traverse(q => { if (q.isMesh) { q.material = mat; q.castShadow = false; q.receiveShadow = false; q.renderOrder = 7; } });
+        m.scale.multiplyScalar(1.035); m.updateMatrixWorld(true); g.add(m);
+        const box = new THREE.Box3().setFromObject(m), h = Math.max(0.3, box.max.y), r = Math.max(0.25, Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * 0.5);
+        const ring = new THREE.Mesh(this.g('upRing', () => new THREE.CylinderGeometry(1, 1, 0.03, 48, 1, true)), this.upRingMat || (this.upRingMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 1.6, 2.2), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })));
+        ring.scale.set(r, 1, r); ring.renderOrder = 8; g.add(ring);
+        g.userData = { key, mat, h, r, ring }; o.holo = g; o.obj.add(g);
+      }
+      const U = o.holo.userData, f = 1 - t.upT / (t.upMax || 1), cut = 0.02 + f * U.h;
+      U.mat.uniforms.uCut.value = cut; U.ring.position.y = cut; U.ring.scale.set(U.r * (1 + 0.06 * Math.sin(this.time * 9)), 1, U.r * (1 + 0.06 * Math.sin(this.time * 9)));
+      const x = o.obj.position.x, z = o.obj.position.z;
+      this.addGlow(x, cut, z, 0.5 + U.r * 0.6, 0.45, 0.85, 1, 0.35 + 0.15 * Math.sin(this.time * 13));
+      if (!game.paused && Math.random() < dt * 9) {
+        const a = Math.random() * TAU;
+        game.particles.burst(t.x + Math.cos(a) * U.r * T * 0.8, t.y + Math.sin(a) * U.r * T * 0.8, { count: 3, colors: ['#fff6c8', '#ffd84a', '#bff4ff'], speed: 90, life: 0.35, size: 1.8, type: 'spark', gravity: 200, z: cut * T });
+      }
+    }
+    if (o.pillar) {
+      const P = o.pillar, k = (P.userData.life -= dt) / P.userData.max;
+      if (k <= 0) { o.obj.remove(P); o.pillar = null; }
+      else { const e = 1 - k; P.material.opacity = Math.pow(k, 1.6) * 0.75; P.scale.set(0.22 + e * 0.45, 0.5 + e * 0.8, 0.22 + e * 0.45); }
+    }
+  },
+  /** Upgrade fertig: Lichtsäule, Lichtblitz und kurzes Funkeln */
+  upgradeBurst(o, t, col) {
+    if (o.pillar) o.obj.remove(o.pillar);
+    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(1.3), map: this.pillarTex || (this.pillarTex = this.canvasTex(8, 128, (g, w, h) => { const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, false)),
+      transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const P = new THREE.Mesh(this.g('upPillar', () => { const c = new THREE.CylinderGeometry(1, 1, 3.2, 32, 1, true); c.translate(0, 1.6, 0); return c; }), mat);
+    P.renderOrder = 9; P.userData = { life: 0.75, max: 0.75 }; o.obj.add(P); o.pillar = P;
+    this.light(o.obj.position.x, 1.2, o.obj.position.z, col, 9, 0.7);
+    if (game && game.particles) game.particles.burst(t.x, t.y, { count: 16, colors: [col, '#ffffff'], speed: 60, life: 0.9, size: 2.4, type: 'glow', gravity: -120, z: T * 0.6 });
+  },
   sync(game, dt) {
     const time = this.time;
     for (const [, o] of this.objects) o.seen = false;
@@ -11762,6 +11921,8 @@ const R3D = {
     for (const t of game.towers) {
       const o = this.track(t, () => ({ obj: new THREE.Group(), kind: 'tower' }));
       if (o.level !== t.level) {
+        const upgraded = o.model && o.level >= 0 && t.level > o.level;
+        if (upgraded) this.upgradeBurst(o, t, t.level === t.maxLevel ? '#ffd84a' : '#9fe6ff');
         if (o.model) o.obj.remove(o.model);
         o.model = this.towerModel(t.type, t.level); o.s0 = o.model.scale.x; o.obj.add(o.model); o.level = t.level;
         o.yaw = o.model.getObjectByName('yaw'); o.recoil = o.model.getObjectByName('recoil');
@@ -11772,11 +11933,15 @@ const R3D = {
         o.anim = o.model.userData.skinned ? this.stompRig(o.model) : null;
         o.orb = o.model.getObjectByName('orb'); o.holder = t.cfg.kind === 'pulse' && !o.anim ? o.model.getObjectByName('holder') : null; o.radar = o.model.getObjectByName('radar');
       }
-      // Fallanimation beim Bauen, Hüpfer beim Upgrade
+      // Fallanimation beim Bauen; beim Upgrade federt der Turm (Stauchen und Strecken, klingt aus)
       const drop = t.dropAnim > 0 ? Math.pow(t.dropAnim, 2) * 4 : 0;
       o.model.position.y = drop;
-      const bump = 1 + Math.sin(t.spawnAnim * Math.PI) * 0.18;
-      o.model.scale.setScalar(o.s0 * (t.type === 'wall' ? 1 : bump));
+      if (o.spec !== t.spec) { if (o.spec !== undefined && t.spec) this.upgradeBurst(o, t, '#d9a8ff'); o.spec = t.spec; }
+      if (t.type !== 'wall' && t.spawnAnim > 0) {
+        const u = 1 - t.spawnAnim, e = Math.exp(-u * 3.2) * Math.sin(u * Math.PI * 3.2);
+        o.model.scale.set(o.s0 * (1 - 0.1 * e), o.s0 * (1 + 0.24 * e), o.s0 * (1 - 0.1 * e));
+      } else o.model.scale.setScalar(o.s0);
+      this.syncUpgradeFx(o, t, dt);
       if (o.yaw && t.cfg.kind !== 'aura') o.yaw.rotation.y = -t.angle;
       if (o.radar) o.radar.rotation.y = this.time * 2.6 + t.x;
       if (t.jamT > 0) {
@@ -12196,9 +12361,9 @@ const R3D = {
     // Kern-Puls
     if (this.core) {
       const pu = 0.5 + 0.5 * Math.sin(this.time * 2.5);
-      this.core.orb.scale.setScalar(1 + pu * 0.08); this.core.spin.rotation.y = this.time * 0.5;
+      this.core.orb.scale.setScalar((this.core.orb.userData.base || 1) * (1 + pu * 0.06)); this.core.spin.rotation.y = this.time * 0.5;
       this.core.pl.intensity = 6 + pu * 3;
-      const g = this.core.g.position; this.addGlow(g.x, 0.9, g.z, 0.8 + pu * 0.12, 1, 0.65, 0.2, 0.45);
+      const g = this.core.g.position; this.addGlow(g.x, this.core.orb.position.y, g.z, 0.8 + pu * 0.12, 1, 0.65, 0.2, 0.45);
     }
     if (this.portal) { this.portal.pl.intensity = 5 + Math.sin(this.time * 3) * 1.5; }
     this.flushFX();
@@ -12329,6 +12494,7 @@ const R3D = {
     this.sync(game, dt);
     this.updateCamera(game, realDt);
     this.grade.uniforms.uRed.value = Math.max(0, game.flash) * 1.6; this.grade.uniforms.uTime.value = this.time;
+    this.updateDof(game);
     this.renderer.setClearColor(0x000000, 1);
     this.composer.render(realDt);
     // Automatische Qualitätsanpassung: läuft es zu langsam, erst AO aus, dann Auflösung senken
