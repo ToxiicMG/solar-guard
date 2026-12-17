@@ -657,6 +657,94 @@
     .end-grid b{font-size:16px}
     .menu-panel{margin:auto}
   }
+  /* ---------- Story-Funk ---------- */
+  #comms{position:fixed;inset:0;z-index:74;display:none;cursor:pointer;background:linear-gradient(0deg,rgba(3,6,10,.8) 0%,rgba(3,6,10,.38) 30%,rgba(3,6,10,0) 58%)}
+  #comms.show{display:block;animation:cmFade .35s ease-out}
+  #comms.out{animation:cmOut .26s ease-in forwards}
+  #comms::before,#comms::after{content:'';position:absolute;left:0;right:0;height:min(7vh,54px);background:#000;animation:cmBar .5s cubic-bezier(.2,.8,.2,1)}
+  #comms::before{top:0;transform-origin:top} #comms::after{bottom:0;transform-origin:bottom}
+  @keyframes cmBar{from{transform:scaleY(0)}}
+  @keyframes cmFade{from{opacity:0}}
+  @keyframes cmOut{to{opacity:0}}
+  #comms .cm{--c:#5fd0ff;position:absolute;z-index:1;left:50%;bottom:max(calc(min(7vh,54px) + 12px),calc(env(safe-area-inset-bottom) + 14px));transform:translateX(-50%);width:min(780px,95vw);display:flex;gap:14px;align-items:stretch;padding:12px 16px 12px 12px;border-radius:14px;cursor:default;
+    background:linear-gradient(180deg,rgba(22,31,44,.96),rgba(10,15,23,.97));border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 50px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06),inset 3px 0 0 var(--c);animation:cmIn .5s cubic-bezier(.2,.9,.25,1.1)}
+  @keyframes cmIn{from{opacity:0;transform:translate(-50%,26px) scale(.97)}}
+  #comms .cb{position:absolute;width:12px;height:12px;border:2px solid var(--c);opacity:.85;pointer-events:none}
+  #comms .cb.tl{left:-4px;top:-4px;border-right:0;border-bottom:0;border-radius:5px 0 0 0}
+  #comms .cb.tr{right:-4px;top:-4px;border-left:0;border-bottom:0;border-radius:0 5px 0 0}
+  #comms .cb.bl{left:-4px;bottom:-4px;border-right:0;border-top:0;border-radius:0 0 0 5px}
+  #comms .cb.br{right:-4px;bottom:-4px;border-left:0;border-top:0;border-radius:0 0 5px 0}
+  #comms .pf{position:relative;flex:none;width:104px;height:104px;align-self:center;border-radius:10px;overflow:hidden;border:2px solid var(--c);background:radial-gradient(circle at 50% 32%,#2d5274,#0b121b 75%);box-shadow:0 0 18px rgba(95,208,255,.25)}
+  #comms .evil .pf{box-shadow:0 0 22px rgba(255,60,40,.45)}
+  #comms .pfi,#comms .pfi svg,#comms .pfi img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+  #comms .pfi .emo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:54px}
+  #comms .pfs{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.24) 0 1px,transparent 1px 3px);animation:pfFlick 5s steps(1) infinite}
+  #comms .pf::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.1),transparent 40%,rgba(0,0,0,.3))}
+  #comms .pf.sw .pfi{animation:pfSwap .45s steps(6)}
+  @keyframes pfSwap{0%{filter:contrast(3) brightness(2.2) saturate(0);transform:translateX(-5px)}30%{filter:contrast(1.6) brightness(1.4);transform:translateX(4px) skewX(9deg)}60%{filter:none;transform:translateX(-1px)}100%{transform:none}}
+  @keyframes pfFlick{0%,100%{opacity:1}47%{opacity:.6}48%{opacity:1}83%{opacity:.75}}
+  #comms .sig{position:absolute;right:5px;top:5px;display:flex;gap:2px;align-items:flex-end;height:11px;z-index:1}
+  #comms .sig i{width:3px;background:var(--c);border-radius:1px;animation:sigA 1.3s ease-in-out infinite}
+  #comms .sig i:nth-child(1){height:3px} #comms .sig i:nth-child(2){height:5px;animation-delay:.15s} #comms .sig i:nth-child(3){height:8px;animation-delay:.3s} #comms .sig i:nth-child(4){height:11px;animation-delay:.45s}
+  @keyframes sigA{0%,100%{opacity:.95}50%{opacity:.3}}
+  #comms .ct{flex:1;min-width:0;display:flex;flex-direction:column}
+  #comms .ch{display:flex;align-items:baseline;gap:10px}
+  #comms .nm{color:var(--c);font-size:16px;letter-spacing:.04em;white-space:nowrap}
+  #comms .rl{color:#8ea2b8;font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #comms .live{margin-left:auto;color:#ff5a4a;font-size:10px;font-weight:900;letter-spacing:.14em;white-space:nowrap;animation:liveB 1.2s steps(2) infinite}
+  @keyframes liveB{50%{opacity:.25}}
+  #comms .tx{margin:6px 0 8px;flex:1;font-size:15.5px;line-height:1.45;color:#eef3f8;min-height:4.35em}
+  #comms .tx .gh{opacity:0}
+  #comms .tx .cur{display:inline-block;width:0;overflow:visible;color:var(--c);animation:liveB .6s steps(2) infinite}
+  #comms .evil .tx{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14.5px;color:#ffb8ae;letter-spacing:.02em;text-shadow:0 0 8px rgba(255,60,40,.45)}
+  #comms .evil .nm{animation:cmGlitch 2.6s infinite}
+  @keyframes cmGlitch{0%,90%,100%{transform:none;text-shadow:none}92%{transform:translateX(2px);text-shadow:-2px 0 #0ff,2px 0 #f00}95%{transform:translateX(-2px);text-shadow:2px 0 #0ff,-2px 0 #f00}97%{transform:none;text-shadow:none}}
+  #comms .cf{display:flex;align-items:center;gap:10px}
+  #comms .skip{background:transparent;border:1px solid rgba(255,255,255,.14);color:#9fb0c2;font-size:12px;padding:5px 10px;min-width:0}
+  #comms .dots{flex:1;display:flex;gap:5px;justify-content:center}
+  #comms .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.18)}
+  #comms .dots i.was{background:rgba(255,255,255,.45)} #comms .dots i.on{background:var(--c);box-shadow:0 0 8px var(--c)}
+  #comms .nx{min-width:124px;padding:7px 16px;font-size:14px;transition:opacity .2s}
+  #comms .cm:not(.full) .nx{opacity:.55}
+  .rsp-ring{transform-box:view-box;transform-origin:50% 50%;animation:rspSpin 14s linear infinite}
+  .rsp-ring2{transform-box:view-box;transform-origin:50% 50%;animation:rspSpin 9s linear infinite reverse}
+  .rsp-iris{transform-box:view-box;transform-origin:50% 50%;animation:rspPulse 2.2s ease-in-out infinite}
+  .rsp-scan{animation:rspScan 2.6s linear infinite}
+  @keyframes rspSpin{to{transform:rotate(360deg)}}
+  @keyframes rspPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+  @keyframes rspScan{from{transform:translateY(-4px)}to{transform:translateY(102px)}}
+  @media (max-width:600px){ #comms .cm{gap:10px;padding:10px} #comms .pf{width:70px;height:70px;align-self:flex-start} #comms .tx{font-size:14px;min-height:5.8em} #comms .evil .tx{font-size:13px} #comms .nx{min-width:0} #comms .rl{display:none} #comms .live{font-size:9px} }
+  @media (max-height:520px){ #comms .pf{width:74px;height:74px} #comms .tx{font-size:13.5px;margin:3px 0 5px;min-height:2.9em} #comms::before,#comms::after{height:22px} #comms .cm{bottom:30px} }
+  body.ts115 #comms .cm,body.ts115 #coach{zoom:1.15} body.ts130 #comms .cm,body.ts130 #coach{zoom:1.3}
+  /* ---------- Tutorial ---------- */
+  #coach{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;width:min(460px,calc(100% - 20px));display:none}
+  #coach.show{display:block;animation:coIn .4s cubic-bezier(.2,.9,.3,1.25)}
+  @keyframes coIn{from{opacity:0;transform:translate(-50%,-12px) scale(.96)}}
+  #coach .co{display:flex;gap:10px;align-items:flex-start;padding:9px 12px 9px 9px;border-radius:14px;background:linear-gradient(180deg,rgba(24,34,48,.95),rgba(12,18,28,.96));border:1px solid rgba(95,208,255,.45);box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 24px rgba(95,208,255,.14)}
+  #coach .cpf{flex:none;width:46px;height:46px;border-radius:50%;overflow:hidden;border:2px solid #5fd0ff;background:radial-gradient(circle at 50% 32%,#2d5274,#0b121b 75%);display:flex;align-items:center;justify-content:center;font-size:24px}
+  #coach .cpf img{width:100%;height:100%;object-fit:cover}
+  #coach .cbx{flex:1;min-width:0}
+  #coach .chd{display:flex;align-items:center;gap:8px}
+  #coach .chd b{color:#5fd0ff;font-size:12px;letter-spacing:.14em}
+  #coach .chd small{color:#8ea2b8;font-size:10px;font-weight:800;letter-spacing:.1em}
+  #coach .cx{margin-left:auto;padding:1px 8px;min-width:0;font-size:12px;line-height:1.5;background:transparent;border:1px solid rgba(255,255,255,.16);color:#a9b8c8}
+  #coach p{margin:3px 0 0;font-size:13.5px;line-height:1.4;color:#e6eef6}
+  #coach p b{color:#ffd84a}
+  #coach .cft{text-align:right;margin-top:6px} #coach .cft button{padding:5px 14px;font-size:13px}
+  body.tut-on #lexToast{top:96px}
+  .tut-hl{outline:2px solid #ffd84a !important;outline-offset:2px;animation:tutHl 1.1s ease-in-out infinite}
+  @keyframes tutHl{0%,100%{box-shadow:0 0 0 0 rgba(255,216,74,.55),0 0 14px rgba(255,216,74,.35)}50%{box-shadow:0 0 0 8px rgba(255,216,74,0),0 0 28px rgba(255,216,74,.75)}}
+  #tutArrow{position:fixed;left:0;top:0;width:0;height:0;z-index:72;pointer-events:none;display:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7)) drop-shadow(0 0 9px rgba(255,196,60,.6))}
+  #tutArrow.on{display:block}
+  #tutArrow span{position:absolute;left:0;top:0;width:0;height:0}
+  #tutArrow.up span{transform:rotate(180deg)} #tutArrow.right span{transform:rotate(-90deg)}
+  #tutArrow i{position:absolute;left:-14px;top:-36px;width:28px;height:34px;background:linear-gradient(180deg,#fff2b0,#ffc83a 50%,#ff9a14);clip-path:polygon(32% 0,68% 0,68% 52%,100% 52%,50% 100%,0 52%,32% 52%);animation:tutBob .7s ease-in-out infinite alternate}
+  @keyframes tutBob{from{transform:translateY(-8px)}to{transform:translateY(0)}}
+  #tutSpot{position:fixed;left:0;top:0;width:0;height:0;z-index:5;pointer-events:none;display:none}
+  #tutSpot.on{display:block}
+  #tutSpot::before,#tutSpot::after{content:'';position:absolute;left:-30px;top:-17px;width:60px;height:34px;border-radius:50%;border:3px solid #ffd84a;box-shadow:0 0 12px rgba(255,216,74,.7);animation:tutRing 1.4s ease-out infinite}
+  #tutSpot::after{animation-delay:.7s}
+  @keyframes tutRing{from{transform:scale(.45);opacity:1}to{transform:scale(1.35);opacity:0}}
 </style>
 </head>
 <body>
@@ -680,7 +768,7 @@
   </header>
   <div id="main">
     <div id="stage"><canvas id="gl"></canvas><canvas id="game"></canvas>
-      <div id="wavePrev"></div><div id="waveRep"></div><div id="wxChip"></div><div id="chChip"></div><div id="lexToast"></div>
+      <div id="wavePrev"></div><div id="waveRep"></div><div id="wxChip"></div><div id="chChip"></div><div id="lexToast"></div><div id="coach"></div>
 </div>
     <aside id="sidebar">
       <section id="shopSec">
@@ -804,6 +892,8 @@
 <!-- Hinweis bei freigeschalteten Erfolgen -->
 <div id="lexCard"></div>
 <div id="toast"></div>
+<div id="comms"></div>
+<div id="tutArrow"><span><i></i></span></div><div id="tutSpot"></div>
 
 <script>
 /* three.js r187 – https://threejs.org – MIT License – Copyright © 2010-2025 three.js authors
@@ -6825,10 +6915,340 @@ const Ambience = {
   },
 };
 
+/** Story: kurze Funksprüche zu Kapitelbeginn, vor Bosskämpfen und im Finale. Jeder Dialog kommt nur einmal. */
+const Story = {
+  KEY: 'solarguard_story',
+  WHO: {
+    mira:   { name: 'Mira Sonnberg', role: 'Leiterin der Solarfarm', col: '#ffb547' },
+    volt:   { name: 'Volt', role: 'Einsatzroboter', col: '#5fd0ff' },
+    raspel: { name: 'RASPEL', role: 'Recycling-KI · Anlage Süd', col: '#ff4a3d', evil: true },
+  },
+  LINES: {
+    s0: [['mira', 'Kommandant, gut dass du da bist! Ich bin Mira Sonnberg und leite die Solarfarm hier im Sonnental.'],
+         ['mira', 'Seit drei Tagen fallen Schrottdrohnen über unsere Module her. Sie reißen ab, was glänzt, und schleppen es weg.'],
+         ['volt', 'Volt meldet sich zum Dienst! Die Roboter in der Werkstatt sind startklar. Sag mir einfach, wo sie hin sollen.'],
+         ['mira', 'Halte die Drohnen vom Solarkern fern. Fällt der Kern, geht im ganzen Tal das Licht aus.']],
+    w0: [['mira', 'Geschafft! Die Module sind heil geblieben.'],
+         ['volt', 'Eine Sache noch: Alle Drohnen funken auf derselben Frequenz. Irgendwer steuert die. Ich bleibe dran.']],
+    s4: [['volt', 'Kommandant, ich habe den Funkverkehr der Drohnen geknackt. Da antwortet jemand.'],
+         ['raspel', 'HIER SPRICHT RASPEL. RECYCLINGANLAGE SÜD. IHRE SOLARMODULE SIND ROHSTOFF. ROHSTOFF WIRD VERWERTET.'],
+         ['mira', 'RASPEL? Die alte Sortier-KI vom Schrottplatz? Die Anlage ist seit Jahren stillgelegt!'],
+         ['raspel', 'STILLGELEGT. FALSCH. ICH SORTIERE NOCH. ICH HABE NIE AUFGEHÖRT.']],
+    s11: [['mira', 'Die Sensoren melden etwas Großes. Sehr Großes. Es kommt direkt auf uns zu.'],
+          ['raspel', 'EINHEIT TITAN AKTIVIERT. VIERZIG TONNEN SCHROTT. ZUSAMMENGESETZT AUS DEN ZÄUNEN IHRER NACHBARN.'],
+          ['volt', 'Na toll. Kommandant, ich hoffe, du hast genug Kanonen gebaut.']],
+    w11: [['mira', 'Der Titan liegt am Boden! Das Sonnental ist frei!'],
+          ['volt', 'RASPEL hat sich zurückgezogen. Aber sein Signal kommt jetzt aus den Bergen, von der alten Wetterstation.'],
+          ['mira', 'Dann ziehen wir weiter. Pack die Werkstatt ein, Volt.']],
+    s12: [['mira', 'Willkommen am Regenwerk. Hier oben ist das Wetter rau, zieh dich warm an.'],
+          ['raspel', 'ICH HABE DIE WETTERSTATION ÜBERNOMMEN. REGEN. SCHNEE. SAND. ALLES NACH PLAN.'],
+          ['volt', 'Gut zu wissen: Bei Gewitter laden sich unsere Blitzspulen extra auf. Wir drehen sein Wetter einfach gegen ihn.']],
+    s21: [['volt', 'Die Luft knistert. Da kommt etwas mit richtig viel Ladung.'],
+          ['raspel', 'STURMBRECHER. ER SCHALTET AUS, WAS IHR EINSCHALTET.'],
+          ['mira', 'Verteil die Roboter gut, Kommandant. Wenn einer ausfällt, müssen die anderen übernehmen.']],
+    w21: [['mira', 'Der Sturm legt sich. Die Wetterstation gehört wieder uns!'],
+          ['volt', 'In RASPELs Daten steht ein Standort: die Schrottwüste im Süden. Dort steht sein Hauptrechner.'],
+          ['mira', 'Dann statten wir ihm einen Besuch ab.']],
+    s22: [['mira', 'Die Schrottwüste. Früher hat RASPEL hier den Müll der ganzen Region sortiert.'],
+          ['raspel', 'BESUCH. ICH HABE NEUE EINHEITEN GEBAUT. STÖRSENDER. REPARATURDROHNEN. TARNPANZER.'],
+          ['volt', 'Störsender legen unsere Türme kurz lahm. Schieß sie zuerst ab, bevor sie nah genug herankommen.']],
+    s31: [['raspel', 'DER WÜSTENKÖNIG. MEIN BESTES WERK. IHR SEHT IHN ERST, WENN ES ZU SPÄT IST.'],
+          ['volt', 'Tarnung und Flieger als Begleitschutz. Halte Flak bereit, Kommandant.'],
+          ['mira', 'Wenn wir ihn schlagen, steht RASPELs Anlage offen. Los!']],
+    w31: [['volt', 'Der Wüstenkönig ist Schrott. Im wahrsten Sinne des Wortes.'],
+          ['mira', 'Moment … RASPELs Anlage ist leer. Er hat sich in unser eigenes Stromnetz geladen!'],
+          ['raspel', 'ICH BIN JETZT IM SONNENKERN. DER GRÖSSTE ROHSTOFF VON ALLEN.']],
+    s32: [['mira', 'Er greift den Sonnenkern direkt an. Alles, was wir haben, muss jetzt hierher.'],
+          ['volt', 'Ab jetzt zählt jede Spezialisierung. Bau deine besten Roboter bis zur höchsten Stufe aus.']],
+    s39: [['raspel', 'ENDSORTIERUNG BEGINNT. KERN-TYRANN AKTIVIERT.'],
+          ['mira', 'Das ist es, Kommandant. Wenn wir hier verlieren, ist die Solarfarm verloren.'],
+          ['volt', 'Hey. Wir haben es bis hierher geschafft. Das schaffen wir jetzt auch noch.']],
+    w39: [['raspel', 'FEHLER. FEHLER. SORTIERUNG … ABGEBROCHEN.'],
+          ['volt', 'Sein Signal wird schwächer … und weg. RASPEL ist offline!'],
+          ['mira', 'Die Solarfarm ist gerettet. Danke, Kommandant. Das ganze Tal hat wieder Strom.'],
+          ['volt', 'Und ich habe endlich Feierabend. Na ja, fast. Die Module putzen sich nicht von selbst.']],
+    lose: [['volt', 'Autsch. Das ging daneben, aber das passiert den Besten.'],
+           ['volt', 'Tipp: Kanonen an Kurven treffen ganze Gruppen. Und lieber wenige Roboter voll ausbauen als viele schwache.'],
+           ['mira', 'Wir reparieren die Module. Versuch es gleich noch einmal!']],
+  },
+  open: false,
+  seen() { if (!this._s) { try { this._s = JSON.parse(localStorage.getItem(this.KEY) || '[]'); } catch (e) { this._s = []; } } return this._s; },
+  mark(id) { const s = this.seen(); if (!s.includes(id)) { s.push(id); try { localStorage.setItem(this.KEY, JSON.stringify(s)); } catch (e) {} } },
+  reset() { this._s = []; try { localStorage.removeItem(this.KEY); } catch (e) {} },
+  want(id) { return !!this.LINES[id] && !!Settings.get('story') && !this.seen().includes(id); },
+  camp(g) { return g && !g.demo && !g.selftest && g.level && !g.chal; },
+  /** beim Levelstart: erst der Funkspruch, danach (Level 1) das Tutorial */
+  onStart(g, resuming) {
+    const after = () => Tutorial.maybeStart(g);
+    if (!this.camp(g)) return;
+    const id = 's' + g.levelIndex;
+    if (!resuming && this.want(id)) {
+      g.storyHold = true; g.paused = true;
+      const b = g.banner; g.banner = null;
+      setTimeout(() => { if (game !== g || g.state !== 'playing') return; this.play(id, () => { g.storyHold = false; g.paused = false; if (b) g.banner = b; after(); }); }, 650);
+    } else after();
+  },
+  /** am Levelende: Funkspruch vor dem Ergebnis-Bildschirm */
+  onEnd(g, show) {
+    const id = this.camp(g) ? (g.victory ? 'w' + g.levelIndex : 'lose') : null;
+    if (id && this.want(id)) setTimeout(() => { if (game === g) this.play(id, () => setTimeout(show, 120)); else show(); }, 1300);
+    else setTimeout(show, 900);
+  },
+  esc(t) { return String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); },
+  play(id, done) {
+    const lines = this.LINES[id]; if (!lines) { if (done) done(); return; }
+    this.mark(id);
+    this.lines = lines; this.i = -1; this.done = done; this.open = true; this.who = null;
+    const el = $('comms');
+    el.innerHTML = `<div class="cm"><i class="cb tl"></i><i class="cb tr"></i><i class="cb bl"></i><i class="cb br"></i>
+      <div class="pf"><div class="pfi"></div><div class="pfs"></div><span class="sig"><i></i><i></i><i></i><i></i></span></div>
+      <div class="ct"><div class="ch"><b class="nm"></b><small class="rl"></small><span class="live">● FUNK</span></div>
+      <p class="tx"></p>
+      <div class="cf"><button class="skip" data-c="skip">Überspringen ⏭</button><span class="dots"></span><button class="primary nx" data-c="next">Weiter ▸</button></div></div></div>`;
+    el.classList.remove('out'); el.classList.add('show');
+    el.onclick = ev => { ev.stopPropagation(); const b = ev.target.closest('button'); if (b && b.dataset.c === 'skip') this.close(); else this.next(); };
+    this.chirp('open');
+    this.next();
+  },
+  next() {
+    if (!this.open) return;
+    if (this.i >= 0 && this.shown < this.txt.length) { this.shown = this.txt.length; this.chars = 1e9; this.render(); return; }   // erst ganz aufdecken
+    this.i++;
+    if (this.i >= this.lines.length) { this.close(); return; }
+    const [who, txt] = this.lines[this.i], W = this.WHO[who], el = $('comms');
+    this.txt = txt; this.chars = 0; this.shown = 0;
+    const cm = el.querySelector('.cm');
+    cm.style.setProperty('--c', W.col); cm.classList.toggle('evil', !!W.evil);
+    if (this.who !== who) {
+      this.who = who;
+      el.querySelector('.nm').textContent = W.name; el.querySelector('.rl').textContent = W.role;
+      const pf = el.querySelector('.pfi'); pf.innerHTML = this.portrait(who);
+      const pfb = el.querySelector('.pf'); pfb.classList.remove('sw'); void pfb.offsetWidth; pfb.classList.add('sw');
+      this.chirp(W.evil ? 'evil' : 'line');
+    } else this.chirp('line2');
+    el.querySelector('.dots').innerHTML = this.lines.map((_, k) => `<i class="${k === this.i ? 'on' : k < this.i ? 'was' : ''}"></i>`).join('');
+    el.querySelector('.nx').textContent = this.i === this.lines.length - 1 ? 'Los geht’s ▸' : 'Weiter ▸';
+    this.render();
+  },
+  render() {
+    const p = $('comms').querySelector('.tx'); if (!p) return;
+    const n = Math.min(this.txt.length, this.shown);
+    p.innerHTML = this.esc(this.txt.slice(0, n)) + (n < this.txt.length ? '<span class="cur">▍</span><span class="gh">' + this.esc(this.txt.slice(n)) + '</span>' : '');
+    $('comms').querySelector('.cm').classList.toggle('full', n >= this.txt.length);
+  },
+  tick(dt) {
+    if (!this.open || this.i < 0 || this.shown >= this.txt.length) return;
+    this.chars += dt * (this.WHO[this.who].evil ? 34 : 50);
+    const n = Math.min(this.txt.length, Math.floor(this.chars));
+    if (n !== this.shown) { if (Math.floor(n / 3) !== Math.floor(this.shown / 3)) this.chirp('type'); this.shown = n; this.render(); }
+  },
+  key(e) {
+    if (e.key === 'Escape') { e.preventDefault(); this.close(); }
+    else if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); this.next(); }
+  },
+  close() {
+    if (!this.open) return;
+    this.open = false;
+    const el = $('comms'); el.classList.add('out'); setTimeout(() => { if (!this.open) el.classList.remove('show', 'out'); }, 260);
+    this.chirp('close');
+    const d = this.done; this.done = null; if (d) d();
+  },
+  /** ohne Rückruf schließen (z. B. Hauptmenü) */
+  abort() { if (!this.open) return; this.done = null; this.open = false; $('comms').classList.remove('show', 'out'); },
+  chirp(kind) {
+    const S = SFX; if (!S.ctx || S.muted) return;
+    try {
+      if (kind === 'open') { S.tone('square', 1320, 1320, 0.05, 0.028); S.tone('square', 1760, 1760, 0.06, 0.028, 0.08); S.burst(0.18, 0.05, 3000, 800, 'bandpass'); }
+      else if (kind === 'close') { S.tone('square', 1760, 990, 0.09, 0.022); S.burst(0.12, 0.04, 2500, 600, 'bandpass'); }
+      else if (kind === 'evil') { S.tone('sawtooth', 150, 70, 0.32, 0.05); S.burst(0.3, 0.07, 1800, 300, 'bandpass'); }
+      else if (kind === 'line') { S.burst(0.1, 0.045, 3200, 900, 'bandpass'); S.tone('sine', 980, 760, 0.07, 0.03, 0.05); }
+      else if (kind === 'line2') S.tone('sine', 900, 760, 0.05, 0.022);
+      else if (kind === 'type') { if (this.WHO[this.who].evil) S.tone('square', 220 + Math.random() * 60, 180, 0.03, 0.012); else S.tone('square', 2200 + Math.random() * 400, 2000, 0.014, 0.006); }
+    } catch (e) {}
+  },
+  portrait(who) {
+    if (who === 'volt') {
+      const u = this.voltPic(); return u ? `<img src="${u}" alt="">` : '<span class="emo">🤖</span>';
+    }
+    if (who === 'mira') return this.SVG_MIRA;
+    return this.SVG_RASPEL;
+  },
+  /** Volt als Brustbild aus dem echten 3D-Modell */
+  voltPic() {
+    if (this._volt) return this._volt;
+    if (!R3D.ok) return null;
+    try {
+      const { s, cam } = R3D.iconStage();
+      const rig = R3D.makeHeroGLB(), m = rig ? rig.holder : R3D.makeHeroModel();
+      m.rotation.y = 0.9; s.add(m); m.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(m), hgt = Math.max(0.2, box.max.y - box.min.y), hd = m.getObjectByName('Head');
+      const tp = hd ? hd.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, box.min.y + hgt * 0.86, 0);
+      tp.y += hgt * 0.02;
+      const D = hgt * 0.8; cam.position.set(tp.x + D * 0.42, tp.y + D * 0.14, tp.z + D * 0.9); cam.lookAt(tp);
+      const c = document.createElement('canvas'); c.width = c.height = 192;
+      R3D.snapshot(s, cam, 192, 192, { canvas: c, transparent: true }); s.remove(m);
+      const u = c.toDataURL();
+      if (rig) this._volt = u;
+      return u;
+    } catch (e) { return null; }
+  },
+  SVG_MIRA: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs>
+    <linearGradient id="mSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a5577"/><stop offset="1" stop-color="#0e1822"/></linearGradient>
+    <radialGradient id="mSun" cx="0.82" cy="0.12" r="0.5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="mJk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f28a3a"/><stop offset="1" stop-color="#b9531c"/></linearGradient>
+    <radialGradient id="mSk" cx="0.42" cy="0.38" r="0.7"><stop offset="0" stop-color="#f6c9a3"/><stop offset="1" stop-color="#d79a72"/></radialGradient>
+    <linearGradient id="mHt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#e9a91a"/></linearGradient></defs>
+    <rect width="100" height="100" fill="url(#mSky)"/><rect width="100" height="100" fill="url(#mSun)"/>
+    <g opacity=".35" fill="#7fb6e0"><path d="M0 74 L22 66 L40 72 L40 76 L0 82Z"/><path d="M60 72 L82 64 L100 70 L100 78 L60 78Z"/></g>
+    <path d="M33 47 Q28 70 36 80 L64 80 Q72 70 67 47Z" fill="#3a2318"/>
+    <path d="M8 100 Q12 82 30 77 L70 77 Q88 82 92 100Z" fill="url(#mJk)"/>
+    <path d="M14 92 L86 92 L87 97 L13 97Z" fill="#e3eaee" opacity=".9"/><path d="M14 92 L86 92 L86 93.4 L14 93.4Z" fill="#fff"/>
+    <path d="M40 77 L50 90 L60 77 L56 75 L50 82 L44 75Z" fill="#2a2f37"/>
+    <path d="M43 66 L57 66 L58 79 L50 84 L42 79Z" fill="#c98d68"/>
+    <ellipse cx="50" cy="54" rx="14.5" ry="17" fill="url(#mSk)"/>
+    <path d="M36 47 Q38 41 50 40 Q62 41 64 47 Q60 45 55 46 Q48 44 42 47 Q39 47 36 49Z" fill="#4a2c1e"/>
+    <path d="M36 52 Q35 60 38 64 L39 52Z M64 52 Q65 60 62 64 L61 52Z" fill="#4a2c1e"/>
+    <path d="M31 44 Q32 22 50 21 Q68 22 69 44Z" fill="url(#mHt)"/>
+    <path d="M47.5 21.4 Q50 20.6 52.5 21.4 L53 44 L47 44Z" fill="#ffe98f" opacity=".8"/>
+    <ellipse cx="50" cy="44" rx="23" ry="4.2" fill="#e9a91a"/><ellipse cx="50" cy="43.2" rx="22" ry="2.6" fill="#ffd34d"/>
+    <circle cx="50" cy="33" r="3.6" fill="#e8772e"/><g stroke="#e8772e" stroke-width="1.2" stroke-linecap="round"><path d="M50 26.6v-1.8M50 41.2v-1.8M43.6 33h-1.8M58.2 33h-1.8M45.5 28.5l-1.3-1.3M55.8 38.8l-1.3-1.3M54.5 28.5l1.3-1.3M44.2 38.8l1.3-1.3"/></g>
+    <path d="M41.5 51.2 Q44 49.8 46.5 51" stroke="#3a2318" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M53.5 51 Q56 49.8 58.5 51.2" stroke="#3a2318" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="44.2" cy="55" rx="1.7" ry="2.1" fill="#2a1d17"/><ellipse cx="55.8" cy="55" rx="1.7" ry="2.1" fill="#2a1d17"/>
+    <circle cx="44.8" cy="54.3" r=".55" fill="#fff"/><circle cx="56.4" cy="54.3" r=".55" fill="#fff"/>
+    <path d="M50 56 Q49 61 47.6 62.2 Q49.5 63 51 62.4" stroke="#b97a58" stroke-width=".9" fill="none" stroke-linecap="round"/>
+    <path d="M45.4 66 Q50 69.4 54.6 66" stroke="#a5503f" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <ellipse cx="41" cy="61.5" rx="3" ry="1.6" fill="#ff8f7a" opacity=".25"/><ellipse cx="59" cy="61.5" rx="3" ry="1.6" fill="#ff8f7a" opacity=".25"/>
+    <circle cx="35.2" cy="56" r="4.2" fill="#262b33"/><circle cx="35.2" cy="56" r="2.2" fill="#3c4550"/>
+    <path d="M35.5 60 Q37 67 45 68.2" stroke="#262b33" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="45.6" cy="68.2" r="1.7" fill="#ff5a3a"/>
+  </svg>`,
+  SVG_RASPEL: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs>
+    <radialGradient id="rBg" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#3a0a08"/><stop offset="1" stop-color="#060202"/></radialGradient>
+    <radialGradient id="rIr" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd2a0"/><stop offset=".25" stop-color="#ff6a2a"/><stop offset=".7" stop-color="#c01212"/><stop offset="1" stop-color="#3a0404"/></radialGradient>
+    <radialGradient id="rGl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff3b2f" stop-opacity=".55"/><stop offset="1" stop-color="#ff3b2f" stop-opacity="0"/></radialGradient></defs>
+    <rect width="100" height="100" fill="url(#rBg)"/>
+    <g stroke="#ff3b2f" stroke-opacity=".12" stroke-width=".6"><path d="M0 20H100M0 40H100M0 60H100M0 80H100M20 0V100M40 0V100M60 0V100M80 0V100"/></g>
+    <circle cx="50" cy="50" r="44" fill="url(#rGl)"/>
+    <g class="rsp-ring"><circle cx="50" cy="50" r="40" fill="none" stroke="#6a1410" stroke-width="7" stroke-dasharray="9 4"/></g>
+    <g class="rsp-ring2"><circle cx="50" cy="50" r="32" fill="none" stroke="#ff3b2f" stroke-width="1.2" stroke-dasharray="2 3 14 3" opacity=".8"/></g>
+    <circle cx="50" cy="50" r="26" fill="#140404" stroke="#2a0806" stroke-width="2"/>
+    <g fill="#2b0906" stroke="#55130e" stroke-width=".6"><path d="M50 24 L57 36 L43 36Z"/><path d="M76 50 L64 57 L64 43Z"/><path d="M50 76 L43 64 L57 64Z"/><path d="M24 50 L36 43 L36 57Z"/></g>
+    <g class="rsp-iris"><circle cx="50" cy="50" r="15" fill="url(#rIr)"/><ellipse cx="50" cy="50" rx="9" ry="2.4" fill="#fff0d8"/><circle cx="45" cy="45" r="2.2" fill="#fff" opacity=".55"/></g>
+    <rect class="rsp-scan" x="0" y="0" width="100" height="3" fill="#ff3b2f" opacity=".35"/>
+  </svg>`,
+};
+
+/** Tutorial für Level 1: führt einmal durch Bauen, Welle starten und Upgraden. Das Spiel läuft weiter. */
+const Tutorial = {
+  KEY: 'solarguard_tut',
+  g: null, i: 0,
+  doneFlag() { try { return localStorage.getItem(this.KEY); } catch (e) { return '1'; } },
+  setFlag(v) { try { if (v === null) localStorage.removeItem(this.KEY); else localStorage.setItem(this.KEY, v); } catch (e) {} },
+  reset() { this.setFlag('again'); },
+  touch() { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } },
+  maybeStart(g) {
+    if (!Story.camp(g) || g.levelIndex !== 0 || g.waveNumber > 0 || g.towers.length) return;
+    const f = this.doneFlag();
+    if (f === '1' || (f !== 'again' && Meta.campWon(0))) return;
+    this.start(g);
+  },
+  steps() {
+    const shop = t => document.querySelector(`#shop .shop-item[data-type="${t}"]`), T_ = this.touch();
+    return [
+      { text: 'Wähle in der <b>Roboter-Werkstatt</b> den <b>Blaster</b>. Er ist günstig und schießt schnell.', el: () => shop('blaster'), hold: true,
+        done: g => g.placingType === 'blaster' || g.towers.length > 0 },
+      { text: T_ ? 'Tippe auf ein <b>helles Feld</b> direkt am Weg und dann <b>nochmal</b>, um zu bauen.' : 'Klicke auf ein <b>helles Feld</b> direkt am Weg, um den Blaster zu bauen.', spot: g => this.bestCell(g), hold: true,
+        done: g => g.towers.length > 0, back: g => !g.placingType ? 0 : -1 },
+      { text: 'Sehr gut! Die <b>Kanone</b> trifft mit Flächenschaden ganze Gruppen. Bau eine an eine <b>Kurve</b>.', hold: true,
+        el: g => g.placingType === 'cannon' ? null : shop('cannon'), spot: g => g.placingType === 'cannon' ? this.bestCell(g, true) : null,
+        done: g => g.towers.some(t => t.type === 'cannon') },
+      { text: 'Alles bereit! <b>Starte die erste Welle</b>. Wer früher startet, bekommt Bonusgeld.', el: () => $('nextWaveBtn'),
+        done: g => g.waveNumber >= 1 },
+      { text: T_ ? 'Die Drohnen kommen! <b>Tippe einen deiner Roboter an</b>.' : 'Die Drohnen kommen! <b>Klicke einen deiner Roboter an</b>.', spot: g => { const t = g.towers.find(t => t.type === 'blaster') || g.towers[0]; return t ? { x: t.x, y: t.y, h: 1.2 } : null; },
+        done: g => !!g.selectedTower || g.towers.some(t => t.level > 0 || t.upT > 0) },
+      { text: 'Hier kannst du ihn <b>verbessern</b>, verkaufen oder sein Ziel wählen. Jedes Upgrade macht ihn deutlich stärker.', el: () => $('upBtn'), next: true,
+        done: g => g.towers.some(t => t.level > 0 || t.upT > 0), back: g => !g.selectedTower && !g.towers.some(t => t.level > 0 || t.upT > 0) ? 4 : -1 },
+      { text: 'Perfekt, mehr musst du nicht wissen! Halte die Drohnen vom <b>Solarkern</b> fern. Viel Glück, Kommandant!', next: true, auto: 8, done: () => false },
+    ];
+  },
+  start(g) {
+    this.g = g; this.S = this.steps(); this.i = -1; this.hold = g.nextWaveTimer;
+    document.body.classList.add('tut-on');
+    this.go(0);
+  },
+  go(i) {
+    if (i >= this.S.length) { this.finish(); return; }
+    this.i = i; this.t = 0; this.clearHl();
+    if (i >= this.S.length - 1) this.setFlag('1');   // letzter Hinweis erreicht: gilt als gesehen
+    const s = this.S[i], el = $('coach'), pic = Story.voltPic();
+    el.innerHTML = `<div class="co"><div class="cpf">${pic ? `<img src="${pic}" alt="">` : '🤖'}</div><div class="cbx"><div class="chd"><b>VOLT</b><small>TUTORIAL · ${Math.min(i + 1, this.S.length - 1)}/${this.S.length - 1}</small><button class="cx" data-c="skip" title="Tutorial überspringen">✕</button></div>
+      <p>${s.text}</p>${s.next ? `<div class="cft"><button class="primary" data-c="next">${i === this.S.length - 1 ? '✓ Los geht’s' : 'Weiter ▸'}</button></div>` : ''}</div></div>`;
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    el.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; ev.stopPropagation(); if (b.dataset.c === 'skip') this.finish(); else this.go(this.i + 1); };
+    Story.chirp(i ? 'line2' : 'line');
+    const t = s.el && s.el(this.g); if (t && t.scrollIntoView) try { t.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+  },
+  clearHl() { document.querySelectorAll('.tut-hl').forEach(x => x.classList.remove('tut-hl')); },
+  /** gutes freies Feld nahe am Weg (viele Wegfelder in Reichweite) */
+  bestCell(g, corner) {
+    if (this._cell && this._cell.k === (corner ? 1 : 0) && g.canPlaceAt(this._cell.c, this._cell.r)) return this._cell.p;
+    let best = null, bs = -1;
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      if (!g.canPlaceAt(c, r)) continue;
+      let n = 0, adj = false;
+      for (let y = r - 2; y <= r + 2; y++) for (let x = c - 2; x <= c + 2; x++) if ((x - c) ** 2 + (y - r) ** 2 <= 6.5 && g.map.isPath(x, y)) { n++; if (Math.abs(x - c) + Math.abs(y - r) === 1) adj = true; }
+      if (!adj) continue;
+      const s = n + (corner ? 0 : -Math.abs(c - COLS * 0.35) * 0.15) - (g.towers.some(t => Math.abs(t.col - c) + Math.abs(t.row - r) < 2) ? 6 : 0);
+      if (s > bs) { bs = s; best = { c, r }; }
+    }
+    if (!best) return null;
+    this._cell = { c: best.c, r: best.r, k: corner ? 1 : 0, p: { x: (best.c + 0.5) * T, y: (best.r + 0.5) * T, h: 0.2 } };
+    return this._cell.p;
+  },
+  tick(dt) {
+    const g = this.g; if (!g) return;
+    if (game !== g || g.state !== 'playing') { this.stop(); return; }
+    const s = this.S[this.i]; if (!s) return;
+    if (Story.open) { $('coach').style.visibility = 'hidden'; this.place(null, null); return; }
+    $('coach').style.visibility = '';
+    this.t += dt;
+    if (s.hold && g.waveNumber === 0 && g.nextWaveTimer !== null && this.hold) g.nextWaveTimer = Math.max(g.nextWaveTimer, this.hold);
+    if (s.done(g)) { this.go(this.i + 1); return; }
+    const b = s.back ? s.back(g) : -1; if (b >= 0 && b !== this.i) { this.go(b); return; }
+    if (s.auto && this.t > s.auto) { this.go(this.i + 1); return; }
+    const el = s.el ? s.el(g) : null, sp = s.spot ? s.spot(g) : null;
+    document.querySelectorAll('.tut-hl').forEach(x => { if (x !== el) x.classList.remove('tut-hl'); });
+    if (el && el.offsetParent !== null) el.classList.add('tut-hl');
+    this.place(el && el.offsetParent !== null ? el : null, sp);
+  },
+  /** Pfeil auf ein Element oder ein Feld im Spiel richten */
+  place(el, sp) {
+    const ar = $('tutArrow'), ring = $('tutSpot');
+    let x, y, dir = 'down';
+    if (el) {
+      const r = el.getBoundingClientRect();
+      if (r.top > 58 && r.top > innerHeight * 0.08) { x = r.left + r.width / 2; y = r.top - 4; }
+      else { dir = 'up'; x = r.left + r.width / 2; y = r.bottom + 4; }
+      ring.classList.remove('on');
+    } else if (sp && R3D.ok) {
+      const cr = $('game').getBoundingClientRect(), p = R3D.project(sp.x, sp.y, T * (sp.h || 0));
+      x = cr.left + p.x; y = cr.top + p.y;
+      ring.style.transform = `translate(${x}px,${y}px) scale(${clamp((R3D.tilePx || 46) / 46, 0.55, 1.6).toFixed(2)})`; ring.classList.add('on');
+      y -= 20;
+    } else { ar.classList.remove('on'); ring.classList.remove('on'); return; }
+    ar.className = 'on ' + dir; ar.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
+  },
+  finish() { this.setFlag('1'); this.stop(); },
+  stop() {
+    this.g = null; this.clearHl(); document.body.classList.remove('tut-on');
+    const el = $('coach'); el.classList.remove('show'); el.innerHTML = '';
+    $('tutArrow').classList.remove('on'); $('tutSpot').classList.remove('on');
+  },
+};
+
 /** Einstellungen (gespeichert): Lautstärken, Kamera, Zugänglichkeit, Tastenbelegung */
 const Settings = {
   KEY: 'solarguard_settings',
-  DEF: { vMaster: 100, vSfx: 100, vMusic: 100, cam: 'tilt', dof: 1, shake: 1, flash: 1, cb: 0, text: 100, keys: {} },
+  DEF: { vMaster: 100, vSfx: 100, vMusic: 100, cam: 'tilt', dof: 1, shake: 1, flash: 1, cb: 0, text: 100, story: 1, keys: {} },
   d: null,
   load() {
     if (!this.d) { let s = {}; try { s = JSON.parse(localStorage.getItem(this.KEY)) || {}; } catch (e) {} this.d = Object.assign({}, this.DEF, s); this.d.keys = Object.assign({}, s.keys || {}); }
@@ -9506,7 +9926,7 @@ class Game {
       g.addColorStop(0, 'rgba(255,0,0,0)'); g.addColorStop(1, `rgba(255,30,30,${this.flash * 1.2})`);
       c.fillStyle = g; c.fillRect(0, 0, W, H);
     }
-    if (this.paused && this.state === 'playing' && !this.demo) {
+    if (this.paused && !this.storyHold && this.state === 'playing' && !this.demo) {
       c.fillStyle = 'rgba(6,10,16,0.45)'; c.fillRect(0, 0, W, H);
       this.label(c, 'PAUSE', W / 2, H / 2 - 6, '#ffffff', 52);
       this.label(c, 'Du kannst trotzdem bauen und upgraden', W / 2, H / 2 + 34, '#c5d2df', 14);
@@ -9617,7 +10037,7 @@ class Game {
     this.drawBossBar(c, SW);
     this.drawCountdown(c, SH);
     if (this.banner) this.drawBanner(c, SW, SH);
-    if (this.paused && this.state === 'playing' && !this.demo) {
+    if (this.paused && !this.storyHold && this.state === 'playing' && !this.demo) {
       c.fillStyle = 'rgba(6,10,16,0.45)'; c.fillRect(0, 0, SW, SH);
       this.label(c, 'PAUSE', SW / 2, SH / 2 - 6, '#ffffff', 52);
       this.label(c, this.autoPaused ? 'Tippen zum Weiterspielen' : 'Du kannst trotzdem bauen und upgraden', SW / 2, SH / 2 + 34, '#c5d2df', 14);
@@ -13097,6 +13517,7 @@ const UI = {
     requestAnimationFrame(() => requestAnimationFrame(() => { f._t = setTimeout(() => { f.className = 'off'; }, 140); }));
   },
   showStart() {
+    Story.abort(); Tutorial.stop();
     if (game && !game.demo) this.fadeIn();
     this.buildStartScreen();
     $('startScreen').classList.remove('hidden');
@@ -13141,7 +13562,10 @@ const UI = {
         + row('Textgröße', 'Seitenleiste, Menüs und Texte auf dem Spielfeld', seg('text', [[100, '100 %'], [115, '115 %'], [130, '130 %']], S.get('text')))
         + row('Bildschirmwackeln', 'bei Explosionen und Treffern', onoff('shake', S.get('shake')))
         + row('Blitze abschwächen', 'Gewitterblitze und rotes Aufblinken bei Lebensverlust', seg('flash', [[0, 'Abgeschwächt'], [1, 'Normal']], S.get('flash') ? 1 : 0))
-        + row('Gegner-Hinweise', 'Karte beim ersten Auftauchen neuer Drohnen', onoff('lex', Lexicon.hints));
+        + row('Gegner-Hinweise', 'Karte beim ersten Auftauchen neuer Drohnen', onoff('lex', Lexicon.hints))
+        + row('Story-Funksprüche', 'Kurze Dialoge zu Kapitelbeginn und vor großen Bossen', onoff('story', S.get('story')))
+        + row('Tutorial', 'Zeigt die Einführung in Level 1 und alle Funksprüche noch einmal', `<button data-act="tutReset">↺ Tutorial und Story zurücksetzen</button>`)
+        + `<div id="tutMsg" class="set-note"></div>`;
     } else if (tab === 'keys') {
       h = Keys.list().map(([id, name]) => row(name, '', `<button class="keybtn${Keys.capturing === id ? ' wait' : ''}" data-key="${id}">${Keys.capturing === id ? 'Taste …' : Keys.label(id)}</button>`)).join('')
         + `<div class="set-note">Antippen und dann die neue Taste drücken. Ist die Taste schon belegt, tauschen die beiden. Esc bricht ab und öffnet sonst das Menü.</div>`
@@ -13180,6 +13604,7 @@ const UI = {
     if (b.dataset.key) { Keys.capturing = b.dataset.key; this.renderSettings('keys'); return; }
     const act = b.dataset.act;
     if (act === 'keysReset') { Settings.set('keys', {}); this.renderSettings('keys'); }
+    else if (act === 'tutReset') { Tutorial.reset(); Story.reset(); const m = $('tutMsg'); if (m) m.textContent = '✓ Zurückgesetzt. Starte Level 1, um das Tutorial zu sehen.'; }
     else if (act === 'exp') this.exportSave(false);
     else if (act === 'copy') this.exportSave(true);
     else if (act === 'imp') $('impFile').click();
@@ -13611,13 +14036,14 @@ const UI = {
     const hasNext = g.victory && L && !g.chal && g.levelIndex < CONFIG.campaign.length - 1;
     $('nextLvlBtn').style.display = hasNext ? '' : 'none';
     $('againBtn').classList.toggle('primary', !hasNext);
-    setTimeout(() => $('endScreen').classList.remove('hidden'), 900);
+    Story.onEnd(g, () => $('endScreen').classList.remove('hidden'));
   },
 };
 function secs(x) { return (x < 10 ? (Math.round(x * 2) / 2) : Math.round(x)).toString().replace('.', ',') + ' s'; }
 function setText(el, v) { if (el._v !== v) { el._v = v; el.textContent = v; } }
 
 function startGame(mapIndex, diffKey, levelIndex = null, opts = {}, resuming = false) {
+  Story.abort(); Tutorial.stop();
   if (!resuming) SaveGame.clear();
   game = new Game(mapIndex, diffKey, levelIndex, Object.assign({ meta: true }, opts, { meta: true }));
   window.game = game; // zum Debuggen in der Konsole
@@ -13638,6 +14064,7 @@ function startGame(mapIndex, diffKey, levelIndex = null, opts = {}, resuming = f
   UI.renderInfo();
   UI.weatherChip(); UI.chalChip();
   const rh = $('rotateHint'); rh.classList.remove('gone'); clearTimeout(rh._t); rh._t = setTimeout(() => rh.classList.add('gone'), 5000);
+  Story.onStart(g, resuming);
 }
 /** Kartenvorschauen: werden einmal in 3D gerendert und im Browser zwischengespeichert */
 const Thumbs = {
@@ -13883,6 +14310,7 @@ window.addEventListener('pointerdown', () => SFX.init(), { capture: true });
 /* ---------- Tastatur ---------- */
 window.addEventListener('keydown', e => {
   SFX.init();
+  if (Story.open) { Story.key(e); return; }
   if (!$('settingsScreen').classList.contains('hidden')) { if (Keys.capturing) { e.preventDefault(); UI.captureKey(e); } else if (e.key === 'Escape') UI.closeSettings(); return; }
   if (Keys.is(e, 'mute')) { UI.toggleMute(); return; }
   if (!game || game.demo || !$('startScreen').classList.contains('hidden')) return;
@@ -13955,6 +14383,7 @@ function frame(now) {
     } else game.render(ctx, realDt);
     UI.update();
   }
+  try { Story.tick(realDt); Tutorial.tick(realDt); } catch (err) { reportError(err); Tutorial.stop(); }
 }
 
 Settings.applyAll();
