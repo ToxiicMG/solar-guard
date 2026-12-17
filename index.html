@@ -13153,6 +13153,7 @@ const UI = {
         + `<input type="file" id="impFile" accept=".json,application/json,text/plain" style="display:none"><div id="saveMsg" class="set-note"></div>`;
     }
     $('setBody').innerHTML = h;
+    if (tab === 'save' && !this._dlAsked && window.claude && typeof window.claude.use === 'function') { this._dlAsked = true; window.claude.use('downloads').then(d => { this._dl = d; }, () => {}); }   // im Claude-Artefakt: Speichern über die Plattform
     const f = $('impFile'); if (f) f.addEventListener('change', () => { const file = f.files && f.files[0]; if (file) file.text().then(t => this.importSave(t)); });
   },
   onSettingInput(e) {
@@ -13194,8 +13195,10 @@ const UI = {
   exportSave(clip) {
     const txt = SaveIO.dump();
     if (clip) { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => this.saveMsg('✓ In die Zwischenablage kopiert. Füge ihn z. B. in eine Notiz ein.'), () => this.saveMsg('Kopieren nicht erlaubt. Nutze „Als Datei sichern“.')); return; }
+    const fn = 'solarguard-spielstand-' + new Date().toISOString().slice(0, 10) + '.json';
+    if (this._dl) { this._dl.save({ filename: fn, data: txt }).then(() => this.saveMsg('✓ Datei gespeichert.'), err => this.saveMsg(err && err.code === 'declined' ? 'Abgebrochen.' : 'Speichern geht hier nicht. Nutze „Kopieren“.')); return; }
     const a = document.createElement('a'), url = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
-    a.href = url; a.download = 'solarguard-spielstand-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove();
+    a.href = url; a.download = fn; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     this.saveMsg('✓ Datei gespeichert.');
   },
