@@ -183,7 +183,7 @@
   .shop-item:hover:not(:disabled){border-color:color-mix(in srgb,var(--c) 60%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--c) 30%,transparent)}
   .shop-item.selected{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 22px rgba(226,172,78,.3)}
   .shop-item.cant{opacity:.45;filter:grayscale(.6)}
-  .shop-item canvas{width:50px;height:50px;flex:none;border-radius:10px;background:radial-gradient(circle at 40% 35%,#3a5a3a,#1d2e1f)}
+  .shop-item canvas{width:50px;height:50px;flex:none;border-radius:10px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c) 34%,#463d31),#15120e 80%)}
   .shop-item .txt{display:flex;flex-direction:column;min-width:0}
   .shop-item .nm{font-weight:900;font-size:15px;letter-spacing:.02em}
   .shop-item .role{font-size:11px;color:var(--muted);font-weight:600}
@@ -224,6 +224,22 @@
     background:linear-gradient(180deg,rgba(49,40,30,.97),rgba(22,18,13,.97));border:1px solid rgba(226,172,78,.28);box-shadow:0 12px 30px rgba(0,0,0,.55)}
   #tooltip .tt-title{font-weight:900;font-size:16px}
   #tooltip .tt-cost{color:var(--gold);font-weight:900}
+  /* Schnellbau: Klick auf freies Feld */
+  #buildPop{position:fixed;z-index:45;display:none;padding:9px 9px 8px;border-radius:14px;min-width:220px;max-width:330px;
+    background:linear-gradient(180deg,rgba(49,40,30,.97),rgba(20,16,12,.97));border:1px solid rgba(226,172,78,.38);box-shadow:0 14px 34px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.4)}
+  #buildPop.on{display:block;animation:bpIn .12s ease-out}
+  @keyframes bpIn{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
+  #buildPop .bp-h{font:900 11px/1 Cinzel,serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:1px 3px 8px;display:flex;justify-content:space-between;gap:10px}
+  #buildPop .bp-h small{font:700 10px/1 system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--muted)}
+  #buildPop .bp-g{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+  #buildPop button{--c:#fff;display:flex;align-items:center;gap:7px;padding:4px 8px 4px 4px;border-radius:10px;text-align:left;position:relative;overflow:hidden;
+    background:linear-gradient(180deg,#3c3125,#282119);border:1px solid var(--line);color:inherit;cursor:pointer}
+  #buildPop button::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c)}
+  #buildPop button:hover:not(.cant){border-color:color-mix(in srgb,var(--c) 70%,transparent);box-shadow:0 0 14px color-mix(in srgb,var(--c) 35%,transparent)}
+  #buildPop button.cant{opacity:.42;filter:grayscale(.7);cursor:not-allowed}
+  #buildPop canvas{width:38px;height:38px;flex:none;border-radius:8px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--c) 30%,#3a3328),#14110d 78%)}
+  #buildPop .nm{display:block;font-weight:900;font-size:13px;line-height:1.1;white-space:nowrap}
+  #buildPop .cost{display:block;font-size:12px;font-weight:800;color:var(--gold)}
   #tooltip table{width:100%;margin-top:4px}
   #tooltip td.v{text-align:right;font-weight:900}
   #tooltip .note{color:#ffb15c}
@@ -886,6 +902,7 @@ button.big{border-radius:3px;letter-spacing:.08em}
 </div>
 
 <div id="tooltip"></div>
+<div id="buildPop"></div>
 <div id="rotateHint" class="gone">📱↻ Tipp: Quer halten für mehr Übersicht</div>
 
 <!-- Startbildschirm: Kampagne, freies Spiel, Forschung, Erfolge -->
@@ -10008,7 +10025,7 @@ class Game {
         c.fillStyle = ok && afford ? 'rgba(62,230,140,0.3)' : 'rgba(255,70,70,0.35)';
         rr(c, cell.c * T + 2, cell.r * T + 2, T - 4, T - 4, 8); c.fill();
         c.globalAlpha = 0.8; drawTowerShape(c, this.placingType, cx, cy, -Math.PI / 2, 0, this.time); c.globalAlpha = 1;
-        if (this.pendingCell && ok) this.label(c, 'Nochmal tippen zum Bauen', cx, cy - T * 0.8, '#ffffff', 11);
+        if (this.pendingCell && ok && !(typeof BuildPop !== 'undefined' && BuildPop.preview)) this.label(c, 'Nochmal tippen zum Bauen', cx, cy - T * 0.8, '#ffffff', 11);
       }
     }
     const sel = this.selectedTower || (!this.placingType && this.hoverTower);
@@ -10147,7 +10164,7 @@ class Game {
       const p = R3D.project(this.nukeTarget.x, this.nukeTarget.y, T * 1.6);
       this.label(c, SPC[this.aimNuke] && SPC[this.aimNuke].trap ? 'Nochmal tippen zum Legen' : 'Nochmal tippen zum Auslösen', p.x, p.y, SPC[this.aimNuke] ? SPC[this.aimNuke].color : '#ffd27a', 13 * ks);
     }
-    if (this.placingType && this.pendingCell && this.canPlaceAt(this.pendingCell.c, this.pendingCell.r)) {
+    if (this.placingType && this.pendingCell && !(typeof BuildPop !== 'undefined' && BuildPop.preview) && this.canPlaceAt(this.pendingCell.c, this.pendingCell.r)) {
       const p = R3D.project((this.pendingCell.c + 0.5) * T, (this.pendingCell.r + 0.5) * T, T * 1.6);
       this.label(c, 'Nochmal tippen zum Bauen', p.x, p.y, '#ffffff', 13 * ks);
     }
@@ -11860,6 +11877,8 @@ const R3D = {
   },
   /** Helligkeit (Pause-Menü): 1 = Normal, 1.2 = Hell (Standard), 1.45 = Sehr hell – wird gespeichert */
   BRIGHT: [[1, '☀ Normal'], [1.2, '☀ Hell'], [1.45, '☀ Sehr hell']],
+  /** Grundbelichtung aller Karten (lesbarer, Stimmung bleibt düster) und Aufhellung der Wege gegenüber dem Boden */
+  EXPK: 1.26, ROADK: 1.4,
   /* Grafik-Stufen: Auflösung (Bildpunkte je CSS-Pixel), cap = höchstens, floor = so weit darf die Automatik bei Ruckeln absenken */
   GFX: { sharp: { label: '🔍 Scharf', cap: 3, floor: 2.5 }, normal: { label: '⚖ Ausgewogen', cap: 2, floor: 1.5 }, fast: { label: '⚡ Flüssig', cap: 1.5, floor: 1 } },
   get gfx() { const v = localStorage.getItem('solarguard_gfx'); return this.GFX[v] ? v : PHONE ? 'sharp' : 'normal'; },
@@ -11885,7 +11904,7 @@ const R3D = {
   LOOKS: {
     // grimmig: Smog, rostiges Sonnenlicht, kalte Schatten, warme Feuerlichter; g = Farbkorrektur [Sättigung, Kontrast, Schatten-Tönung, Licht-Tönung, Körnung]
     day:    { sun: '#ead8b8', sunI: 1.65, sunPos: [-12, 11.5, 7.5], sky: '#8e877a', gnd: '#35302a', hemiI: 0.56, bg: '#5e574d', fog: [36, 92], exp: 1.06, env: 0.24, lamp: 0.32, bloom: 0.55, rim: [0.16, 0.13, 0.11], g: [0.78, 1.08, '#aab2be', '#ffe8c8', 0.045] },
-    golden: { sun: '#ff8c4a', sunI: 2.1,  sunPos: [-15, 6.5, 9],    sky: '#9c7666', gnd: '#3e2a20', hemiI: 0.52, bg: '#6c4434', fog: [36, 90], exp: 1.08, env: 0.24, lamp: 0.36, bloom: 0.6,  rim: [0.2, 0.13, 0.1],  g: [0.84, 1.08, '#aab0c8', '#ffdcb6', 0.045] },
+    golden: { sun: '#ff8c4a', sunI: 2.1,  sunPos: [-15, 6.5, 9],    sky: '#9c7666', gnd: '#3e2a20', hemiI: 0.52, bg: '#6c4434', fog: [36, 90], exp: 1.18, env: 0.24, lamp: 0.36, bloom: 0.6,  rim: [0.2, 0.13, 0.1],  g: [0.84, 1.08, '#aab0c8', '#ffdcb6', 0.045] },
     dusk:   { sun: '#ff6a3a', sunI: 1.35, sunPos: [-15, 6,   6],    sky: '#6e5c72', gnd: '#2c2228', hemiI: 0.56, bg: '#3c3038', fog: [32, 86], exp: 1.12, env: 0.2,  lamp: 0.42, bloom: 0.66, rim: [0.2, 0.15, 0.2],  g: [0.8, 1.08, '#a8a8c8', '#ffd2b4', 0.05] },
     storm:  { sun: '#c8c8c6', sunI: 0.8,  sunPos: [-10, 13, 7],     sky: '#7c7c7c', gnd: '#2a2a28', hemiI: 0.6,  bg: '#4a4a4a', fog: [22, 78], exp: 1.1,  env: 0.24, lamp: 0.46, bloom: 0.6,  rim: [0.15, 0.16, 0.19], g: [0.66, 1.08, '#aeb6c2', '#f2ece2', 0.05] },
     snow:   { sun: '#fbefdc', sunI: 1.4,  sunPos: [-12, 11, 8],     sky: '#b6bcc4', gnd: '#56585c', hemiI: 0.64, bg: '#90969c', fog: [38, 94], exp: 0.92, env: 0.28, lamp: 0.3,  bloom: 0.45, rim: [0.16, 0.17, 0.2],  g: [0.74, 1.06, '#b8c2d2', '#fff4e6', 0.035] },
@@ -11896,7 +11915,7 @@ const R3D = {
   BIOMES: {
     green:  { tint: '#e6d8be', sat: 0.5,  dry: 0.58,    leaf: [0.19, 0.08, 0.36, 0.16], pine: [0.3, 0.3, 0.11],   bush: [0.2, 0.38, 0.15],  tuft: [0.16, 0.3, 0.45],   rock: '#8a8c86', trunk: '#6b4a30', road: '#c4b29a', trees: 1 },
     autumn: { tint: '#f8dcae', sat: 0.6, dry: 0.6,  leaf: [0.0, 0.11, 0.75, 0.24],  pine: [0.3, 0.4, 0.11],   bush: [0.06, 0.65, 0.22], tuft: [0.11, 0.45, 0.5],  rock: '#8d877c', trunk: '#5b3d28', road: '#c2ad94', trees: 1 },
-    desert: { tint: '#f4c98c', sat: 0.12, dry: 0.25, leaf: [0.16, 0.06, 0.35, 0.2],  pine: [0.2, 0.3, 0.15],   bush: [0.13, 0.35, 0.24], tuft: [0.12, 0.35, 0.62], rock: '#b98c64', trunk: '#7a5a3c', road: '#d6b88f', trees: 0.3 },
+    desert: { tint: '#ffb47a', sat: 0.06, dry: 0.25, leaf: [0.16, 0.06, 0.35, 0.2],  pine: [0.2, 0.3, 0.15],   bush: [0.13, 0.35, 0.24], tuft: [0.12, 0.35, 0.62], rock: '#b98c64', trunk: '#7a5a3c', road: '#d6b88f', trees: 0.3 },
     snow:   { tint: '#ffffff', sat: 0.6, dry: 0.2,  leaf: [0.4, 0.05, 0.2, 0.55],   pine: [0.4, 0.28, 0.17],   bush: [0.4, 0.12, 0.6],   tuft: [0.12, 0.15, 0.55], rock: '#9aa1aa', trunk: '#4a3a2c', road: '#756b61', trees: 0.85, snow: 0.7, pineP: 0.7 },
     wet:    { tint: '#d6d6d2', sat: 0.6, dry: 0.35, leaf: [0.25, 0.08, 0.45, 0.15], pine: [0.36, 0.4, 0.12],   bush: [0.27, 0.5, 0.15],  tuft: [0.22, 0.35, 0.4],  rock: '#6e7276', trunk: '#4e3826', road: '#9a8f80', trees: 1 },
     ash:    { tint: '#bcb6b0', sat: 0.08, dry: 0, leaf: [0.07, 0.03, 0.12, 0.13], pine: [0.08, 0.1, 0.1],   bush: [0.07, 0.1, 0.13],  tuft: [0.08, 0.12, 0.45], rock: '#5c5956', trunk: '#3a3029', road: '#9c958d', trees: 0.75 },
@@ -11906,14 +11925,14 @@ const R3D = {
     this.sun.color.set(L.sun); this.sun.intensity = L.sunI; this.sun.position.set(L.sunPos[0], L.sunPos[1], L.sunPos[2]);
     this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.gnd); this.hemi.intensity = L.hemiI * this.bright;
     this.skyCol.set(L.bg); this.scene.fog.color.set(L.bg); this.scene.fog.near = L.fog[0]; this.scene.fog.far = L.fog[1];
-    const BR = this.bright; this.renderer.toneMappingExposure = L.exp * BR; this.scene.environmentIntensity = L.env * (0.6 + 0.4 * BR);
+    const BR = this.bright; this.renderer.toneMappingExposure = L.exp * BR * this.EXPK; this.scene.environmentIntensity = L.env * (0.6 + 0.4 * BR);
     if (this.bloom) this.bloom.strength = L.bloom * 0.68;   // dezenter: kein Schleier über Türmen beim Reinzoomen
     (this.uRim || (this.uRim = { value: new THREE.Color() })).value.setRGB(...(L.rim || [0.1, 0.12, 0.16]));
-    if (this.grade && L.g) { const u = this.grade.uniforms; u.uSat.value = L.g[0]; u.uCon.value = L.g[1]; u.uShadow.value.set(L.g[2]).lerp(new THREE.Color(1, 1, 1), (this.bright - 1) * 0.8); u.uHigh.value.set(L.g[3]); u.uGrain.value = PHONE ? 0 : L.g[4]; u.uVig.value = 0.3 - (this.bright - 1) * 0.3; }
+    if (this.grade && L.g) { const u = this.grade.uniforms; u.uSat.value = L.g[0]; u.uCon.value = L.g[1]; u.uShadow.value.set(L.g[2]).lerp(new THREE.Color(1, 1, 1), (this.bright - 1) * 0.8); u.uHigh.value.set(L.g[3]); u.uGrain.value = PHONE ? 0 : L.g[4]; u.uVig.value = 0.22 - (this.bright - 1) * 0.25; }
     this.uTint.value.set(B.tint); this.uSat.value = B.sat; this.uSnow.value = B.snow || 0;
     if (this.uWet) this.uWet.value = B === this.BIOMES.wet || def.weather === 'rain' ? 1 : 0;
     this._hemiBase = this.hemi.intensity; this._expBase = this.renderer.toneMappingExposure;
-    this.M.rock.color.set(B.rock); this.M.rock2.color.set(B.rock); this.M.trunk.color.set(B.trunk); this.matRoad.color.set(B.road);
+    this.M.rock.color.set(B.rock); this.M.rock2.color.set(B.rock); this.M.trunk.color.set(B.trunk); this.matRoad.color.set(B.road).multiplyScalar(this.ROADK);
   },
   setMap(map) {
     this.clearWorld();
@@ -13791,7 +13810,14 @@ const R3D = {
     } else {
       this.gridMesh.count = 0; this.hoverMesh.visible = false;
       if (this.ghost) this.ghost.visible = false;
+      // freies Feld unter der Maus (oder offener Schnellbau) dezent markieren
+      const hc = (typeof BuildPop !== 'undefined' && BuildPop.cell) || (!game.demo && !game.heroSel && !game.hoverTower && game.hoverCell);
+      if (hc && game.state === 'playing' && game.canPlaceAt(hc.c, hc.r)) {
+        this.hoverMesh.visible = true; this.hoverMesh.position.set(hc.c + 0.5 - COLS / 2, 0.04, hc.r + 0.5 - ROWS / 2);
+        this.hoverMesh.material.color.set(Settings.pal().yes);
+      }
     }
+    if (typeof BuildPop !== 'undefined') BuildPop.sync();
   },
 
   /* ---------- Frame zeichnen ---------- */
@@ -13842,10 +13868,26 @@ const R3D = {
     const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
     return (this._icon = { s, cam });
   },
+  /** Turm-Icons: eigene, hellere Ausleuchtung mit Kantenlicht, Kamera rahmt das Modell passend ein */
+  towerIconStage() {
+    if (this._ticon) return this._ticon;
+    const s = new THREE.Scene(); s.environment = this.scene.environment; s.environmentIntensity = 0.95;
+    s.add(new THREE.HemisphereLight('#e8f0ff', '#4a4438', 1.7));
+    const key = new THREE.DirectionalLight('#fff0dc', 3.1); key.position.set(-2, 4, 3); s.add(key);
+    const fill = new THREE.DirectionalLight('#cfe0ff', 1.2); fill.position.set(3, 1.5, 2); s.add(fill);
+    const rim = new THREE.DirectionalLight('#ffffff', 3.2); rim.position.set(1.5, 2.5, -3.5); s.add(rim);
+    const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
+    return (this._ticon = { s, cam });
+  },
   towerIcon(type, canvas, level = 0, skinId) {
-    const { s, cam } = this.iconStage();
+    const { s, cam } = this.towerIconStage();
     const m = this.towerModel(type, level, skinId); const yaw = m.getObjectByName('yaw'); if (yaw) yaw.rotation.y = 0.6;
-    s.add(m); cam.position.set(1.0, 1.1, 1.25); cam.lookAt(0, 0.42, 0);
+    s.add(m); m.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(m), ctr = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
+    const rad = Math.max(0.3, 0.5 * Math.hypot(sz.x, sz.y, sz.z)), dir = new THREE.Vector3(1.0, 0.95, 1.25).normalize();
+    const d = rad / Math.sin(15 * Math.PI / 180) * 0.68;
+    if (isFinite(d) && d > 0) { cam.position.copy(ctr).addScaledVector(dir, d); cam.lookAt(ctr.x, ctr.y - sz.y * 0.03, ctr.z); }
+    else { cam.position.set(1.0, 1.1, 1.25); cam.lookAt(0, 0.42, 0); }
     this.snapshot(s, cam, 160, 160, { canvas, transparent: true });
     s.remove(m);
   },
@@ -15010,7 +15052,7 @@ document.addEventListener('visibilitychange', () => { const c = SFX.ctx; if (!c)
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 /* Tippen/Klicken aufs Spielfeld: bauen, Turm auswählen. Touch entscheidet erst beim Loslassen (Tippen oder mit einem Finger verschieben). */
 const tap = { id: null, x: 0, y: 0, pan: false };
-function deselect() { game.placingType = null; game.pendingCell = null; game.selectedTower = null; game.aimNuke = false; game.nukeTarget = null; game.heroSel = false; UI.renderInfo(); }
+function deselect() { if (typeof BuildPop !== 'undefined') BuildPop.close(); game.placingType = null; game.pendingCell = null; game.selectedTower = null; game.aimNuke = false; game.nukeTarget = null; game.heroSel = false; UI.renderInfo(); }
 /** Trifft der Klick den Helden? (am Bildschirm, er schwebt über dem Boden) */
 function heroHit(e) {
   const h = game && game.hero; if (!h) return false;
@@ -15068,8 +15110,53 @@ function handleTap(e) {
   const t = game.towerAt(p.c, p.r);
   if (t) game.sfx('click');
   game.selectedTower = t;
+  if (!t && p.c >= 0 && p.c < COLS && p.r >= 0 && p.r < ROWS && game.canPlaceAt(p.c, p.r)) BuildPop.open(e, p.c, p.r);
+  else BuildPop.close();
   UI.renderInfo();
 }
+/* ---------- Schnellbau: Klick auf ein freies Feld öffnet die Turmauswahl direkt dort ---------- */
+const BuildPop = {
+  cell: null, g: null, preview: false,
+  get el() { return $('buildPop'); },
+  open(e, c, r) {
+    const g = game; if (!g || g.demo || g.state !== 'playing') return;
+    if (this.cell && this.cell.c === c && this.cell.r === r && this.g === g) { this.close(); return; }
+    this.cell = { c, r }; this.g = g;
+    const el = this.el, types = Object.keys(CONFIG.towers).filter(t => g.allowed.has(t) && t !== 'wall');
+    if (g.allowed.has('wall')) types.push('wall');
+    el.innerHTML = '<div class="bp-h">Turm bauen<small>💰 ' + Math.floor(g.money) + '</small></div><div class="bp-g"></div>';
+    const grid = el.querySelector('.bp-g');
+    for (const type of types) {
+      const cfg = CONFIG.towers[type], cost = g.tcfg[type].levels[0].cost, b = document.createElement('button');
+      b.style.setProperty('--c', cfg.color); b.dataset.type = type; if (g.money < cost) b.classList.add('cant');
+      b.innerHTML = '<canvas width="76" height="76"></canvas><span><span class="nm">' + cfg.name + '</span><span class="cost">💰 ' + cost + '</span></span>';
+      const src = document.querySelector('#shop .shop-item[data-type="' + type + '"] canvas');
+      if (src) try { b.querySelector('canvas').getContext('2d').drawImage(src, 0, 0, 76, 76); } catch (err) {}
+      b.addEventListener('pointerenter', () => { if (this.g !== game) return; game.placingType = type; game.pendingCell = { c, r }; this.preview = true; });
+      b.addEventListener('pointerleave', () => this.endPreview());
+      b.addEventListener('click', ev => {
+        ev.stopPropagation(); if (this.g !== game || game.state !== 'playing') return this.close();
+        if (game.money < cost) { game.sfx('error'); game.floatText((c + 0.5) * T, (r + 0.5) * T, 'Zu wenig Geld', '#ff8080', 13); return; }
+        const placed = game.placeTower(type, c, r);
+        this.endPreview(); this.close();
+        if (placed) { game.selectedTower = null; UI.renderInfo(); }
+      });
+      grid.appendChild(b);
+    }
+    el.classList.add('on');
+    // neben den Klickpunkt setzen, im Fenster halten
+    const pw = el.offsetWidth, ph = el.offsetHeight, vw = innerWidth, vh = innerHeight;
+    let x = e.clientX + 18, y = e.clientY - ph / 2;
+    if (x + pw > vw - 8) x = e.clientX - pw - 18;
+    x = Math.max(8, Math.min(x, vw - pw - 8)); y = Math.max(8, Math.min(y, vh - ph - 8));
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    game.sfx('click');
+  },
+  endPreview() { if (this.preview && game === this.g) { game.placingType = null; game.pendingCell = null; } this.preview = false; },
+  close() { if (!this.cell) return; this.endPreview(); this.cell = null; this.g = null; this.el.classList.remove('on'); },
+  sync() { if (this.cell && (game !== this.g || !game || game.state !== 'playing' || game.demo || game.aimNuke || (game.placingType && !this.preview) || !game.canPlaceAt(this.cell.c, this.cell.r))) this.close(); },
+};
+document.addEventListener('pointerdown', e => { if (BuildPop.cell && !BuildPop.el.contains(e.target) && e.target !== canvas) BuildPop.close(); }, true);
 canvas.addEventListener('pointerdown', e => {
   SFX.init();
   if (!game || game.state !== 'playing' || game.demo) return;
@@ -15106,7 +15193,8 @@ window.addEventListener('keydown', e => {
   if (game.state !== 'playing') return;
   const menuOpen = !$('menuScreen').classList.contains('hidden');
   if (e.key === 'Escape') {
-    if (menuOpen) UI.closeMenu();
+    if (BuildPop.cell) BuildPop.close();
+    else if (menuOpen) UI.closeMenu();
     else if (game.placingType || game.selectedTower || game.aimNuke || game.heroSel) { game.placingType = null; game.pendingCell = null; game.selectedTower = null; game.aimNuke = false; game.nukeTarget = null; game.heroSel = false; UI.renderInfo(); }
     else UI.openMenu();
     return;
