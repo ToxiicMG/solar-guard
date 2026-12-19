@@ -7679,6 +7679,7 @@ const Music = {
 
 /* Lautstärken der echten Geräusche */
 const SFXV = { flak: 0.13, plasma: 0.2, blaster: 0.07, cannon: 0.4, explode: 0.4, big: 0.7, stomp: 0.38, emp: 0.25, jet: 0.19, orb: 0.15, nuke: 0.9, hero: 0.05, zap: 0.03, tesla: 0.17, rocket: 0.11, rail: 0.17, kill: 0.05, leak: 0.18, build: 0.15, up: 0.075, sell: 0.095, wave: 0.25, boss: 0.22, ui: 0.085, err: 0.21, click: 0.07 };
+const SFXG = { cannon: 0.71, explode: 0.71, plasma: 0.8, stomp: 0.8, victory: 1.15, defeat: 1.1, wavedone: 2, upgrade: 1.8, build: 1.9, sell: 1.5, bonus: 1.7, boss: 1.6 };
 const SFX = {
   ctx: null, master: null, noise: null, last: {},
   muted: (() => { try { return localStorage.getItem('solarguard_muted') === '1'; } catch (e) { return false; } })(),
@@ -7754,6 +7755,8 @@ const SFX = {
       case 'bonus': if (!ok('conf3')) return false; S('conf3', SFXV.ui); return true;
       case 'wavedone': if (!ok('conf2')) return false; S('conf2', SFXV.ui * 1.1); return true;
       case 'levelup': if (!ok('conf4')) return false; S('conf4', SFXV.ui); S('max9', SFXV.ui * 0.75, 1, 0.12); return true;
+      case 'victory': if (!ok('conf4')) return false; [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone('triangle', f, f, 0.4, 0.07, i * 0.14)); S('boomLow0', 0.28, 0.85); S('conf4', SFXV.ui * 1.3, 1, 0.1); S('max9', SFXV.ui, 0.9, 0.62); return true;
+      case 'defeat': if (!ok('rumble2')) return false; [392, 330, 262, 196].forEach((f, i) => this.tone('sawtooth', f, f * 0.97, 0.45, 0.05, i * 0.22)); S('boomLow1', 0.3, 0.55); S('rumble2', SFXV.boss, 0.6, 0.3); return true;
       case 'click': if (!ok('sel1')) return false; S(P('sel1', 'sel2'), SFXV.click); return true;
       case 'error': if (!ok('err4')) return false; S('err4', SFXV.err); return true;
     }
@@ -7784,8 +7787,14 @@ const SFX = {
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f); f.connect(g); g.connect(this.bus || this.master); s.start(t); s.stop(t + dur + 0.02);
   },
+  /** Lautstärke-Ausgleich je Geräusch: Dauerfeuer leiser, wichtige Momente (Sieg, Boss, Bauen) deutlicher */
   play(name) {
     if (!this.ctx || this.muted) return;
+    const k = SFXG[name], bus0 = this.bus;
+    if (k && bus0) { const g = this.ctx.createGain(); g.gain.value = k; g.connect(bus0); this.bus = g; }
+    try { this.play0(name); } finally { this.bus = bus0; }
+  },
+  play0(name) {
     try {
       if (this.playS(name)) return;
       switch (name) {
@@ -12573,10 +12582,12 @@ const R3D = {
           const big = rnd() < 0.06; gr.push({ x, z, s: big ? 0.05 + rnd() * 0.07 : 0.012 + rnd() * rnd() * 0.04 });
           if (!snowy2 && rnd() < 0.05) shards.push({ x: x + (rnd() - 0.5) * 0.3, z: z + (rnd() - 0.5) * 0.3, s: 0.04 + rnd() * 0.06 });
         }
-        if (gr.length) {
-          const pm2 = new THREE.InstancedMesh(this.g('rock2', () => this.lumpGeo(0.2, 2, 0.3, 0.42, 1.0, 5, true)), this.M.rock2, gr.length);
-          gr.forEach((p, i) => { dm.position.set(p.x, p.s * 0.25, p.z); dm.rotation.set(rnd(), rnd() * 6, rnd()); dm.scale.set(p.s * 5, p.s * (2.4 + rnd() * 1.6), p.s * (3.6 + rnd() * 1.6)); dm.updateMatrix(); pm2.setMatrixAt(i, dm.matrix); });
-          pm2.receiveShadow = true; pm2.castShadow = !PHONE; W3.add(pm2);
+        // Leistung: nur die Brocken werfen Schatten und haben volle Form, Kiesel sind gröber (Schatten wären unsichtbar klein)
+        for (const big of [true, false]) {
+          const L = gr.filter(p => (p.s >= 0.05) === big); if (!L.length) continue;
+          const pm2 = new THREE.InstancedMesh(big ? this.g('rock2', () => this.lumpGeo(0.2, 2, 0.3, 0.42, 1.0, 5, true)) : this.g('rock2s', () => this.lumpGeo(0.2, 1, 0.3, 0.42, 1.0, 5, true)), this.M.rock2, L.length);
+          L.forEach((p, i) => { dm.position.set(p.x, p.s * 0.25, p.z); dm.rotation.set(rnd(), rnd() * 6, rnd()); dm.scale.set(p.s * 5, p.s * (2.4 + rnd() * 1.6), p.s * (3.6 + rnd() * 1.6)); dm.updateMatrix(); pm2.setMatrixAt(i, dm.matrix); });
+          pm2.receiveShadow = true; pm2.castShadow = big && !PHONE; W3.add(pm2);
         }
         if (shards.length) {
           const sh2 = new THREE.InstancedMesh(this.g('shard', () => new THREE.BoxGeometry(1, 0.08, 0.5)), this.M.warSteel || (this.M.warSteel = this.std('#3a3632', 0.7, 0.6)), shards.length);
@@ -12591,7 +12602,7 @@ const R3D = {
         for (let k = 0; k < 3; k++) { const t = rnd() - 0.5, side = 0.56 + rnd() * 0.12; peb.push({ x: c + 0.5 - hw + (dc ? dc * side : t), z: r + 0.5 - hh + (dr ? dr * side : t), s: 0.025 + rnd() * 0.035 }); }
       }
       if (peb.length) {
-        const pm = new THREE.InstancedMesh(this.g('rock2', () => this.lumpGeo(0.2, 2, 0.3, 0.42, 1.0, 5, true)), this.M.rock2, peb.length);
+        const pm = new THREE.InstancedMesh(this.g('rock2s', () => this.lumpGeo(0.2, 1, 0.3, 0.42, 1.0, 5, true)), this.M.rock2, peb.length);
         peb.forEach((p, i) => { dm.position.set(p.x, p.s * 0.3, p.z); dm.rotation.set(rnd(), rnd() * 6, rnd()); dm.scale.set(p.s * 5, p.s * 3.2, p.s * 4.4); dm.updateMatrix(); pm.setMatrixAt(i, dm.matrix); });
         pm.receiveShadow = true; W3.add(pm);
       }
@@ -14511,7 +14522,9 @@ const R3D = {
       this._fc = 0;
       if (this.ao && this.ao.enabled) this.ao.enabled = false;
       else if (this.maxDpr > this.minDpr) { this.maxDpr = Math.max(this.minDpr, this.maxDpr - 0.25); resize(); }
-      else this.sun.shadow.mapSize.width > 1024 && (this.sun.shadow.mapSize.set(1024, 1024), this.sun.shadow.map && (this.sun.shadow.map.dispose(), this.sun.shadow.map = null));
+      else if (this.sun.shadow.mapSize.width > 1024) { this.sun.shadow.mapSize.set(1024, 1024); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } }
+      // Notbremse: ruckelt es weiter deutlich (unter 20 Bilder/s), lieber etwas weicher als stockend
+      else if (this._ft > 1 / 20 && this.maxDpr > 1.25) { this.maxDpr = Math.max(1.25, this.maxDpr - 0.25); resize(); }
     }
   },
 
