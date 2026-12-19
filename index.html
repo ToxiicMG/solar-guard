@@ -250,6 +250,29 @@
   .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:20;padding:16px;overflow:auto;
     background:radial-gradient(ellipse at center,rgba(15,12,9,.45),rgba(8,7,5,.85));backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
   .overlay.hidden{display:none}
+  #relicScreen{z-index:26}
+  .relic-panel{max-width:880px;text-align:center}
+  .relic-panel h1{font-size:34px!important;margin:4px 0 18px}
+  .rl-kicker{color:var(--gold);font-weight:900;font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+  .rl-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .rl-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 14px 16px;border-radius:18px;cursor:pointer;color:#f2e6d0;font:inherit;
+    background:linear-gradient(180deg,rgba(74,58,38,.95),rgba(30,24,17,.97));border:1px solid rgba(226,172,78,.35);box-shadow:0 14px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08);
+    transition:transform .16s,box-shadow .16s,border-color .16s;animation:rlIn .45s cubic-bezier(.2,1.3,.4,1) both}
+  .rl-card:nth-child(2){animation-delay:.08s} .rl-card:nth-child(3){animation-delay:.16s}
+  @keyframes rlIn{from{transform:translateY(26px) rotateX(35deg);opacity:0}}
+  .rl-card:hover,.rl-card:focus-visible{transform:translateY(-6px);border-color:#ffc350;box-shadow:0 22px 44px rgba(0,0,0,.6),0 0 34px rgba(255,180,60,.28);outline:none}
+  .rl-card .ic{font-size:46px;line-height:1;filter:drop-shadow(0 4px 10px rgba(255,160,40,.35))}
+  .rl-card b{font-size:18px;letter-spacing:.02em}
+  .rl-card .d{font-size:13.5px;line-height:1.35;color:#d8c9ae;min-height:36px}
+  .rl-card .k{position:absolute;top:8px;right:10px;font-size:11px;font-weight:900;color:rgba(255,220,160,.55)}
+  .rl-card .st{font-size:11px;font-weight:900;color:#9fd0ff;letter-spacing:.06em}
+  .rl-owned{margin-top:16px;min-height:22px;font-size:13px;color:#cbb994}
+  .rl-owned span{display:inline-block;margin:0 3px;font-size:18px}
+  #relicBar{position:absolute;left:10px;top:46px;z-index:4;display:none;gap:4px;flex-wrap:wrap;max-width:46%}
+  #relicBar.on{display:flex}
+  #relicBar span{display:flex;align-items:center;gap:3px;padding:3px 7px;border-radius:10px;background:rgba(21,17,13,.62);border:1px solid rgba(226,172,78,.22);font-size:14px;color:#f0e2c4;cursor:default}
+  #relicBar span i{font-style:normal;font-size:11px;font-weight:900;color:var(--gold)}
+  @media (max-width:700px),(max-height:500px){.rl-cards{grid-template-columns:repeat(3,1fr);gap:8px}.rl-card{padding:14px 8px 10px}.rl-card .ic{font-size:34px}.rl-card b{font-size:15px}.rl-card .d{font-size:12px}.relic-panel h1{font-size:24px!important;margin-bottom:10px}}
   .panel{border-radius:22px;padding:26px 28px;max-width:960px;width:100%;margin:auto;position:relative;
     background:linear-gradient(180deg,rgba(52,43,32,.94),rgba(24,20,15,.96));border:1px solid rgba(226,172,78,.25);
     box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08),0 0 60px rgba(255,190,40,.08);animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
@@ -982,7 +1005,7 @@ button.big{letter-spacing:.12em}
   <div id="musPop" class="hidden"><div class="mp-h">Musik <b id="musPct">100 %</b></div><input type="range" id="musVol" min="0" max="100" step="5" aria-label="Musiklautstärke"><button id="musOnOff">Musik aus</button></div>
   <div id="main">
     <div id="stage"><canvas id="gl"></canvas><canvas id="game"></canvas>
-      <div id="wavePrev"></div><div id="waveRep"></div><div id="wxChip"></div><div id="chChip"></div><div id="lexToast"></div><div id="coach"></div>
+      <div id="wavePrev"></div><div id="waveRep"></div><div id="wxChip"></div><div id="relicBar"></div><div id="chChip"></div><div id="lexToast"></div><div id="coach"></div>
       <div id="camCtl"><button data-z="-1" title="Rauszoomen (−)">−</button><button data-z="1" title="Ranzoomen (+)">+</button><button data-r="-1" title="Kamera nach links drehen (,)">⟲</button><button data-r="0" class="cn" title="Kamera zurücksetzen (0)"><i></i><b>N</b></button><button data-r="1" title="Kamera nach rechts drehen (.)">⟳</button></div>
 </div>
     <aside id="sidebar">
@@ -1053,6 +1076,14 @@ button.big{letter-spacing:.12em}
 </div>
 
 <!-- Menü (Pause) -->
+<div id="relicScreen" class="overlay hidden">
+  <div class="panel relic-panel">
+    <div class="rl-kicker">Welle gehalten · Reliquie wählen</div>
+    <h1>WÄHLE EINE RELIQUIE</h1>
+    <div id="relicCards" class="rl-cards"></div>
+    <div id="relicOwned" class="rl-owned"></div>
+  </div>
+</div>
 <div id="menuScreen" class="overlay hidden">
   <div class="panel menu-panel">
     <h1>PAUSE</h1>
@@ -6793,6 +6824,27 @@ const CONFIG = {
       airSpeed: 0.8, all: { range: 0.9 }, notes: { all: 'Sandsturm: −10 % Reichweite' } },
   },
   /** Abschuss-Serien: Abschüsse kurz hintereinander (window Sekunden Spielzeit) – Bonusgeld je Stufe nur einmal pro Welle */
+  /* Reliquien: nach jeder 5. Welle eine von drei wählen. cfg wirkt auf die Turmwerte (all = alle Türme, tower = einzelne, add = plus, up = Verbesserungen billiger) */
+  relics: {
+    every: 5, hpPer: 0.05,
+    list: [
+      { id: 'dmg',    icon: '🔥', name: 'Geweihte Munition', desc: '+10 % Schaden für alle Türme', w: 10, cfg: { all: { damage: 1.1 } } },
+      { id: 'rate',   icon: '⚙️', name: 'Schnellladeriten',  desc: '+8 % Feuerrate für alle Türme', w: 10, cfg: { all: { fireRate: 1.08, ramp: 1.08 } } },
+      { id: 'range',  icon: '🔭', name: 'Weitsicht-Linsen',   desc: '+8 % Reichweite für alle Türme', w: 8, cfg: { all: { range: 1.08 } } },
+      { id: 'bounty', icon: '💰', name: 'Kopfgeldliste',      desc: '+12 % Geld für jeden Abschuss', w: 8, reward: 0.12 },
+      { id: 'lives',  icon: '❤️', name: 'Ewige Flamme',       desc: '+4 Leben sofort', w: 7, lives: 4 },
+      { id: 'cash',   icon: '📦', name: 'Nachschubkiste',     desc: 'Sofort Geld – je später, desto mehr', w: 8, cash: true },
+      { id: 'cheap',  icon: '🔧', name: 'Feldwerkstatt',      desc: 'Alle Verbesserungen 12 % billiger', w: 7, cfg: { up: 0.12 } },
+      { id: 'bank',   icon: '🏦', name: 'Kriegskasse',        desc: 'Nach jeder Welle 6 % Zinsen auf dein Geld (höchstens 80)', w: 6, bank: 0.06, once: true },
+      { id: 'frost',  icon: '❄️', name: 'Kältebann',          desc: 'Frostfeld: +20 % Reichweite, +15 % Verlangsamung', w: 6, need: ['frost'], once: true, cfg: { tower: { frost: { range: 1.2, slow: 1.15 } } } },
+      { id: 'storm',  icon: '⚡', name: 'Gewitterseele',      desc: 'Blitzspule: +1 Sprung und +15 % Schaden', w: 6, need: ['tesla'], once: true, cfg: { tower: { tesla: { damage: 1.15 } }, add: { tesla: { chains: 1 } } } },
+      { id: 'blast',  icon: '💥', name: 'Splitterhülsen',     desc: 'Kanone, Raketen und Plasma: +20 % Explosionsradius', w: 6, need: ['cannon', 'rocket', 'plasma'], once: true, cfg: { tower: { cannon: { splash: 1.2 }, rocket: { splash: 1.2 }, plasma: { splash: 1.2 } } } },
+      { id: 'pierce', icon: '🎯', name: 'Durchschlagskern',   desc: 'Railgun und Laser: +18 % Schaden', w: 6, need: ['rail', 'laser'], once: true, cfg: { tower: { rail: { damage: 1.18 }, laser: { damage: 1.18 } } } },
+      { id: 'barrage', icon: '🌩️', name: 'Sperrfeuer',        desc: 'Blaster und Flak: +15 % Feuerrate', w: 6, need: ['blaster', 'flak'], once: true, cfg: { tower: { blaster: { fireRate: 1.15 }, flak: { fireRate: 1.15 } } } },
+      { id: 'quake',  icon: '🪨', name: 'Bebenherz',          desc: 'Stampfer: +20 % Schaden und +10 % Wirkradius', w: 6, need: ['pulse'], once: true, cfg: { tower: { pulse: { damage: 1.2, range: 1.1 } } } },
+      { id: 'hero',   icon: '⚔️', name: 'Heldenschwur',       desc: 'Held: +30 % Schaden', w: 5, hero: 0.3, once: true },
+    ],
+  },
   streaks: { window: 1.5, tiers: [[5, 'GEMETZEL', 2, '#ffc350'], [10, 'BLUTBAD', 4, '#ff8a3a'], [16, 'VERNICHTUNG', 8, '#ff4a3a'], [25, 'APOKALYPSE', 15, '#d05cff']] },
   /** Veteranen: Türme steigen mit ihren Abschüssen im Rang auf, je Rang etwas mehr Schaden */
   vet: { kills: [25, 75, 180], dmg: 0.03, names: ['Veteran', 'Elite', 'Legende'] },
@@ -8128,7 +8180,7 @@ class Enemy {
     // offene Karten: Ausgleich für lange Labyrinth-Wege wächst erst mit (am Anfang steht noch kein Labyrinth)
     const mh = game.mapDef.hpMul || 1, mapMul = game.mapDef.open ? 0.8 + (mh - 0.8) * Math.min(1, (waveNum - 1) / 11) : mh;
     const bossMul = !cfg.boss ? 1 : game.level && game.level.bossMul ? game.level.bossMul : game.daily && game.daily.bossMul ? game.daily.bossMul : 1;
-    this.maxHp = Math.round(cfg.hp * Game.hpMultiplier(waveNum) * d.hpMul * mapMul * (game.levelHpMul || 1) * bossMul);
+    this.maxHp = Math.round(cfg.hp * Game.hpMultiplier(waveNum) * d.hpMul * mapMul * (game.levelHpMul || 1) * (game.relicHp || 1) * bossMul);
     this.hp = this.maxHp; this.hpShown = this.maxHp;
     this.speed = cfg.speed * T * d.speedMul * (game.speedMul || 1) * (game.weather ? (cfg.flying ? game.weather.airSpeed || 1 : game.weather.groundSpeed || 1) : 1);
     this.armor = cfg.armor > 0 ? cfg.armor + Math.floor(waveNum / wcfg.armorEvery) : 0;
@@ -9265,6 +9317,7 @@ const ACHIEVEMENTS = [
   { id: 'weekly1',   icon: '🏆', name: 'Wochensieger',         desc: 'Gewinne ein Wochenevent.', stars: 2, prog: p => [p.stats.weeklyWins, 1] },
   { id: 'weekly4',   icon: '🎖️', name: 'Eventjäger',           desc: 'Gewinne 4 Wochenevents.', stars: 3, prog: p => [p.stats.weeklyWins, 4] },
   { id: 'streak25',  icon: '🩸', name: 'Apokalypse',           desc: 'Schaffe eine Abschuss-Serie von 25 Bestien (Stufe Apokalypse).', stars: 2, test: (p, g) => !!g && (g.stats.bestStreak || 0) >= 25 },
+  { id: 'relic5',    icon: '🏺', name: 'Reliquienhüter',       desc: 'Sammle 5 Reliquien in einem einzigen Spiel.', test: (p, g) => !!g && (g.relics || []).length >= 5 },
   { id: 'vet3',      icon: '🎖️', name: 'Lebende Legende',      desc: 'Bringe einen Turm in einem Spiel auf den Veteranen-Rang Legende (180 Abschüsse).', test: (p, g) => !!g && g.towers.some(t => (t.vet || 0) >= 3) },
   { id: 'login7',    icon: '🎁', name: 'Treue Wacht',          desc: 'Hole den Tagesbonus 7 Tage am Stück ab.', stars: 2, prog: p => [Math.min(7, (p.login && p.login.best) || 0), 7] },
   { id: 'hero10',    icon: '🤖', name: 'Heldenhaft',           desc: 'Bringe Volt in einem Spiel auf Stufe 10.', stars: 2, test: (p, g) => !!g && !!g.hero && g.hero.level >= 10 },
@@ -9518,7 +9571,7 @@ const SaveGame = {
   write(g) {
     if (!this.quiet(g)) return false;
     const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily && !g.weekly ? Meta.today() : null, weekly: g.weekly ? g.daily.week : null, chal: g.chal || null, ct: g.chalTypes && g.chalTypes.length ? g.chalTypes : undefined,
-      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best,
+      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics,
       towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined })),
       traps: g.traps.map(t => ({ k: t.k, c: t.c, r: t.r, t: Math.round(t.t * 10) / 10, h: t.horiz ? 1 : 0 })),
       hero: g.hero ? { l: g.hero.level, xp: Math.round(g.hero.xp), x: Math.round(g.hero.x), y: Math.round(g.hero.y), k: g.hero.kills, d: Math.round(g.hero.damageDealt) } : null };
@@ -9537,6 +9590,7 @@ const SaveGame = {
     g.money = d.money; g.lives = d.lives; g.startLives = d.startLives; g.score = d.score; g.waveNumber = d.wave;
     if (d.ct && g.chal === 'tower3') { g.chalTypes = d.ct.slice(); g.applyChalTypes(); }
     Object.assign(g.stats, d.stats); Object.assign(g.best, d.best || {});
+    for (const id of d.relics || []) g.applyRelic(id, false);
     for (const q of d.towers) {
       if (!g.tcfg[q.type] || !g.map.canBuild(q.c, q.r) || g.towerAt(q.c, q.r)) continue;
       const t = new Tower(q.type, q.c, q.r);
@@ -9547,7 +9601,7 @@ const SaveGame = {
     if (d.hero && g.hero) { const h = g.hero; h.level = clamp(d.hero.l, 1, h.maxLevel); h.xp = d.hero.xp; h.x = h.tx = d.hero.x; h.y = h.ty = d.hero.y; h.kills = d.hero.k || 0; h.damageDealt = d.hero.d || 0; }
     g.nextWaveTimer = Math.max(CONFIG.waves.breakTime, 8);
     g.banner = { text: 'WEITER GEHT\'S', sub: 'Spielstand geladen · Welle ' + (d.wave + 1) + ' kommt gleich', life: 3.5, max: 3.5 };
-    UI.renderInfo();
+    UI.renderInfo(); UI.relicBar();
     return true;
   },
 };
@@ -9568,6 +9622,21 @@ function weatherCfg(base, W) {
     const m = Object.assign({}, c.kind === 'wall' ? {} : W.all || {}, (W.tower || {})[k] || {});
     if (!Object.keys(m).length) { out[k] = c; continue; }
     out[k] = Object.assign({}, c, { levels: c.levels.map(lv => { const n = Object.assign({}, lv); for (const s in m) if (typeof n[s] === 'number') n[s] = +(n[s] * m[s]).toFixed(3); return n; }) });
+  }
+  return out;
+}
+
+/** Reliquien auf die Turmwerte anwenden (neue Kopien, CONFIG bleibt unverändert) */
+function relicCfg(base, m) {
+  const out = {};
+  for (const [k, c] of Object.entries(base)) {
+    const mul = c.kind === 'wall' ? {} : Object.assign({}, m.all || {}, (m.tower || {})[k] || {}), add = (m.add || {})[k] || {}, up = c.kind === 'wall' ? 0 : m.up || 0;
+    if (!Object.keys(mul).length && !Object.keys(add).length && !up) { out[k] = c; continue; }
+    out[k] = Object.assign({}, c, { levels: c.levels.map((lv, i) => { const n = Object.assign({}, lv);
+      for (const st in mul) if (st !== 'cost' && typeof n[st] === 'number') n[st] = +(n[st] * mul[st]).toFixed(3);
+      for (const st in add) if (typeof n[st] === 'number') n[st] += add[st];
+      if (up && i > 0) n.cost = Math.max(5, Math.round(n.cost * (1 - up) / 5) * 5);
+      return n; }) });
   }
   return out;
 }
@@ -9600,6 +9669,7 @@ class Game {
     this.zaps = []; this.best = { chain: 0, rail: 0, route: 0 }; this.newAch = [];
     this.money = Math.round((L ? L.money * this.diff.startMoney / 240 : this.diff.startMoney) * (1 + (mods.money || 0)) * (DY ? DY.moneyMul : 1));
     this.lives = Math.max(1, CONFIG.startLives + (mods.lives || 0) + (DY ? DY.lives : 0)); this.startLives = this.lives; this.score = 0;
+    this.relics = []; this.relicOffer = null;
     // Herausforderung (nur Kampagnen-Level): ein Leben / drei Turmtypen / kein Verkaufen und keine Spezialwaffen
     this.chal = L && opts.chal && CONFIG.challenge.rules[opts.chal] ? opts.chal : null;
     this.chalDef = this.chal ? Meta.chalDef(levelIndex) : null;
@@ -9753,7 +9823,7 @@ class Game {
 
   /* ---------- Atombombe ---------- */
   /** Schaden in der Mitte: wächst mit der Welle wie die Lebenspunkte der Bestien */
-  specialDamage(base) { return base * Game.hpMultiplier(Math.max(1, this.waveNumber)) * this.diff.hpMul * (this.levelHpMul || 1) * (this.mapDef.hpMul || 1); }
+  specialDamage(base) { return base * Game.hpMultiplier(Math.max(1, this.waveNumber)) * this.diff.hpMul * (this.levelHpMul || 1) * (this.relicHp || 1) * (this.mapDef.hpMul || 1); }
   nukeDamage() { return this.specialDamage(SPC.nuke.damage); }
   specialReady(k) { return !(this.spCd[k] > 0) && !(k === 'nuke' && this.nukes.length) && !this.strikes.some(x => x.k === k); }
   nukeReady() { return this.specialReady('nuke'); }
@@ -10125,13 +10195,41 @@ class Game {
     this.stats.wavesCleared++;
     this.floatText(W / 2, H / 2 + 50, 'WELLE ' + w.number + ' GEHALTEN  ·  +' + bonus, '#ffc350', 20);
     this.sfx('wavedone');
+    const bank = this.relicCount('bank') ? Math.min(80, Math.floor(this.money * CONFIG.relics.list.find(r => r.id === 'bank').bank)) : 0;
+    if (bank > 0) { this.earn(bank); this.floatText(W / 2, H / 2 + 76, '🏦 Zinsen +' + bank, '#ffd76a', 16); }
     if (!this.demo && !this.selftest && typeof UI !== 'undefined') UI.showWaveReport(this, w.number);
     Meta.onWave(this);
+    if (!this.demo && w.number % CONFIG.relics.every === 0 && w.number < this.totalWaves && this.state === 'playing') this.offerRelics();
+  }
+  relicCount(id) { let n = 0; for (const r of this.relics) if (r === id) n++; return n; }
+  /** drei verschiedene Reliquien zur Wahl (gewichtet; Turm-Reliquien nur, wenn so ein Turm steht) */
+  offerRelics() {
+    const have = new Set(this.towers.map(t => t.type)), pool = CONFIG.relics.list.filter(r => !(r.once && this.relicCount(r.id)) && (!r.need || r.need.some(k => have.has(k))) && (r.id !== 'hero' || this.hero));
+    const pick = []; const P = pool.slice();
+    while (pick.length < 3 && P.length) { let sum = 0; for (const r of P) sum += r.w; let x = Math.random() * sum, i = 0; for (; i < P.length - 1; i++) { x -= P[i].w; if (x <= 0) break; } pick.push(P.splice(i, 1)[0]); }
+    if (!pick.length) return;
+    if (this.selftest) { this.applyRelic(pick[0].id); return; }
+    this.relicOffer = pick; if (typeof UI !== 'undefined') UI.showRelics(this);
+  }
+  relicCash() { return Math.round((60 + 14 * this.waveNumber) * this.diff.rewardMul / 5) * 5; }
+  /** fresh = gerade gewählt (Leben/Geld gutschreiben); beim Laden nur die dauerhaften Wirkungen */
+  applyRelic(id, fresh = true) {
+    const R = CONFIG.relics.list.find(r => r.id === id); if (!R) return;
+    this.relics.push(id); this.relicHp = 1 + CONFIG.relics.hpPer * this.relics.length;   // die Bestien rüsten nach: jede Reliquie macht sie etwas zäher
+    if (R.cfg) { TCFG = this.tcfg = relicCfg(this.tcfg, R.cfg); for (const t of this.towers) { t.cfg = TCFG[t.type] || t.cfg; t._sb = t._ss = null; } }
+    if (R.reward) this.rewardMul *= 1 + R.reward;
+    if (R.hero) { this.mods.heroDmg = (this.mods.heroDmg || 0) + R.hero; if (this.hero) this.hero._s = null; }
+    if (fresh) {
+      if (R.lives) this.lives += R.lives;
+      if (R.cash) { const c = this.relicCash(); this.earn(c); this.floatText(W / 2, H / 2, '📦 +' + c, '#ffd76a', 20); }
+      this.stats.relics = (this.stats.relics || 0) + 1;
+      if (!this.selftest) { this.banner = { text: R.icon + ' ' + R.name.toUpperCase(), sub: R.desc, life: 2.6, max: 2.6 }; this.sfx('levelup'); Meta.check(this); }
+    }
   }
 
   /* ---------- Spiel-Update (dt in Sekunden, bereits mit Spielgeschwindigkeit multipliziert) ---------- */
   update(dt) {
-    if (this.state !== 'playing') return;
+    if (this.state !== 'playing' || this.relicHold) return;
     this.time += dt; this.stats.time += dt;
     if (this.nextWaveTimer !== null && this.waveNumber < this.totalWaves) {
       this.nextWaveTimer -= dt;
@@ -15219,6 +15317,33 @@ const UI = {
     const was = el.classList.contains('open'); el.className = 'on' + (was ? ' open' : '');
     el.onclick = e => { e.stopPropagation(); el.classList.toggle('open'); };
   },
+  /** Reliquien-Wahl anzeigen (Spiel pausiert, bis gewählt ist) */
+  showRelics(g) {
+    if (!g.relicOffer) return;
+    if (typeof BuildPop !== 'undefined' && BuildPop.close) BuildPop.close();
+    g.relicHold = true; g.paused = true;
+    const cnt = {}; for (const r of g.relics) cnt[r] = (cnt[r] || 0) + 1;
+    $('relicCards').innerHTML = g.relicOffer.map((r, i) => `<button class="rl-card" data-id="${r.id}"><span class="k">${i + 1}</span><span class="ic">${r.icon}</span><b>${r.name}</b><span class="d">${r.cash ? 'Sofort +' + g.relicCash() + ' Geld' : r.desc}</span>${cnt[r.id] ? `<span class="st">bereits ×${cnt[r.id]} · stapelt</span>` : ''}</button>`).join('');
+    $('relicOwned').innerHTML = g.relics.length ? 'Deine Reliquien: ' + g.relics.map(id => { const r = CONFIG.relics.list.find(x => x.id === id); return `<span title="${r.name}: ${r.desc}">${r.icon}</span>`; }).join('') : 'Alle ' + CONFIG.relics.every + ' Wellen darfst du eine weitere wählen.';
+    $('relicOwned').innerHTML += `<div style="margin-top:6px;font-size:12px;color:#a8977a">Die Bestien rüsten nach: jede Reliquie macht sie ${Math.round(CONFIG.relics.hpPer * 100)} % zäher.</div>`;
+    $('relicCards').querySelectorAll('.rl-card').forEach(b => b.addEventListener('click', () => this.pickRelic(b.dataset.id)));
+    $('relicScreen').classList.remove('hidden'); SFX.play('bonus');
+    setTimeout(() => { const f = $('relicCards').querySelector('.rl-card'); if (f && !$('relicScreen').classList.contains('hidden')) f.focus({ preventScroll: true }); }, 60);
+  },
+  pickRelic(id) {
+    const g = game; if (!g || !g.relicOffer || !g.relicOffer.some(r => r.id === id)) return;
+    g.relicOffer = null; g.relicHold = false; g.paused = false;
+    $('relicScreen').classList.add('hidden');
+    g.applyRelic(id); this.relicBar(); this.renderInfo && this.renderInfo();
+    if (typeof Haptics !== 'undefined' && Haptics.tap) Haptics.tap();
+  },
+  relicBar() {
+    const el = $('relicBar'), g = game;
+    if (!g || g.demo || !g.relics || !g.relics.length) { el.className = ''; el.innerHTML = ''; return; }
+    const cnt = {}; for (const r of g.relics) cnt[r] = (cnt[r] || 0) + 1;
+    el.innerHTML = Object.entries(cnt).map(([id, n]) => { const r = CONFIG.relics.list.find(x => x.id === id); return `<span title="${r.name}: ${r.desc}">${r.icon}${n > 1 ? `<i>×${n}</i>` : ''}</span>`; }).join('');
+    el.className = 'on'; el.style.top = $('wxChip').classList.contains('on') || $('chChip').classList.contains('on') ? '46px' : '10px';
+  },
   weatherChip() {
     const el = $('wxChip'), W = game && !game.demo && game.weather;
     clearTimeout(el._t);
@@ -15654,7 +15779,7 @@ function startGame(mapIndex, diffKey, levelIndex = null, opts = {}, resuming = f
   if (menuSelection) { menuSelection.diff = g.daily || g.chal ? menuSelection.diff : diffKey; if (levelIndex !== null) menuSelection.level = levelIndex; }
   resize();
   UI.renderInfo();
-  UI.weatherChip(); UI.chalChip();
+  UI.weatherChip(); UI.chalChip(); UI.relicBar(); $('relicScreen').classList.add('hidden');
   const rh = $('rotateHint'); rh.classList.remove('gone'); clearTimeout(rh._t); rh._t = setTimeout(() => rh.classList.add('gone'), 5000);
   Story.onStart(g, resuming);
 }
@@ -15962,6 +16087,7 @@ window.addEventListener('keydown', e => {
   if (!game || game.demo || !$('startScreen').classList.contains('hidden')) return;
   if (!$('statsScreen').classList.contains('hidden')) { if (e.key === 'Escape') UI.closeStats(); return; }
   if (game.state !== 'playing') return;
+  if (game.relicOffer && !$('relicScreen').classList.contains('hidden')) { const k = +e.key; if (k >= 1 && k <= game.relicOffer.length) UI.pickRelic(game.relicOffer[k - 1].id); return; }
   const menuOpen = !$('menuScreen').classList.contains('hidden');
   if (e.key === 'Escape') {
     if (BuildPop.cell) BuildPop.close();
