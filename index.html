@@ -10511,7 +10511,7 @@ class Game {
     const K = this.streak; if (!K || !K.tier || this.demo) return;
     const S = CONFIG.streaks, a = clamp(1 - (this.time - K.t - S.window) / 0.7, 0, 1); if (a <= 0) return;
     const pop = clamp(1 - (this.time - K.popT) * 3, 0, 1), col = S.tiers[K.tier - 1][3];
-    const y = this.enemies.some(e => e.boss && e.alive) ? 112 : 64, sc = 1 + pop * pop * 0.7;
+    const y = this.enemies.some(e => e.boss && e.alive) ? 112 : 64, sc = (1 + pop * pop * 0.7) * clamp(SW / 1150, 0.68, 1);
     const SERIF = '"SGHead", "SGCond", system-ui, sans-serif';
     c.save(); c.globalAlpha = a; c.translate(SW / 2, y); c.scale(sc, sc);
     if (pop > 0) { const rg = c.createRadialGradient(0, 0, 4, 0, 0, 120); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = a * pop * 0.45; c.fillStyle = rg; c.fillRect(-140, -60, 280, 120); c.globalAlpha = a; }
@@ -12526,6 +12526,7 @@ const R3D = {
     this.buildWar(W3, { traps, wrecks }, rnd);
     this.buildSpires(W3, spires);
     this.buildProps(W3, map, rnd);
+    this.buildBiome(W3, map, seededRandom(hashStr(map.def.id) + 77), isPath);
 
     // ---- Feuerschalen auf Steinsockeln entlang des Weges ----
     const lb = this.builder(), glowList = []; this.lampHeads = [];
@@ -12683,6 +12684,99 @@ const R3D = {
       b.add(GK.fire, core, p.x, y + 0.06, p.z);
     }
     const m = b.build('spires'); m.castShadow = true; m.receiveShadow = true; W3.add(m);
+  },
+  /** Eigene Kulisse je Landschaft: Pfützen (Regen), Lavarisse mit Glut (Asche), Dünen und Rohrleitungen (Wüste),
+      Eiskristalle und gefrorene Tümpel (Schnee), Falllaub (Herbst), giftige Tümpel (Ödland). Alles nur Optik. */
+  buildBiome(W3, map, rnd, isPath) {
+    const B = this.biome, BI = this.BIOMES, hw = COLS / 2, hh = ROWS / 2, M = this.M, p0 = map.def.path[0];
+    this.puddles = null;
+    const freeOut = (x, z, m = 0.7) => {
+      if (!(Math.abs(x) > hw + m || Math.abs(z) > hh + m)) return false;
+      if (x < -hw + 0.5 && Math.abs(z - (p0[1] + 0.5 - hh)) < 2.4) return false;
+      if ((z < -hh - 1.2 && z > -hh - 7.2 && Math.abs(x) < 14.2) || (x > hw + 1.2 && x < hw + 7.2 && Math.abs(z) < 5.2)) return false;
+      if ((z < -hh - 6.4 && z > -hh - 12.6 && Math.abs(x) < 12.9) || (Math.abs(z + hh + 1) < 0.7 && Math.abs(x) < 13.8) || (Math.abs(x - hw - 1.05) < 0.7 && z > -5.5 && z < 4.8)) return false;
+      if ([[-13.6, -hh - 1], [13.6, -hh - 1], [-13.6, hh + 2.6], [13.6, hh + 2.6]].some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 2.2)) return false;
+      return true;
+    };
+    const inBoard = (x, z) => { const c = Math.floor(x + hw), r = Math.floor(z + hh); return c >= 0 && c < COLS && r >= 0 && r < ROWS ? { c, r } : null; };
+    /** n freie Punkte: im Umland (bis rx/rz vom Zentrum) oder – wenn inner(c, r) zustimmt – auf dem Brett */
+    const spots = (n, inner, m = 0.7, rx = hw + 5, rz = hh + 4) => { const out = []; for (let i = 0; i < n * 40 && out.length < n; i++) { const x = (rnd() * 2 - 1) * rx, z = (rnd() * 2 - 1) * rz, q = inBoard(x, z);
+      if (q ? inner && inner(q.c, q.r) : freeOut(x, z, m)) out.push({ x, z }); } return out; };
+    const soft = this.texSoft || (this.texSoft = this.canvasTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, w * 0.16, w / 2, h / 2, w / 2); gr.addColorStop(0, '#fff'); gr.addColorStop(0.62, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, false, false));
+    const disc = this.g('bioDisc', () => { const d = new THREE.CircleGeometry(1, 28); d.rotateX(-Math.PI / 2); return d; });
+    const pools = (list, mat, y, k = 1) => { if (!list.length) return; const b = this.builder(); for (const q of list) { const s = (0.35 + rnd() * 0.5) * k; b.add(mat, disc, q.x, q.y || y, q.z, 0, rnd() * TAU, 0, s * (1 + rnd() * 0.8), 1, s); } const g = b.build('pools', false); g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.renderOrder = 1; } }); W3.add(g); };
+    const poolMat = (color, rough, opacity, emissive, ei = 0) => { const m = this.std(color, 0.25, rough, { alphaMap: soft, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); if (emissive) { m.emissive.set(emissive); m.emissiveIntensity = ei; } this.envOn(m, 1.5); return m; };
+    const mound = this.g('bioMound', () => new THREE.SphereGeometry(1, 28, 10, 0, TAU, 0, Math.PI / 2));
+    const deco = (c, r) => map.cells[r][c] === 'grass' || map.cells[r][c] === 'rock';
+    if (B === BI.wet) {
+      // Regen: spiegelnde Pfützen auf Boden und Weg
+      const m = M.puddle || (M.puddle = poolMat('#1a222b', 0.03, 0.88));
+      m.metalness = 0.4; m.userData.envK = 1.3; m.envMapIntensity = 1.3 * this.envScale();
+      pools(spots(30, (c, r) => deco(c, r) || rnd() < 0.3, 0.4), m, 0.016);
+      const road = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (isPath(c, r) && rnd() < 0.16) road.push({ x: c + 0.2 + rnd() * 0.6 - hw, z: r + 0.2 + rnd() * 0.6 - hh, y: 0.026 });
+      pools(road, m, 0.026, 0.55);
+      this.puddles = road.concat([]);
+    } else if (B === BI.ash) {
+      // Asche: glühende Lavarisse mit verkohltem Rand, dazu rauchende Spalten
+      const lava = M.lava || (M.lava = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.62, 0.1) }));
+      const halo = M.lavaHalo || (M.lavaHalo = new THREE.MeshBasicMaterial({ color: '#2a0d04', transparent: true, opacity: 0.55, depthWrite: false, alphaMap: this.texSoft, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      const quad = this.g('bioQuad', () => { const q = new THREE.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2); return q; });
+      const b = this.builder(), hb = this.builder(), starts = spots(34, deco, 0.4);
+      const crack = (x, z, a, w, n) => {
+        for (let i = 0; i < n; i++) {
+          const L = 0.22 + rnd() * 0.3, nx = x + Math.cos(a) * L, nz = z + Math.sin(a) * L, q = inBoard(nx, nz);
+          if (q ? !deco(q.c, q.r) : !freeOut(nx, nz, 0.3)) break;
+          const ww = w * (1 - i / (n + 2));
+          b.add(lava, quad, (x + nx) / 2, 0.02, (z + nz) / 2, 0, -a, 0, L + ww, 1, ww);
+          hb.add(halo, quad, (x + nx) / 2, 0.017, (z + nz) / 2, 0, -a, 0, L + 0.3, 1, 0.12 + ww * 5);
+          if (rnd() < 0.22 && n - i > 3) crack(nx, nz, a + (rnd() < 0.5 ? 1 : -1) * (0.5 + rnd() * 0.6), ww * 0.7, Math.floor((n - i) * 0.6));
+          x = nx; z = nz; a += (rnd() - 0.5) * 0.9;
+        }
+      };
+      for (const st of starts) crack(st.x, st.z, rnd() * TAU, 0.05 + rnd() * 0.045, 9 + Math.floor(rnd() * 10));
+      W3.add(hb.build('lavaHalo', false)); W3.add(b.build('lava', false));
+      for (const v of spots(4, deco, 1.2)) { this.braziers.push([v.x, v.z, 0.04, 1.3]); this.stacks.push({ x: v.x, y: 0.1, z: v.z, v: 0.5 + rnd() * 0.4, vent: true }); }
+    } else if (B === BI.desert) {
+      // Wüste: Dünen im Umland, halb verschüttete Rohrleitungen
+      // Dünen aus demselben Bodenmaterial wie die Ebene (gleiche Farbe, Textur und Körnung), Kuppe etwas heller
+      const dg = [], M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S3 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+      const addDune = (x, z, sx, sy, sz) => { const g = mound.clone(); M4.compose(V.set(x, -0.03, z), Q.setFromAxisAngle(UP, rnd() * TAU), S3.set(sx, sy, sz)); g.applyMatrix4(M4);
+        const P = g.attributes.position, cl = new Float32Array(P.count * 3), uv = g.attributes.uv;
+        for (let i = 0; i < P.count; i++) { const h = Math.min(1, Math.max(0, P.getY(i)) / Math.max(0.05, sy)); cl[i * 3] = 0.86 + h * 0.14; cl[i * 3 + 1] = 0.88 + h * 0.1; cl[i * 3 + 2] = 0.8 + h * 0.06; uv.setXY(i, P.getX(i) / 1.8, P.getZ(i) / 1.8); }
+        g.setAttribute('color', new THREE.BufferAttribute(cl, 3)); dg.push(g); };
+      for (const d of spots(16, null, 1.4)) addDune(d.x, d.z, 1.4 + rnd() * 2.0, 0.3 + rnd() * 0.5, 0.8 + rnd() * 1.2);
+      for (const d of spots(10, deco, 9)) addDune(d.x, d.z, 0.5 + rnd() * 0.4, 0.12 + rnd() * 0.12, 0.35 + rnd() * 0.3);
+      if (dg.length) { const dm = new THREE.Mesh(THREE.mergeGeometries(dg), this.matGround); dm.receiveShadow = true; dm.castShadow = true; W3.add(dm); }
+      const b = this.builder();
+      const rust = M.rustPipe || (M.rustPipe = this.std('#5e3f2a', 0.55, 0.7));
+      const pipe = this.g('bioPipe', () => { const c = new THREE.CylinderGeometry(0.13, 0.13, 1, 12, 1, true); c.rotateZ(Math.PI / 2); return c; }), ring = this.g('bioPipeRing', () => { const c = new THREE.CylinderGeometry(0.16, 0.16, 0.08, 12); c.rotateZ(Math.PI / 2); return c; });
+      for (const d of spots(5, null, 1.2)) { const L = 1.8 + rnd() * 2.2, ry = rnd() * TAU; b.add(rust, pipe, d.x, 0.04, d.z, 0, ry, 0, L, 1, 1);
+        for (let k = -1; k <= 1; k += 2) b.add(rust, ring, d.x + Math.cos(ry) * k * L * 0.32, 0.04, d.z - Math.sin(ry) * k * L * 0.32, 0, ry, 0); }
+      const g = b.build('dunes'); W3.add(g);
+    } else if (B === BI.snow) {
+      // Schnee: Eiskristalle, gefrorene Tümpel, Schneewehen
+      const ice = M.ice || (M.ice = this.std('#b9dcf2', 0.05, 0.08, { emissive: new THREE.Color('#2a7fb0'), emissiveIntensity: 0.22, transparent: true, opacity: 0.9 }));
+      this.envOn(ice, 1.8);
+      const cone = this.g('bioIce', () => new THREE.ConeGeometry(0.11, 1, 6)), b = this.builder();
+      for (const d of spots(16, deco, 0.8)) { const n = 3 + Math.floor(rnd() * 4);
+        for (let k = 0; k < n; k++) { const h = 0.35 + rnd() * 0.7, a = rnd() * TAU, tl = 0.15 + rnd() * 0.45; b.add(ice, cone, d.x + Math.cos(a) * 0.12, h * 0.42, d.z + Math.sin(a) * 0.12, Math.sin(a) * tl, 0, -Math.cos(a) * tl, 1 + rnd() * 0.6, h, 1 + rnd() * 0.6); } }
+      const drift = M.drift || (M.drift = this.std('#e9eef3', 0, 0.9));
+      for (const d of spots(10, null, 1.4)) b.add(drift, mound, d.x, -0.02, d.z, 0, rnd() * TAU, 0, 1.2 + rnd() * 1.8, 0.18 + rnd() * 0.3, 0.7 + rnd() * 1.1);
+      W3.add(b.build('ice'));
+      pools(spots(10, deco, 0.6), M.frozen || (M.frozen = poolMat('#8fb8d2', 0.12, 0.8)), 0.02, 1.3);
+    } else if (B === BI.autumn) {
+      // Herbst: Falllaub auf Boden und Brett
+      const n = PHONE ? 700 : 1600, geo = this.g('bioLeaf', () => { const q = new THREE.PlaneGeometry(0.075, 0.05); q.rotateX(-Math.PI / 2); return q; });
+      const mat = M.leaf || (M.leaf = this.std('#ffffff', 0, 0.85, { side: THREE.DoubleSide }));
+      const im = new THREE.InstancedMesh(geo, mat, n), d = new THREE.Object3D(), col = new THREE.Color(), pal = ['#8a3a12', '#a5501a', '#6e2a10', '#b8742a', '#5a3a1e'];
+      let k = 0;
+      for (let i = 0; i < n * 3 && k < n; i++) { const x = (rnd() * 2 - 1) * 19, z = (rnd() * 2 - 1) * 12, q = inBoard(x, z); if (q ? isPath(q.c, q.r) && rnd() < 0.8 : !freeOut(x, z, 0.2)) continue;
+        d.position.set(x, 0.014 + rnd() * 0.01, z); d.rotation.set((rnd() - 0.5) * 0.4, rnd() * TAU, (rnd() - 0.5) * 0.4); d.scale.setScalar(0.7 + rnd() * 0.8); d.updateMatrix(); im.setMatrixAt(k, d.matrix); im.setColorAt(k, col.set(pal[Math.floor(rnd() * pal.length)]).multiplyScalar(0.8 + rnd() * 0.4)); k++; }
+      im.count = k; im.receiveShadow = true; W3.add(im);
+    } else if (B === BI.green) {
+      // Ödland: giftig schimmernde Tümpel im Umland
+      pools(spots(9, deco, 0.9), M.toxic || (M.toxic = poolMat('#0b0f09', 0.05, 0.85, '#2a4a10', 0.1)), 0.018, 1.2);
+    }
   },
   /** Kriegsspuren im Umland: Panzersperren aus gekreuzten Stahlträgern, ausgebrannte Kettenfahrzeuge mit Brandfleck */
   buildWar(W3, { traps, wrecks }, rnd) {
