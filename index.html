@@ -10157,7 +10157,7 @@ class Game {
     } else {
       const p = this.particles, col = e.cfg.color;
       p.flash(e.x, e.y, e.radius * 2.6, '#ffb347', 0.18);
-      p.burst(e.x, e.y, { count: 10, colors: [col, GFX.shade(col, -0.4), '#3a3f47'], speed: 120, life: 1.1, size: 3.5, type: 'debris', gravity: 260, drag: 1.5, z: enemyZ(e) });
+      p.burst(e.x, e.y, { count: 10, colors: [GFX.shade(col, -0.45), GFX.shade(col, -0.65), '#3a2c26', '#2b2e33'], speed: 120, life: 1.1, size: 3.5, type: 'debris', gravity: 260, drag: 1.5, z: enemyZ(e) });
       p.burst(e.x, e.y, { count: 12, colors: ['#ffd04a', '#ff8a2a', '#fff3b0'], speed: 150, life: 0.4, size: 2, type: 'spark', z: enemyZ(e) });
       p.burst(e.x, e.y, { count: 5, colors: ['#ffb347', '#ff6a2a'], speed: 60, life: 0.35, size: 4, type: 'glow', z: enemyZ(e) });
       p.smoke(e.x, e.y, 6, 0.6, enemyZ(e)); p.smoke(e.x, e.y, 5, 0.6, enemyZ(e));
@@ -11004,6 +11004,20 @@ const R3D = {
       gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
       g.fillStyle = gr; g.fillRect(0, 0, w, w);
     }, false, false);
+    // Rauchballen: wolkiges Rauschen in einer weichen Kugel statt einer glatten Scheibe (R = Dichte)
+    this.texSmoke = this.canvasTex(128, 128, (g, w) => {
+      const N = 16, grid = [], hash = (i, j, o) => { const v = Math.sin((i % N) * 127.1 + (j % N) * 311.7 + o * 74.7) * 43758.5453; return v - Math.floor(v); };
+      const vn = (x, y, o) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+        const a = hash(i, j, o), b = hash(i + 1, j, o), c = hash(i, j + 1, o), d = hash(i + 1, j + 1, o); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+      const im = g.createImageData(w, w), D = im.data;
+      for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
+        const nx = x / w, ny = y / w, dx = nx - 0.5, dy = ny - 0.5, r = Math.sqrt(dx * dx + dy * dy) * 2;
+        let f = 0, amp = 0.5, fr = 4; for (let o = 0; o < 4; o++) { f += amp * vn(nx * fr + 3, ny * fr + 7, o); amp *= 0.5; fr *= 2; }
+        const fall = Math.max(0, 1 - r * r); const dens = Math.max(0, Math.min(1, fall * fall * (0.35 + 1.25 * f) - 0.06 * r));
+        const k = (y * w + x) * 4; D[k] = D[k + 1] = D[k + 2] = Math.round(255 * Math.pow(dens, 0.9)); D[k + 3] = 255;
+      }
+      g.putImageData(im, 0, 0);
+    }, false, false);
     // Grasbüschel (Alpha-Textur)
     this.texTuft = this.canvasTex(128, 128, (g, w, h) => {
       for (let i = 0; i < 22; i++) {
@@ -11044,6 +11058,8 @@ const R3D = {
       eyeRed: this.glowMat('#ff2a1a', 6), eyeCyan: this.glowMat('#5ff4ff', 5), eyeAmber: this.glowMat('#ffb020', 5),
       lampBulb: this.glowMat('#ffd890', 7), coreGlow: this.glowMat('#ffd25a', 4), portalGlow: this.glowMat('#ff6a1a', 6),
     };
+    // Felsen: Gesteinsmaserung, Risse und Farbflecken statt glatter Einfarb-Brocken
+    this.stoneMat(M.rock); this.stoneMat(M.rock2);
     for (const [k, v] of [['copper', 2.0], ['metal', 1.8], ['steel', 2.2], ['dark', 1.5], ['gold', 2.2], ['panel', 1.5], ['glass', 2.5], ['black', 1.2], ['white', 1.2]]) M[k].envMapIntensity = v;
     this.paints = {};
     for (const [k, c] of Object.entries(CONFIG.towers)) {
@@ -12277,6 +12293,38 @@ const R3D = {
     mat.userData.rim = true;
     return mat;
   },
+  stoneMat(m) {
+    m.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSP;').replace('#include <begin_vertex>', `#include <begin_vertex>
+        vSP = position * 6.0;
+        #ifdef USE_INSTANCING
+          vSP += instanceMatrix[3].xyz * 3.7;
+        #endif`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec3 vSP;
+        float sh3(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+        float sn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(sh3(i), sh3(i + vec3(1,0,0)), f.x), mix(sh3(i + vec3(0,1,0)), sh3(i + vec3(1,1,0)), f.x), f.y),
+                     mix(mix(sh3(i + vec3(0,0,1)), sh3(i + vec3(1,0,1)), f.x), mix(sh3(i + vec3(0,1,1)), sh3(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+        float sN = sn3(vSP) * 0.5 + sn3(vSP * 2.3 + 7.1) * 0.3 + sn3(vSP * 5.7 + 3.3) * 0.2;
+        float sG = sn3(vSP * 9.0), sF = sn3(vSP * 23.0 + 5.0), sC = smoothstep(0.62, 0.35, sN);
+        diffuseColor.rgb *= (0.62 + 0.55 * sN) * (1.0 - 0.25 * sC) * (0.86 + 0.16 * sG + 0.08 * sF);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.86, 0.9, 0.8), smoothstep(0.55, 0.75, sn3(vSP * 0.7 + 21.0)));`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n        roughnessFactor = clamp(roughnessFactor - 0.18 * sG + 0.1 * sC, 0.3, 1.0);')
+        // Feine Gesteinsrauheit als Relief (Ableitungen im Bildraum wie bei einer Bump-Map)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {
+          float bh = sn3(vSP * 3.1) * 0.45 + sG * 0.3 + sF * 0.25;
+          vec2 dH = vec2(dFdx(bh), dFdy(bh)) * 2.2;
+          vec3 sx = normalize(dFdx(-vViewPosition)), sy = normalize(dFdy(-vViewPosition)), r1 = cross(sy, normal), r2 = cross(normal, sx);
+          float det = dot(sx, r1) * faceDirection;
+          normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2));
+        }`);
+    };
+    m.customProgramCacheKey = () => 'stone' + (m.vertexColors ? 'v' : '') + (m.flatShading ? 'f' : '');
+    return m;
+  },
   /** Material mit Schmutz-/Rostschlieren für Modelle ohne Textur (Titan-Koloss) */
   grimeMat(color, metalness, roughness, extra = {}) {
     const m = this.std(color, metalness, roughness, Object.assign({ envMapIntensity: 1.4 }, extra));
@@ -13191,9 +13239,13 @@ const R3D = {
       const ice = this.iceMat();
       addMesh(this.blobGeo(7.1, 4.2, 3.2, 1.75, 41, 0.006), bank); addMesh(this.blobGeo(7.1, 4.2, 2.8, 1.45, 41, 0.016), ice);
       addMesh(this.blobGeo(1, -4.7, 1.6, 0.95, 42, 0.006), bank); addMesh(this.blobGeo(1, -4.7, 1.3, 0.7, 42, 0.016), ice);
-      const R = seededRandom(43), shard = this.g('iceShard', () => { const g = new THREE.OctahedronGeometry(0.16, 0); g.scale(1, 1.8, 0.8); return g; });
-      const iceB = M.iceBlock || (M.iceBlock = this.std('#cfe6f2', 0.1, 0.2, { transparent: true, opacity: 0.92 }));
-      for (let i = 0; i < 14; i++) { const a = R() * TAU, r = 0.85 + R() * 0.25, s = 0.6 + R() * 1.2; b.add(iceB, shard, 7.1 + Math.cos(a) * 3 * r, 0.06 * s, 4.2 + Math.sin(a) * 1.6 * r, (R() - 0.5) * 0.8, R() * TAU, (R() - 0.5) * 0.8, s); }
+      // Eiskristalle: sechseckige Säulen mit Spitze, in Gruppen schräg aus dem Ufer gewachsen
+      const R = seededRandom(43), shard = this.g('iceShard2', () => { const p = new THREE.CylinderGeometry(0.075, 0.09, 0.34, 6, 1); p.translate(0, 0.17, 0); const c = new THREE.ConeGeometry(0.075, 0.2, 6, 1); c.translate(0, 0.44, 0);
+        const g = THREE.mergeGeometries([p.toNonIndexed(), c.toNonIndexed()]); g.computeVertexNormals(); return g; });
+      const iceB = M.iceBlock || (M.iceBlock = this.std('#7ea6c0', 0.05, 0.07, { transparent: true, opacity: 0.86, flatShading: true, envMapIntensity: 2.4, emissive: new THREE.Color('#0d2a3a'), emissiveIntensity: 0.6 }));
+      for (let i = 0; i < 9; i++) { const a = R() * TAU, r = 0.85 + R() * 0.25, cx = 7.1 + Math.cos(a) * 3 * r, cz = 4.2 + Math.sin(a) * 1.6 * r, n = 2 + (R() * 3 | 0);
+        for (let j = 0; j < n; j++) { const s = (0.7 + R() * 1.1) * (j ? 0.75 : 1.15), lean = 0.15 + R() * 0.55, dir = R() * TAU;
+          b.add(iceB, shard, cx + (R() - 0.5) * 0.25, -0.02, cz + (R() - 0.5) * 0.2, Math.cos(dir) * lean, R() * TAU, Math.sin(dir) * lean, s * 0.9, s, s * 0.9); } }
       stones(7.1, 4.2, 3, 1.6, 8, R); stones(1, -4.7, 1.4, 0.8, 5, R);
       const mound = this.g('bioMound', () => new THREE.SphereGeometry(1, 28, 10, 0, TAU, 0, Math.PI / 2)), snowM = M.snowMound || (M.snowMound = this.std('#eef4f8', 0, 0.75));
       for (let i = 0; i < 6; i++) { const x = 9.2 + (R() - 0.5) * 0.6, z = -1.6 + i * 0.6; b.add(snowM, mound, x, 0, z, 0, R() * TAU, 0, 0.5 + R() * 0.3, 0.12 + R() * 0.08, 0.35 + R() * 0.2); }
@@ -13210,7 +13262,16 @@ const R3D = {
       for (const a of [0.6, 2.5, 4]) b.add(M.metal, pipe, cx + Math.cos(a) * 1.6, 0.1, cz + Math.sin(a) * 1.6, Math.PI / 2, -a + Math.PI / 2, 0, 1, 0.8, 1);
       // Kühlturm (Hyperboloid)
       const tower = this.g('coolTower', () => { const pts = []; for (let i = 0; i <= 14; i++) { const t = i / 14, r = 0.95 - Math.sin(t * Math.PI * 0.8) * 0.36 + t * t * 0.1; pts.push(new THREE.Vector2(r, t * 3.2)); } return new THREE.LatheGeometry(pts, 32); });
-      const tm = M.towerC || (M.towerC = this.std('#7b7872', 0, 0.9, { side: THREE.DoubleSide }));
+      // Beton mit Schalungsringen, Regenschlieren und Ruß an der Krone statt glattem Kunststoff
+      const tm = M.towerC || (M.towerC = this.std('#d6d0c6', 0, 0.92, { side: THREE.DoubleSide, map: this.canvasTex(256, 256, (g, w, h) => {
+        const r = seededRandom(913); g.fillStyle = '#9c978e'; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 2600; i++) { const v = 90 + r() * 90 | 0; g.fillStyle = `rgba(${v},${v - 4},${v - 10},0.13)`; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 2); }
+        for (let i = 1; i < 14; i++) { const y = i / 14 * h; g.fillStyle = 'rgba(30,26,22,0.16)'; g.fillRect(0, y, w, 1.2); g.fillStyle = 'rgba(255,250,240,0.06)'; g.fillRect(0, y + 1.2, w, 1); }
+        for (let i = 0; i < 70; i++) { const x = r() * w, y0 = r() * h * 0.5, len = 30 + r() * 170, wd = 0.8 + r() * 3.5, gr = g.createLinearGradient(0, y0, 0, y0 + len);
+          gr.addColorStop(0, `rgba(36,30,25,${0.15 + r() * 0.3})`); gr.addColorStop(1, 'rgba(36,30,25,0)'); g.fillStyle = gr; g.fillRect(x, y0, wd, len); }
+        let gr = g.createLinearGradient(0, 0, 0, h * 0.3); gr.addColorStop(0, 'rgba(16,14,12,0.85)'); gr.addColorStop(1, 'rgba(16,14,12,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h * 0.3);
+        gr = g.createLinearGradient(0, h, 0, h * 0.78); gr.addColorStop(0, 'rgba(48,38,28,0.55)'); gr.addColorStop(1, 'rgba(48,38,28,0)'); g.fillStyle = gr; g.fillRect(0, h * 0.78, w, h * 0.22);
+      }) }));
       b.add(tm, tower, -9.1, 0.32, -3.9, 0, 0, 0, 1, 0.9, 1); b.add(M.concreteDark, this.g('coolBase', () => new THREE.CylinderGeometry(1.0, 1.05, 0.08, 32)), -9.1, 0.04, -3.9);
       // schräge Stützen unter dem Mantel (typischer Kühlturm-Fuß)
       for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; b.add(M.concrete, this.g('coolLeg', () => new THREE.CylinderGeometry(0.03, 0.03, 1, 5)), -9.1 + Math.cos(a) * 0.96, 0.18, -3.9 + Math.sin(a) * 0.96, 0, -a, (i % 2 ? 1 : -1) * 0.45, 1, 0.4, 1); }
@@ -14067,12 +14128,17 @@ const R3D = {
       transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
       // Punktgröße höchstens uMax (ein Teil der Bildhöhe); zu große Punkte werden zusätzlich durchsichtiger –
       // sonst werden Rauch und Glühen beim Heranzoomen auf kleinen Bildschirmen zu flächigem Nebel
-      vertexShader: `attribute float size; attribute vec4 col; varying vec4 vCol; uniform float uScale; uniform float uMax;
-        void main(){ vCol = col; vec4 mv = modelViewMatrix * vec4(position, 1.0); float ps = size * uScale / max(0.1, -mv.z);
+      vertexShader: `attribute float size; attribute vec4 col; varying vec4 vCol; varying float vRot; uniform float uScale; uniform float uMax;
+        void main(){ vCol = col; vRot = position.x * 1.3 + position.y * 0.55 + position.z * 1.7; vec4 mv = modelViewMatrix * vec4(position, 1.0); float ps = size * uScale / max(0.1, -mv.z);
           gl_PointSize = min(uMax, ps); vCol.a *= min(1.0, pow(uMax / max(ps, 1.0), 1.5)); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: additive
         ? `varying vec4 vCol; uniform sampler2D uTex; void main(){ float a = texture2D(uTex, gl_PointCoord).r; gl_FragColor = vec4(vCol.rgb * vCol.a * a, 1.0); }`
-        : `varying vec4 vCol; uniform sampler2D uTex; void main(){ float a = texture2D(uTex, gl_PointCoord).r; a = smoothstep(0.0, 0.7, a); gl_FragColor = vec4(vCol.rgb, vCol.a * a); }`,
+        : `varying vec4 vCol; varying float vRot; uniform sampler2D uTex; void main(){
+            vec2 q = gl_PointCoord - 0.5; float cs = cos(vRot), sn = sin(vRot); vec2 uv = vec2(cs * q.x - sn * q.y, sn * q.x + cs * q.y) + 0.5;
+            vec2 lq = q + vec2(0.05, 0.09); vec2 luv = vec2(cs * lq.x - sn * lq.y, sn * lq.x + cs * lq.y) + 0.5;
+            float d = texture2D(uTex, uv).r, dl = texture2D(uTex, luv).r;
+            float lit = clamp(0.62 + (d - dl) * 2.2 + (0.5 - gl_PointCoord.y) * 0.35, 0.35, 1.3);
+            gl_FragColor = vec4(vCol.rgb * lit, vCol.a * smoothstep(0.02, 0.48, d)); }`,
     });
     const mkPoints = (n, additive) => {
       const g = new THREE.BufferGeometry();
@@ -14083,6 +14149,7 @@ const R3D = {
       this.scene.add(p); return p;
     };
     const glow = mkPoints(N, true), smoke = mkPoints(NS, false);
+    smoke.material.uniforms.uTex.value = this.texSmoke || this.texGlow;
     // Funken als Lichtstreifen
     const lg = new THREE.BufferGeometry();
     lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 6), 3).setUsage(THREE.DynamicDrawUsage));
@@ -14094,7 +14161,11 @@ const R3D = {
     }));
     lines.frustumCulled = false; lines.renderOrder = 11; this.scene.add(lines);
     // Trümmer
-    const debris = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.6, 0.8), this.std('#ffffff', 0.6, 0.5), ND);
+    // Trümmer als unregelmäßige, kantige Brocken statt glatter Würfel
+    const chunkG = (() => { const r = seededRandom(4242), g = new THREE.IcosahedronGeometry(0.62, 0), P = g.attributes.position, key = {};
+      for (let i = 0; i < P.count; i++) { const k = P.getX(i).toFixed(3) + P.getY(i).toFixed(3) + P.getZ(i).toFixed(3), f = key[k] ?? (key[k] = 0.7 + r() * 0.55); P.setXYZ(i, P.getX(i) * f, P.getY(i) * f * 0.62, P.getZ(i) * f * 0.85); }
+      g.computeVertexNormals(); return g; })();
+    const debris = new THREE.InstancedMesh(chunkG, this.std('#ffffff', 0.35, 0.62, { flatShading: true }), ND);
     debris.castShadow = true; debris.frustumCulled = false; debris.count = 0; this.scene.add(debris);
     debris.setColorAt(0, new THREE.Color());
     // Schockwellen-Ringe
