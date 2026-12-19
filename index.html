@@ -9352,6 +9352,7 @@ const ACHIEVEMENTS = [
   { id: 'weekly1',   icon: '🏆', name: 'Wochensieger',         desc: 'Gewinne ein Wochenevent.', stars: 2, prog: p => [p.stats.weeklyWins, 1] },
   { id: 'weekly4',   icon: '🎖️', name: 'Eventjäger',           desc: 'Gewinne 4 Wochenevents.', stars: 3, prog: p => [p.stats.weeklyWins, 4] },
   { id: 'streak25',  icon: '🩸', name: 'Apokalypse',           desc: 'Schaffe eine Abschuss-Serie von 25 Bestien (Stufe Apokalypse).', stars: 2, test: (p, g) => !!g && (g.stats.bestStreak || 0) >= 25 },
+  { id: 'quest20',   icon: '📜', name: 'Auftragsprofi',        desc: 'Erfülle insgesamt 20 Tagesaufträge.', stars: 2, test: p => (p.questDone || 0) >= 20 },
   { id: 'relic5',    icon: '🏺', name: 'Reliquienhüter',       desc: 'Sammle 5 Reliquien in einem einzigen Spiel.', test: (p, g) => !!g && (g.relics || []).length >= 5 },
   { id: 'vet3',      icon: '🎖️', name: 'Lebende Legende',      desc: 'Bringe einen Turm in einem Spiel auf den Veteranen-Rang Legende (180 Abschüsse).', test: (p, g) => !!g && g.towers.some(t => (t.vet || 0) >= 3) },
   { id: 'login7',    icon: '🎁', name: 'Treue Wacht',          desc: 'Hole den Tagesbonus 7 Tage am Stück ab.', stars: 2, prog: p => [Math.min(7, (p.login && p.login.best) || 0), 7] },
@@ -9413,7 +9414,7 @@ const Meta = {
       const d = this.questDef(q.id); if (!d || d.ev !== ev || q.done) continue;
       q.prog = d.max ? Math.max(q.prog, n) : q.prog + n;
       if (q.prog >= q.n) {
-        q.prog = q.n; q.done = true; changed = true; p.questStars = (p.questStars || 0) + CONFIG.quests.reward;
+        q.prog = q.n; q.done = true; changed = true; p.questStars = (p.questStars || 0) + CONFIG.quests.reward; p.questDone = (p.questDone || 0) + 1;
         if (typeof UI !== 'undefined') UI.toast({ id: 'q_' + q.id, icon: d.icon, name: 'Auftrag erfüllt', desc: this.questText(q), kicker: 'Tagesauftrag · +' + CONFIG.quests.reward + ' ★' });
       }
     }
@@ -10040,6 +10041,7 @@ class Game {
     this.shakeIt(18);
     this.floatText(n.x - 40, n.y - T * 1.2, hits ? '☢ ' + hits + ' getroffen' : '☢ Einschlag', '#ffd27a', 18);
     this.sfx('nuke');
+    if (typeof R3D !== 'undefined' && R3D.ok && !this.selftest) R3D.nukeFx(n.x, n.y, N.radius);
   }
 
   /* ---------- Effekte ---------- */
@@ -14653,6 +14655,32 @@ const R3D = {
     this._g = this._s = this._l = this._d = 0;
   },
   /** Kurzes Punktlicht aus dem Pool (life 0 = nur für diesen Frame) */
+  /** Atombombe in 3D: Feuerball, zwei Druckwellen über den Boden, Pilzwolke mit glühendem Kern, Lichtblitz */
+  nukeFx(px, py, Rt) {
+    const x = this.X(px), z = this.Z(py), W = this.world || this.scene;
+    const G = this._nkG || (this._nkG = { sph: new THREE.SphereGeometry(1, 32, 16), ring: (() => { const r = new THREE.RingGeometry(0.84, 1, 80); r.rotateX(-Math.PI / 2); return r; })(), ring2: (() => { const r = new THREE.RingGeometry(0.955, 1, 96); r.rotateX(-Math.PI / 2); return r; })(), cyl: new THREE.CylinderGeometry(0.2, 0.42, 1, 20, 1, true) });
+    const mk = (geo, color) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.position.set(x, 0.06, z); m.renderOrder = 7; m.frustumCulled = false; W.add(m); return m; };
+    const capMat = new THREE.MeshStandardMaterial({ color: '#3a2c24', roughness: 1, metalness: 0, emissive: new THREE.Color('#ff5a14'), emissiveIntensity: 2.2, transparent: true, opacity: 0, depthWrite: false });
+    const cap = new THREE.Mesh(G.sph, capMat), stem = new THREE.Mesh(G.cyl, capMat); cap.position.set(x, 0.5, z); stem.position.set(x, 0.25, z); cap.renderOrder = stem.renderOrder = 6; W.add(cap); W.add(stem);
+    (this.bigFx || (this.bigFx = [])).push({ t: 0, dur: 4.2, x, z, R: Rt, ball: mk(G.sph, new THREE.Color(4, 2.1, 0.7)), wave: mk(G.ring, new THREE.Color(2.4, 1.5, 0.7)), wave2: mk(G.ring2, new THREE.Color(1.5, 0.75, 0.32)), cap, stem, capMat });
+    this.nkFlash = 1;
+  },
+  updBigFx(dt) {
+    for (const f of this.bigFx) {
+      f.t += dt; const t = f.t, R = f.R, out = k => 1 - Math.pow(1 - k, 3);
+      const kb = Math.min(1, t / 0.35); f.ball.visible = t < 1.2; f.ball.scale.setScalar(0.15 + R * 0.7 * out(kb)); f.ball.position.y = 0.25 + t * 0.7; f.ball.material.opacity = Math.max(0, 1 - t / 1.2);
+      const kw = Math.min(1, t / 0.8); f.wave.scale.setScalar(0.3 + R * 2.4 * out(kw)); f.wave.material.opacity = 0.95 * (1 - kw);
+      const kw2 = Math.min(1, Math.max(0, (t - 0.12) / 1.2)); f.wave2.scale.setScalar(0.3 + R * 3.3 * out(kw2)); f.wave2.material.opacity = kw2 > 0 ? 0.6 * Math.pow(1 - kw2, 1.6) : 0;
+      const km = Math.min(1, t / 2.4), e = 1 - Math.pow(1 - km, 2), H = 0.45 + e * 2.7;
+      f.cap.position.y = H; f.cap.scale.set(0.3 + e * R * 0.5, 0.2 + e * R * 0.26, 0.3 + e * R * 0.5);
+      f.stem.position.y = H / 2; f.stem.scale.set(0.7 + e * 0.7, H, 0.7 + e * 0.7);
+      f.capMat.emissiveIntensity = 2.2 * Math.max(0, 1 - t / 1.8) + 0.12;
+      f.capMat.opacity = t < f.dur - 1.3 ? Math.min(1, t * 5) * 0.9 : Math.max(0, 0.9 * (f.dur - t) / 1.3);
+      if (t < 1.5) this.light(f.x, 1.4, f.z, '#ffb060', 14 * (1 - t / 1.5), 0);
+    }
+    this.bigFx = this.bigFx.filter(f => { if (f.t < f.dur) return true; for (const m of [f.ball, f.wave, f.wave2, f.cap, f.stem]) if (m.parent) m.parent.remove(m); f.ball.material.dispose(); f.wave.material.dispose(); f.wave2.material.dispose(); f.capMat.dispose(); return false; });
+    if (this.nkFlash > 0) { this.nkFlash = Math.max(0, this.nkFlash - dt * 2.2); const fk = Settings.get('flash') ? 1 : 0.25; this.renderer.toneMappingExposure = this._expBase * (1 + this.nkFlash * this.nkFlash * 1.3 * fk); }
+  },
   light(x, y, z, color, power, life) {
     let L = this.plights.find(l => l.life <= 0 && !l.frame);
     if (!L) { L = this.plights.reduce((a, b) => (a.power * a.life < b.power * b.life ? a : b)); }
@@ -14744,6 +14772,7 @@ const R3D = {
     if (this.map !== game.map) this.setMap(game.map);
     const dt = game.paused ? 0 : realDt * game.speed * (game.slowmo > 0 ? 0.22 : 1);
     this.time += realDt; this.uTime.value = this.time;
+    if ((this.bigFx && this.bigFx.length) || this.nkFlash > 0) this.updBigFx(realDt);
     if (this.M && this.M.lava) { const k = 0.74 + 0.18 * Math.sin(this.time * 1.3) + 0.08 * Math.sin(this.time * 3.7 + 1); this.M.lava.color.setRGB(2.25 * k, 0.52 * k, 0.08 * k); }   // Lava atmet langsam
     this.sync(game, dt);
     this.updateCamera(game, realDt);
