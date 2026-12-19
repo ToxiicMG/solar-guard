@@ -505,6 +505,27 @@
   .mus-row{display:flex;align-items:center;gap:12px;margin:2px 0 8px;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-family:var(--cond);text-transform:uppercase;letter-spacing:.08em;font-size:14px}
   .mus-row span{white-space:nowrap}
   .mus-row b{min-width:48px;text-align:right;color:var(--amber)}
+  .end-stars.anim .st{display:inline-block;transform:scale(0);animation:starPop .55s cubic-bezier(.2,1.6,.4,1) forwards}
+  .end-stars.anim .st.off{color:rgba(255,255,255,.14);text-shadow:none}
+  @keyframes starPop{0%{transform:scale(0) rotate(-40deg);opacity:0}60%{transform:scale(1.35) rotate(8deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+  .end-rank{margin:12px 0 4px;padding:10px 14px;background:rgba(255,255,255,.04);border:1px solid rgba(242,165,28,.28);clip-path:var(--cut-s)}
+  .end-rank .er-h{display:flex;justify-content:space-between;gap:12px;font-family:var(--cond);text-transform:uppercase;letter-spacing:.1em;font-size:13px;color:#c9d2db}
+  .end-rank .er-h b{color:var(--amber)}
+  .end-rank.up{border-color:var(--amber);box-shadow:0 0 24px rgba(242,165,28,.25) inset}
+  .end-rank.up .er-h b{animation:rankGlow 1.2s ease-in-out 1.6s 3}
+  @keyframes rankGlow{50%{color:#fff;text-shadow:0 0 14px #f2a51c}}
+  .er-bar{height:8px;margin-top:8px;background:rgba(0,0,0,.45);overflow:hidden}
+  .er-bar i{display:block;height:100%;width:calc(var(--p0) * 100%);background:linear-gradient(90deg,#b8740f,#f2a51c,#ffd37a);animation:rankFill 1.4s cubic-bezier(.3,.8,.3,1) 1.1s forwards}
+  @keyframes rankFill{to{width:calc(var(--p1) * 100%)}}
+  .end-next{display:flex;gap:14px;align-items:center;margin:10px 0 2px;padding:8px;background:linear-gradient(90deg,rgba(242,165,28,.12),rgba(255,255,255,.02));border:1px solid rgba(242,165,28,.35);clip-path:var(--cut-s);opacity:0;animation:fadeUp .6s ease 1.9s forwards}
+  .end-next img{width:132px;height:79px;object-fit:cover;border:1px solid rgba(255,255,255,.12)}
+  .end-next small{display:block;font-family:var(--cond);letter-spacing:.14em;color:var(--amber);font-size:12px}
+  .end-next b{display:block;font-family:var(--serif);font-size:22px;text-transform:uppercase;letter-spacing:.06em}
+  .end-next span{font-family:var(--cond);font-size:15px;color:#9fe0b0}
+  .end-tip{margin:12px 0 2px;padding:10px 14px;background:rgba(200,50,40,.1);border:1px solid rgba(255,90,60,.35);clip-path:var(--cut-s);display:flex;flex-direction:column;gap:4px;font-family:var(--cond)}
+  .end-tip b{color:#ff9b80;font-size:15px;letter-spacing:.04em}
+  .end-tip span{color:#d7dde3;font-size:15px}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
   /* ---------- Handy quer: Spielfeld maximal, Werkstatt als schmale Leiste rechts, Infos als schwebende Karte ---------- */
   @media (max-height: 520px) and (orientation: landscape){
     #app{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
@@ -8602,9 +8623,21 @@ class Tower {
         default: v = e.traveled;
       }
       if (this.cfg.airFirst && e.flying) v += 1e9;
-      if (v > bestVal) { bestVal = v; best = e; }
+      if (v > bestVal && (!this.needLos || e.flying || this.losClear(e))) { bestVal = v; best = e; }
     }
     return best;
+  }
+  /** Direktfeuer (Laser, Blaster, Railgun) braucht freie Schusslinie: kein anderer Turm darf zwischen Turm und Bodenbestie stehen */
+  get needLos() { return this.type === 'laser' || this.type === 'blaster' || this.type === 'rail'; }
+  losClear(e) {
+    const ax = this.x, ay = this.y, dx = e.x - ax, dy = e.y - ay, L2 = dx * dx + dy * dy; if (L2 < 1 || typeof game === 'undefined' || !game) return true;
+    const R2 = (T * 0.36) ** 2;
+    for (const o of game.towers) {
+      if (o === this || o.cfg.kind === 'wall') continue;
+      const t = ((o.x - ax) * dx + (o.y - ay) * dy) / L2; if (t <= 0.02 || t >= 0.98) continue;
+      const px = ax + dx * t - o.x, py = ay + dy * t - o.y; if (px * px + py * py < R2) return false;
+    }
+    return true;
   }
   aimAt(t, dt, instant) {
     const desired = Math.atan2(t.y - this.y, t.x - this.x);
@@ -9992,7 +10025,8 @@ class Game {
     e.alive = false;
     if (e.wave) e.wave.alive--;
     this.stats.leaked++;
-    const lost = e.chief ? CONFIG.chiefLives : e.cfg.lives;   // Endboss im Ziel kostet viele Leben
+    const lost = e.chief ? CONFIG.chiefLives : e.cfg.lives;
+    (this.stats.leakT || (this.stats.leakT = {}))[e.type] = (this.stats.leakT[e.type] || 0) + lost;   // Endboss im Ziel kostet viele Leben
     if (!this.demo) { this.lives = Math.max(0, this.lives - lost); this.waveRec(e.wave ? e.wave.number : this.waveNumber).leaked += lost; }
     this.flash = 0.4;
     this.particles.burst(e.x, e.y, { count: 16, colors: ['#ff4d4d', '#ffd84a'], speed: 140, life: 0.5, size: 2, type: 'spark' });
@@ -10582,6 +10616,21 @@ const R3D = {
       g.fillStyle = '#8a7258'; g.fillRect(0, 0, w, h);
       for (let i = 0; i < 1800; i++) { const v = 90 + rnd() * 80; g.fillStyle = `rgba(${v},${v * 0.85},${v * 0.7},0.5)`; const s = 1 + rnd() * 4; g.fillRect(rnd() * w, rnd() * h, s, s); }
     });
+    // Ödland-Boden: festgefahrene Erde, Schotter, Asche, trockene Halme (kachelbar)
+    this.texWaste = this.canvasTex(512, 512, (g, w, h) => {
+      g.fillStyle = '#5e5549'; g.fillRect(0, 0, w, h);
+      const wrap = (fn) => { for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { g.save(); g.translate(ox, oy); fn(); g.restore(); } };
+      for (let i = 0; i < 140; i++) { const x = rnd() * w, y = rnd() * h, r = 18 + rnd() * 70, d = rnd() < 0.5, a = 0.08 + rnd() * 0.16;
+        wrap(() => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, d ? `rgba(40,34,28,${a})` : `rgba(150,138,118,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }); }
+      for (let i = 0; i < 2600; i++) { const x = rnd() * w, y = rnd() * h, r = 0.9 + rnd() * rnd() * 5, l = 105 + rnd() * 90, wm = rnd() * 14;
+        wrap(() => { g.fillStyle = 'rgba(15,12,10,0.45)'; g.beginPath(); g.ellipse(x + r * 0.35, y + r * 0.35, r, r * 0.75, 0, 0, TAU); g.fill();
+          g.fillStyle = `rgb(${l + wm | 0},${l | 0},${l - wm | 0})`; g.beginPath(); g.ellipse(x, y, r, r * 0.75, rnd() * 3, 0, TAU); g.fill();
+          g.fillStyle = 'rgba(255,248,235,0.18)'; g.beginPath(); g.ellipse(x - r * 0.3, y - r * 0.3, r * 0.45, r * 0.3, 0, 0, TAU); g.fill(); }); }
+      g.lineCap = 'round';
+      for (let i = 0; i < 700; i++) { const x = rnd() * w, y = rnd() * h, a = -Math.PI / 2 + (rnd() - 0.5) * 1.6, L = 4 + rnd() * 11;
+        wrap(() => { g.strokeStyle = `rgba(${150 + rnd() * 40 | 0},${132 + rnd() * 30 | 0},${88 + rnd() * 20 | 0},${0.25 + rnd() * 0.35})`; g.lineWidth = 0.7 + rnd() * 0.8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }); }
+      for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(${rnd() < 0.6 ? '20,17,14' : '210,200,185'},${rnd() * 0.25})`; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 1.5, 1 + rnd() * 1.5); }
+    });
     // Weg aus Panzerplatten: versetzte Ferrobeton-/Stahlplatten (eine Textur = 2 × 2 Felder), Fugen, Fasen, Bolzen, Riffelblech, Rost, Öl
     this.texPlate = this.canvasTex(512, 512, (g, w, h) => {
       g.fillStyle = '#26262a'; g.fillRect(0, 0, w, h);
@@ -10658,7 +10707,7 @@ const R3D = {
     this.texTuft = this.canvasTex(128, 128, (g, w, h) => {
       for (let i = 0; i < 22; i++) {
         const x = w * 0.5 + (rnd() - 0.5) * w * 0.7, top = h * (0.05 + rnd() * 0.45), bend = (rnd() - 0.5) * 30;
-        g.strokeStyle = `hsl(${80 + rnd() * 25},${45 + rnd() * 20}%,${28 + rnd() * 20}%)`; g.lineWidth = 3 + rnd() * 3; g.lineCap = 'round';
+        g.strokeStyle = `hsl(${32 + rnd() * 18},${22 + rnd() * 20}%,${42 + rnd() * 22}%)`; g.lineWidth = 2.5 + rnd() * 2.5; g.lineCap = 'round';
         g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + bend * 0.3, (h + top) / 2, x + bend, top); g.stroke();
       }
     }, false);
@@ -10673,7 +10722,7 @@ const R3D = {
     const A = typeof ASSETS !== 'undefined' && ASSETS.ready;
     this.texGrass = mk(A && ASSETS.tex.grass, this.texGrassFallback);
     this.texRoad = this.texPlate || mk(A && ASSETS.tex.road, this.texRoadFallback);
-    if (this.matGround) { this.matGround.map = this.texGrass; this.matGround.needsUpdate = true; }
+    if (this.matGround) { this.matGround.map = this.biome && this.biome.snow ? this.texGrass : (this.texWaste || this.texGrass); this.matGround.needsUpdate = true; }
     if (this.matRoad) { this.matRoad.map = this.texRoad; this.matRoad.needsUpdate = true; }
   },
 
@@ -10688,9 +10737,9 @@ const R3D = {
       glass: this.std('#0b1622', 0.3, 0.06), rust: this.std('#8b5634', 0.55, 0.62), rustDark: this.std('#5a3a28', 0.5, 0.7),
       white: this.std('#e7ecf1', 0.2, 0.35), hazard: this.std('#f0b92a', 0.2, 0.5), copper: this.std('#c8773a', 0.95, 0.3), redTip: this.std('#d8322a', 0.3, 0.4),
       trunk: this.std('#6b4a30', 0, 0.9), rock: this.std('#8a8c86', 0, 0.9, { flatShading: true }),
-      leaf: this.std('#ffffff', 0, 0.92, { flatShading: true }), leaf2: this.std('#ffffff', 0, 0.88, { vertexColors: true }), rock2: this.std('#ffffff', 0, 0.92, { flatShading: true, vertexColors: true }),
+      leaf: this.std('#ffffff', 0, 0.92, { flatShading: true }), leaf2: this.std('#ffffff', 0, 0.88, { vertexColors: true }), rock2: this.std('#ffffff', 0, 0.88, { vertexColors: true }),
       panel: this.std('#ffffff', 0.55, 0.16, { map: this.texPanel }),
-      tuft: new THREE.MeshStandardMaterial({ map: this.texTuft, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1, color: '#b0a88a' }),
+      tuft: new THREE.MeshStandardMaterial({ map: this.texTuft, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1, color: '#e2d6b4' }),
       eyeRed: this.glowMat('#ff2a1a', 6), eyeCyan: this.glowMat('#5ff4ff', 5), eyeAmber: this.glowMat('#ffb020', 5),
       lampBulb: this.glowMat('#ffd890', 7), coreGlow: this.glowMat('#ffd25a', 4), portalGlow: this.glowMat('#ff6a1a', 6),
     };
@@ -10702,7 +10751,9 @@ const R3D = {
     }
     // Gelände mit Wolkenschatten
     this.matGround = new THREE.MeshStandardMaterial({ map: this.texGrass, vertexColors: true, roughness: 1, metalness: 0 });
-    this.matRoad = new THREE.MeshStandardMaterial({ map: this.texRoad, vertexColors: true, color: '#c4b29a', roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    this.matRoad = new THREE.MeshStandardMaterial({ map: this.texRoad, vertexColors: true, color: '#c4b29a', roughness: 0.82, metalness: 0.15, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    if (this.texPlate) { this.matRoad.bumpMap = this.texPlate; this.matRoad.bumpScale = 2.2; }
+    this.matGround.bumpMap = this.texWaste || null; this.matGround.bumpScale = 1.6;
     this.uTint = { value: new THREE.Color(1, 1, 1) }; this.uSat = { value: 1 }; this.uSnow = { value: 0 };
     this.addCloudShadows(this.matGround, 1); this.addCloudShadows(this.matRoad, 0.16); this.addCloudShadows(M.tuft, 0.9);
     this.addTerrainDetail(this.matGround);
@@ -10726,7 +10777,7 @@ const R3D = {
           vec4 sampledDiffuseColor = texture2D(map, vMapUv);
           vec4 s2 = texture2D(map, vMapUv * 0.41 + vec2(0.37, 0.71));
           float tb = smoothstep(0.2, 0.8, texture2D(uCloud, vWP.xz * 0.045 + 0.21).r * 1.5);
-          diffuseColor *= mix(sampledDiffuseColor, s2, tb * 0.65);
+          diffuseColor *= mix(sampledDiffuseColor, s2, tb * 0.4);
           #endif`)
         .replace('#include <color_fragment>', `#include <color_fragment>
           { float mv = texture2D(uCloud, vWP.xz * 0.028 + vec2(0.13, 0.57)).r, dry = smoothstep(0.3, 0.8, texture2D(uCloud, vWP.xz * 0.061 + vec2(0.71, 0.29)).r * 1.3);
@@ -10737,7 +10788,7 @@ const R3D = {
             diffuseColor.rgb = mix(diffuseColor.rgb, uDirt * (0.78 + 0.45 * wn) * (0.85 + 0.3 * sampledDiffuseColor.g), wk * 0.72);
             // verwüstetes Land: verdorrt (olivgrau), Asche- und Brandflächen, Risse in der trockenen Erde
             float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-            diffuseColor.rgb = mix(diffuseColor.rgb, lum * vec3(1.04, 0.96, 0.8), uBlight * 0.72);
+            diffuseColor.rgb = mix(diffuseColor.rgb, lum * vec3(1.02, 0.97, 0.88), uBlight * 0.72);
             float ash = smoothstep(0.5, 0.85, texture2D(uCloud, vWP.xz * 0.045 + vec2(0.41, 0.13)).r * 1.45);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.12, 0.115) * (0.75 + 0.5 * wn), ash * 0.6 * uBlight);
             float ck = texture2D(uCrack, vWP.xz * 0.11).r * texture2D(uCrack, vWP.xz * 0.043 + vec2(0.3, 0.6)).r;
@@ -11122,7 +11173,7 @@ const R3D = {
     const mats = new Map();
     m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true;
       // eigene Materialkopie pro Turmtyp: etwas dunkler und metallischer (düster), ab Stufe 2 leichter Glanz
-      let mt = mats.get(o.material); if (!mt) { mt = o.material.clone(); mt.envMapIntensity = 1.25 + lvl * 0.15; if (mt.color) mt.color.multiplyScalar(cfg.bright || 0.9);
+      let mt = mats.get(o.material); if (!mt) { mt = o.material.clone(); this.envOn(mt, 1.0 + lvl * 0.1); if (mt.color) mt.color.multiplyScalar(cfg.bright || 0.9);
         // ab Stufe 1 leuchtende Kanten in Turmfarbe (stärker je Stufe), auf Max-Stufe Goldton
         if (lvl >= 3 && mt.color) { mt.color.lerp(new THREE.Color('#ffcf6a'), own ? 0.42 : 0.32); if (mt.metalness !== undefined) mt.metalness = Math.min(1, mt.metalness + 0.25); if (mt.roughness !== undefined) mt.roughness *= 0.7; }
         // Lackierung (Erfolge): neue Farbe und Oberfläche, eigene Leuchtkanten
@@ -11130,7 +11181,7 @@ const R3D = {
           this.towerSkin(mt, sk);
           if (sk.metal !== undefined && mt.metalness !== undefined) mt.metalness = Math.min(1, sk.metal + (lvl >= 3 ? 0.15 : 0));
           if (sk.rough !== undefined && mt.roughness !== undefined) mt.roughness = sk.rough * (lvl >= 3 ? 0.8 : 1);
-          if (sk.env) mt.envMapIntensity = sk.env + lvl * 0.15;
+          if (sk.env) this.envOn(mt, sk.env * 0.85 + lvl * 0.1);
         }
         const rimS = ([0, 0.35, 0.7, 1.1][lvl] * (sk.rimK || 1) + (sk.rim0 || 0)) * (cfg.skinned ? 0.45 : own ? 0.5 : 1);
         if (rimS > 0) this.towerRim(mt, sk.rim || (own && lvl >= 3 ? '#ffc65a' : CONFIG.towers[type].color), rimS);
@@ -11266,12 +11317,12 @@ const R3D = {
     const mats = new Map(), rimC = sk.rim || CONFIG.towers[type].color;
     m.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true;
       let mt = mats.get(o.material);
-      if (!mt) { mt = o.material.clone(); mt.envMapIntensity = 1.15 + lvl * 0.12; if (mt.color) mt.color.multiplyScalar(cfg.bright || 1.08);
+      if (!mt) { mt = o.material.clone(); this.envOn(mt, 1.0 + lvl * 0.08); if (mt.metalnessMap) mt.metalness = 0.85; if (mt.color) mt.color.multiplyScalar(cfg.bright || 1.08);
         if (sk.tint) {
           this.towerSkin(mt, sk);
           if (sk.metal !== undefined && mt.metalness !== undefined) mt.metalness = Math.min(1, sk.metal + (lvl >= 3 ? 0.15 : 0));
           if (sk.rough !== undefined && mt.roughness !== undefined) mt.roughness = sk.rough * (lvl >= 3 ? 0.8 : 1);
-          if (sk.env) mt.envMapIntensity = sk.env + lvl * 0.12;
+          if (sk.env) this.envOn(mt, sk.env * 0.85 + lvl * 0.08);
         }
         const rimS = ([0, 0.14, 0.26, 0.4][lvl] * (sk.rimK || 1) + (sk.rim0 || 0)) * 0.6;
         if (rimS > 0) this.towerRim(mt, rimC, rimS);
@@ -11682,7 +11733,7 @@ const R3D = {
     const dm = THREE.MeshDepthMaterial ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }) : null; if (dm) this.walkerShader(dm, U);
     for (const p of parts) {
       let m = cache.get(p.mat);
-      if (!m) { m = p.mat.clone(); m.envMapIntensity = 1.3; rim.push(this.towerRim(m, '#000000', 1)); this.walkerShader(m, U); cache.set(p.mat, m); mats.push(m); }
+      if (!m) { m = p.mat.clone(); this.envOn(m, 0.95); rim.push(this.towerRim(m, '#000000', 1)); this.walkerShader(m, U); cache.set(p.mat, m); mats.push(m); }
       const mesh = new THREE.Mesh(p.g, m); mesh.castShadow = true; mesh.frustumCulled = false; if (dm) mesh.customDepthMaterial = dm; body.add(mesh);
     }
     holder.scale.setScalar(cfg.size);
@@ -11817,6 +11868,13 @@ const R3D = {
     };
     mat.userData.skin = sk.id; mat.customProgramCacheKey = () => 'sk'; mat.needsUpdate = true;
   },
+  /** Eigene Umgebungs-Spiegelung (sonst gilt nur die schwache Szenen-Stärke und Metall wirkt schwarz) */
+  envOn(mt, k) {
+    if (!this.scene || !this.scene.environment || !mt.isMeshStandardMaterial) return mt;
+    mt.envMap = this.scene.environment; mt.userData.envK = k; (this.envMats || (this.envMats = new Set())).add(mt);
+    mt.envMapIntensity = k * this.envScale(); mt.needsUpdate = true; return mt;
+  },
+  envScale() { const L = this.look; return L ? Math.min(1.2, Math.max(0.75, L.env / 0.24)) * (0.85 + 0.15 * (this.bright || 1)) : 1; },
   /** Leuchtkanten für verbesserte Türme (Fresnel in Turmfarbe) */
   towerRim(mat, color, strength) {
     const c = new THREE.Color(color).multiplyScalar(strength), prev = mat.onBeforeCompile;
@@ -11895,7 +11953,7 @@ const R3D = {
   },
   updEnemyRim(type) {
     const u = this.rimT[type], ec = CONFIG.enemies[type] || CONFIG.enemies.standard, c = new THREE.Color(ec.color);
-    u.value.copy(this.uRim ? this.uRim.value : new THREE.Color(0.12, 0.14, 0.18)).multiplyScalar(0.7).add(c.multiplyScalar(type === 'boss' ? 0.6 : 0.34));
+    u.value.copy(this.uRim ? this.uRim.value : new THREE.Color(0.12, 0.14, 0.18)).multiplyScalar(0.6).add(c.multiplyScalar(type === 'boss' ? 0.45 : 0.26));
   },
   addRim(mat, uni) {
     if (mat.userData.rim) return mat;
@@ -11904,7 +11962,7 @@ const R3D = {
       if (prev) prev(sh, r);
       sh.uniforms.uRim = uRim;
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRim;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += uRim * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.2);');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += uRim * 1.25 * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.4);');
     };
     const pk = prev ? '+' + (mat.userData.monKey || 'g') : '';
     mat.customProgramCacheKey = () => 'rim' + pk;
@@ -12114,18 +12172,19 @@ const R3D = {
       flake: this.texGlow,
     });
     const mk = (n, spawn, mat) => {
-      const P = new Float32Array(n * 3), V = new Float32Array(n * 3), geo = new THREE.BufferGeometry();
-      const o = { n, P, V, spawn };
+      const P = new Float32Array(n * 3), V = new Float32Array(n * 3), geo = new THREE.BufferGeometry(), lines = !!mat.isLineBasicMaterial;
+      const o = { n, P, V, spawn, L: lines ? new Float32Array(n * 6) : null };
       for (let i = 0; i < n; i++) spawn(o, i, true);
-      geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
-      o.obj = new THREE.Points(geo, mat); o.obj.frustumCulled = false; o.obj.renderOrder = 6; this.scene.add(o.obj);
+      geo.setAttribute('position', new THREE.BufferAttribute(lines ? o.L : P, 3));
+      o.obj = lines ? new THREE.LineSegments(geo, mat) : new THREE.Points(geo, mat); o.obj.frustumCulled = false; o.obj.renderOrder = 6; this.scene.add(o.obj);
       return o;
     };
     const BX = 15, BZ = 10, TOP = 9, R = Math.random, F = PHONE ? 0.55 : 1;
     const pm = (map, color, size, opacity) => new THREE.PointsMaterial({ map, color, size, sizeAttenuation: true, transparent: true, opacity, depthWrite: false });
     let wx;
-    if (kind === 'rain') wx = mk(Math.round(1100 * F), (o, i, any) => { const j = i * 3; o.P[j] = (R() * 2 - 1) * BX; o.P[j + 1] = any ? R() * TOP : TOP * (0.85 + R() * 0.15); o.P[j + 2] = (R() * 2 - 1) * BZ; o.V[j] = 0.9; o.V[j + 1] = -(13 + R() * 5); o.V[j + 2] = 0.4; },
-      pm(tex.streak, '#d2deee', 1.3, 0.5));
+    // Regen als dünne Striche (1 px, auch beim Reinzoomen keine dicken Stäbe)
+    if (kind === 'rain') wx = mk(Math.round(1500 * F), (o, i, any) => { const j = i * 3; o.P[j] = (R() * 2 - 1) * BX; o.P[j + 1] = any ? R() * TOP : TOP * (0.85 + R() * 0.15); o.P[j + 2] = (R() * 2 - 1) * BZ; o.V[j] = 0.9; o.V[j + 1] = -(13 + R() * 5); o.V[j + 2] = 0.4; },
+      new THREE.LineBasicMaterial({ color: '#b9c6d8', transparent: true, opacity: 0.34, depthWrite: false }));
     else if (kind === 'snow') wx = mk(Math.round(800 * F), (o, i, any) => { const j = i * 3; o.P[j] = (R() * 2 - 1) * BX; o.P[j + 1] = any ? R() * TOP : TOP; o.P[j + 2] = (R() * 2 - 1) * BZ; o.V[j] = 0.35 + R() * 0.3; o.V[j + 1] = -(0.7 + R() * 0.7); o.V[j + 2] = 0.12; },
       pm(tex.flake, '#ffffff', 0.42, 0.95));
     else if (kind === 'ash') wx = mk(Math.round(260 * F), (o, i, any) => { const j = i * 3; o.P[j] = (R() * 2 - 1) * BX; o.P[j + 1] = any ? R() * TOP : TOP; o.P[j + 2] = (R() * 2 - 1) * BZ; o.V[j] = 0.25 + R() * 0.25; o.V[j + 1] = -(0.35 + R() * 0.35); o.V[j + 2] = (R() - 0.5) * 0.2; },
@@ -12150,6 +12209,7 @@ const R3D = {
         P[j + 1] += V[j + 1] * dt;
         if (P[j + 1] < 0 || P[j] > wx.BX + 4) o.spawn(o, i, false);
       }
+      if (o.L) { const L = o.L; for (let i = 0, j = 0, k = 0; i < o.n; i++, j += 3, k += 6) { L[k] = P[j]; L[k + 1] = P[j + 1]; L[k + 2] = P[j + 2]; L[k + 3] = P[j] - V[j] * 0.04; L[k + 4] = P[j + 1] - V[j + 1] * 0.04; L[k + 5] = P[j + 2] - V[j + 2] * 0.04; } }
       o.obj.geometry.attributes.position.needsUpdate = true;
     };
     step(wx, wx.kind === 'snow' || wx.kind === 'ash');
@@ -12199,22 +12259,22 @@ const R3D = {
   /** Licht-Stimmungen pro Karte (look) – Sonne, Himmel, Nebel, Belichtung, Laternen */
   LOOKS: {
     // grimmig: Smog, rostiges Sonnenlicht, kalte Schatten, warme Feuerlichter; g = Farbkorrektur [Sättigung, Kontrast, Schatten-Tönung, Licht-Tönung, Körnung]
-    day:    { sun: '#ead8b8', sunI: 1.65, sunPos: [-12, 11.5, 7.5], sky: '#8e877a', gnd: '#35302a', hemiI: 0.56, bg: '#5e574d', fog: [36, 92], exp: 1.06, env: 0.24, lamp: 0.32, bloom: 0.55, rim: [0.16, 0.13, 0.11], g: [0.78, 1.08, '#aab2be', '#ffe8c8', 0.045] },
+    day:    { sun: '#f4d4a6', sunI: 2.3,  sunPos: [-12, 11.5, 7.5], sky: '#8b95a1', gnd: '#35302b', hemiI: 0.58, bg: '#4c535a', fog: [34, 90], exp: 1.06, env: 0.24, lamp: 0.32, bloom: 0.5,  rim: [0.13, 0.14, 0.17], g: [0.8, 1.12, '#93a6bf', '#ffe2b8', 0.045] },
     golden: { sun: '#ff8c4a', sunI: 2.1,  sunPos: [-15, 6.5, 9],    sky: '#9c7666', gnd: '#3e2a20', hemiI: 0.52, bg: '#6c4434', fog: [36, 90], exp: 1.18, env: 0.24, lamp: 0.36, bloom: 0.6,  rim: [0.2, 0.13, 0.1],  g: [0.84, 1.08, '#aab0c8', '#ffdcb6', 0.045] },
-    dusk:   { sun: '#ff6a3a', sunI: 1.35, sunPos: [-15, 6,   6],    sky: '#6e5c72', gnd: '#2c2228', hemiI: 0.56, bg: '#3c3038', fog: [32, 86], exp: 1.12, env: 0.2,  lamp: 0.42, bloom: 0.66, rim: [0.2, 0.15, 0.2],  g: [0.8, 1.08, '#a8a8c8', '#ffd2b4', 0.05] },
+    dusk:   { sun: '#ff6a3a', sunI: 1.35, sunPos: [-15, 6,   6],    sky: '#7a6880', gnd: '#30262c', hemiI: 0.64, bg: '#3c3038', fog: [32, 86], exp: 1.12, env: 0.2,  lamp: 0.42, bloom: 0.66, rim: [0.2, 0.15, 0.2],  g: [0.8, 1.08, '#a8a8c8', '#ffd2b4', 0.05] },
     storm:  { sun: '#c8c8c6', sunI: 0.8,  sunPos: [-10, 13, 7],     sky: '#7c7c7c', gnd: '#2a2a28', hemiI: 0.6,  bg: '#4a4a4a', fog: [22, 78], exp: 1.1,  env: 0.24, lamp: 0.46, bloom: 0.6,  rim: [0.15, 0.16, 0.19], g: [0.66, 1.08, '#aeb6c2', '#f2ece2', 0.05] },
     snow:   { sun: '#fbefdc', sunI: 1.4,  sunPos: [-12, 11, 8],     sky: '#b6bcc4', gnd: '#56585c', hemiI: 0.64, bg: '#90969c', fog: [38, 94], exp: 0.92, env: 0.28, lamp: 0.3,  bloom: 0.45, rim: [0.16, 0.17, 0.2],  g: [0.74, 1.06, '#b8c2d2', '#fff4e6', 0.035] },
     sand:   { sun: '#ffc68a', sunI: 1.8,  sunPos: [-14, 8, 8],      sky: '#b8987a', gnd: '#523e2c', hemiI: 0.7,  bg: '#907456', fog: [18, 72], exp: 1.14, env: 0.24, lamp: 0.32, bloom: 0.5,  rim: [0.2, 0.15, 0.1],  g: [0.8, 1.07, '#b8b0a8', '#ffe4c2', 0.045] },
-    night:  { sun: '#9ca6cc', sunI: 0.78, sunPos: [-9, 13, 8],      sky: '#4c5068', gnd: '#1c1c22', hemiI: 0.58, bg: '#14161e', fog: [30, 84], exp: 1.28, env: 0.18, lamp: 0.55, bloom: 0.74, rim: [0.26, 0.28, 0.42], g: [0.76, 1.07, '#a0a8c8', '#ffdcb4', 0.05] },
+    night:  { sun: '#9ca6cc', sunI: 0.78, sunPos: [-9, 13, 8],      sky: '#58607c', gnd: '#222228', hemiI: 0.7,  bg: '#14161e', fog: [30, 84], exp: 1.34, env: 0.18, lamp: 0.55, bloom: 0.74, rim: [0.26, 0.28, 0.42], g: [0.76, 1.07, '#a0a8c8', '#ffdcb4', 0.05] },
   },
   /** Landschaften (biome) – Bodenfarbe, Laub, Gras, Felsen */
   BIOMES: {
-    green:  { tint: '#d8cdb8', sat: 0.34, dry: 0.7,  blight: 0.8, leaf: [0.19, 0.08, 0.36, 0.16], pine: [0.24, 0.16, 0.075], bush: [0.13, 0.16, 0.11], tuft: [0.12, 0.2, 0.3],   rock: '#7a7a76', trunk: '#4a3a2e', road: '#a6a29b', trees: 0.8, pineP: 0.28 },
-    autumn: { tint: '#e8cfa8', sat: 0.42, dry: 0.65, blight: 0.7, leaf: [0.0, 0.11, 0.75, 0.24],  pine: [0.22, 0.2, 0.08],  bush: [0.05, 0.3, 0.14],  tuft: [0.09, 0.3, 0.32], rock: '#7d776e', trunk: '#4b3526', road: '#a8a198', trees: 0.85, pineP: 0.3 },
-    desert: { tint: '#f0aa76', sat: 0.06, dry: 0.25, blight: 0.35, leaf: [0.16, 0.06, 0.35, 0.2],  pine: [0.2, 0.3, 0.15],   bush: [0.1, 0.25, 0.2],  tuft: [0.1, 0.3, 0.45], rock: '#a07c5c', trunk: '#5a4430', road: '#bca88e', trees: 0.3 },
+    green:  { tint: '#cbc6bb', sat: 0.42, dry: 0.7,  blight: 0.8, leaf: [0.19, 0.08, 0.36, 0.16], pine: [0.24, 0.16, 0.075], bush: [0.13, 0.16, 0.11], tuft: [0.1, 0.22, 0.5],   rock: '#7a7a76', trunk: '#4a3a2e', road: '#a6a29b', trees: 0.8, pineP: 0.28 },
+    autumn: { tint: '#e8cfa8', sat: 0.42, dry: 0.65, blight: 0.7, leaf: [0.0, 0.11, 0.75, 0.24],  pine: [0.22, 0.2, 0.08],  bush: [0.05, 0.3, 0.14],  tuft: [0.08, 0.3, 0.5], rock: '#7d776e', trunk: '#4b3526', road: '#a8a198', trees: 0.85, pineP: 0.3 },
+    desert: { tint: '#f0aa76', sat: 0.06, dry: 0.25, blight: 0.35, leaf: [0.16, 0.06, 0.35, 0.2],  pine: [0.2, 0.3, 0.15],   bush: [0.1, 0.25, 0.2],  tuft: [0.09, 0.3, 0.55], rock: '#a07c5c', trunk: '#5a4430', road: '#bca88e', trees: 0.3 },
     snow:   { tint: '#ffffff', sat: 0.6, dry: 0.2,  leaf: [0.4, 0.05, 0.2, 0.55],   pine: [0.4, 0.28, 0.17],   bush: [0.4, 0.12, 0.6],   tuft: [0.12, 0.15, 0.55], rock: '#9aa1aa', trunk: '#4a3a2c', road: '#8e8a86', trees: 0.85, snow: 0.7, pineP: 0.7, blight: 0.2 },
-    wet:    { tint: '#c8c8c2', sat: 0.4, dry: 0.35, blight: 0.65, leaf: [0.25, 0.08, 0.45, 0.15], pine: [0.3, 0.22, 0.08],  bush: [0.2, 0.25, 0.11],  tuft: [0.18, 0.22, 0.28], rock: '#666a6e', trunk: '#3e2e22', road: '#94918c', trees: 0.9, pineP: 0.35 },
-    ash:    { tint: '#bcb6b0', sat: 0.08, dry: 0, leaf: [0.07, 0.03, 0.12, 0.13], pine: [0.08, 0.1, 0.1],   bush: [0.07, 0.1, 0.13],  tuft: [0.08, 0.12, 0.45], rock: '#5c5956', trunk: '#3a3029', road: '#9a968f', trees: 0.75, blight: 1 },
+    wet:    { tint: '#c8c8c2', sat: 0.4, dry: 0.35, blight: 0.65, leaf: [0.25, 0.08, 0.45, 0.15], pine: [0.3, 0.22, 0.08],  bush: [0.2, 0.25, 0.11],  tuft: [0.12, 0.18, 0.42], rock: '#666a6e', trunk: '#3e2e22', road: '#94918c', trees: 0.9, pineP: 0.35 },
+    ash:    { tint: '#bcb6b0', sat: 0.08, dry: 0, leaf: [0.07, 0.03, 0.12, 0.13], pine: [0.08, 0.1, 0.1],   bush: [0.07, 0.1, 0.13],  tuft: [0.08, 0.12, 0.45], rock: '#5c5956', trunk: '#3a3029', road: '#9a968f', trees: 0.75, blight: 1, pineP: 0.12 },
   },
   applyLook(def) {
     const L = this.look = this.LOOKS[def.look] || this.LOOKS.day, B = this.biome = this.BIOMES[def.biome] || this.BIOMES.green;
@@ -12226,9 +12286,11 @@ const R3D = {
     (this.uRim || (this.uRim = { value: new THREE.Color() })).value.setRGB(...(L.rim || [0.1, 0.12, 0.16]));
     if (this.rimT) for (const t in this.rimT) this.updEnemyRim(t);
     if (this.grade && L.g) { const u = this.grade.uniforms; u.uSat.value = L.g[0]; u.uCon.value = L.g[1]; u.uShadow.value.set(L.g[2]).lerp(new THREE.Color(1, 1, 1), (this.bright - 1) * 0.8); u.uHigh.value.set(L.g[3]); u.uGrain.value = PHONE ? 0 : L.g[4]; u.uVig.value = 0.22 - (this.bright - 1) * 0.25; }
+    { const gm = B.snow ? this.texGrass : (this.texWaste || this.texGrass); if (this.matGround.map !== gm) { this.matGround.map = gm; this.matGround.bumpMap = B.snow ? null : this.texWaste; this.matGround.needsUpdate = true; } }
     this.uTint.value.set(B.tint); this.uSat.value = B.sat; this.uSnow.value = B.snow || 0; if (this.uTer) this.uTer.uBlight.value = B.blight || 0;
     if (this.uWet) this.uWet.value = B === this.BIOMES.wet || def.weather === 'rain' ? 1 : 0;
     this._hemiBase = this.hemi.intensity; this._expBase = this.renderer.toneMappingExposure;
+    if (this.envMats) { const es = this.envScale(); for (const m of this.envMats) m.envMapIntensity = m.userData.envK * es; }
     this.M.rock.color.set(B.rock); this.M.rock2.color.set(B.rock); this.M.trunk.color.set(B.trunk); this.matRoad.color.set(B.road).multiplyScalar(this.ROADK);
   },
   setMap(map) {
@@ -12257,7 +12319,7 @@ const R3D = {
       pos.setY(i, Math.max(0, hgt));
       const n = 0.5 + 0.5 * noise(x * 1.7, z * 1.9), far = Math.min(1, d * 0.06);
       cols[i * 3] = 0.86 + n * 0.18 - far * 0.12; cols[i * 3 + 1] = 0.9 + n * 0.12 - far * 0.05; cols[i * 3 + 2] = 0.8 + n * 0.1 - far * 0.08;
-      uv.setXY(i, x / 2.4, z / 2.4);
+      uv.setXY(i, x / 1.8, z / 1.8);
     }
     gg.setAttribute('color', new THREE.BufferAttribute(cols, 3));
     gg.computeVertexNormals();
@@ -12360,11 +12422,11 @@ const R3D = {
     for (let row = 0; row < 3; row++) for (let k = 0; k < 13; k++) { const x = -12 + k * 1.95, z = -hh - 2 - row * 1.6; if (row === 1 && (k === 2 || k === 6 || k === 10)) { spires.push({ x, z }); continue; } panels.push({ x, z, s: 1.7 }); }
     for (let row = 0; row < 3; row++) for (let k = 0; k < 4; k++) panels.push({ x: hw + 2 + row * 1.6, z: -3.5 + k * 2.1, s: 1.5, rot: Math.PI / 2 });
     // Grasbüschel auf freien Feldern
-    for (let i = 0; i < 1400; i++) {
+    for (let i = 0; i < 760; i++) {
       const x = (rnd() - 0.5) * (COLS + 8), z = (rnd() - 0.5) * (ROWS + 6);
       const c = Math.floor(x + hw), r = Math.floor(z + hh);
       if (isPath(c, r) || (c >= 0 && c < COLS && r >= 0 && r < ROWS && (map.open || (map.cells[r][c] === 'build' && rnd() < 0.55)))) continue;
-      tufts.push({ x, z, s: 0.25 + rnd() * 0.3, ry: rnd() * TAU });
+      tufts.push({ x, z, s: 0.18 + rnd() * 0.22, ry: rnd() * TAU });
     }
     this.buildDecor(W3, { trees, rocks, bushes, panels, tufts }, rnd);
     this.buildWar(W3, { traps, wrecks }, rnd);
@@ -12407,6 +12469,26 @@ const R3D = {
         spots.forEach((p, i) => { dm.position.set(p.x, p.y, p.z); dm.rotation.set(0, rnd() * TAU, 0); dm.scale.set(p.s, 1, p.s * (0.7 + rnd() * 0.5)); dm.updateMatrix(); gm.setMatrixAt(i, dm.matrix); });
         gm.renderOrder = 1; W3.add(gm);
       }
+      // Geröll auf freien Feldern: viele kleine Steine, einige Brocken und Metallsplitter (echte Körper mit Licht und Schatten)
+      {
+        const gr = [], shards = [], snowy2 = map.def.biome === 'snow';
+        for (let i = 0; i < (PHONE ? 700 : 1600); i++) {
+          const x = (rnd() - 0.5) * (COLS + 6), z = (rnd() - 0.5) * (ROWS + 4), c = Math.floor(x + hw), r = Math.floor(z + hh);
+          if (isPath(c, r)) continue;
+          const big = rnd() < 0.06; gr.push({ x, z, s: big ? 0.05 + rnd() * 0.07 : 0.012 + rnd() * rnd() * 0.04 });
+          if (!snowy2 && rnd() < 0.05) shards.push({ x: x + (rnd() - 0.5) * 0.3, z: z + (rnd() - 0.5) * 0.3, s: 0.04 + rnd() * 0.06 });
+        }
+        if (gr.length) {
+          const pm2 = new THREE.InstancedMesh(this.g('rock2', () => this.lumpGeo(0.2, 2, 0.3, 0.42, 1.0, 5, true)), this.M.rock2, gr.length);
+          gr.forEach((p, i) => { dm.position.set(p.x, p.s * 0.25, p.z); dm.rotation.set(rnd(), rnd() * 6, rnd()); dm.scale.set(p.s * 5, p.s * (2.4 + rnd() * 1.6), p.s * (3.6 + rnd() * 1.6)); dm.updateMatrix(); pm2.setMatrixAt(i, dm.matrix); });
+          pm2.receiveShadow = true; pm2.castShadow = !PHONE; W3.add(pm2);
+        }
+        if (shards.length) {
+          const sh2 = new THREE.InstancedMesh(this.g('shard', () => new THREE.BoxGeometry(1, 0.08, 0.5)), this.M.warSteel || (this.M.warSteel = this.std('#3a3632', 0.7, 0.6)), shards.length);
+          shards.forEach((p, i) => { dm.position.set(p.x, 0.01, p.z); dm.rotation.set((rnd() - 0.5) * 0.5, rnd() * 6, (rnd() - 0.5) * 0.5); dm.scale.setScalar(p.s * 2.2); dm.updateMatrix(); sh2.setMatrixAt(i, dm.matrix); });
+          sh2.receiveShadow = true; W3.add(sh2);
+        }
+      }
       // Schotter: kleine Steine entlang der Randsteine
       const peb = [];
       for (const [c, r] of cells) for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -12414,7 +12496,7 @@ const R3D = {
         for (let k = 0; k < 3; k++) { const t = rnd() - 0.5, side = 0.56 + rnd() * 0.12; peb.push({ x: c + 0.5 - hw + (dc ? dc * side : t), z: r + 0.5 - hh + (dr ? dr * side : t), s: 0.025 + rnd() * 0.035 }); }
       }
       if (peb.length) {
-        const pm = new THREE.InstancedMesh(this.g('rock2', () => this.lumpGeo(0.2, 1, 0.28, 0.5, 1.0, 5, true)), this.M.rock2, peb.length);
+        const pm = new THREE.InstancedMesh(this.g('rock2', () => this.lumpGeo(0.2, 2, 0.3, 0.42, 1.0, 5, true)), this.M.rock2, peb.length);
         peb.forEach((p, i) => { dm.position.set(p.x, p.s * 0.3, p.z); dm.rotation.set(rnd(), rnd() * 6, rnd()); dm.scale.set(p.s * 5, p.s * 3.2, p.s * 4.4); dm.updateMatrix(); pm.setMatrixAt(i, dm.matrix); });
         pm.receiveShadow = true; W3.add(pm);
       }
@@ -12458,7 +12540,7 @@ const R3D = {
     const pi = inst(this.g('pine2', () => this.pineGeo()), M.leaf2, cones, (c, d) => { d.position.set(c.x, c.y, c.z); d.scale.set(c.s, c.s * 1.0, c.s); d.rotation.set(0, c.h * 6, 0); });
     if (pi) cones.forEach((c, i) => pi.setColorAt(i, col.setHSL(B.pine[0] + c.h * 0.05, B.pine[1], B.pine[2] + c.h * 0.06)));
     // Felsen
-    inst(this.g('rock2', () => this.lumpGeo(0.2, 1, 0.28, 0.5, 1.0, 5, true)), M.rock2, rocks, (r, d) => { d.position.set(r.x, 0.045 * r.s, r.z); d.scale.set(r.s, r.s * 0.62, r.s * 0.9); d.rotation.set(rnd() * 0.3, rnd() * 6, rnd() * 0.3); });
+    inst(this.g('rock2', () => this.lumpGeo(0.2, 2, 0.3, 0.42, 1.0, 5, true)), M.rock2, rocks, (r, d) => { d.position.set(r.x, 0.045 * r.s, r.z); d.scale.set(r.s, r.s * 0.62, r.s * 0.9); d.rotation.set(rnd() * 0.3, rnd() * 6, rnd() * 0.3); });
     // weiche Kontaktschatten unter Bäumen, Büschen und Felsen (nur auf dem flachen Teil)
     const flat = (x, z) => Math.abs(x) < COLS / 2 + 8 && Math.abs(z) < ROWS / 2 + 6.5;
     const blobs = [...trees.filter(t => flat(t.x, t.z)).map(t => ({ x: t.x, z: t.z, s: (t.pine ? 0.95 : 0.6) * t.s, a: t.pine ? 1 : 0.75 })), ...rocks.filter(r => flat(r.x, r.z)).map(r => ({ x: r.x, z: r.z, s: 0.5 * r.s, a: 0.8 })), ...bushes.filter(b => flat(b.x, b.z)).map(b => ({ x: b.x, z: b.z, s: 0.55 * b.s, a: 0.7 }))];
@@ -12652,7 +12734,7 @@ const R3D = {
       stone: this.std('#ffffff', 0, 0.9, { map: stoneTex }), stoneDark: this.std('#a89c90', 0, 0.92, { map: stoneTex }),
       slate: this.std('#3a3838', 0.3, 0.6), iron: this.std('#2c2824', 0.8, 0.48), voidM: this.std('#0b0908', 0, 1),
       brass: this.std('#b38a46', 0.92, 0.32, { envMapIntensity: 1.8 }),
-      win: new THREE.MeshStandardMaterial({ color: '#000000', emissive: '#ff8a3a', emissiveIntensity: 1.9, emissiveMap: leadTex, roughness: 0.4 }), fire: this.glowMat('#ff6a1a', 5),
+      win: new THREE.MeshStandardMaterial({ color: '#000000', emissive: '#ff8a3a', emissiveIntensity: 1.9, emissiveMap: leadTex, roughness: 0.4 }), fire: this.glowMat('#ff5a14', 3),
       rose: new THREE.MeshBasicMaterial({ map: roseTex, transparent: true, color: new THREE.Color(1.5, 1.2, 0.95), toneMapped: false }),
       bannerMat, sbox, scyl, arch, pyr,
       bannerGeo: (() => { const p = new THREE.PlaneGeometry(0.55, 1.1, 1, 10); p.translate(0, -0.55, 0); return p; })(),
@@ -14068,13 +14150,13 @@ const R3D = {
       sm.count = n; sm.instanceMatrix.needsUpdate = true; if (sm.instanceColor) sm.instanceColor.needsUpdate = true;
     }
     // Lampen-Glühen
-    const lampA = 0.45 * Math.sqrt((this.look ? this.look.lamp : 0.16) / 0.16), tt = this.time;
+    const lampA = 0.3 * Math.sqrt((this.look ? this.look.lamp : 0.16) / 0.16), tt = this.time;
     // Feuerschalen: flackerndes Glühen und aufsteigende Glut
     for (const list of [this.lampHeads, this.braziers]) if (list) for (let i = 0; i < list.length; i++) {
       const [hx, hz, hy = 0.66, s = 1] = list[i], fl = 0.8 + 0.2 * Math.sin(tt * 11 + i * 1.7 + hx) * Math.sin(tt * 6.3 + i * 2.9);
       this.addGlow(hx, hy + 0.05 * s, hz, 0.3 * s * fl, 1, 0.5, 0.15, lampA * fl);
-      this.addGlow(hx, hy + 0.02 * s, hz, 0.12 * s, 1, 0.82, 0.45, lampA * 1.3 * fl);
-      for (let k = 0; k < 3; k++) { const j = Math.sin(tt * (9 + k * 3) + i * 2.1 + k) * 0.018 * s; this.addGlow(hx + j, hy + (0.05 + k * 0.065) * s * fl, hz - j * 0.6, (0.13 - k * 0.032) * s * (0.85 + 0.3 * fl), 1, 0.78 - k * 0.2, 0.36 - k * 0.12, (0.9 - k * 0.22) * Math.min(1, lampA * 1.6)); }
+      this.addGlow(hx, hy + 0.02 * s, hz, 0.11 * s, 1, 0.66, 0.28, lampA * 1.2 * fl);
+      for (let k = 0; k < 3; k++) { const j = Math.sin(tt * (9 + k * 3) + i * 2.1 + k) * 0.018 * s; this.addGlow(hx + j, hy + (0.05 + k * 0.065) * s * fl, hz - j * 0.6, (0.1 - k * 0.024) * s * (0.85 + 0.3 * fl), 1, 0.6 - k * 0.16, 0.22 - k * 0.07, (0.62 - k * 0.15) * Math.min(1, lampA * 1.6)); }
       for (let k = 0; k < 2; k++) { const ph = (tt * 0.8 + k * 0.5 + i * 0.37 + hz * 0.1) % 1; this.addGlow(hx + Math.sin(i * 3 + k * 2 + tt * 2.3) * 0.05 * s, hy + (0.06 + ph * 0.5) * s, hz + Math.cos(i * 5 + k + tt * 1.9) * 0.04 * s, 0.04 * s, 1, 0.6, 0.2, (1 - ph) * 0.9); }
     }
     // Rauch aus den Schloten der Dom-Manufaktur
@@ -14268,15 +14350,18 @@ const R3D = {
   towerIconStage() {
     if (this._ticon) return this._ticon;
     const s = new THREE.Scene(); s.environment = this.scene.environment; s.environmentIntensity = 0.95;
-    s.add(new THREE.HemisphereLight('#e8f0ff', '#4a4438', 1.7));
-    const key = new THREE.DirectionalLight('#fff0dc', 3.1); key.position.set(-2, 4, 3); s.add(key);
-    const fill = new THREE.DirectionalLight('#cfe0ff', 1.2); fill.position.set(3, 1.5, 2); s.add(fill);
-    const rim = new THREE.DirectionalLight('#ffffff', 3.2); rim.position.set(1.5, 2.5, -3.5); s.add(rim);
+    // dunkles Metall mit warmem Führungslicht und Kantenlicht in Turmfarbe (statt grauweißer Knetmasse)
+    s.add(new THREE.HemisphereLight('#c8d4e8', '#2a2622', 0.85));
+    const key = new THREE.DirectionalLight('#ffe6c4', 2.7); key.position.set(-2, 4, 3); s.add(key);
+    const fill = new THREE.DirectionalLight('#9fb4d8', 0.55); fill.position.set(3, 1.5, 2); s.add(fill);
+    const rim = new THREE.DirectionalLight('#ffffff', 5.5); rim.position.set(1.2, 2.2, -3.5); s.add(rim);
+    const rim2 = new THREE.DirectionalLight('#ffffff', 3.0); rim2.position.set(-3.5, 1.2, -1.5); s.add(rim2);
     const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
-    return (this._ticon = { s, cam });
+    return (this._ticon = { s, cam, rim, rim2 });
   },
   towerIcon(type, canvas, level = 0, skinId) {
-    const { s, cam } = this.towerIconStage();
+    const { s, cam, rim, rim2 } = this.towerIconStage(), tc = new THREE.Color((CONFIG.towers[type] || {}).color || '#ffffff');
+    rim.color.set('#ffffff').lerp(tc, 0.75); rim2.color.set('#ffffff').lerp(tc, 0.5);
     const m = this.towerModel(type, level, skinId); const yaw = m.getObjectByName('yaw'); if (yaw) yaw.rotation.y = 0.6;
     s.add(m); m.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(m), ctr = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
@@ -14284,7 +14369,7 @@ const R3D = {
     const d = rad / Math.sin(15 * Math.PI / 180) * 0.68;
     if (isFinite(d) && d > 0) { cam.position.copy(ctr).addScaledVector(dir, d); cam.lookAt(ctr.x, ctr.y - sz.y * 0.03, ctr.z); }
     else { cam.position.set(1.0, 1.1, 1.25); cam.lookAt(0, 0.42, 0); }
-    this.snapshot(s, cam, 160, 160, { canvas, transparent: true });
+    this.snapshot(s, cam, 160, 160, { canvas, transparent: true, exp: 0.76 });
     s.remove(m);
   },
   enemyIcon(type, canvas) {
@@ -14385,7 +14470,7 @@ function towerNotesBase(type) {
   if (c.kind === 'buff') return ['Stärkt alle Türme im Umkreis', 'Mehrere Verstärker zählen nicht doppelt', '🔗 Kombo: Laser im Umkreis schlagen Kettenblitze'];
   if (c.kind === 'chain') return ['Springt auf nahe Gegner über', 'Trifft auch Flieger', '🔗 Kombo Supraleiter: auf gebremsten Bestien schwächt sich der Blitz nicht ab'];
   if (c.kind === 'missile') return ['Zielsuchend, kleine Explosion', '+50 % Schaden gegen Flieger'];
-  if (c.kind === 'rail') return ['Durchschlägt alle Gegner in einer Linie', 'Ignoriert Panzerung'];
+  if (c.kind === 'rail') return ['Durchschlägt alle Gegner in einer Linie', 'Ignoriert Panzerung', '🎯 Braucht freie Schusslinie: schießt nicht durch andere Türme'];
   if (type === 'flak') return ['Schießt nur auf Flieger', '2,5× Schaden gegen Flieger (Wert oben schon eingerechnet)'];
   if (type === 'pulse') return ['Trifft alle Bestien im Umkreis gleichzeitig, auch Flieger', 'Bodenbestien geraten kurz ins Stolpern'];
   if (type === 'plasma') return ['Ignoriert Panzerung, setzt Bestien in Brand', 'Trifft keine Flieger', '🔗 Kombo Thermoschock: gebremste Bestien (Frostfeld, Stampfer) nehmen +60 % Schaden'];
@@ -14393,6 +14478,7 @@ function towerNotesBase(type) {
   if (c.kind === 'beam' || c.kind === 'aura') n.push('Ignoriert Panzerung');
   if (type === 'frost') n.push('🔗 Kombo: Plasma und Blitzspule wirken auf gebremste Bestien stärker');
   if (type === 'laser') n.push('🔗 Kombo Kettenlaser: mit Verstärker springen Blitze auf Nachbarn über');
+  if (type === 'laser' || type === 'blaster' || type === 'rail') n.push('🎯 Braucht freie Schusslinie: schießt nicht durch andere Türme');
   return n;
 }
 
@@ -15234,7 +15320,7 @@ const UI = {
   },
   showEnd(g) {
     const title = $('endTitle'), L = g.level, R = g.result || {};
-    title.textContent = g.endless ? '♾️ WELLE ' + g.waveNumber : g.victory ? '🏆 SIEG!' : 'GAME OVER';
+    title.textContent = g.endless ? '♾️ WELLE ' + g.waveNumber : g.victory ? 'SIEG' : 'NIEDERLAGE';
     title.classList.toggle('lose', !g.victory && !g.endless);
     $('endSub').textContent = g.endless ? 'Du hast ' + Math.max(0, g.waveNumber - 1) + ' Wellen im Endlos-Modus überstanden. Rekord: Welle ' + Meta.load().stats.endless + '.'
       : g.victory && g.chal ? 'Herausforderung „' + g.chalDef.name + '“ in Level ' + (g.levelIndex + 1) + ' geschafft!'
@@ -15243,9 +15329,28 @@ const UI = {
       : 'Die Schrottbrut hat den Sonnenkern überrannt – in Welle ' + g.waveNumber + '.';
     let st = '';
     if (g.victory && L && g.chal) st += `<div class="end-stars">🔥</div><div class="end-chal">${R.chal ? 'Herausforderung geschafft · +' + CONFIG.challenge.reward + ' ★' : 'Herausforderung erneut geschafft'}</div>`;
-    else if (g.victory && L) st += `<div class="end-stars">${this.starHTML(R.stars || 0, 3, R.master)}</div>`;
+    else if (g.victory && L) { let h = ''; for (let i = 0; i < 3; i++) h += `<span class="st${i < (R.stars || 0) ? ' on' : ' off'}" style="animation-delay:${0.5 + i * 0.42}s">★</span>`; st += `<div class="end-stars anim">${h}${R.master ? '<span class="crown st on" style="animation-delay:1.8s">👑</span>' : ''}</div>`;
+      for (let i = 0; i < (R.stars || 0); i++) setTimeout(() => { if (!$('endScreen').classList.contains('hidden')) SFX.play(i === 2 ? 'wave' : 'up'); }, 650 + i * 420); }
     if (R.gained > 0) st += `<div class="end-gain">+${R.gained} ★ für die Forschung${R.weekly ? ' (inkl. Wochenevent)' : R.daily ? ' (inkl. Tagesmission)' : ''}</div>`;
     if (g.newAch && g.newAch.length) st += `<div class="end-ach">${g.newAch.map(a => `<div>${a.icon} ${a.name}</div>`).join('')}</div>`;
+    // Rang-Fortschritt (Sterne aus der Kampagne)
+    if (g.meta && !g.endless) {
+      const n = Meta.starsEarned(), n0 = n - (R.gained || 0), rk = Meta.rank(), cur = RANKS.filter(x => n >= x[0]).pop(), nx = rk.next;
+      const prevRank = RANKS.filter(x => n0 >= x[0]).pop(), up = prevRank && cur && prevRank[1] !== cur[1];
+      const f = v => nx ? Math.max(0, Math.min(1, (v - cur[0]) / (nx[0] - cur[0]))) : 1;
+      st += `<div class="end-rank${up ? ' up' : ''}"><div class="er-h"><b>${up ? '⬆ BEFÖRDERT: ' : 'RANG: '}${rk.name.toUpperCase()}</b><span>${nx ? n + ' / ' + nx[0] + ' ★ bis ' + nx[1] : 'Höchster Rang erreicht'}</span></div><div class="er-bar"><i style="--p0:${up ? 0 : f(n0)};--p1:${f(n)}"></i></div></div>`;
+    }
+    // Ausblick: nächstes Level lockt mit neuen Türmen
+    if (g.victory && L && !g.chal && g.levelIndex < CONFIG.campaign.length - 1) {
+      const NL = CONFIG.campaign[g.levelIndex + 1], nm = CONFIG.maps.find(x => x.id === NL.map), nw = NL.towers.filter(t => !CONFIG.campaign[g.levelIndex].towers.includes(t));
+      const th = Thumbs.load()[nm.thumb || nm.id];
+      st += `<div class="end-next">${th ? `<img src="${th}" alt="">` : ''}<div><small>ALS NÄCHSTES · LEVEL ${g.levelIndex + 2}</small><b>${nm.name}</b><span>${nw.length ? '🆕 Neu: ' + nw.map(t => CONFIG.towers[t].name).join(', ') : CONFIG.chiefs[g.levelIndex + 1] ? '☠ Endboss: ' + CONFIG.chiefs[g.levelIndex + 1].name : nm.desc || ''}</span></div></div>`;
+    }
+    // Niederlage: gezielter Tipp zur Bestie, die am meisten durchkam
+    if (!g.victory && !g.endless) {
+      const lt = g.stats.leakT || {}, worst = Object.keys(lt).sort((a, b) => lt[b] - lt[a])[0], lx = worst && CONFIG.lexicon && CONFIG.lexicon[worst];
+      if (worst) st += `<div class="end-tip"><b>💡 ${CONFIG.enemies[worst].name}: ${lt[worst]} Leben verloren</b><span>${lx && lx.tip ? lx.tip : 'Baue früh mehr Türme und nutze Upgrades, bevor die großen Wellen kommen.'}</span></div>`;
+    }
     $('endStars').innerHTML = st;
     const s = g.stats, tw = isFinite(g.totalWaves) ? ' / ' + g.totalWaves : '';
     const items = [
@@ -15253,7 +15358,8 @@ const UI = {
       ['Restleben', g.lives + ' / ' + g.startLives], ['Abschüsse', fmt(s.kills)], ['Bosse besiegt', s.bosses], ['Durchgelassen', s.leaked],
       ['Türme gebaut', s.built], ['Upgrades', s.upgrades], ['Gesamtschaden', fmt(s.damage)], ['Spielzeit', fmtTime(s.time)],
     ];
-    $('endStats').innerHTML = items.map(([k, v, hl]) => `<div class="${hl ? 'hl' : ''}"><small>${k}</small><b>${v}</b></div>`).join('');
+    $('endStats').innerHTML = items.map(([k, v, hl]) => `<div class="${hl ? 'hl' : ''}"><small>${k}</small><b${hl ? ' id="endScore"' : ''}>${v}</b></div>`).join('');
+    { const el = $('endScore'), tgt = g.score, t0 = performance.now() + 300; if (el && tgt > 0) { el.textContent = '0'; const step = now => { const k = Math.max(0, Math.min(1, (now - t0) / 1300)), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(Math.round(tgt * e)); if (k < 1 && el.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step); } }
     const hsId = g.mapDef.id + (g.endless ? '_endless' : ''), hs = Highscores.get(hsId);
     if (g.weekly && R.weeklyRuns) {
       const wk = Meta.week();
@@ -15300,7 +15406,7 @@ function startGame(mapIndex, diffKey, levelIndex = null, opts = {}, resuming = f
 }
 /** Kartenvorschauen: werden einmal in 3D gerendert und im Browser zwischengespeichert */
 const Thumbs = {
-  KEY: 'solarguard_thumbs_v7', cache: null, failed: false,
+  KEY: 'solarguard_thumbs_v9', cache: null, failed: false,
   load() { if (!this.cache) { try { this.cache = JSON.parse(localStorage.getItem(this.KEY)) || {}; } catch (e) { this.cache = {}; } } return this.cache; },
   /** fehlende Vorschauen erzeugen (erst wenn die Texturen geladen sind) */
   make() {
