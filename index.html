@@ -7537,13 +7537,15 @@ const Music = {
   TGAIN: { menu: 0.9, game: 1, boss: 1 },
   bufs: {}, pos: {}, cur: null, gi: 0, gOrder: null,
   loadTracks() {
-    if (this.loadingT || !window.fetch || location.protocol === 'file:') return; this.loadingT = true;
-    const n = this.TRACKS.game.length; this.gOrder = [...Array(n).keys()].sort(() => Math.random() - 0.5);
+    // Desktop-Fassung (file://): Musik kommt eingebettet aus musik.js (window.SG_MUSIC), sonst aus dem Ordner music/
+    const TR = window.SG_MUSIC || this.TRACKS;
+    if (this.loadingT || !window.fetch || (location.protocol === 'file:' && !window.SG_MUSIC)) return; this.loadingT = true;
+    const n = TR.game.length; this.gOrder = [...Array(n).keys()].sort(() => Math.random() - 0.5);
     // erst Menü und das erste Spielstück, dann Koloss, dann die übrigen
     const order = [['menu', 0], ['game', this.gOrder[0]], ['boss', 0], ...this.gOrder.slice(1).map(i => ['game', i])];
     const next = () => {
       const it = order.shift(); if (!it) return; const [k, i] = it;
-      fetch(this.TRACKS[k][i]).then(r => { if (!r.ok) throw new Error('http'); return r.arrayBuffer(); })
+      fetch(TR[k][i]).then(r => { if (!r.ok) throw new Error('http'); return r.arrayBuffer(); })
         .then(ab => new Promise((res, rej) => { const p = SFX.ctx.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(rej); }))
         .then(buf => { this.bufs[k + ':' + i] = SFX.trimBuf(buf); this.pickTrack(); next(); })
         .catch(() => next());
