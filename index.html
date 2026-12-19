@@ -6,15 +6,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Solar Guard">
+<meta name="apple-mobile-web-app-title" content="Sonnenwacht">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && window.top === window) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 <meta name="theme-color" content="#0b0f16">
-<title>Solar Guard – Tower Defense</title>
+<title>Sonnenwacht – Tower Defense</title>
 <!--
-  SOLAR GUARD – Tower Defense
+  SONNENWACHT – Tower Defense
   Der Orden der Sonnenwacht verteidigt den Sonnenkern gegen die Schrottbrut aus Rost und Schlacke.
 
   Aufbau dieser Datei (alles in einer Datei, keine externen Bibliotheken, keine Bilddateien):
@@ -494,11 +494,22 @@
   #infoSec{display:flex;flex-direction:column;gap:12px}
   #info .x{display:none;margin-left:4px;padding:2px 8px;font-size:13px;border-radius:8px;background:rgba(255,255,255,.08);box-shadow:none}
   #rotateHint{display:none}
+  /* Musik-Regler: kleines Feld unter dem 🎵-Knopf und Zeile im Pause-Menü */
+  #musPop{position:fixed;top:58px;right:58px;z-index:60;width:220px;padding:12px 14px;background:linear-gradient(180deg,#1b2129,#11151b);border:1px solid rgba(242,165,28,.45);clip-path:var(--cut-s);box-shadow:0 10px 30px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:9px;font-family:var(--cond)}
+  #musPop.hidden{display:none}
+  #musPop .mp-h{display:flex;justify-content:space-between;text-transform:uppercase;letter-spacing:.12em;font-size:13px;color:#c9d2db}
+  #musPop .mp-h b{color:var(--amber)}
+  #musPop input,.mus-row input{width:100%;accent-color:#f2a51c}
+  #musPop button{padding:6px 10px;font-size:14px}
+  #musBtn.off{opacity:.45}
+  .mus-row{display:flex;align-items:center;gap:12px;margin:2px 0 8px;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-family:var(--cond);text-transform:uppercase;letter-spacing:.08em;font-size:14px}
+  .mus-row span{white-space:nowrap}
+  .mus-row b{min-width:48px;text-align:right;color:var(--amber)}
   /* ---------- Handy quer: Spielfeld maximal, Werkstatt als schmale Leiste rechts, Infos als schwebende Karte ---------- */
   @media (max-height: 520px) and (orientation: landscape){
     #app{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
     #topbar{padding:3px 6px;gap:5px;flex-wrap:nowrap}
-    .brand,#scoreBox,#muteBtn,.nw-long,#nextBonus{display:none}
+    .brand,#scoreBox,#muteBtn,#musBtn,#musPop,.nw-long,#nextBonus{display:none}
     .stat{min-width:0;padding:2px 9px 2px 3px;gap:5px;border-radius:9px}
     .stat .ico{width:22px;height:22px;font-size:12px;border-radius:6px}
     .stat small{display:none}
@@ -562,7 +573,7 @@
   @media (max-width: 600px) and (orientation: portrait){
     #dailyCard{grid-template-columns:1fr}
     #topbar{padding:4px 6px;gap:4px;padding-top:max(4px,env(safe-area-inset-top))}
-    .brand,#scoreBox,#muteBtn,.spacer,.nw-long,#nextBonus{display:none}
+    .brand,#scoreBox,#muteBtn,#musBtn,#musPop,.spacer,.nw-long,#nextBonus{display:none}
     .stat{min-width:0;padding:2px 9px 2px 3px;gap:5px;border-radius:9px;flex:1 1 90px}
     #menuBtn{order:1}
     #nextWaveBtn{order:2;flex:1 1 140px}
@@ -910,7 +921,7 @@ button.big{letter-spacing:.12em}
 <body>
 <div id="app">
   <header id="topbar">
-    <div class="brand">SOLAR GUARD<small id="mapLabel">–</small></div>
+    <div class="brand">SONNENWACHT<small id="mapLabel">–</small></div>
     <div class="stat money" title="Geld"><span class="ico">💰</span><span><small>Geld</small><span class="val" id="money">0</span></span></div>
     <div class="stat" id="livesBox" title="Leben"><span class="ico">❤️</span><span><small>Leben</small><span class="val" id="lives">20</span></span></div>
     <div class="stat" title="Aktuelle Welle"><span class="ico">🌊</span><span><small>Welle</small><span class="val" id="wave">0 / 30</span></span></div>
@@ -924,8 +935,10 @@ button.big{letter-spacing:.12em}
       <button class="speedBtn" data-speed="3" title="Dreifache Geschwindigkeit">3×</button>
     </div>
     <button id="muteBtn" title="Ton an/aus (M)">🔊</button>
+    <button id="musBtn" title="Musik: lauter, leiser oder aus">🎵</button>
     <button id="menuBtn" title="Menü (Esc)">☰</button>
   </header>
+  <div id="musPop" class="hidden"><div class="mp-h">Musik <b id="musPct">100 %</b></div><input type="range" id="musVol" min="0" max="100" step="5" aria-label="Musiklautstärke"><button id="musOnOff">Musik aus</button></div>
   <div id="main">
     <div id="stage"><canvas id="gl"></canvas><canvas id="game"></canvas>
       <div id="wavePrev"></div><div id="waveRep"></div><div id="wxChip"></div><div id="chChip"></div><div id="lexToast"></div><div id="coach"></div>
@@ -942,7 +955,7 @@ button.big{letter-spacing:.12em}
           <b>Bauen:</b> Turm wählen, dann auf ein Fundament neben dem Pfad klicken (Touch: antippen, nochmal tippen).<br>
           <b>Turm antippen:</b> Upgrade, Verkaufen, Zielmodus.<br>
           <b>Tasten:</b> 1–9 Türme (5 = Solarblock) · Leertaste Pause · N Welle · U Upgrade · Entf Verkaufen · M Ton · Esc Abbrechen · Shift+Klick mehrfach bauen<br><b>Kamera:</b> Mausrad/zwei Finger oder + und − zoomen · rechte Maustaste verschieben · mittlere Maustaste, Shift+Mausrad, Tasten , und . oder zwei Finger drehen · 0 Reset<br>
-          <small style="opacity:.7">Held Volt und Stampfer: „Animated Mech Pack“ von Quaternius (CC0) · Geräusche: Kenney (CC0) · Musik: „Cathedral“ von Umplix, „Heavy Battle 2“ von MintoDog, „Fall of Nightmares“ von nene (alle CC0, OpenGameArt)</small>
+          <small style="opacity:.7">3D-Modelle: mit Meshy AI und Tripo3D erzeugt · Geräusche: Kenney (CC0) · Schriften: Chakra Petch, Barlow Condensed (OFL) · Musik (OpenGameArt): „Pondering the Cosmos“ und „Menacing Otherworld“ von Ruskerdax, „Morbid Technology“ von Tsorthan Grove (CC0), „Dark Sci Fi“ von Esiltir und „Darkness March“ von Alexandr Zhelanov (CC-BY 4.0)</small>
         </div>
       </section>
     </aside>
@@ -959,7 +972,7 @@ button.big{letter-spacing:.12em}
   <div class="panel start-panel">
     <div class="start-head">
       <div>
-        <h1>SOLAR GUARD</h1>
+        <h1>SONNENWACHT</h1>
         <p class="sub">Der Orden der Sonnenwacht verteidigt den Sonnenkern gegen die Schrottbrut: Bestien aus Rost und Schlacke. Spiele dich durch 40 Level in 4 Kapiteln, sammle Sterne und erforsche dauerhafte Verbesserungen.</p>
       </div>
       <div id="profileChip" class="profile-chip"></div>
@@ -1006,6 +1019,7 @@ button.big{letter-spacing:.12em}
     <button id="setBtn">⚙ Einstellungen</button>
     <button id="restartBtn">↻ Neu starten</button>
     <div class="toggle-row"><button id="menuMuteBtn">🔊 Ton an</button><button id="brightBtn">☀ Hell</button><button id="gfxBtn">🔍 Scharf</button><button id="musicBtn">🎵 Musik an</button><button id="hapBtn" style="display:none">📳 Vibration an</button><button id="lexBtn">🆕 Gegner-Hinweise an</button></div>
+    <label class="mus-row"><span>🎵 Musik</span><input type="range" id="musVol2" min="0" max="100" step="5" aria-label="Musiklautstärke"><b id="musPct2">100 %</b></label>
     <button id="mainMenuBtn" class="danger">⌂ Hauptmenü</button>
   </div>
 </div>
@@ -7438,7 +7452,7 @@ const Settings = {
   set(k, v) { this.load()[k] = v; try { localStorage.setItem(this.KEY, JSON.stringify(this.d)); } catch (e) {} this.apply(k); },
   apply(k) {
     if (k === 'vMaster' || k === 'vSfx') SFX.applyVol();
-    else if (k === 'vMusic') Music.apply();
+    else if (k === 'vMusic') { Music.apply(); if (typeof UI !== 'undefined' && UI.updMusic) UI.updMusic(); }
     else if (k === 'cam' && R3D.ok) { R3D.applyCam(); resize(); }
     else if (k === 'cb') { if (R3D.grade) R3D.grade.uniforms.uCB.value = +this.get('cb') || 0; }
     else if (k === 'text') { document.body.classList.remove('ts115', 'ts130'); if (+this.get('text') > 100) document.body.classList.add('ts' + this.get('text')); if (typeof resize === 'function') resize(); }
@@ -7516,53 +7530,76 @@ const Music = {
     this.mf = c.createBiquadFilter(); this.mf.type = 'lowpass'; this.mf.frequency.value = 18000; this.mf.connect(this.out);
     this.loadTracks();
   },
-  /* Echte Musik (CC0, OpenGameArt): Menü Orgel und Chor, Kampf schwer mit Orgel (zwischen den Wellen gedämpft), Boss Chor und Blech */
-  TRACKS: { menu: 'music/menu.mp3', battle: 'music/battle.mp3', boss: 'music/boss.mp3' },
-  TGAIN: { menu: 1, battle: 1, boss: 1 },
-  bufs: {}, pos: {}, cur: null,
+  /* Echte Musik (OpenGameArt): Menü „Pondering the Cosmos“ (Ruskerdax, CC0); im Spiel wechseln drei Stücke ohne Endlosschleife:
+     „Dark Sci Fi“ (Esiltir, CC-BY 4.0), „Menacing Otherworld“ (Ruskerdax, CC0), „Morbid Technology“ (Tsorthan Grove, CC0);
+     Koloss „Darkness March“ (Alexandr Zhelanov, CC-BY 4.0). Alle auf gleiche Lautheit gebracht. */
+  TRACKS: { menu: ['music/menu.mp3'], game: ['music/game1.mp3', 'music/game2.mp3', 'music/game3.mp3'], boss: ['music/boss.mp3'] },
+  TGAIN: { menu: 0.9, game: 1, boss: 1 },
+  bufs: {}, pos: {}, cur: null, gi: 0, gOrder: null,
   loadTracks() {
     if (this.loadingT || !window.fetch || location.protocol === 'file:') return; this.loadingT = true;
-    const order = ['menu', 'battle', 'boss'];
+    const n = this.TRACKS.game.length; this.gOrder = [...Array(n).keys()].sort(() => Math.random() - 0.5);
+    // erst Menü und das erste Spielstück, dann Koloss, dann die übrigen
+    const order = [['menu', 0], ['game', this.gOrder[0]], ['boss', 0], ...this.gOrder.slice(1).map(i => ['game', i])];
     const next = () => {
-      const k = order.shift(); if (!k) return;
-      fetch(this.TRACKS[k]).then(r => { if (!r.ok) throw new Error('http'); return r.arrayBuffer(); })
+      const it = order.shift(); if (!it) return; const [k, i] = it;
+      fetch(this.TRACKS[k][i]).then(r => { if (!r.ok) throw new Error('http'); return r.arrayBuffer(); })
         .then(ab => new Promise((res, rej) => { const p = SFX.ctx.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(rej); }))
-        .then(buf => { this.bufs[k] = SFX.trimBuf(buf); this.pickTrack(); next(); })
+        .then(buf => { this.bufs[k + ':' + i] = SFX.trimBuf(buf); this.pickTrack(); next(); })
         .catch(() => next());
     };
     next();
   },
+  /** welches geladene Stück zur Stimmung passt (Spiel: das aktuelle der Wechselliste) */
+  trackFor(kind) {
+    const B = this.bufs, cur = this.cur;
+    if (kind === 'game') {
+      if (cur && cur.kind === 'game') return cur.id;
+      const n = this.gOrder ? this.gOrder.length : 0;
+      for (let j = 0; j < n; j++) { const id = 'game:' + this.gOrder[(this.gi + j) % n]; if (B[id]) { this.gi = (this.gi + j) % n; return id; } }
+      return B['menu:0'] ? 'menu:0' : null;
+    }
+    if (B[kind + ':0']) return kind + ':0';
+    return kind === 'boss' ? this.trackFor('game') : (cur ? cur.id : null);
+  },
   pickTrack() {
     const c = SFX.ctx; if (!c || !this.mf) return;
-    const m = this.mood, B = this.bufs;
-    let k = m >= 3 ? (B.boss ? 'boss' : 'battle') : m >= 0.5 ? 'battle' : 'menu';
-    if (!B[k]) k = this.cur ? this.cur.k : (B.menu ? 'menu' : B.battle ? 'battle' : null);
-    if (!k) return;
-    const f = k !== 'battle' || m >= 2 ? 18000 : m >= 1 ? 1500 : 600, v = k === 'battle' && m < 2 ? (m >= 1 ? 0.8 : 0.55) : 1;
-    if (this._f !== f) { this._f = f; this.mf.frequency.setTargetAtTime(f, c.currentTime, 0.5); }
-    if (this.cur && this.cur.k === k) { if (this._v !== v) { this._v = v; this.cur.g.gain.setTargetAtTime(this.TGAIN[k] * v, c.currentTime, 0.6); } return; }
-    this._v = v; this.playTrack(k, v);
+    const m = this.mood, kind = m >= 3 ? 'boss' : m >= 0.5 ? 'game' : 'menu';
+    const id = this.trackFor(kind); if (!id) return;
+    const g = id.startsWith('game'), f = !g || m >= 2 ? 18000 : m >= 1 ? 1400 : 650, v = g && m < 2 ? (m >= 1 ? 0.7 : 0.5) : 1;
+    if (this._f !== f) { this._f = f; this.mf.frequency.setTargetAtTime(f, c.currentTime, 0.8); }
+    if (this.cur && this.cur.id === id) { if (this._v !== v) { this._v = v; this.cur.g.gain.setTargetAtTime(this.TGAIN[this.cur.kind] * v, c.currentTime, 0.8); } return; }
+    this._v = v; this.playTrack(id, v);
     if (this.dg) this.dg.gain.setTargetAtTime(0, c.currentTime, 0.8);
   },
-  playTrack(k, v) {
-    const c = SFX.ctx, t = c.currentTime, o = this.cur;
+  playTrack(id, v, fade = 2.2) {
+    const c = SFX.ctx, t = c.currentTime, o = this.cur, kind = id.split(':')[0];
     if (o) {
-      this.pos[o.k] = o.k === 'boss' ? 0 : t - o.t0;
-      o.g.gain.cancelScheduledValues(t); o.g.gain.setValueAtTime(o.g.gain.value, t); o.g.gain.linearRampToValueAtTime(0, t + 1.8);
-      const s = o.src; setTimeout(() => { try { s.stop(); } catch (e) {} }, 2500);
+      this.pos[o.id] = o.kind === 'boss' ? 0 : t - o.t0;
+      o.g.gain.cancelScheduledValues(t); o.g.gain.setValueAtTime(o.g.gain.value, t); o.g.gain.linearRampToValueAtTime(0, t + fade);
+      const s = o.src; setTimeout(() => { try { s.stop(); } catch (e) {} }, fade * 1000 + 700);
     }
-    const b = this.bufs[k], src = c.createBufferSource(), g = c.createGain(), len = b.end - b.off;
-    src.buffer = b.buf; src.loop = true; src.loopStart = b.off; src.loopEnd = b.end;
-    const p = (((this.pos[k] || 0) % len) + len) % len;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(this.TGAIN[k] * v, t + (o ? 1.8 : 2.5));
+    const b = this.bufs[id], src = c.createBufferSource(), g = c.createGain(), len = b.end - b.off;
+    // Spielstücke laufen einmal durch und wechseln dann (keine Endlosschleife); Menü und Koloss wiederholen sich
+    src.buffer = b.buf; src.loop = kind !== 'game'; src.loopStart = b.off; src.loopEnd = b.end;
+    const p = (((this.pos[id] || 0) % len) + len) % len;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(this.TGAIN[kind] * v, t + (o ? fade : 3));
     src.connect(g); g.connect(this.mf); src.start(t, b.off + p);
-    this.cur = { k, src, g, t0: t - p };
+    this.cur = { id, kind, src, g, t0: t - p, len };
   },
-  apply() { if (this.out && SFX.ctx) this.out.gain.setTargetAtTime(this.on ? 0.55 * Settings.vol('vMusic') : 0, SFX.ctx.currentTime, 0.6); },
+  /** kurz vor dem Ende eines Spielstücks sanft ins nächste überblenden */
+  nextGame() {
+    const o = this.cur; if (!o || o.kind !== 'game' || !this.gOrder) return;
+    this.pos[o.id] = 0; const n = this.gOrder.length;
+    for (let j = 1; j <= n; j++) { const id = 'game:' + this.gOrder[(this.gi + j) % n]; if (this.bufs[id]) { this.gi = (this.gi + j) % n; this.playTrack(id, this._v || 1, 5); this.pos[o.id] = 0; return; } }
+  },
+  apply() { if (this.out && SFX.ctx) this.out.gain.setTargetAtTime(this.on ? 0.5 * Settings.vol('vMusic') : 0, SFX.ctx.currentTime, 0.6); },
   toggle() { this.on = !this.on; try { localStorage.setItem('solarguard_music', this.on ? '1' : '0'); } catch (e) {} if (this.on) this.start(); this.apply(); return this.on; },
   setMood(m) { this.mood = m; if (!this.started && this.on && SFX.ctx && SFX.ctx.state === 'running') this.start(); if (this.started) this.pickTrack(); },
   tick() {
-    const c = SFX.ctx; if (!c || !this.on || SFX.muted || document.hidden || this.cur) { if (c) this.nextT = Math.max(this.nextT, c.currentTime + 0.05); return; }
+    const c = SFX.ctx, o = this.cur;
+    if (c && o && o.kind === 'game' && c.currentTime > o.t0 + o.len - 5) this.nextGame();
+    if (!c || !this.on || SFX.muted || document.hidden || this.cur) { if (c) this.nextT = Math.max(this.nextT, c.currentTime + 0.05); return; }
     const spb = 60 / 76 / 2;   // Achtel bei 76 BPM
     while (this.nextT < c.currentTime + 0.25) { this.note(this.step, this.nextT); this.step++; this.nextT += spb; }
   },
@@ -8738,7 +8775,7 @@ class Tower {
       }
     }
     if (hits > game.best.rail) { game.best.rail = hits; if (hits >= 5) Meta.check(game); }
-    game.zaps.push({ kind: 'rail', pts: [{ x: x0, y: y0, z: T * 0.55 }, { x: x1, y: y1, z: T * 0.55 }], life: 0.4, max: 0.4 });
+    game.zaps.push({ kind: 'rail', pts: [{ x: x0, y: y0, z: T * 0.55 }, { x: x1, y: y1, z: T * 0.55 }], life: 0.4, max: 0.4, src: this });
     game.particles.flash(x0, y0, T * 0.35, '#2fe8c0', 0.12);
     this.recoil = 1; this.flash = 0.1;
     game.shakeIt(2.5);
@@ -10543,22 +10580,55 @@ const R3D = {
       g.fillStyle = '#8a7258'; g.fillRect(0, 0, w, h);
       for (let i = 0; i < 1800; i++) { const v = 90 + rnd() * 80; g.fillStyle = `rgba(${v},${v * 0.85},${v * 0.7},0.5)`; const s = 1 + rnd() * 4; g.fillRect(rnd() * w, rnd() * h, s, s); }
     });
+    // Weg aus Panzerplatten: versetzte Ferrobeton-/Stahlplatten (eine Textur = 2 × 2 Felder), Fugen, Fasen, Bolzen, Riffelblech, Rost, Öl
+    this.texPlate = this.canvasTex(512, 512, (g, w, h) => {
+      g.fillStyle = '#26262a'; g.fillRect(0, 0, w, h);
+      const P = 128;
+      for (let row = 0; row < 4; row++) for (let k = -1; k < 4; k++) {
+        const x0 = k * P + (row % 2) * P / 2, y0 = row * P, l = 0.82 + rnd() * 0.3, warm = rnd() * 0.06, tread = rnd() < 0.18;
+        for (const ox of [-w, 0, w]) {
+          const x = x0 + ox; if (x > w || x + P < 0) continue;
+          g.fillStyle = `rgb(${Math.round(150 * l * (1 + warm))},${Math.round(146 * l)},${Math.round(139 * l * (1 - warm))})`; g.fillRect(x + 3, y0 + 3, P - 6, P - 6);
+          g.fillStyle = 'rgba(255,255,255,0.09)'; g.fillRect(x + 3, y0 + 3, P - 6, 3); g.fillRect(x + 3, y0 + 3, 3, P - 6);
+          g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(x + 3, y0 + P - 6, P - 6, 3); g.fillRect(x + P - 6, y0 + 3, 3, P - 6);
+          if (tread) { g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 2; for (let a = 0; a < 7; a++) for (let b = 0; b < 7; b++) { const cx = x + 14 + a * 16.5, cy = y0 + 14 + b * 16.5; g.beginPath(); if ((a + b) % 2) { g.moveTo(cx - 5, cy - 3); g.lineTo(cx + 5, cy + 3); } else { g.moveTo(cx - 5, cy + 3); g.lineTo(cx + 5, cy - 3); } g.stroke(); } }
+          for (const [bx, by] of [[12, 12], [P - 12, 12], [12, P - 12], [P - 12, P - 12]]) { g.fillStyle = 'rgba(20,18,16,0.7)'; g.beginPath(); g.arc(x + bx, y0 + by, 4.2, 0, TAU); g.fill(); g.fillStyle = 'rgba(190,180,165,0.35)'; g.beginPath(); g.arc(x + bx - 1, y0 + by - 1, 2.2, 0, TAU); g.fill(); }
+        }
+      }
+      // Kratzer, Rostfahnen, Ölflecken, Abrieb
+      for (let i = 0; i < 160; i++) { const x = rnd() * w, y = rnd() * h, a = rnd() * TAU, L = 6 + rnd() * 30; g.strokeStyle = `rgba(${rnd() < 0.5 ? '230,225,215' : '15,12,10'},${0.06 + rnd() * 0.1})`; g.lineWidth = 0.8 + rnd(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
+      for (let i = 0; i < 18; i++) { const x = rnd() * w, y = rnd() * h, L = 20 + rnd() * 50, gr = g.createLinearGradient(0, y, 0, y + L); gr.addColorStop(0, 'rgba(120,58,24,0.35)'); gr.addColorStop(1, 'rgba(120,58,24,0)'); g.fillStyle = gr; g.fillRect(x, y, 3 + rnd() * 7, L); }
+      for (let i = 0; i < 10; i++) { const x = rnd() * w, y = rnd() * h, r = 10 + rnd() * 26, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(8,7,6,0.45)'); gr.addColorStop(1, 'rgba(8,7,6,0)'); for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { g.fillStyle = gr; g.save(); g.translate(ox, oy); g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); } }
+      for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '0,0,0' : '255,250,240'},${rnd() * 0.08})`; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 1.5, 1 + rnd() * 1.5); }
+    });
+    // Bodenrisse: verzweigte, gezackte Linien (Multiplikation im Bodenshader)
+    this.texCrack = this.canvasTex(512, 512, (g, w, h) => {
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.lineCap = 'round'; g.lineJoin = 'round';
+      const crack = (x, y, a, L, wd, depth) => {
+        g.lineWidth = wd; g.strokeStyle = `rgba(0,0,0,${0.5 + depth * 0.1})`; g.beginPath(); g.moveTo(x, y);
+        let n = Math.round(L / 9);
+        for (let i = 0; i < n; i++) { a += (rnd() - 0.5) * 0.9; x += Math.cos(a) * 9; y += Math.sin(a) * 9; g.lineTo(x, y);
+          if (depth < 3 && rnd() < 0.12) { g.stroke(); crack(x, y, a + (rnd() < 0.5 ? 1 : -1) * (0.6 + rnd() * 0.6), L * 0.5, wd * 0.6, depth + 1); g.lineWidth = wd; g.strokeStyle = `rgba(0,0,0,${0.5 + depth * 0.1})`; g.beginPath(); g.moveTo(x, y); } }
+        g.stroke();
+      };
+      for (let i = 0; i < 26; i++) crack(rnd() * w, rnd() * h, rnd() * TAU, 60 + rnd() * 160, 1.4 + rnd() * 1.6, 0);
+    }, true, false);
     // Solarzellen: dunkelblaue Zellen mit feinem Raster
     // Solarmodul: 10 × 6 monokristalline Zellen (abgeschrägte Ecken, Busbars) auf heller Rückseitenfolie
     this.texPanel = this.canvasTex(512, 320, (g, w, h) => {
-      g.fillStyle = '#1b2433'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#2a2218'; g.fillRect(0, 0, w, h);
       const m = 6, nx = 10, ny = 6, cw = (w - 2 * m) / nx, ch = (h - 2 * m) / ny, gp = 2.2, cut = 5;
       for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
         const x0 = m + i * cw + gp, y0 = m + j * ch + gp, x1 = m + (i + 1) * cw - gp, y1 = m + (j + 1) * ch - gp;
-        const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, '#1a3c80'); gr.addColorStop(1, '#0e2458');
+        const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, '#2c3150'); gr.addColorStop(1, '#151a2e');
         g.fillStyle = gr; g.beginPath(); g.moveTo(x0 + cut, y0); g.lineTo(x1 - cut, y0); g.lineTo(x1, y0 + cut); g.lineTo(x1, y1 - cut); g.lineTo(x1 - cut, y1); g.lineTo(x0 + cut, y1); g.lineTo(x0, y1 - cut); g.lineTo(x0, y0 + cut); g.closePath(); g.fill();
-        g.strokeStyle = 'rgba(80,110,170,0.22)'; g.lineWidth = 0.6;
+        g.strokeStyle = 'rgba(90,80,140,0.2)'; g.lineWidth = 0.6;
         for (let k = 1; k < 9; k++) { const yy = y0 + (y1 - y0) * k / 9; g.beginPath(); g.moveTo(x0 + 1, yy); g.lineTo(x1 - 1, yy); g.stroke(); }
-        g.strokeStyle = 'rgba(190,205,228,0.42)'; g.lineWidth = 1.1;
+        g.strokeStyle = 'rgba(200,150,70,0.4)'; g.lineWidth = 1.1;
         for (let k = 1; k <= 3; k++) { const xx = x0 + (x1 - x0) * k / 4; g.beginPath(); g.moveTo(xx, y0); g.lineTo(xx, y1); g.stroke(); }
       }
       g.globalCompositeOperation = 'screen';
-      const rf = g.createLinearGradient(0, 0, w, h * 0.6); rf.addColorStop(0, 'rgba(120,150,200,0)'); rf.addColorStop(0.45, 'rgba(120,150,200,0.16)'); rf.addColorStop(0.55, 'rgba(160,185,230,0.1)'); rf.addColorStop(1, 'rgba(120,150,200,0)');
+      const rf = g.createLinearGradient(0, 0, w, h * 0.6); rf.addColorStop(0, 'rgba(120,110,160,0)'); rf.addColorStop(0.45, 'rgba(120,110,170,0.1)'); rf.addColorStop(0.55, 'rgba(170,150,200,0.06)'); rf.addColorStop(1, 'rgba(120,110,160,0)');
       g.fillStyle = rf; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
     }, false);
     // Brandfleck (Multiplikation: weiß = unverändert, dunkel = verkohlt)
@@ -10600,7 +10670,7 @@ const R3D = {
     };
     const A = typeof ASSETS !== 'undefined' && ASSETS.ready;
     this.texGrass = mk(A && ASSETS.tex.grass, this.texGrassFallback);
-    this.texRoad = mk(A && ASSETS.tex.road, this.texRoadFallback);
+    this.texRoad = this.texPlate || mk(A && ASSETS.tex.road, this.texRoadFallback);
     if (this.matGround) { this.matGround.map = this.texGrass; this.matGround.needsUpdate = true; }
     if (this.matRoad) { this.matRoad.map = this.texRoad; this.matRoad.needsUpdate = true; }
   },
@@ -10610,7 +10680,7 @@ const R3D = {
   glowMat(color, intensity = 3) { return new THREE.MeshStandardMaterial({ color: '#000000', emissive: color, emissiveIntensity: intensity, roughness: 0.4 }); },
   makeMaterials() {
     const M = this.M = {
-      concrete: this.std('#a8aaa6', 0, 0.85), concreteDark: this.std('#7f8388', 0, 0.9), curb: this.std('#8e877c', 0, 0.85),
+      concrete: this.std('#6f6e6a', 0.2, 0.8), concreteDark: this.std('#55585c', 0.2, 0.85), curb: this.std('#4b4a48', 0.75, 0.42),
       metal: this.std('#6b7480', 0.85, 0.34), dark: this.std('#2b3139', 0.7, 0.45), black: this.std('#15181d', 0.4, 0.6),
       steel: this.std('#c4ccd4', 0.95, 0.22), gold: this.std('#ffcc45', 1.0, 0.25), rubber: this.std('#1d2024', 0, 0.85),
       glass: this.std('#0b1622', 0.3, 0.06), rust: this.std('#8b5634', 0.55, 0.62), rustDark: this.std('#5a3a28', 0.5, 0.7),
@@ -10618,11 +10688,11 @@ const R3D = {
       trunk: this.std('#6b4a30', 0, 0.9), rock: this.std('#8a8c86', 0, 0.9, { flatShading: true }),
       leaf: this.std('#ffffff', 0, 0.92, { flatShading: true }), leaf2: this.std('#ffffff', 0, 0.88, { vertexColors: true }), rock2: this.std('#ffffff', 0, 0.92, { flatShading: true, vertexColors: true }),
       panel: this.std('#ffffff', 0.55, 0.16, { map: this.texPanel }),
-      tuft: new THREE.MeshStandardMaterial({ map: this.texTuft, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1, color: '#d8e8b0' }),
+      tuft: new THREE.MeshStandardMaterial({ map: this.texTuft, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1, color: '#b0a88a' }),
       eyeRed: this.glowMat('#ff2a1a', 6), eyeCyan: this.glowMat('#5ff4ff', 5), eyeAmber: this.glowMat('#ffb020', 5),
       lampBulb: this.glowMat('#ffd890', 7), coreGlow: this.glowMat('#ffd25a', 4), portalGlow: this.glowMat('#ff6a1a', 6),
     };
-    for (const [k, v] of [['copper', 2.0], ['metal', 1.8], ['steel', 2.2], ['dark', 1.5], ['gold', 2.2], ['panel', 2.6], ['glass', 2.5], ['black', 1.2], ['white', 1.2]]) M[k].envMapIntensity = v;
+    for (const [k, v] of [['copper', 2.0], ['metal', 1.8], ['steel', 2.2], ['dark', 1.5], ['gold', 2.2], ['panel', 1.5], ['glass', 2.5], ['black', 1.2], ['white', 1.2]]) M[k].envMapIntensity = v;
     this.paints = {};
     for (const [k, c] of Object.entries(CONFIG.towers)) {
       this.paints[k] = this.std(c.color, 0.25, 0.34, { envMapIntensity: 1.6 });
@@ -10634,7 +10704,7 @@ const R3D = {
     this.uTint = { value: new THREE.Color(1, 1, 1) }; this.uSat = { value: 1 }; this.uSnow = { value: 0 };
     this.addCloudShadows(this.matGround, 1); this.addCloudShadows(this.matRoad, 0.16); this.addCloudShadows(M.tuft, 0.9);
     this.addTerrainDetail(this.matGround);
-    this.addTopSnow(M.leaf2); this.addTopSnow(M.rock2); this.addPuddles(this.matRoad);
+    this.addTopSnow(M.leaf2); this.addTopSnow(M.rock2); this.addTopSnow(M.panel, 0.55); this.addPuddles(this.matRoad);
     // Geister-Material für die Bauvorschau
     this.ghostOk = new THREE.MeshStandardMaterial({ color: '#7dffb0', emissive: '#2bd47a', emissiveIntensity: 0.6, transparent: true, opacity: 0.55, depthWrite: false });
     this.ghostBad = new THREE.MeshStandardMaterial({ color: '#ff7d7d', emissive: '#d42b2b', emissiveIntensity: 0.6, transparent: true, opacity: 0.55, depthWrite: false });
@@ -10643,13 +10713,13 @@ const R3D = {
       neben dem Weg abgetretenes Gras mit Erde (Maske aus den Wegfeldern, in setMap erzeugt) */
   addTerrainDetail(mat) {
     const U = this.uTer = { uPathMask: { value: this.texBlank || (this.texBlank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)) }, uMaskO: { value: new THREE.Vector2(-20, -12) },
-      uMaskS: { value: new THREE.Vector2(40, 24) }, uDirt: { value: new THREE.Color('#6d5a44') }, uDry: { value: 1 } };
+      uMaskS: { value: new THREE.Vector2(40, 24) }, uDirt: { value: new THREE.Color('#6d5a44') }, uDry: { value: 1 }, uBlight: { value: 0 }, uCrack: { value: this.texCrack } };
     this.texBlank.needsUpdate = true;
     const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey;
     mat.customProgramCacheKey = () => key() + 'ter';
     mat.onBeforeCompile = (sh, r) => {
       prev(sh, r); Object.assign(sh.uniforms, U);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uPathMask; uniform vec2 uMaskO; uniform vec2 uMaskS; uniform vec3 uDirt; uniform float uDry;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uPathMask; uniform vec2 uMaskO; uniform vec2 uMaskS; uniform vec3 uDirt; uniform float uDry; uniform float uBlight; uniform sampler2D uCrack;')
         .replace('#include <map_fragment>', `#ifdef USE_MAP
           vec4 sampledDiffuseColor = texture2D(map, vMapUv);
           vec4 s2 = texture2D(map, vMapUv * 0.41 + vec2(0.37, 0.71));
@@ -10662,7 +10732,14 @@ const R3D = {
             diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.2, 1.03, 0.62), dry * 0.5 * uDry);
             float wear = texture2D(uPathMask, (vWP.xz - uMaskO) / uMaskS).r, wn = texture2D(uCloud, vWP.xz * 0.37 + 0.5).r;
             float wk = smoothstep(0.16, 0.6, wear + (wn - 0.45) * 0.5);
-            diffuseColor.rgb = mix(diffuseColor.rgb, uDirt * (0.78 + 0.45 * wn) * (0.85 + 0.3 * sampledDiffuseColor.g), wk * 0.72); }`);
+            diffuseColor.rgb = mix(diffuseColor.rgb, uDirt * (0.78 + 0.45 * wn) * (0.85 + 0.3 * sampledDiffuseColor.g), wk * 0.72);
+            // verwüstetes Land: verdorrt (olivgrau), Asche- und Brandflächen, Risse in der trockenen Erde
+            float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+            diffuseColor.rgb = mix(diffuseColor.rgb, lum * vec3(1.04, 0.96, 0.8), uBlight * 0.72);
+            float ash = smoothstep(0.5, 0.85, texture2D(uCloud, vWP.xz * 0.045 + vec2(0.41, 0.13)).r * 1.45);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.12, 0.115) * (0.75 + 0.5 * wn), ash * 0.6 * uBlight);
+            float ck = texture2D(uCrack, vWP.xz * 0.11).r * texture2D(uCrack, vWP.xz * 0.043 + vec2(0.3, 0.6)).r;
+            diffuseColor.rgb *= mix(1.0, ck, uBlight * (0.55 + 0.35 * ash) * (1.0 - wk * 0.6)); }`);
     };
   },
   /** Pfützen auf dem Weg bei Regen: dunkler und spiegelnd (geringe Rauheit) */
@@ -10680,8 +10757,8 @@ const R3D = {
     };
   },
   /** Schneehauben auf Baumkronen und Felsen (nur nach oben zeigende Flächen), Stärke = Schnee der Karte */
-  addTopSnow(mat) {
-    mat.customProgramCacheKey = () => 'topSnow';
+  addTopSnow(mat, k = 1) {
+    mat.customProgramCacheKey = () => 'topSnow' + k;
     mat.onBeforeCompile = sh => {
       sh.uniforms.uSnow = this.uSnow;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp;')
@@ -10693,7 +10770,7 @@ const R3D = {
             vUp = normalize(mat3(modelMatrix) * wn).y; }`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUp; uniform float uSnow;')
         .replace('#include <color_fragment>', `#include <color_fragment>
-          if (uSnow > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.88, 0.94), min(1.0, uSnow * 1.3) * smoothstep(0.3, 0.75, vUp));`);
+          if (uSnow > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.88, 0.94), min(1.0, uSnow * 1.3) * ${k.toFixed(2)} * smoothstep(0.3, 0.75, vUp));`);
     };
   },
   addCloudShadows(mat, snowK = 1) {
@@ -11106,7 +11183,7 @@ const R3D = {
     cannon: [
       {glb: "sg_t4_cannon_1", c: [-0.072, 0], y0: -0.3981, w: 0.838, h: 0.796, split: 0.163, yaw: 0, r: 1.34, mz: [[1, 0.01, 0.75]]},
       {glb: "sg_t4_cannon_2", c: [-0.105, 0], y0: -0.3567, w: 0.769, h: 0.713, split: 0.212, yaw: 0, r: 1.55, mz: [[1, 0, 0.95]]},
-      {glb: "sg_t4_cannon_3", c: [0, -0.046], y0: -0.3655, w: 0.767, h: 0.731, split: 0.237, yaw: 1.571, r: 1.4, mz: [[1, -0.01, 0.77]]},
+      {glb: "sg_t4_cannon_3", c: [0, -0.046], y0: -0.3655, w: 0.767, h: 0.731, split: 0.237, yaw: 1.571, r: 1.4, mz: [[1, -0.23, 0.77], [1, 0.23, 0.77]]},
       {glb: "sg_t4_cannon_4", c: [-0.044, 0], y0: -0.3645, w: 0.902, h: 0.73, split: 0.237, yaw: 0, r: 1.19, mz: [[1, -0.31, 0.87], [0.99, 0.33, 0.88]]}],
     rocket: [
       {glb: "sg_t4_rocket_1", c: [0, 0], y0: -0.4731, w: 0.981, h: 0.946, split: 0.163, yaw: 0, r: 0.72, mz: [[0.9, 0, 0.85]]},
@@ -11115,7 +11192,7 @@ const R3D = {
       {glb: "sg_t4_rocket_4", c: [0, 0], y0: -0.3937, w: 0.978, h: 0.787, split: 0.237, yaw: 0, r: 0.81, mz: [[0.6, -0.8, 0.75], [0.6, 0.8, 0.75], [0.7, 0, 0.9]]}],
     rail: [
       {glb: "sg_t4_rail_1", c: [-0.061, 0], y0: -0.2887, w: 0.804, h: 0.577, split: 0.263, yaw: 0, r: 1.37, mz: [[1, -0.11, 0.76], [1, 0.1, 0.75]]},
-      {glb: "sg_t4_rail_2", c: [-0.107, 0], y0: -0.2227, w: 0.557, h: 0.446, split: 0.188, yaw: 0, r: 2.14, mz: [[1, 0, 0.58]]},
+      {glb: "sg_t4_rail_2", c: [-0.107, 0], y0: -0.2227, w: 0.557, h: 0.446, split: 0.188, yaw: 0, r: 2.14, mz: [[1, -0.1, 0.67], [1, 0.1, 0.67]]},
       {glb: "sg_t4_rail_3", c: [-0.103, 0.001], y0: -0.2801, w: 0.784, h: 0.56, split: 0.237, yaw: 0, r: 1.51, mz: [[1, -0.01, 0.49]]},
       {glb: "sg_t4_rail_4", c: [-0.151, 0], y0: -0.301, w: 0.677, h: 0.601, split: 0.287, yaw: 0, r: 1.9, mz: [[1, 0, 0.26]]}],
     plasma: [
@@ -11130,7 +11207,7 @@ const R3D = {
       {glb: "sg_t4_laser_4", c: [-0.039, 0], y0: -0.3103, w: 0.901, h: 0.622, split: 0.237, yaw: 0, r: 1.17, mz: [[1, -0.31, 0.35], [1, 0.32, 0.35]]}],
     flak: [
       {glb: "sg_t4_flak_1", c: [-0.088, 0], y0: -0.4137, w: 0.805, h: 0.827, split: 0.212, yaw: 0, r: 1.44, mz: [[1, -0.3, 0.93], [1, 0.29, 0.94]]},
-      {glb: "sg_t4_flak_2", c: [-0.019, 0], y0: -0.4905, w: 0.896, h: 0.981, split: 0.188, yaw: 0, r: 1.11, mz: [[1, -0.02, 0.88]]},
+      {glb: "sg_t4_flak_2", c: [-0.019, 0], y0: -0.4905, w: 0.896, h: 0.981, split: 0.188, yaw: 0, r: 1.11, mz: [[1, -0.12, 0.9], [1, 0.12, 0.89]]},
       {glb: "sg_t4_flak_3", c: [0, 0], y0: -0.4895, w: 0.861, h: 0.979, split: 0.163, yaw: 0, r: 0.66, mz: [[0.7, -0.8, 0.95], [0.7, 0.8, 0.95]]},
       {glb: "sg_t4_flak_4", c: [0, 0.001], y0: -0.3983, w: 0.906, h: 0.797, split: 0.212, yaw: 0, r: 0.72, mz: [[1, 0.72, 0.69], [0.99, -0.69, 0.7]]}],
     frost: [
@@ -12029,7 +12106,7 @@ const R3D = {
     for (const o of [this.wx && this.wx.obj, this.wx && this.wx.dust && this.wx.dust.obj]) if (o) { this.scene.remove(o); o.geometry.dispose(); }
     if (this.wx && this.wx.flash) { this.hemi.intensity = this._hemiBase; this.renderer.toneMappingExposure = this._expBase; }
     this.wx = null;
-    if (!kind) return;
+    if (!kind) kind = 'ash';
     const tex = this.wxTex || (this.wxTex = {
       streak: this.canvasTex(32, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.7, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0.2)'); g.fillStyle = gr; g.fillRect(w / 2 - 1.5, 0, 3, h); }, false, false),
       flake: this.texGlow,
@@ -12049,6 +12126,8 @@ const R3D = {
       pm(tex.streak, '#d2deee', 1.3, 0.5));
     else if (kind === 'snow') wx = mk(Math.round(800 * F), (o, i, any) => { const j = i * 3; o.P[j] = (R() * 2 - 1) * BX; o.P[j + 1] = any ? R() * TOP : TOP; o.P[j + 2] = (R() * 2 - 1) * BZ; o.V[j] = 0.35 + R() * 0.3; o.V[j + 1] = -(0.7 + R() * 0.7); o.V[j + 2] = 0.12; },
       pm(tex.flake, '#ffffff', 0.42, 0.95));
+    else if (kind === 'ash') wx = mk(Math.round(260 * F), (o, i, any) => { const j = i * 3; o.P[j] = (R() * 2 - 1) * BX; o.P[j + 1] = any ? R() * TOP : TOP; o.P[j + 2] = (R() * 2 - 1) * BZ; o.V[j] = 0.25 + R() * 0.25; o.V[j + 1] = -(0.35 + R() * 0.35); o.V[j + 2] = (R() - 0.5) * 0.2; },
+      pm(tex.flake, '#8f8a84', 0.16, 0.7));
     else {
       wx = mk(Math.round(1000 * F), (o, i, any) => { const j = i * 3; o.P[j] = any ? (R() * 2 - 1) * BX : -BX; o.P[j + 1] = R() * 3.2; o.P[j + 2] = (R() * 2 - 1) * BZ; o.V[j] = 5 + R() * 5; o.V[j + 1] = -(0.1 + R() * 0.35); o.V[j + 2] = (R() - 0.5) * 1.2; },
         pm(tex.flake, '#e2c497', 0.3, 0.72));
@@ -12071,7 +12150,7 @@ const R3D = {
       }
       o.obj.geometry.attributes.position.needsUpdate = true;
     };
-    step(wx, wx.kind === 'snow');
+    step(wx, wx.kind === 'snow' || wx.kind === 'ash');
     if (wx.dust) step(wx.dust, false);
     // Gewitter: Doppel-Blitz, Donner mit Verzögerung
     if (wx.kind === 'rain') {
@@ -12093,7 +12172,7 @@ const R3D = {
   /** Helligkeit (Pause-Menü): 1 = Normal, 1.2 = Hell (Standard), 1.45 = Sehr hell – wird gespeichert */
   BRIGHT: [[1, '☀ Normal'], [1.2, '☀ Hell'], [1.45, '☀ Sehr hell']],
   /** Grundbelichtung aller Karten (lesbarer, Stimmung bleibt düster) und Aufhellung der Wege gegenüber dem Boden */
-  EXPK: 1.26, ROADK: 1.4,
+  EXPK: 1.26, ROADK: 1.35,
   /* Grafik-Stufen: Auflösung (Bildpunkte je CSS-Pixel), cap = höchstens, floor = so weit darf die Automatik bei Ruckeln absenken */
   GFX: { sharp: { label: '🔍 Scharf', cap: 3, floor: 2.5 }, normal: { label: '⚖ Ausgewogen', cap: 2, floor: 1.5 }, fast: { label: '⚡ Flüssig', cap: 1.5, floor: 1 } },
   get gfx() { const v = localStorage.getItem('solarguard_gfx'); return this.GFX[v] ? v : PHONE ? 'sharp' : 'normal'; },
@@ -12128,12 +12207,12 @@ const R3D = {
   },
   /** Landschaften (biome) – Bodenfarbe, Laub, Gras, Felsen */
   BIOMES: {
-    green:  { tint: '#e6d8be', sat: 0.5,  dry: 0.58,    leaf: [0.19, 0.08, 0.36, 0.16], pine: [0.3, 0.3, 0.11],   bush: [0.2, 0.38, 0.15],  tuft: [0.16, 0.3, 0.45],   rock: '#8a8c86', trunk: '#6b4a30', road: '#c4b29a', trees: 1 },
-    autumn: { tint: '#f8dcae', sat: 0.6, dry: 0.6,  leaf: [0.0, 0.11, 0.75, 0.24],  pine: [0.3, 0.4, 0.11],   bush: [0.06, 0.65, 0.22], tuft: [0.11, 0.45, 0.5],  rock: '#8d877c', trunk: '#5b3d28', road: '#c2ad94', trees: 1 },
-    desert: { tint: '#ffb47a', sat: 0.06, dry: 0.25, leaf: [0.16, 0.06, 0.35, 0.2],  pine: [0.2, 0.3, 0.15],   bush: [0.13, 0.35, 0.24], tuft: [0.12, 0.35, 0.62], rock: '#b98c64', trunk: '#7a5a3c', road: '#d6b88f', trees: 0.3 },
-    snow:   { tint: '#ffffff', sat: 0.6, dry: 0.2,  leaf: [0.4, 0.05, 0.2, 0.55],   pine: [0.4, 0.28, 0.17],   bush: [0.4, 0.12, 0.6],   tuft: [0.12, 0.15, 0.55], rock: '#9aa1aa', trunk: '#4a3a2c', road: '#756b61', trees: 0.85, snow: 0.7, pineP: 0.7 },
-    wet:    { tint: '#d6d6d2', sat: 0.6, dry: 0.35, leaf: [0.25, 0.08, 0.45, 0.15], pine: [0.36, 0.4, 0.12],   bush: [0.27, 0.5, 0.15],  tuft: [0.22, 0.35, 0.4],  rock: '#6e7276', trunk: '#4e3826', road: '#9a8f80', trees: 1 },
-    ash:    { tint: '#bcb6b0', sat: 0.08, dry: 0, leaf: [0.07, 0.03, 0.12, 0.13], pine: [0.08, 0.1, 0.1],   bush: [0.07, 0.1, 0.13],  tuft: [0.08, 0.12, 0.45], rock: '#5c5956', trunk: '#3a3029', road: '#9c958d', trees: 0.75 },
+    green:  { tint: '#d8cdb8', sat: 0.34, dry: 0.7,  blight: 0.8, leaf: [0.19, 0.08, 0.36, 0.16], pine: [0.24, 0.16, 0.075], bush: [0.13, 0.16, 0.11], tuft: [0.12, 0.2, 0.3],   rock: '#7a7a76', trunk: '#4a3a2e', road: '#a6a29b', trees: 0.8, pineP: 0.28 },
+    autumn: { tint: '#e8cfa8', sat: 0.42, dry: 0.65, blight: 0.7, leaf: [0.0, 0.11, 0.75, 0.24],  pine: [0.22, 0.2, 0.08],  bush: [0.05, 0.3, 0.14],  tuft: [0.09, 0.3, 0.32], rock: '#7d776e', trunk: '#4b3526', road: '#a8a198', trees: 0.85, pineP: 0.3 },
+    desert: { tint: '#f0aa76', sat: 0.06, dry: 0.25, blight: 0.35, leaf: [0.16, 0.06, 0.35, 0.2],  pine: [0.2, 0.3, 0.15],   bush: [0.1, 0.25, 0.2],  tuft: [0.1, 0.3, 0.45], rock: '#a07c5c', trunk: '#5a4430', road: '#bca88e', trees: 0.3 },
+    snow:   { tint: '#ffffff', sat: 0.6, dry: 0.2,  leaf: [0.4, 0.05, 0.2, 0.55],   pine: [0.4, 0.28, 0.17],   bush: [0.4, 0.12, 0.6],   tuft: [0.12, 0.15, 0.55], rock: '#9aa1aa', trunk: '#4a3a2c', road: '#8e8a86', trees: 0.85, snow: 0.7, pineP: 0.7, blight: 0.2 },
+    wet:    { tint: '#c8c8c2', sat: 0.4, dry: 0.35, blight: 0.65, leaf: [0.25, 0.08, 0.45, 0.15], pine: [0.3, 0.22, 0.08],  bush: [0.2, 0.25, 0.11],  tuft: [0.18, 0.22, 0.28], rock: '#666a6e', trunk: '#3e2e22', road: '#94918c', trees: 0.9, pineP: 0.35 },
+    ash:    { tint: '#bcb6b0', sat: 0.08, dry: 0, leaf: [0.07, 0.03, 0.12, 0.13], pine: [0.08, 0.1, 0.1],   bush: [0.07, 0.1, 0.13],  tuft: [0.08, 0.12, 0.45], rock: '#5c5956', trunk: '#3a3029', road: '#9a968f', trees: 0.75, blight: 1 },
   },
   applyLook(def) {
     const L = this.look = this.LOOKS[def.look] || this.LOOKS.day, B = this.biome = this.BIOMES[def.biome] || this.BIOMES.green;
@@ -12145,7 +12224,7 @@ const R3D = {
     (this.uRim || (this.uRim = { value: new THREE.Color() })).value.setRGB(...(L.rim || [0.1, 0.12, 0.16]));
     if (this.rimT) for (const t in this.rimT) this.updEnemyRim(t);
     if (this.grade && L.g) { const u = this.grade.uniforms; u.uSat.value = L.g[0]; u.uCon.value = L.g[1]; u.uShadow.value.set(L.g[2]).lerp(new THREE.Color(1, 1, 1), (this.bright - 1) * 0.8); u.uHigh.value.set(L.g[3]); u.uGrain.value = PHONE ? 0 : L.g[4]; u.uVig.value = 0.22 - (this.bright - 1) * 0.25; }
-    this.uTint.value.set(B.tint); this.uSat.value = B.sat; this.uSnow.value = B.snow || 0;
+    this.uTint.value.set(B.tint); this.uSat.value = B.sat; this.uSnow.value = B.snow || 0; if (this.uTer) this.uTer.uBlight.value = B.blight || 0;
     if (this.uWet) this.uWet.value = B === this.BIOMES.wet || def.weather === 'rain' ? 1 : 0;
     this._hemiBase = this.hemi.intensity; this._expBase = this.renderer.toneMappingExposure;
     this.M.rock.color.set(B.rock); this.M.rock2.color.set(B.rock); this.M.trunk.color.set(B.trunk); this.matRoad.color.set(B.road).multiplyScalar(this.ROADK);
@@ -12229,7 +12308,7 @@ const R3D = {
       g.setAttribute('color', new THREE.BufferAttribute(cl, 3));
       g.translate(c + 0.5 - hw, 0.012, r + 0.5 - hh);
       const u = g.attributes.uv;
-      for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / 1.6, p.getZ(i) / 1.6);
+      for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / 2, p.getZ(i) / 2);
       roadGeos.push(g);
       // Randsteine an Kanten zu Nicht-Weg-Feldern
       for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -12247,7 +12326,7 @@ const R3D = {
     W3.add(cb.build('curbs'));
 
     // ---- Deko: Bäume, Felsen, Büsche, Solarfelder ----
-    const trees = [], rocks = [], bushes = [], panels = [], tufts = [];
+    const trees = [], rocks = [], bushes = [], panels = [], tufts = [], traps = [], wrecks = [];
     const occupied = new Set();
     for (const d of map.decor) {
       const x = d.c + 0.5 - hw + (d.jx || 0) / T, z = d.r + 0.5 - hh + (d.jy || 0) / T;
@@ -12269,12 +12348,14 @@ const R3D = {
       if ((z < -hh - 6.4 && z > -hh - 12.6 && Math.abs(x) < 12.9) || (Math.abs(z + hh + 1) < 0.5 && Math.abs(x) < 13.5) || (Math.abs(x - hw - 1.05) < 0.45 && z > -5 && z < 4.3)
         || [[-13.6, -hh - 1], [13.6, -hh - 1], [-13.6, hh + 2.6], [13.6, hh + 2.6]].some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 1.8)) continue;
       const v = rnd();
+      if (BIO !== this.BIOMES.snow && rnd() < 0.07) { (rnd() < 0.75 ? traps : wrecks).push({ x, z, s: 0.8 + rnd() * 0.5, ry: rnd() * TAU }); continue; }
       if (v < 0.62 * BIO.trees) trees.push({ x, z, s: 0.8 + rnd() * 0.8, pine: rnd() < (BIO.pineP || 0.45) });
       else if (v < 0.74 + (1 - BIO.trees) * 0.15) rocks.push({ x, z, s: 0.6 + rnd() * 1.2 });
       else bushes.push({ x, z, s: 0.7 + rnd() * 0.7 });
     }
     // Solarfeld hinter dem Brett (Thema: Solarfarm) und rechts neben dem Kern
-    for (let row = 0; row < 3; row++) for (let k = 0; k < 13; k++) panels.push({ x: -12 + k * 1.95, z: -hh - 2 - row * 1.6, s: 1.7 });
+    const spires = [];
+    for (let row = 0; row < 3; row++) for (let k = 0; k < 13; k++) { const x = -12 + k * 1.95, z = -hh - 2 - row * 1.6; if (row === 1 && (k === 2 || k === 6 || k === 10)) { spires.push({ x, z }); continue; } panels.push({ x, z, s: 1.7 }); }
     for (let row = 0; row < 3; row++) for (let k = 0; k < 4; k++) panels.push({ x: hw + 2 + row * 1.6, z: -3.5 + k * 2.1, s: 1.5, rot: Math.PI / 2 });
     // Grasbüschel auf freien Feldern
     for (let i = 0; i < 1400; i++) {
@@ -12284,6 +12365,8 @@ const R3D = {
       tufts.push({ x, z, s: 0.25 + rnd() * 0.3, ry: rnd() * TAU });
     }
     this.buildDecor(W3, { trees, rocks, bushes, panels, tufts }, rnd);
+    this.buildWar(W3, { traps, wrecks }, rnd);
+    this.buildSpires(W3, spires);
     this.buildProps(W3, map, rnd);
 
     // ---- Feuerschalen auf Steinsockeln entlang des Weges ----
@@ -12300,8 +12383,8 @@ const R3D = {
     }
     if (map.lamps.length) W3.add(lb.build('lamps'));
     // warme Lichtflecken am Boden (additiv, statt teurer Echtzeit-Lichter)
-    const decalMat = new THREE.MeshBasicMaterial({ map: this.texGlow, color: '#ff9a4a', transparent: true, opacity: this.look.lamp, blending: THREE.AdditiveBlending, depthWrite: false });
-    const dg = new THREE.PlaneGeometry(2.0, 2.0); dg.rotateX(-Math.PI / 2);
+    const decalMat = new THREE.MeshBasicMaterial({ map: this.texGlow, color: '#ff8a3a', transparent: true, opacity: this.look.lamp * 0.62, blending: THREE.AdditiveBlending, depthWrite: false });
+    const dg = new THREE.PlaneGeometry(1.55, 1.55); dg.rotateX(-Math.PI / 2);
     const decals = new THREE.InstancedMesh(dg, decalMat, Math.max(1, glowList.length));
     glowList.forEach(([x, z], i) => { this.M4.makeTranslation(x, 0.03, z); decals.setMatrixAt(i, this.M4); });
     decals.count = glowList.length; decals.renderOrder = 2; W3.add(decals);
@@ -12400,6 +12483,56 @@ const R3D = {
     const ti = inst(tg, M.tuft, tufts, (t, d) => { d.position.set(t.x, 0, t.z); d.scale.setScalar(t.s); d.rotation.set(0, t.ry, 0); }, false);
     if (ti) { tufts.forEach((t, i) => ti.setColorAt(i, col.setHSL(B.tuft[0] + rnd() * 0.08, B.tuft[1], B.tuft[2] + rnd() * 0.25))); ti.castShadow = false; }
   },
+  /** Sonnenspiegel: hohe Steinsäulen im Kollektorfeld, oben eine geneigte Spiegelschale mit Messingrand und glühendem Kern */
+  buildSpires(W3, list) {
+    if (!list.length) return;
+    const GK = this.gothicKit(), M = this.M, b = this.builder();
+    const glass = M.dish || (M.dish = this.std('#20253c', 0.65, 0.14, { envMapIntensity: 1.6 }));
+    const dish = this.g('spDish', () => new THREE.CylinderGeometry(0.66, 0.5, 0.07, 20)), rim = this.g('spRim', () => { const t = new THREE.TorusGeometry(0.66, 0.035, 6, 28); t.rotateX(Math.PI / 2); return t; });
+    const core = this.g('spCore', () => new THREE.SphereGeometry(0.07, 10, 8)), ring = this.g('spRing', () => new THREE.CylinderGeometry(0.27, 0.27, 0.09, 12));
+    const sunA = Math.atan2(this.look.sunPos[2], -this.look.sunPos[0]);
+    for (const p of list) {
+      const H = 1.45;
+      b.add(GK.stoneDark, GK.sbox(0.78, 0.28, 0.78), p.x, 0.14, p.z);
+      b.add(GK.stone, GK.sbox(0.42, H, 0.42), p.x, 0.28 + H / 2, p.z);
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) b.add(GK.stoneDark, GK.sbox(dx ? 0.16 : 0.12, 0.9, dz ? 0.16 : 0.12), p.x + dx * 0.27, 0.28 + 0.45, p.z + dz * 0.27, 0, 0, 0);
+      for (const [dx, dz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) b.add(GK.slate, GK.pyr(0.07, 0.34), p.x + dx * 0.19, 0.28 + H + 0.17, p.z + dz * 0.19);
+      b.add(GK.brass, ring, p.x, 0.28 + H + 0.05, p.z);
+      b.add(GK.iron, this.g('spPost', () => new THREE.CylinderGeometry(0.05, 0.07, 0.45, 8)), p.x, 0.28 + H + 0.28, p.z);
+      const y = 0.28 + H + 0.5;
+      b.add(glass, dish, p.x, y, p.z, 0, sunA, 0.55);
+      b.add(GK.brass, rim, p.x, y + 0.03, p.z, 0, sunA, 0.55);
+      b.add(GK.fire, core, p.x, y + 0.06, p.z);
+    }
+    const m = b.build('spires'); m.castShadow = true; m.receiveShadow = true; W3.add(m);
+  },
+  /** Kriegsspuren im Umland: Panzersperren aus gekreuzten Stahlträgern, ausgebrannte Kettenfahrzeuge mit Brandfleck */
+  buildWar(W3, { traps, wrecks }, rnd) {
+    const M = this.M, b = this.builder();
+    const steel = M.warSteel || (M.warSteel = this.std('#3a3632', 0.7, 0.6)), burnt = M.burnt || (M.burnt = this.std('#24201d', 0.45, 0.85));
+    const beam = this.g('warBeam', () => new THREE.BoxGeometry(0.72, 0.075, 0.075)), box = this.g('scBox', () => new THREE.BoxGeometry(1, 1, 1)), cyl = this.g('warCyl', () => new THREE.CylinderGeometry(1, 1, 1, 8));
+    for (const t of traps) {
+      const s = t.s * 0.75, y = 0.2 * s;
+      // drei Träger, über Kreuz verschweißt (Igel)
+      b.add(steel, beam, t.x, y, t.z, 0, t.ry, 0.62, s, s, s);
+      b.add(steel, beam, t.x, y, t.z, 0, t.ry + 2.1, -0.62, s, s, s);
+      b.add(steel, beam, t.x, y, t.z, 0.62, t.ry + 1.05, Math.PI / 2, s, s, s);
+    }
+    for (const t of wrecks) {
+      const s = t.s, c = Math.cos(t.ry), sn = Math.sin(t.ry), at = (lx, lz) => [t.x + lx * c + lz * sn, t.z - lx * sn + lz * c];
+      let [x, z] = at(0, 0); b.add(burnt, box, x, 0.17 * s, z, (rnd() - 0.5) * 0.12, t.ry, (rnd() - 0.5) * 0.1, 1.05 * s, 0.26 * s, 0.6 * s);
+      for (const k of [-1, 1]) { [x, z] = at(0, k * 0.34 * s); b.add(steel, box, x, 0.1 * s, z, 0, t.ry, 0, 1.12 * s, 0.2 * s, 0.14 * s); }
+      [x, z] = at(-0.08 * s, 0.05 * s); b.add(burnt, box, x, 0.36 * s, z, 0.1, t.ry + 0.6 + rnd(), -0.15, 0.44 * s, 0.17 * s, 0.38 * s);
+      [x, z] = at(0.32 * s, 0.25 * s); b.add(steel, cyl, x, 0.3 * s, z, 0, t.ry + 0.9, 1.3, 0.035 * s, 0.6 * s, 0.035 * s);
+    }
+    if (traps.length || wrecks.length) { const m = b.build('war'); m.castShadow = true; m.receiveShadow = true; W3.add(m); }
+    if (wrecks.length) {
+      const sm = new THREE.MeshBasicMaterial({ map: this.texScorch, transparent: true, depthWrite: false, toneMapped: false, fog: false, blending: THREE.CustomBlending, blendSrc: 200, blendDst: 202, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const q = this.g('decalQ', () => { const q = new THREE.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2); return q; }), im = new THREE.InstancedMesh(q, sm, wrecks.length), d = new THREE.Object3D();
+      wrecks.forEach((t, i) => { d.position.set(t.x, 0.02, t.z); d.rotation.set(0, rnd() * TAU, 0); d.scale.set(2.4 * t.s, 1, 2.0 * t.s); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
+      im.renderOrder = 1; W3.add(im);
+    }
+  },
   /** Umgebung: gotische Kulisse (Wehrmauer, Bastionen, Dom-Manufaktur, Ruinen) und Schrotthaufen am Portal */
   buildProps(W3, map, rnd) {
     const M = this.M, hw = COLS / 2, hh = ROWS / 2, d = new THREE.Object3D(), p0 = map.def.path[0], last = map.def.path[map.def.path.length - 1];
@@ -12434,7 +12567,7 @@ const R3D = {
         let x = (r % 2) * -34 - rnd() * 14;
         while (x < w) {
           const bw = 38 + rnd() * 46, l = 0.76 + rnd() * 0.36, wm = 0.95 + rnd() * 0.1;
-          g.fillStyle = `rgb(${Math.round(122 * l * wm)},${Math.round(112 * l)},${Math.round(99 * l / wm)})`;
+          g.fillStyle = `rgb(${Math.round(104 * l * wm)},${Math.round(100 * l)},${Math.round(95 * l / wm)})`;
           for (const ox of [-w, 0, w]) g.fillRect(x + ox + 1.5, r * bh + 1.5, bw - 3, bh - 3);
           g.fillStyle = 'rgba(255,240,220,0.06)'; for (const ox of [-w, 0, w]) g.fillRect(x + ox + 1.5, r * bh + 1.5, bw - 3, 3);
           x += bw;
@@ -13641,22 +13774,48 @@ const R3D = {
     const up = new THREE.Vector3(0, 1, 0), a = new THREE.Vector3(), bv = new THREE.Vector3(), d = new THREE.Vector3();
     // Geschosse
     let nb = 0, ns = 0, nm = 0, np = 0;
+    /* Mündungen: Geschosse starten sichtbar an den Rohren des Turm-Modells und laufen dann auf ihre Bahn ein.
+       Türme mit mehreren Rohren feuern aus allen Rohren gleichzeitig (Blaster, Flak und Raketen reihum).
+       Nur Optik: Schaden und Treffer rechnet weiter die Spiellogik. */
+    const mzOff = (p, h0) => {
+      if (p._mo !== undefined) return p._mo;
+      p._mo = null;
+      const tw = p.source, o = tw && tw.cfg && this.objects.get(tw);
+      if (!o || !o.muzzles || !o.muzzles.length || !o.yaw || !o.model) return null;
+      o.model.updateMatrixWorld(true);
+      const n = o.muzzles.length, alt = p.missile || tw.type === 'blaster' || tw.type === 'flak';
+      const idx = alt ? [(tw._mzRR = ((tw._mzRR || 0) + 1) % n)] : Array.from({ length: n }, (_, k) => k);
+      p._mo = idx.map(k => { a.copy(o.muzzles[k]); a.x += 0.04; o.yaw.localToWorld(a); return [a.x - X(p.sx), a.y - h0, a.z - Z(p.sy)]; });
+      return p._mo;
+    };
+    const mzFade = p => { const tr = Math.hypot(p.x - p.sx, p.y - p.sy), L = Math.max(T * 1.1, p.dist0 * 0.6), t = clamp(tr / L, 0, 1); return 1 - t * t * (3 - 2 * t); };
     for (const p of game.projectiles) {
       if (p.delay > 0) continue;
       if (p.missile) {
         const h = (p.z || T * 0.55) / T, prog = clamp(1 - Math.hypot(p.tx - p.x, p.ty - p.y) / p.dist0, 0, 1);
         const pitch = Math.atan((Math.PI * Math.cos(prog * Math.PI) + (p.target && p.target.flying ? 0.7 : 0)) * T / p.dist0);
-        dummy.position.set(X(p.x), h, Z(p.y)); dummy.rotation.set(0, -p.angle, pitch, 'YXZ'); dummy.scale.setScalar(1.15); dummy.updateMatrix();
+        const mo = mzOff(p, (p.z || T * 0.55) / T), f = mo ? mzFade(p) : 0, ox = mo ? mo[0][0] * f : 0, oy = mo ? mo[0][1] * f : 0, oz = mo ? mo[0][2] * f : 0;
+        dummy.position.set(X(p.x) + ox, h + oy, Z(p.y) + oz); dummy.rotation.set(0, -p.angle, pitch, 'YXZ'); dummy.scale.setScalar(1.15); dummy.updateMatrix();
         if (nm < 200) { for (const m of fx.missiles) m.setMatrixAt(nm, dummy.matrix); nm++; }
-        const bx = X(p.x) - Math.cos(p.angle) * 0.14, bz = Z(p.y) - Math.sin(p.angle) * 0.14;
-        this.addGlow(bx, h, bz, 0.42, 1, 0.55, 0.15, 1.3); this.addGlow(bx, h, bz, 0.16, 1, 0.95, 0.7, 1.5);
+        const bx = X(p.x) + ox - Math.cos(p.angle) * 0.14, bz = Z(p.y) + oz - Math.sin(p.angle) * 0.14;
+        this.addGlow(bx, h + oy, bz, 0.42, 1, 0.55, 0.15, 1.3); this.addGlow(bx, h + oy, bz, 0.16, 1, 0.95, 0.7, 1.5);
       } else if (p.hero) {
         const hy = 0.42 + 0.36 * clamp(Math.hypot(p.tx - p.x, p.ty - p.y) / p.dist0, 0, 1);
         this.addGlow(X(p.x), hy, Z(p.y), 0.32, 0.25, 0.9, 1, 1.3); this.addGlow(X(p.x), hy, Z(p.y), 0.12, 0.85, 1, 1, 1.8);
         const bx = X(p.x) - Math.cos(p.angle) * 0.16, bz = Z(p.y) - Math.sin(p.angle) * 0.16; this.addGlow(bx, hy, bz, 0.18, 0.2, 0.7, 1, 0.8);
       } else if (p.plasma) {
-        const prog = clamp(1 - Math.hypot(p.tx - p.x, p.ty - p.y) / p.dist0, 0, 1), h = p.z ? p.z / T : 0.6 + Math.sin(prog * Math.PI) * 1.4 * Math.min(1, p.dist0 / (T * 3));
-        const px = X(p.x), pz = Z(p.y), seed = p._seed || (p._seed = Math.random()), tm = this.time, r0 = 0.18 * (1 + (p.size - 6) * 0.04);
+        const prog = clamp(1 - Math.hypot(p.tx - p.x, p.ty - p.y) / p.dist0, 0, 1);
+        const mo = mzOff(p, p.z ? p.z / T : 0.6), f = mo ? mzFade(p) : 0, m0 = mo ? mo[0] : [0, 0, 0];
+        const h = (p.z ? p.z / T : 0.6 + Math.sin(prog * Math.PI) * 1.4 * Math.min(1, p.dist0 / (T * 3))) + m0[1] * f;
+        const px = X(p.x) + m0[0] * f, pz = Z(p.y) + m0[2] * f, seed = p._seed || (p._seed = Math.random()), tm = this.time, r0 = 0.18 * (1 + (p.size - 6) * 0.04);
+        // weitere Rohre: zusätzliche Plasmakugeln, die mit der Hauptkugel zusammenlaufen
+        if (mo && f > 0.01) for (let k = 1; k < mo.length && np < 40; k++) {
+          const qx = px + (mo[k][0] - m0[0]) * f, qy = h + (mo[k][1] - m0[1]) * f, qz = pz + (mo[k][2] - m0[2]) * f;
+          dummy.position.set(qx, qy, qz); dummy.rotation.set(tm * 2.1 + seed * 6 + k, tm * 3.3, tm * 1.3); dummy.scale.setScalar(r0 * 0.9); dummy.updateMatrix();
+          fx.plasmaA.setMatrixAt(np, dummy.matrix); fx.plasmaA.setColorAt(np, col.setRGB((seed + k * 0.3) % 1, 0, 0));
+          dummy.scale.setScalar(r0 * 0.6); dummy.updateMatrix(); fx.plasmaB.setMatrixAt(np, dummy.matrix); fx.plasmaB.setColorAt(np, col.setRGB((seed + 0.5) % 1, 0, 0)); np++;
+          this.addGlow(qx, qy, qz, 0.5, 0, 0.42, 1, 0.3); this.addGlow(qx, qy, qz, 0.11, 0.55, 0.95, 1, 1.2);
+        }
         // Hülle pulsiert, zwei Schichten drehen gegeneinander
         if (np < 40) {
           const pul = 1 + 0.1 * Math.sin(tm * 17 + seed * 9) + 0.05 * Math.sin(tm * 31 + seed * 4);
@@ -13673,12 +13832,18 @@ const R3D = {
         continue;
       } else if (p.splash > 0) {
         const prog = clamp(1 - Math.hypot(p.tx - p.x, p.ty - p.y) / p.dist0, 0, 1);
-        dummy.position.set(X(p.x), p.z ? p.z / T : 0.6 + Math.sin(prog * Math.PI) * 1.4 * Math.min(1, p.dist0 / (T * 3)), Z(p.y)); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1 + p.size * 0.05);
-        dummy.updateMatrix(); if (ns < 120) fx.shells.setMatrixAt(ns++, dummy.matrix);
+        const mo = mzOff(p, p.z ? p.z / T : 0.6), f = mo ? mzFade(p) : 0, hy = p.z ? p.z / T : 0.6 + Math.sin(prog * Math.PI) * 1.4 * Math.min(1, p.dist0 / (T * 3));
+        for (const m of mo || [[0, 0, 0]]) {
+          dummy.position.set(X(p.x) + m[0] * f, hy + m[1] * f, Z(p.y) + m[2] * f); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1 + p.size * 0.05);
+          dummy.updateMatrix(); if (ns < 120) fx.shells.setMatrixAt(ns++, dummy.matrix);
+        }
       } else {
-        dummy.position.set(X(p.x), 0.4, Z(p.y));
-        dummy.rotation.set(0, -p.angle, Math.PI / 2); dummy.scale.setScalar(1);
-        dummy.updateMatrix(); if (nb < 400) fx.bolts.setMatrixAt(nb++, dummy.matrix);
+        const mo = mzOff(p, 0.4), f = mo ? mzFade(p) : 0;
+        for (const m of mo || [[0, 0, 0]]) {
+          dummy.position.set(X(p.x) + m[0] * f, 0.4 + m[1] * f, Z(p.y) + m[2] * f);
+          dummy.rotation.set(0, -p.angle, Math.PI / 2); dummy.scale.setScalar(1);
+          dummy.updateMatrix(); if (nb < 400) fx.bolts.setMatrixAt(nb++, dummy.matrix);
+        }
       }
     }
     fx.bolts.count = nb; fx.shells.count = ns; fx.bolts.instanceMatrix.needsUpdate = true; fx.shells.instanceMatrix.needsUpdate = true;
@@ -13712,10 +13877,18 @@ const R3D = {
         }
         if (k > 0.85) this.light(X(zp.pts[0].x), 1.2, Z(zp.pts[0].y), '#b583ff', 10, 0);
       } else if (zp.kind === 'rail') {
-        const p0 = zp.pts[0], p1 = zp.pts[1], ax = X(p0.x), ay = p0.z / T, az = Z(p0.y), bx = X(p1.x), by = p1.z / T, bz = Z(p1.y);
-        zap(ax, ay, az, bx, by, bz, 0.09 * k + 0.01, 0.4 * k, 2.6 * k, 2.0 * k);
-        zap(ax, ay, az, bx, by, bz, 0.025, 3 * k, 3 * k, 3 * k);
-        for (let j = 0; j < 10; j++) { const t = j / 9; this.addGlow(ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t, 0.22 * k + 0.08, 0.2, 1, 0.8, 0.7 * k); }
+        const p0 = zp.pts[0], p1 = zp.pts[1], ax0 = X(p0.x), ay0 = p0.z / T, az0 = Z(p0.y), bx0 = X(p1.x), by0 = p1.z / T, bz0 = Z(p1.y);
+        // Startpunkte an den Rohren (beim Schuss gemerkt); je Rohr ein Strahl parallel zur Schusslinie
+        if (zp._mz === undefined) {
+          zp._mz = null; const o = zp.src && this.objects.get(zp.src);
+          if (o && o.muzzles && o.muzzles.length && o.yaw && o.model) { o.model.updateMatrixWorld(true); zp._mz = o.muzzles.map(m => { a.copy(m); o.yaw.localToWorld(a); return [a.x - ax0, a.y - ay0, a.z - az0]; }); }
+        }
+        for (const m of zp._mz || [[0, 0, 0]]) {
+          const ax = ax0 + m[0], ay = ay0 + m[1], az = az0 + m[2], bx = bx0 + m[0], by = by0 + m[1] * 0.3, bz = bz0 + m[2];
+          zap(ax, ay, az, bx, by, bz, 0.09 * k + 0.01, 0.4 * k, 2.6 * k, 2.0 * k);
+          zap(ax, ay, az, bx, by, bz, 0.025, 3 * k, 3 * k, 3 * k);
+          for (let j = 0; j < 10; j++) { const t = j / 9; this.addGlow(ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t, 0.22 * k + 0.08, 0.2, 1, 0.8, 0.7 * k); }
+        }
       }
     }
     // Plasma-Sphären: kleine Entladungsbögen springen über die Oberfläche
@@ -13740,16 +13913,19 @@ const R3D = {
       if (t.cfg.kind !== 'beam' || !t.target || !t.target.alive || t.dropAnim > 0) continue;
       const o = this.objects.get(t); if (!o || !o.muzzles || !o.muzzles[0]) continue;
       o.model.updateMatrixWorld(true);
-      a.copy(o.muzzles[0]); o.yaw.localToWorld(a);
       bv.set(X(t.target.x), (t.target.flying ? ENEMY_Z.flyer : (ENEMY_Z[t.target.type] || 0.3)) + 0.02, Z(t.target.y));
-      d.subVectors(bv, a); const len = d.length(); d.normalize();
-      const w = 0.035 + (t.heat - 1) / (t.cfg.maxHeat - 1) * 0.05 + Math.sin(this.time * 50) * 0.006;
-      dummy.position.copy(a); dummy.quaternion.setFromUnitVectors(up, d); dummy.scale.set(w, len, w); dummy.updateMatrix();
-      fx.beams.setMatrixAt(nbeam, dummy.matrix);
-      dummy.scale.set(w * 0.32, len, w * 0.32); dummy.updateMatrix(); fx.cores.setMatrixAt(nbeam, dummy.matrix);
-      nbeam++;
+      // aus jedem Rohr ein Strahl (bei zwei Linsen zwei Strahlen, die sich im Ziel treffen)
+      const nmz = o.muzzles.length, w = (0.035 + (t.heat - 1) / (t.cfg.maxHeat - 1) * 0.05 + Math.sin(this.time * 50) * 0.006) * (nmz > 1 ? 0.8 : 1);
+      for (let k = 0; k < nmz && nbeam < 64; k++) {
+        a.copy(o.muzzles[k]); o.yaw.localToWorld(a);
+        d.subVectors(bv, a); const len = d.length(); d.normalize();
+        dummy.position.copy(a); dummy.quaternion.setFromUnitVectors(up, d); dummy.scale.set(w, len, w); dummy.updateMatrix();
+        fx.beams.setMatrixAt(nbeam, dummy.matrix);
+        dummy.scale.set(w * 0.32, len, w * 0.32); dummy.updateMatrix(); fx.cores.setMatrixAt(nbeam, dummy.matrix);
+        nbeam++;
+        this.addGlow(a.x, a.y, a.z, 0.26, 1.0, 0.5, 0.8, 0.7);
+      }
       this.addGlow(bv.x, bv.y, bv.z, 0.4 + w * 2, 1.0, 0.35, 0.75, 0.7);
-      this.addGlow(a.x, a.y, a.z, 0.26, 1.0, 0.5, 0.8, 0.7);
       this.light(bv.x, bv.y + 0.2, bv.z, '#ff4fb0', 1.5, 0);
     }
     fx.beams.count = fx.cores.count = nbeam; fx.beams.instanceMatrix.needsUpdate = true; fx.cores.instanceMatrix.needsUpdate = true;
@@ -14275,7 +14451,13 @@ const UI = {
     $('muteBtn').addEventListener('click', () => this.toggleMute());
     $('menuMuteBtn').addEventListener('click', () => this.toggleMute());
     $('musicBtn').textContent = Music.on ? '🎵 Musik an' : '🎵 Musik aus';
-    $('musicBtn').addEventListener('click', () => { SFX.init(); $('musicBtn').textContent = Music.toggle() ? '🎵 Musik an' : '🎵 Musik aus'; });
+    $('musicBtn').addEventListener('click', () => { SFX.init(); Music.toggle(); this.updMusic(); });
+    $('musBtn').addEventListener('click', e => { e.stopPropagation(); SFX.init(); this.updMusic(); $('musPop').classList.toggle('hidden'); });
+    $('musPop').addEventListener('click', e => e.stopPropagation());
+    document.addEventListener('pointerdown', e => { const p = $('musPop'); if (!p.classList.contains('hidden') && !p.contains(e.target) && e.target !== $('musBtn')) p.classList.add('hidden'); });
+    for (const id of ['musVol', 'musVol2']) $(id).addEventListener('input', e => { SFX.init(); const v = +e.target.value; Settings.set('vMusic', v); if (v > 0 && !Music.on) Music.toggle(); this.updMusic(); });
+    $('musOnOff').addEventListener('click', () => { SFX.init(); if (!Music.on && Settings.vol('vMusic') === 0) Settings.set('vMusic', 60); Music.toggle(); this.updMusic(); });
+    this.updMusic();
     $('lexBtn').textContent = Lexicon.hintLabel();
     if (Haptics.ok) { const hb = $('hapBtn'); hb.style.display = ''; hb.textContent = Haptics.label(); hb.addEventListener('click', () => { Haptics.toggle(); hb.textContent = Haptics.label(); }); }
     $('lexBtn').addEventListener('click', () => { Lexicon.toggleHints(); $('lexBtn').textContent = Lexicon.hintLabel(); });
@@ -14319,6 +14501,14 @@ const UI = {
     el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
   },
   toggleMute() { SFX.init(); SFX.setMuted(!SFX.muted); this.updateMuteLabels(); },
+  /** Musik-Anzeigen (Knopf, Regler, Prozent) auf den aktuellen Stand bringen */
+  updMusic() {
+    const v = Math.round(Settings.vol('vMusic') * 100), on = Music.on && v > 0;
+    for (const id of ['musVol', 'musVol2']) if ($(id)) $(id).value = v;
+    for (const id of ['musPct', 'musPct2']) if ($(id)) $(id).textContent = on ? v + ' %' : 'aus';
+    $('musBtn').classList.toggle('off', !on); $('musOnOff').textContent = Music.on ? 'Musik aus' : 'Musik an';
+    $('musicBtn').textContent = Music.on ? '🎵 Musik an' : '🎵 Musik aus';
+  },
   updateMuteLabels() { $('muteBtn').textContent = SFX.muted ? '🔇' : '🔊'; $('menuMuteBtn').textContent = SFX.muted ? '🔇 Ton aus' : '🔊 Ton an'; },
 
   /* ---------- Startbildschirm ---------- */
@@ -14563,6 +14753,7 @@ const UI = {
   openMenu() {
     if (!game || game.state !== 'playing' || game.demo) return;
     this.wasPaused = game.paused; game.paused = true;
+    if (typeof BuildPop !== 'undefined' && BuildPop.close) BuildPop.close(); $('musPop').classList.add('hidden');
     $('menuScreen').classList.remove('hidden');
   },
   closeMenu() {
@@ -14574,7 +14765,7 @@ const UI = {
   closeSettings() {
     Keys.capturing = null; $('settingsScreen').classList.add('hidden');
     // Schnellschalter im Pause-Menü angleichen
-    this.updateMuteLabels(); $('musicBtn').textContent = Music.on ? '🎵 Musik an' : '🎵 Musik aus';
+    this.updateMuteLabels(); this.updMusic();
     $('brightBtn').textContent = (R3D.BRIGHT.find(b => b[0] === R3D.bright) || R3D.BRIGHT[1])[1]; $('gfxBtn').textContent = R3D.GFX[R3D.gfx].label; $('lexBtn').textContent = Lexicon.hintLabel();
   },
   renderSettings(tab) {
@@ -14666,7 +14857,7 @@ const UI = {
   },
   importSave(txt) {
     const d = SaveIO.parse(txt);
-    if (!d) { this.saveMsg('⚠ Das ist kein Solar-Guard-Spielstand.'); return; }
+    if (!d) { this.saveMsg('⚠ Das ist kein Sonnenwacht-Spielstand.'); return; }
     this._imp = d;
     this.saveMsg(`Spielstand vom ${new Date(d.t).toLocaleDateString('de-DE')} mit ${Object.keys(d.data).length} Einträgen gefunden. <button data-act="impGo" class="danger">Jetzt laden und aktuellen Stand ersetzen</button>`);
   },
