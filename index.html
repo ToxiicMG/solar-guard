@@ -13148,8 +13148,18 @@ const R3D = {
       g.putImageData(id, 0, 0);
     }, true, false);
     tex.repeat.set(0.35, 0.35);
-    const m = M.water = this.std('#08141a', 0.2, 0.1, { normalMap: tex, normalScale: new THREE.Vector2(0.35, 0.35) });
-    this.envOn(m, 0.75); return m;
+    const m = M.water = this.std('#08141a', 0.2, 0.13, { normalMap: tex, normalScale: new THREE.Vector2(0.3, 0.3) });
+    this.envOn(m, 0.75);
+    // zweite, gegenläufig wandernde Wellenschicht: keine erkennbare Kachel, ruhigere und natürlichere Spiegelungen
+    const uWT = this.uWT || (this.uWT = { value: 0 });
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uWT = uWT;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWT;')
+        .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;',
+          'vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0; vec3 mapN2 = texture2D( normalMap, vNormalMapUv * 1.83 + vec2( -uWT * 0.017, uWT * 0.011 ) ).xyz * 2.0 - 1.0; mapN = vec3( ( mapN.xy + mapN2.xy ) * 0.62, mapN.z * mapN2.z );'));
+    };
+    m.customProgramCacheKey = () => 'water2';
+    return m;
   },
   /** Eis: hell, glatt, mit feinen Rissen */
   iceMat() {
@@ -13286,12 +13296,22 @@ const R3D = {
       for (let i = 0; i < 6; i++) { const x = 9.2 + (R() - 0.5) * 0.6, z = -1.6 + i * 0.6; b.add(snowM, mound, x, 0, z, 0, R() * TAU, 0, 0.5 + R() * 0.3, 0.12 + R() * 0.08, 0.35 + R() * 0.2); }
     } else if (key === 'kernschmelze') {
       // Reaktorgrube mit glühendem Kern und Dampf, dazu ein Kühlturm an der linken Mauer
-      const cx = -1.5, cz = 4.6, core = M.reactorGlow || (M.reactorGlow = this.std('#000000', 0, 0.5, { emissive: new THREE.Color('#7fd62e'), emissiveIntensity: 1.4 }));
+      // Kern von oben: Brennstab-Köpfe im Sechseckraster, zur Mitte hin heißer, dazwischen dunkles Kühlwasser (statt einer grell leuchtenden Scheibe)
+      const cx = -1.5, cz = 4.6, core = M.reactorGlow || (M.reactorGlow = this.std('#0b1408', 0.2, 0.35, { emissive: new THREE.Color('#62e626'), emissiveIntensity: 1, envMapIntensity: 0.8,
+        emissiveMap: this.canvasTex(256, 256, (g, w) => {
+          g.fillStyle = '#000'; g.fillRect(0, 0, w, w); const R = w / 2, s = 17, rr = seededRandom(77);
+          const halo = g.createRadialGradient(R, R, 0, R, R, R); halo.addColorStop(0, 'rgba(120,120,120,1)'); halo.addColorStop(0.7, 'rgba(40,40,40,1)'); halo.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = halo; g.fillRect(0, 0, w, w);
+          for (let y = -8; y <= 8; y++) for (let x = -8; x <= 8; x++) { const px = R + (x + (y & 1) * 0.5) * s, py = R + y * s * 0.866, d = Math.hypot(px - R, py - R) / R; if (d > 0.9) continue;
+            const v = Math.round(255 * (1 - d * 0.75) * (0.75 + rr() * 0.25)), gr = g.createRadialGradient(px, py, 0, px, py, s * 0.42);
+            gr.addColorStop(0, `rgb(${v},${v},${v})`); gr.addColorStop(0.65, `rgb(${v * 0.7 | 0},${v * 0.7 | 0},${v * 0.7 | 0})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(px, py, s * 0.42, 0, TAU); g.fill(); }
+        }, false) }));
       const rimG = this.g('pitRim', () => new THREE.CylinderGeometry(1.15, 1.25, 0.3, 32, 1, true)), lipG = this.g('pitLip', () => { const g = new THREE.TorusGeometry(1.18, 0.07, 8, 40); g.rotateX(Math.PI / 2); return g; });
       b.add(M.concreteDark, rimG, cx, 0.15, cz); b.add(M.metal, lipG, cx, 0.3, cz);
       const coreD = this.g('bioDisc', () => { const d = new THREE.CircleGeometry(1, 28); d.rotateX(-Math.PI / 2); return d; });
       b.add(core, coreD, cx, 0.12, cz, 0, 0, 0, 1.12);
-      for (let i = -3; i <= 3; i++) { b.add(M.dark, box, cx + i * 0.3, 0.26, cz, 0, 0, 0, 0.05, 0.05, 2.2 * Math.sqrt(1 - (i * 0.3 / 1.15) ** 2)); b.add(M.dark, box, cx, 0.24, cz + i * 0.3, 0, 0, 0, 2.2 * Math.sqrt(1 - (i * 0.3 / 1.15) ** 2), 0.04, 0.04); }
+      // Schutzgitter: kräftige Träger, dazwischen dünnere Streben
+      for (let i = -4; i <= 4; i++) { const L = 2.2 * Math.sqrt(Math.max(0, 1 - (i * 0.25 / 1.15) ** 2)), k = i % 2 ? 0.6 : 1;
+        b.add(M.dark, box, cx + i * 0.25, 0.27, cz, 0, 0, 0, 0.06 * k, 0.07 * k, L); b.add(M.dark, box, cx, 0.25, cz + i * 0.25, 0, 0, 0, L, 0.05 * k, 0.045 * k); }
       for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; b.add(i % 2 ? M.dark : (M.warnY || (M.warnY = this.std('#d8a420', 0.3, 0.5))), box, cx + Math.cos(a) * 1.22, 0.2, cz + Math.sin(a) * 1.22, 0, -a, 0, 0.06, 0.16, 0.4); }
       const pipe = this.g('lmPipe', () => new THREE.CylinderGeometry(0.09, 0.09, 1, 12));
       for (const a of [0.6, 2.5, 4]) b.add(M.metal, pipe, cx + Math.cos(a) * 1.6, 0.1, cz + Math.sin(a) * 1.6, Math.PI / 2, -a + Math.PI / 2, 0, 1, 0.8, 1);
@@ -13546,9 +13566,9 @@ const R3D = {
     const sp = this.lmSpin; if (sp) sp.obj.rotation.y = sp.k === 'dish' ? 0.6 + Math.sin(t * 0.12) * 0.9 : sp.k === 'helix' ? t * 0.35 : t * 1.1;
     for (const f of this.lmFx) {
       if (f.k === 'steam') { c.set('#c9c6c0'); for (let i = 0; i < 9; i++) { const ph = (t * 0.12 + i / 9) % 1, s = f.r * (1 + ph * 2.4); this.addSmoke(f.x + Math.sin(i * 2.1 + t * 0.3) * 0.2 + ph * 1.4, f.y + ph * 3.2, f.z - ph * 0.5, s, c, 0.5 * Math.sin(ph * Math.PI)); } }
-      else if (f.k === 'mist') { c.set('#dfe8ec'); for (let i = 0; i < 4; i++) { const ph = (t * 0.5 + i / 4) % 1; this.addSmoke(f.x + (i - 1.5) * 0.18, f.y + ph * 0.4, f.z + ph * 0.25, f.r * (0.6 + ph), c, 0.35 * (1 - ph)); } }
+      else if (f.k === 'mist') { c.set('#dfe8ec'); for (let i = 0; i < 8; i++) { const ph = (t * 0.42 + i * 0.381) % 1; this.addSmoke(f.x + ((i * 0.618) % 1 - 0.5) * 0.6 + Math.sin(t * 0.7 + i) * 0.06, f.y + ph * 0.5, f.z + ph * 0.3, f.r * (0.7 + ph * 1.3), c, 0.24 * (1 - ph) * Math.min(1, ph * 5)); } }
       else if (f.k === 'reactor') {
-        const p = 0.75 + 0.25 * Math.sin(t * 2.3) + 0.08 * Math.sin(t * 7.1); this.addGlow(f.x, f.y + 0.1, f.z, 1.6, 0.3, 0.8, 0.1, 0.22 * p); this.light(f.x, 0.9, f.z, '#9dff3a', 2.2 * p, 0); if (M.reactorGlow) M.reactorGlow.emissiveIntensity = 1.4 * p;
+        const p = 0.75 + 0.25 * Math.sin(t * 2.3) + 0.08 * Math.sin(t * 7.1); this.addGlow(f.x, f.y + 0.1, f.z, 1.6, 0.3, 0.8, 0.1, 0.22 * p); this.light(f.x, 0.9, f.z, '#9dff3a', 2.2 * p, 0); if (M.reactorGlow) M.reactorGlow.emissiveIntensity = 1.1 * p;
         c.set('#b6c4a0'); for (let i = 0; i < 5; i++) { const ph = (t * 0.22 + i / 5) % 1; this.addSmoke(f.x + Math.sin(i * 1.7) * 0.4, f.y + ph * 1.8, f.z + Math.cos(i * 1.7) * 0.3, 0.5 + ph * 0.9, c, 0.3 * Math.sin(ph * Math.PI)); }
       } else if (f.k === 'ember') { const p = 0.7 + 0.3 * Math.sin(t * 1.4); this.addGlow(f.x, f.y, f.z, 3.2, 1, 0.35, 0.08, 0.28 * p); }
       else if (f.k === 'rod') {
@@ -15441,7 +15461,7 @@ const R3D = {
     const dt = game.paused ? 0 : realDt * game.speed * (game.slowmo > 0 ? 0.22 : 1);
     this.time += realDt; this.uTime.value = this.time;
     if ((this.bigFx && this.bigFx.length) || this.nkFlash > 0) this.updBigFx(realDt);
-    if (this.M && this.M.water) this.M.water.normalMap.offset.set(this.time * 0.012, this.time * 0.007);
+    if (this.M && this.M.water) this.M.water.normalMap.offset.set(this.time * 0.012, this.time * 0.007); if (this.uWT) this.uWT.value = this.time;
     if (this.lmFx) this.updLandmarkFx();
     if (this.M && this.M.lava) { const k = 0.74 + 0.18 * Math.sin(this.time * 1.3) + 0.08 * Math.sin(this.time * 3.7 + 1); this.M.lava.color.setRGB(2.25 * k, 0.52 * k, 0.08 * k); }   // Lava atmet langsam
     this.sync(game, dt);
