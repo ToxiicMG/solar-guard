@@ -407,6 +407,20 @@
   .daily.weekly .kicker{color:#eaa5b0}
   .daily.weekly .tag{color:#ffe27a}
   .login-card.hidden{display:none!important}
+  .quest-card{display:flex;align-items:stretch;gap:10px;padding:8px 10px;margin-bottom:10px;border:1px solid rgba(150,170,200,.28);background:linear-gradient(90deg,rgba(30,40,56,.5),rgba(20,18,14,.55));clip-path:var(--cut)}
+  .quest-card.hidden{display:none!important}
+  .quest-card .qc-head{display:flex;flex-direction:column;justify-content:center;min-width:150px}
+  .quest-card .kicker{color:#9fd0ff;font-size:11px;font-weight:900;letter-spacing:.14em}
+  .quest-card .qc-head small{color:#bfb29a;font-size:11px;margin-top:2px}
+  .qc-list{display:flex;gap:8px;flex:1;min-width:0}
+  .qc-q{flex:1;min-width:0;padding:5px 8px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.08);font-size:12px;color:#e2d6bc;display:flex;flex-direction:column;gap:4px}
+  .qc-q .t{display:flex;gap:5px;align-items:center;line-height:1.2}
+  .qc-q .t span{overflow:hidden;text-overflow:ellipsis}
+  .qc-q .bar{height:5px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden}
+  .qc-q .bar i{display:block;height:100%;background:linear-gradient(90deg,#5fa8ff,#9fe0ff);border-radius:3px}
+  .qc-q .n{font-size:10.5px;color:#9a907e;display:flex;justify-content:space-between}
+  .qc-q.done{border-color:rgba(143,207,159,.5)} .qc-q.done .bar i{background:#8fcf9f} .qc-q.done .n b{color:#8fcf9f}
+  @media (max-width:700px){.quest-card{gap:6px;padding:6px}.quest-card .qc-head{min-width:0;max-width:90px}.quest-card .qc-head small{display:none}.qc-list{gap:4px}.qc-q{font-size:10.5px;padding:4px 5px}}
   .login-card{display:flex;align-items:center;gap:12px;padding:8px 10px;margin-bottom:10px;border:1px solid rgba(226,172,78,.45);background:linear-gradient(90deg,rgba(96,62,18,.38),rgba(20,18,14,.55));clip-path:var(--cut)}
   .login-card .lc-head{display:flex;flex-direction:column;min-width:150px}
   .login-card .kicker{color:#ffcf6a;font-size:11px;font-weight:900;letter-spacing:.14em}
@@ -1055,6 +1069,7 @@ button.big{letter-spacing:.12em}
     </div>
     <div id="tab-camp" class="tab">
       <div id="loginCard" class="login-card hidden"></div>
+      <div id="questCard" class="quest-card hidden"></div>
       <div id="dailyCard"></div>
       <div id="levelList" class="levels"></div>
       <div id="levelInfo" class="level-info"></div>
@@ -6830,6 +6845,21 @@ const CONFIG = {
   },
   /** Abschuss-Serien: Abschüsse kurz hintereinander (window Sekunden Spielzeit) – Bonusgeld je Stufe nur einmal pro Welle */
   /* Reliquien: nach jeder 5. Welle eine von drei wählen. cfg wirkt auf die Turmwerte (all = alle Türme, tower = einzelne, add = plus, up = Verbesserungen billiger) */
+  quests: {
+    reward: 1, bonus: 1,
+    list: [
+      { id: 'kill',   icon: '💀', text: 'Erledige {n} Bestien',                 n: [150, 250, 400], ev: 'kill' },
+      { id: 'wave',   icon: '🌊', text: 'Halte {n} Wellen',                     n: [15, 25, 40],    ev: 'wave' },
+      { id: 'boss',   icon: '☠️', text: 'Besiege {n} Kolosse',                  n: [1, 2, 3],       ev: 'boss' },
+      { id: 'streak', icon: '🩸', text: 'Schaffe eine Abschuss-Serie von {n}',  n: [10, 16, 25],    ev: 'streak', max: true },
+      { id: 'relic',  icon: '🏺', text: 'Wähle {n} Reliquien',                  n: [2, 3, 5],       ev: 'relic' },
+      { id: 'up',     icon: '🔧', text: 'Verbessere Türme {n}-mal',             n: [10, 20, 30],    ev: 'up' },
+      { id: 'win',    icon: '🏆', text: 'Gewinne {n} Spiel(e)',                 n: [1, 2],          ev: 'win' },
+      { id: 'earn',   icon: '💰', text: 'Verdiene {n} Geld',                    n: [3000, 6000],    ev: 'earn' },
+      { id: 'hero',   icon: '⚔️', text: 'Erledige {n} Bestien mit dem Helden',  n: [25, 50],        ev: 'heroKill' },
+      { id: 'early',  icon: '⏩', text: 'Rufe {n} Wellen vorzeitig',            n: [5, 10],         ev: 'early' },
+    ],
+  },
   relics: {
     every: 5, hpPer: 0.05,
     list: [
@@ -9351,7 +9381,7 @@ const Meta = {
   campStarsTotal(withMaster = true) { const p = this.load(); let n = 0; for (const k in p.camp) n += (p.camp[k].stars || 0) + (withMaster && p.camp[k].master ? 1 : 0); return n; },
   achStars(a) { return a.stars || 1; },
   starsEarned() {
-    const p = this.load(); let n = this.campStarsTotal(true) + (p.login ? p.login.stars || 0 : 0) + p.stats.dailyWins * CONFIG.daily.reward + p.stats.weeklyWins * CONFIG.weekly.reward + this.chalTotal() * CONFIG.challenge.reward;
+    const p = this.load(); let n = this.campStarsTotal(true) + (p.login ? p.login.stars || 0 : 0) + (p.questStars || 0) + p.stats.dailyWins * CONFIG.daily.reward + p.stats.weeklyWins * CONFIG.weekly.reward + this.chalTotal() * CONFIG.challenge.reward;
     for (const id of p.ach) { const a = ACHIEVEMENTS.find(x => x.id === id); if (a) n += this.achStars(a); }
     return n;
   },
@@ -9364,6 +9394,35 @@ const Meta = {
     return { claimed, day, idx, reward: this.LOGIN[idx], next: this.LOGIN[(idx + 1) % 7] };
   },
   claimLogin() { const i = this.loginInfo(); if (i.claimed) return 0; const L = this.load().login; L.last = this.dayKey(); L.streak = i.day; L.best = Math.max(L.best || 0, i.day); L.stars = (L.stars || 0) + i.reward; this.save(); return i.reward; },
+  /* ---- Tagesaufträge ---- */
+  quests() {
+    const p = this.load(), day = this.dayKey();
+    if (!p.quests || p.quests.day !== day) {
+      const R = seededRandom(hashStr('q' + day)), pool = CONFIG.quests.list.slice(), list = [];
+      while (list.length < 3 && pool.length) { const d = pool.splice(Math.floor(R() * pool.length), 1)[0]; list.push({ id: d.id, n: d.n[Math.floor(R() * d.n.length)], prog: 0, done: false }); }
+      p.quests = { day, list, bonus: false };
+    }
+    return p.quests;
+  },
+  questDef(id) { return CONFIG.quests.list.find(d => d.id === id); },
+  questText(q) { return this.questDef(q.id).text.replace('{n}', fmt(q.n)); },
+  /** Fortschritt melden (nur in gewerteten Spielen); erfüllt = Stern sofort gutschreiben und Hinweis zeigen */
+  qAdd(ev, n = 1) {
+    const Q = this.quests(), p = this.load(); let changed = false;
+    for (const q of Q.list) {
+      const d = this.questDef(q.id); if (!d || d.ev !== ev || q.done) continue;
+      q.prog = d.max ? Math.max(q.prog, n) : q.prog + n;
+      if (q.prog >= q.n) {
+        q.prog = q.n; q.done = true; changed = true; p.questStars = (p.questStars || 0) + CONFIG.quests.reward;
+        if (typeof UI !== 'undefined') UI.toast({ id: 'q_' + q.id, icon: d.icon, name: 'Auftrag erfüllt', desc: this.questText(q), kicker: 'Tagesauftrag · +' + CONFIG.quests.reward + ' ★' });
+      }
+    }
+    if (!Q.bonus && Q.list.length && Q.list.every(q => q.done)) {
+      Q.bonus = true; p.questStars = (p.questStars || 0) + CONFIG.quests.bonus; changed = true;
+      if (typeof UI !== 'undefined') UI.toast({ id: 'q_all', icon: '📜', name: 'Alle Tagesaufträge erfüllt', desc: 'Morgen gibt es neue Aufträge.', kicker: 'Bonus · +' + CONFIG.quests.bonus + ' ★' });
+    }
+    if (changed) this.save();
+  },
   starsSpent() { return this.load().research.reduce((s, id) => { const r = CONFIG.research.find(x => x.id === id); return s + (r ? r.cost : 0); }, 0); },
   starsFree() { return this.starsEarned() - this.starsSpent(); },
   rank() { const n = this.starsEarned(); let r = RANKS[0], next = null; for (const x of RANKS) { if (n >= x[0]) r = x; else { next = x; break; } } return { name: r[1], next }; },
@@ -9699,7 +9758,9 @@ class Game {
   shakeIt(a) { if (!this.demo) this.shake = Math.max(this.shake, a); }
 
   /* ---------- Geld & Punkte ---------- */
-  earn(amount) { this.money += amount; this.stats.earned += amount; }
+  earn(amount) { this.money += amount; this.stats.earned += amount; if (amount > 0) this.q('earn', amount); }
+  /** Tagesauftrag-Fortschritt (nur gewertete Spiele) */
+  q(ev, n = 1) { if (this.meta && !this.demo && !this.selftest && this.state === 'playing') Meta.qAdd(ev, n); }
   addScore(points) { this.score += Math.round(points * this.diff.scoreMul); }
   floatText(x, y, text, color = '#ffd84a', size = 14) { this.texts.push({ x, y, text, color, size, life: 1.1, max: 1.1 }); }
 
@@ -9774,7 +9835,7 @@ class Game {
   upgradeTower(t) {
     const cost = t.upgradeCost;
     if (cost === null || t.upT > 0 || this.money < cost) { this.sfx('error'); return false; }
-    this.money -= cost; t.invested += cost; this.stats.upgrades++;
+    this.money -= cost; t.invested += cost; this.stats.upgrades++; this.q('up');
     t.upTo = t.level + 1; t.upSpec = null;
     const dur = this.upgradeDuration(t.upTo, cost);
     if (dur > 0) { t.upT = t.upMax = dur; this.particles.ring(t.x, t.y, T * 0.7, '#8fd8ff', 0.4); this.sfx('build'); return true; }
@@ -9799,7 +9860,7 @@ class Game {
     if (!sp || !t.canSpec) return false;
     const cost = t.specCost;
     if (this.money < cost) { this.sfx('error'); return false; }
-    this.money -= cost; t.invested += cost; this.stats.upgrades++;
+    this.money -= cost; t.invested += cost; this.stats.upgrades++; this.q('up');
     const st = this.upgradeDuration(4, cost);
     if (st > 0) { t.upSpec = id; t.upT = t.upMax = st; this.particles.ring(t.x, t.y, T * 0.7, '#d9a8ff', 0.4); this.sfx('build'); return true; }
     this.applySpec(t, id); return true;
@@ -10018,7 +10079,7 @@ class Game {
     this.earn(bonus);
     this.floatText(W - 100, 46, '+' + bonus + ' BONUS', '#ffc350', 17);
     this.sfx('bonus');
-    this.stats.early++;
+    this.stats.early++; this.q('early');
     this.startNextWave();
     if (this.meta) Meta.check(this);
   }
@@ -10061,14 +10122,14 @@ class Game {
     }
     this.earn(e.reward);
     this.addScore(e.reward * CONFIG.score.killMul);
-    this.stats.kills++;
+    this.stats.kills++; this.q('kill'); if (source && source === this.hero) this.q('heroKill');
     Meta.onKill(this, e);
     if (source) source.kills++;
     if (!this.demo) { this.streakKill(e); if (source instanceof Tower) this.vetCheck(source); }
     this.logKill(source, e);
     if (this.hero) this.hero.onKill(e, source, this);
     if (e.boss) {
-      this.stats.bosses++;
+      this.stats.bosses++; this.q('boss');
       if (!this.demo) this.slowmo = 1.5;   // Zeitlupe (echte Sekunden)
       this.explosion(e.x, e.y, T * 1.6, true);
       this.banner = e.chief ? { text: '☠ ' + e.chief.name.toUpperCase() + ' BESIEGT!', sub: 'Endboss zerstört · +' + e.reward + ' Geld', life: 3, max: 3 } : { text: 'KOLOSS BESIEGT!', sub: '+' + e.reward + ' Geld', life: 2.2, max: 2.2 };
@@ -10092,6 +10153,7 @@ class Game {
     if (this.time - K.t > S.window) { K.n = 0; K.tier = 0; K.bonus = 0; }
     K.n++; K.t = this.time;
     if (K.n > (this.stats.bestStreak || 0)) this.stats.bestStreak = K.n;
+    if (K.n >= 10) this.q('streak', K.n);
     let tier = 0; for (let i = 0; i < S.tiers.length; i++) if (K.n >= S.tiers[i][0]) tier = i + 1;
     if (tier > K.tier) {
       const [, name, b0] = S.tiers[tier - 1], paid = K.paid || (K.paid = {}), pk = this.waveNumber + ':' + tier, bonus = paid[pk] ? 0 : b0;
@@ -10199,7 +10261,7 @@ class Game {
     const bonus = Math.round((wc.clearBonusBase + wc.clearBonusPerWave * w.number) * this.diff.rewardMul);
     this.earn(bonus);
     this.addScore(CONFIG.score.perWave * w.number);
-    this.stats.wavesCleared++;
+    this.stats.wavesCleared++; this.q('wave');
     this.floatText(W / 2, H / 2 + 50, 'WELLE ' + w.number + ' GEHALTEN  ·  +' + bonus, '#ffc350', 20);
     this.sfx('wavedone');
     const bank = this.relicCount('bank') ? Math.min(80, Math.floor(this.money * CONFIG.relics.list.find(r => r.id === 'bank').bank)) : 0;
@@ -10234,7 +10296,7 @@ class Game {
     if (fresh) {
       if (R.lives) this.lives += R.lives;
       if (R.cash) { const c = this.relicCash(); this.earn(c); this.floatText(W / 2, H / 2, '📦 +' + c, '#ffd76a', 20); }
-      this.stats.relics = (this.stats.relics || 0) + 1;
+      this.stats.relics = (this.stats.relics || 0) + 1; this.q('relic');
       if (!this.selftest) { this.banner = { text: R.icon + ' ' + R.name.toUpperCase(), sub: R.desc, life: 2.6, max: 2.6 }; this.sfx('levelup'); Meta.check(this); }
     }
   }
@@ -10289,6 +10351,7 @@ class Game {
   endGame(victory) {
     if (this.state !== 'playing') return;
     if (this.demo) { startDemo(); return; }
+    if (victory) this.q('win');
     this.state = 'over'; this.victory = victory;
     if (this.meta) SaveGame.clear();
     if (victory) this.addScore(this.lives * CONFIG.score.lifeBonus);
@@ -15056,8 +15119,17 @@ const UI = {
       const st = document.querySelector('#profileChip .st'); if (st) { st.textContent = Meta.starsFree() + ' ★'; if (st.nextElementSibling) st.nextElementSibling.textContent = 'frei · ' + Meta.starsEarned() + ' gesammelt'; }
       const rb = $('resBadge'); if (rb) rb.textContent = CONFIG.research.filter(r => Meta.canBuy(r)).length || ''; };
   },
+  /** Tagesaufträge im Kampagnen-Menü (ab dem zweiten Spiel) */
+  renderQuests() {
+    const el = $('questCard'); if (!el) return;
+    if (!(Meta.load().stats.games >= 1)) { el.classList.add('hidden'); return; }
+    const Q = Meta.quests(), d = new Date(), left = 24 - d.getHours() - (d.getMinutes() > 0 ? 1 : 0);
+    el.innerHTML = `<div class="qc-head"><span class="kicker">📜 TAGESAUFTRÄGE</span><small>Je +${CONFIG.quests.reward} ★, alle drei: +${CONFIG.quests.bonus} ★ extra${Q.bonus ? ' ✓' : ''}<br>Neue in ${Math.max(1, left)} Std</small></div><div class="qc-list">`
+      + Q.list.map(q => { const df = Meta.questDef(q.id); return `<div class="qc-q${q.done ? ' done' : ''}"><div class="t">${df.icon}<span>${Meta.questText(q)}</span></div><div class="bar"><i style="width:${Math.round(100 * q.prog / q.n)}%"></i></div><div class="n"><span>${fmt(Math.floor(q.prog))} / ${fmt(q.n)}</span><b>${q.done ? '✓ +' : '+'}${CONFIG.quests.reward} ★</b></div></div>`; }).join('') + '</div>';
+    el.classList.remove('hidden');
+  },
   renderCampaign() {
-    this.renderLogin();
+    this.renderLogin(); this.renderQuests();
     const sel = menuSelection, d = Meta.dailyDef(), done = Meta.dailyDone(), dm = CONFIG.maps.find(m => m.id === d.map);
     const dateLbl = new Date().toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' });
     $('dailyCard').innerHTML = `<button class="daily${sel.sub === 'daily' ? ' selected' : ''}" id="dailyBtn"><img data-thumb="${dm.thumb || d.map}" alt="">
@@ -15218,7 +15290,7 @@ const UI = {
     const a = this._tq.shift(), el = $('toast');
     if (!a) { this._tbusy = false; return; }
     this._tbusy = true;
-    el.innerHTML = `<span class="ic">${a.icon}</span><span><small>Erfolg freigeschaltet · +${Meta.achStars(a)} ★</small><b>${a.name}</b><br><span style="font-size:12px;color:#c5d2df">${a.desc}${(sk => sk ? '<br>🎨 Neue Turm-Lackierung: ' + sk.name : '')(CONFIG.skins.find(x => x.ach === a.id))}</span></span>`;
+    el.innerHTML = `<span class="ic">${a.icon}</span><span><small>${a.kicker || 'Erfolg freigeschaltet · +' + Meta.achStars(a) + ' ★'}</small><b>${a.name}</b><br><span style="font-size:12px;color:#c5d2df">${a.desc}${(sk => sk ? '<br>🎨 Neue Turm-Lackierung: ' + sk.name : '')(CONFIG.skins.find(x => x.ach === a.id))}</span></span>`;
     el.classList.add('show'); if (game && !game.demo) game.sfx('bonus');
     setTimeout(() => { el.classList.remove('show'); setTimeout(() => this.nextToast(), 450); }, 3400);
   },
