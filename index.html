@@ -10452,7 +10452,7 @@ class Game {
     // Lebensbalken über beschädigten Gegnern
     for (const e of this.enemies) {
       if (e.hp >= e.maxHp || e.boss) continue;
-      const p = R3D.project(e.x, e.y, enemyZ(e) + e.radius * 1.5 + 8);
+      const p = R3D.project(e.x + (e.lx || 0), e.y + (e.ly || 0), enemyZ(e) + e.radius * 1.5 + 8);
       const w = clamp(e.radius / T * tp * 1.8, 20, 64), h = Math.max(4, Math.round(tp * 0.075)), x = p.x - w / 2, y = p.y - h / 2;
       const f = clamp(e.hp / e.maxHp, 0, 1), fs = clamp(e.hpShown / e.maxHp, 0, 1);
       c.fillStyle = 'rgba(8,10,14,0.75)'; rr(c, x - 1.5, y - 1.5, w + 3, h + 3, 3); c.fill();
@@ -12152,7 +12152,7 @@ const R3D = {
           vec3 dc = diffuseColor.rgb; float mxc = max(max(dc.r, dc.g), dc.b), mnc = min(min(dc.r, dc.g), dc.b);
           float sat = (mxc - mnc) / (mxc + 0.001);
           totalEmissiveRadiance += dc * smoothstep(0.42, 0.78, sat) * smoothstep(0.2, 0.55, mxc) * uGlow;
-          totalEmissiveRadiance += vec3(0.34, 0.06, 0.02) * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0) * min(uGlow, 1.8) * 0.3;
+          totalEmissiveRadiance += vec3(0.34, 0.06, 0.02) * pow(1.0 - clamp(dot(nonPerturbedNormal, normalize(vViewPosition)), 0.0, 1.0), 3.0) * min(uGlow, 1.8) * 0.3;
         }`);
     };
     mat.userData.monKey = 'mon' + mode;
@@ -12176,7 +12176,7 @@ const R3D = {
       if (prev) prev(sh, r);
       sh.uniforms.uRim = uRim;
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRim;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += uRim * 1.25 * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.4);');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += uRim * 1.25 * pow(1.0 - clamp(dot(nonPerturbedNormal, normalize(vViewPosition)), 0.0, 1.0), 3.4);');
     };
     const pk = prev ? '+' + (mat.userData.monKey || 'g') : '';
     mat.customProgramCacheKey = () => 'rim' + pk;
@@ -14136,7 +14136,11 @@ const R3D = {
         else if (e.type === 'jammer') { y += Math.sin(ph * 0.6) * 0.035; rz = Math.sin(ph * 0.45) * 0.05; rx = Math.sin(ph * 0.3) * 0.04; }
         else if (e.type === 'mini') { y += Math.abs(Math.sin(ph * 1.6)) * 0.035; rx = Math.sin(ph * 1.6) * 0.08; }
         else { y += Math.abs(Math.sin(ph * 3.1)) * 0.008; rz = Math.sin(ph * 0.7) * 0.015; }
-        o.obj.position.set(this.X(e.x), y, this.Z(e.y));
+        // leicht versetzte Laufspur je Bestie: kein Gänsemarsch im Gleichschritt, sondern ein Rudel
+        if (o.lane === undefined) o.lane = e.boss || e.chief ? 0 : (Math.random() - 0.5) * (e.type === 'tank' ? 0.2 : 0.34);
+        const ox = this.X(e.x) - Math.sin(e.angle) * o.lane, oz = this.Z(e.y) + Math.cos(e.angle) * o.lane;
+        e.lx = -Math.sin(e.angle) * o.lane * T; e.ly = Math.cos(e.angle) * o.lane * T;   // für Lebensbalken
+        o.obj.position.set(ox, y, oz);
         o.obj.rotation.y = -e.angle;
         o.body.rotation.set(rx, 0, rz);
         if (o.turret) o.turret.rotation.y = Math.sin(ph * 0.21) * 0.35;
@@ -14144,17 +14148,17 @@ const R3D = {
         if (e.cfg.stealth || e.chief) { const op = e.hidden ? 0.28 : 1; for (const mt of o.mats) { if (!mt.transparent && (e.cfg.stealth || e.hidden)) { mt.transparent = true; mt.needsUpdate = true; } if (mt.transparent) mt.opacity = op; } }
         if (e.chief) {
           // Endboss: beim Phasenwechsel heller Blitz, Schild als blaue Funken rundum
-          if (e.invulnT > 0) this.addGlow(this.X(e.x), 1.0, this.Z(e.y), 1.1, 1, 1, 1, e.invulnT * 0.7);
+          if (e.invulnT > 0) this.addGlow(ox, 1.0, oz, 1.1, 1, 1, 1, e.invulnT * 0.7);
           if (e.maxShield && e.shield > 0 && !game.paused && Math.random() < dt * 14) { const a = Math.random() * TAU, rr = e.radius * 0.9;
             game.particles.burst(e.x + Math.cos(a) * rr, e.y + Math.sin(a) * rr, { count: 1, colors: ['#8fd8ff', '#d8f4ff'], speed: 25, life: 0.5, size: 3, type: 'glow', z: enemyZ(e) * 1.1 }); }
         }
-        if (e.cfg.heal) this.addGlow(this.X(e.x), y + 0.45, this.Z(e.y), 0.35, 0.4, 1, 0.55, 0.55 + 0.25 * Math.sin(this.time * 4 + e.phase));
+        if (e.cfg.heal) this.addGlow(ox, y + 0.45, oz, 0.35, 0.4, 1, 0.55, 0.55 + 0.25 * Math.sin(this.time * 4 + e.phase));
         if (o.jamDish) {
           // Störsender: Schüssel dreht schneller, je näher der Impuls; Sender glüht auf
           const ch = e.jamCharge || 0, stun = e.stunT > 0;
           if (!stun) o.jamDish.rotation.y += dt * (2 + ch * 14);
           const gy = y + (o.model.userData.height || 0.4) + 0.2, pk = ch * ch;
-          this.addGlow(this.X(e.x), gy, this.Z(e.y), 0.18 + pk * 0.5 + (e.jamFx > 0 ? e.jamFx * 0.9 : 0), 0.72, 0.42, 1, stun ? 0.1 : 0.35 + pk * 1.1 + Math.max(0, e.jamFx) * 1.5);
+          this.addGlow(ox, gy, oz, 0.18 + pk * 0.5 + (e.jamFx > 0 ? e.jamFx * 0.9 : 0), 0.72, 0.42, 1, stun ? 0.1 : 0.35 + pk * 1.1 + Math.max(0, e.jamFx) * 1.5);
           if (ch > 0.2 && !stun && !game.paused && Math.random() < dt * 25 * ch) game.particles.burst(e.x, e.y, { count: 1, colors: ['#e2c8ff', '#b57aff'], speed: 40, life: 0.35, size: 2, type: 'spark', z: (gy) * T });
         }
         for (const mt of o.mats) {
