@@ -10520,7 +10520,8 @@ class Game {
     const K = this.streak; if (!K || !K.tier || this.demo) return;
     const S = CONFIG.streaks, a = clamp(1 - (this.time - K.t - S.window) / 0.7, 0, 1); if (a <= 0) return;
     const pop = clamp(1 - (this.time - K.popT) * 3, 0, 1), col = S.tiers[K.tier - 1][3];
-    const y = this.enemies.some(e => e.boss && e.alive) ? 112 : 64, sc = (1 + pop * pop * 0.7) * clamp(SW / 1150, 0.68, 1);
+    const tst = document.getElementById('toast'), tOff = tst && tst.classList.contains('show') ? tst.offsetHeight + 18 : 0;   // Erfolgs-Hinweis oben nicht überdecken
+    const y = (this.enemies.some(e => e.boss && e.alive) ? 112 : 64) + tOff, sc = (1 + pop * pop * 0.7) * clamp(SW / 1150, 0.68, 1);
     const SERIF = '"SGHead", "SGCond", system-ui, sans-serif';
     c.save(); c.globalAlpha = a; c.translate(SW / 2, y); c.scale(sc, sc);
     if (pop > 0) { const rg = c.createRadialGradient(0, 0, 4, 0, 0, 120); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = a * pop * 0.45; c.fillStyle = rg; c.fillRect(-140, -60, 280, 120); c.globalAlpha = a; }
@@ -10961,12 +10962,14 @@ const R3D = {
   },
   /** Tannen-Etage: Kegel mit hängendem, gezacktem Rand; unten dunkler */
   pineGeo() {
-    const g = new THREE.ConeGeometry(1, 1.1, 10, 2, true), p = g.attributes.position, c = new Float32Array(p.count * 3);
+    // feiner unterteilt: echte Zweigspitzen am Rand statt glatter Spielzeug-Kegel
+    const g = new THREE.ConeGeometry(1, 1.1, 36, 4, true), p = g.attributes.position, c = new Float32Array(p.count * 3);
+    const h = (a) => Math.sin(a * 13) * 0.55 + Math.sin(a * 7 + 1.3) * 0.3 + Math.sin(a * 23 + 0.4) * 0.15;
     for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), rim = Math.max(0, -y / 0.55 - 0.3);
-      const k = 1 + rim * 0.14 * Math.sin(a * 5);
-      p.setXYZ(i, x * k, y - rim * 0.12 * (0.5 + 0.5 * Math.cos(a * 5)), z * k);
-      const t = 0.5 + 0.55 * (y + 0.55) / 1.1; c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = t;
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), rim = Math.max(0, -y / 0.55 - 0.1), j = h(a);
+      const k = 1 + rim * (0.22 * j + 0.06), sag = rim * rim * (0.16 + 0.1 * j);
+      p.setXYZ(i, x * k, y - sag, z * k);
+      const t = 0.42 + 0.5 * (y + 0.55) / 1.1 + 0.12 * j * rim; c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = Math.max(0.25, t);
     }
     g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals();
     return g;
@@ -11972,7 +11975,7 @@ const R3D = {
     mt.envMap = this.scene.environment; mt.userData.envK = k; (this.envMats || (this.envMats = new Set())).add(mt);
     mt.envMapIntensity = k * this.envScale(); mt.needsUpdate = true; return mt;
   },
-  envScale() { const L = this.look; return L ? Math.min(1.2, Math.max(0.75, L.env / 0.24)) * (0.85 + 0.15 * (this.bright || 1)) : 1; },
+  envScale() { const L = this.look; return L ? Math.min(1.2, Math.max(0.75, L.env / 0.24)) * (0.85 + 0.15 * (this.bright || 1)) * (L.tw || 1) : 1; },
   vetBadge(n) {
     const g = new THREE.Group(), geo = this.g("vetGem", () => new THREE.OctahedronGeometry(0.075, 0)), mat = this.vetMat || (this.vetMat = this.glowMat('#ffc23a', 1.6));
     for (let i = 0; i < n; i++) { const a = 0.62 + i * 0.3, m = new THREE.Mesh(geo, mat); m.position.set(Math.sin(a) * 0.5, 0.06, Math.cos(a) * 0.5); m.scale.set(0.8, 1.25, 0.8); m.rotation.y = a; g.add(m); }
@@ -12317,6 +12320,24 @@ const R3D = {
     };
     step(wx, wx.kind === 'snow' || wx.kind === 'ash');
     if (wx.dust) step(wx.dust, false);
+    // Regentropfen-Ringe auf den Pfützen
+    if (wx.kind === 'rain' && this.puddles && this.puddles.length && this.world) {
+      if (!wx.rip || wx.rip.parent !== this.world) {
+        const rt = this.texRipple || (this.texRipple = this.canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.72, 'rgba(255,255,255,0)'); gr.addColorStop(0.86, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, false, false));
+        const q = new THREE.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2);
+        const n = PHONE ? 36 : 72, im = new THREE.InstancedMesh(q, new THREE.MeshBasicMaterial({ map: rt, color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), n);
+        im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); im.frustumCulled = false; im.renderOrder = 3;
+        wx.rip = im; wx.ripL = Array.from({ length: n }, () => ({ t: Math.random() * 0.6, x: 0, y: 0, z: 0 })); this.world.add(im);
+      }
+      const im = wx.rip, d = this._ripD || (this._ripD = new THREE.Object3D()), col = new THREE.Color(), base = new THREE.Color('#5c6878');
+      wx.ripL.forEach((r, i) => {
+        r.t += dt;
+        if (r.t >= 0.6) { const p = this.puddles[Math.floor(Math.random() * this.puddles.length)], a = Math.random() * TAU, rr = Math.sqrt(Math.random()) * (p.s || 0.3) * 0.7; r.t = 0; r.x = p.x + Math.cos(a) * rr; r.z = p.z + Math.sin(a) * rr; r.y = (p.y || 0.02) + 0.004; }
+        const k = r.t / 0.6, sc = 0.03 + k * 0.17; d.position.set(r.x, r.y, r.z); d.scale.set(sc, 1, sc); d.updateMatrix(); im.setMatrixAt(i, d.matrix);
+        im.setColorAt(i, col.copy(base).multiplyScalar((1 - k) * (1 - k)));
+      });
+      im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true;
+    }
     // Gewitter: Doppel-Blitz, Donner mit Verzögerung
     if (wx.kind === 'rain') {
       wx.nextBolt -= dt;
@@ -12365,7 +12386,7 @@ const R3D = {
     day:    { sun: '#f4d4a6', sunI: 2.3,  sunPos: [-12, 11.5, 7.5], sky: '#8b95a1', gnd: '#35302b', hemiI: 0.58, bg: '#4c535a', fog: [34, 90], exp: 1.06, env: 0.24, lamp: 0.32, bloom: 0.5,  rim: [0.13, 0.14, 0.17], g: [0.8, 1.12, '#93a6bf', '#ffe2b8', 0.045] },
     golden: { sun: '#ff8c4a', sunI: 2.1,  sunPos: [-15, 6.5, 9],    sky: '#9c7666', gnd: '#3e2a20', hemiI: 0.52, bg: '#6c4434', fog: [36, 90], exp: 1.18, env: 0.24, lamp: 0.36, bloom: 0.6,  rim: [0.2, 0.13, 0.1],  g: [0.84, 1.08, '#aab0c8', '#ffdcb6', 0.045] },
     dusk:   { sun: '#ff6a3a', sunI: 1.35, sunPos: [-15, 6,   6],    sky: '#7a6880', gnd: '#30262c', hemiI: 0.64, bg: '#3c3038', fog: [32, 86], exp: 1.12, env: 0.2,  lamp: 0.42, bloom: 0.66, rim: [0.2, 0.15, 0.2],  g: [0.8, 1.08, '#a8a8c8', '#ffd2b4', 0.05] },
-    storm:  { sun: '#c8c8c6', sunI: 0.8,  sunPos: [-10, 13, 7],     sky: '#7c7c7c', gnd: '#2a2a28', hemiI: 0.6,  bg: '#4a4a4a', fog: [22, 78], exp: 1.1,  env: 0.24, lamp: 0.46, bloom: 0.6,  rim: [0.15, 0.16, 0.19], g: [0.66, 1.08, '#aeb6c2', '#f2ece2', 0.05] },
+    storm:  { sun: '#c8c8c6', sunI: 0.95, sunPos: [-10, 13, 7],     sky: '#7c7c7c', gnd: '#2a2a28', hemiI: 0.6,  bg: '#40444a', fog: [32, 84], tw: 0.7, exp: 1.1,  env: 0.24, lamp: 0.46, bloom: 0.6,  rim: [0.15, 0.16, 0.19], g: [0.66, 1.08, '#aeb6c2', '#f2ece2', 0.05] },
     snow:   { sun: '#fbefdc', sunI: 1.4,  sunPos: [-12, 11, 8],     sky: '#b6bcc4', gnd: '#56585c', hemiI: 0.64, bg: '#90969c', fog: [38, 94], exp: 0.92, env: 0.28, lamp: 0.3,  bloom: 0.45, rim: [0.16, 0.17, 0.2],  g: [0.74, 1.06, '#b8c2d2', '#fff4e6', 0.035] },
     sand:   { sun: '#ffc68a', sunI: 1.8,  sunPos: [-14, 8, 8],      sky: '#b8987a', gnd: '#523e2c', hemiI: 0.7,  bg: '#907456', fog: [18, 72], exp: 1.14, env: 0.24, lamp: 0.32, bloom: 0.5,  rim: [0.2, 0.15, 0.1],  g: [0.8, 1.07, '#b8b0a8', '#ffe4c2', 0.045] },
     night:  { sun: '#9ca6cc', sunI: 0.78, sunPos: [-9, 13, 8],      sky: '#58607c', gnd: '#222228', hemiI: 0.7,  bg: '#14161e', fog: [30, 84], exp: 1.34, env: 0.18, lamp: 0.55, bloom: 0.74, rim: [0.26, 0.28, 0.42], g: [0.76, 1.07, '#a0a8c8', '#ffdcb4', 0.05] },
@@ -12659,7 +12680,7 @@ const R3D = {
     // Büsche
     const bl = [];
     for (const b of bushes) for (let k = 0; k < 3; k++) bl.push({ x: b.x + (rnd() - 0.5) * 0.3 * b.s, z: b.z + (rnd() - 0.5) * 0.3 * b.s, s: (0.15 + rnd() * 0.08) * b.s, h: rnd() });
-    const bi = inst(this.g('bush', () => new THREE.IcosahedronGeometry(1, 0)), M.leaf, bl, (b, d) => { d.position.set(b.x, b.s * 0.6, b.z); d.scale.set(b.s, b.s * 0.75, b.s); d.rotation.set(b.h * 4, b.h * 7, 0); });
+    const bi = inst(this.g('bush2', () => this.lumpGeo(1, 2, 0.55, 0.45, 1.0, 21, true)), M.bushM || (M.bushM = this.std('#ffffff', 0, 0.9, { vertexColors: true })), bl, (b, d) => { d.position.set(b.x, b.s * 0.6, b.z); d.scale.set(b.s, b.s * 0.75, b.s); d.rotation.set(b.h * 4, b.h * 7, 0); });
     if (bi) bl.forEach((b, i) => bi.setColorAt(i, col.setHSL(B.bush[0] + b.h * 0.07, B.bush[1], B.bush[2] + b.h * 0.08)));
     // Solarmodule: Ständer + Rahmen + glänzende Zellen
     const tilt = -0.45;
@@ -12715,18 +12736,26 @@ const R3D = {
       if (q ? inner && inner(q.c, q.r) : freeOut(x, z, m)) out.push({ x, z }); } return out; };
     const soft = this.texSoft || (this.texSoft = this.canvasTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, w * 0.16, w / 2, h / 2, w / 2); gr.addColorStop(0, '#fff'); gr.addColorStop(0.62, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, false, false));
     const disc = this.g('bioDisc', () => { const d = new THREE.CircleGeometry(1, 28); d.rotateX(-Math.PI / 2); return d; });
-    const pools = (list, mat, y, k = 1) => { if (!list.length) return; const b = this.builder(); for (const q of list) { const s = (0.35 + rnd() * 0.5) * k; b.add(mat, disc, q.x, q.y || y, q.z, 0, rnd() * TAU, 0, s * (1 + rnd() * 0.8), 1, s); } const g = b.build('pools', false); g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.renderOrder = 1; } }); W3.add(g); };
+    const pools = (list, mat, y, k = 1, geo = disc) => { if (!list.length) return; const b = this.builder(); for (const q of list) { const s = (0.35 + rnd() * 0.5) * k; q.s = s; q.y = q.y || y; b.add(mat, geo, q.x, q.y, q.z, 0, rnd() * TAU, 0, s * (1 + rnd() * 0.8), 1, s); } const g = b.build('pools', false); g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.renderOrder = 1; } }); W3.add(g); };
     const poolMat = (color, rough, opacity, emissive, ei = 0) => { const m = this.std(color, 0.25, rough, { alphaMap: soft, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); if (emissive) { m.emissive.set(emissive); m.emissiveIntensity = ei; } this.envOn(m, 1.5); return m; };
     const mound = this.g('bioMound', () => new THREE.SphereGeometry(1, 28, 10, 0, TAU, 0, Math.PI / 2));
     const deco = (c, r) => map.cells[r][c] === 'grass' || map.cells[r][c] === 'rock';
     if (B === BI.wet) {
       // Regen: spiegelnde Pfützen auf Boden und Weg
-      const m = M.puddle || (M.puddle = poolMat('#1a222b', 0.03, 0.88));
-      m.metalness = 0.4; m.userData.envK = 1.3; m.envMapIntensity = 1.3 * this.envScale();
-      pools(spots(30, (c, r) => deco(c, r) || rnd() < 0.3, 0.4), m, 0.016);
-      const road = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (isPath(c, r) && rnd() < 0.16) road.push({ x: c + 0.2 + rnd() * 0.6 - hw, z: r + 0.2 + rnd() * 0.6 - hh, y: 0.026 });
-      pools(road, m, 0.026, 0.55);
-      this.puddles = road.concat([]);
+      // unregelmäßige Ränder statt runder Scheiben: mehrere weiche Kleckse, dann zu einer klaren Wasserkante geschärft
+      const ptex = this.texPuddle || (this.texPuddle = this.canvasTex(256, 256, (g, w, h) => {
+        const R = seededRandom(4711); g.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 9; i++) { const a = R() * TAU, d = R() * w * 0.2, x = w / 2 + Math.cos(a) * d, y = h / 2 + Math.sin(a) * d, r = w * (0.14 + R() * 0.17); const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,0.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
+        const id = g.getImageData(0, 0, w, h), d = id.data; for (let i = 0; i < d.length; i += 4) { const v = d[i + 3] / 255, t = Math.min(1, Math.max(0, (v - 0.3) / 0.22)); d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = Math.round(255 * t * t * (3 - 2 * t)); } g.putImageData(id, 0, 0);
+      }, false, false));
+      const quad = this.g('bioQuad', () => { const q = new THREE.PlaneGeometry(2.2, 2.2); q.rotateX(-Math.PI / 2); return q; });
+      const m = M.puddle || (M.puddle = poolMat('#0b0f14', 0.02, 0.94));
+      m.alphaMap = ptex; m.metalness = 0.3; m.userData.envK = 0.85; m.envMapIntensity = 0.85 * this.envScale(); m.needsUpdate = true;
+      const ground = spots(20, (c, r) => deco(c, r) || rnd() < 0.25, 0.4);
+      pools(ground, m, 0.016, 1, quad);
+      const road = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (isPath(c, r) && rnd() < 0.14) road.push({ x: c + 0.2 + rnd() * 0.6 - hw, z: r + 0.2 + rnd() * 0.6 - hh, y: 0.026 });
+      pools(road, m, 0.026, 0.5, quad);
+      this.puddles = road.concat(ground.filter(q => inBoard(q.x, q.z)));
     } else if (B === BI.ash) {
       // Asche: glühende Lavarisse mit verkohltem Rand, dazu rauchende Spalten
       const lava = M.lava || (M.lava = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.62, 0.1) }));
