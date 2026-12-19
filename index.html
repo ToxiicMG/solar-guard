@@ -266,6 +266,9 @@
   .rl-card .d{font-size:13.5px;line-height:1.35;color:#d8c9ae;min-height:36px}
   .rl-card .k{position:absolute;top:8px;right:10px;font-size:11px;font-weight:900;color:rgba(255,220,160,.55)}
   .rl-card .st{font-size:11px;font-weight:900;color:#9fd0ff;letter-spacing:.06em}
+  .rl-roll{margin-top:14px;padding:8px 16px;border-radius:12px;font:inherit;font-weight:800;font-size:14px;color:#f0e2c4;background:rgba(40,32,22,.9);border:1px solid rgba(226,172,78,.35);cursor:pointer}
+  .rl-roll:hover:not(:disabled){border-color:#ffc350}
+  .rl-roll:disabled{opacity:.45;cursor:default}
   .rl-owned{margin-top:16px;min-height:22px;font-size:13px;color:#cbb994}
   .rl-owned span{display:inline-block;margin:0 3px;font-size:18px}
   #relicBar{position:absolute;left:10px;top:46px;z-index:4;display:none;gap:4px;flex-wrap:wrap;max-width:46%}
@@ -403,6 +406,7 @@
   .daily.weekly.selected{border-color:var(--gold)}
   .daily.weekly .kicker{color:#eaa5b0}
   .daily.weekly .tag{color:#ffe27a}
+  .login-card.hidden{display:none!important}
   .login-card{display:flex;align-items:center;gap:12px;padding:8px 10px;margin-bottom:10px;border:1px solid rgba(226,172,78,.45);background:linear-gradient(90deg,rgba(96,62,18,.38),rgba(20,18,14,.55));clip-path:var(--cut)}
   .login-card .lc-head{display:flex;flex-direction:column;min-width:150px}
   .login-card .kicker{color:#ffcf6a;font-size:11px;font-weight:900;letter-spacing:.14em}
@@ -1081,6 +1085,7 @@ button.big{letter-spacing:.12em}
     <div class="rl-kicker">Welle gehalten · Reliquie wählen</div>
     <h1>WÄHLE EINE RELIQUIE</h1>
     <div id="relicCards" class="rl-cards"></div>
+    <button id="relicRoll" class="rl-roll">🎲 Neu würfeln</button>
     <div id="relicOwned" class="rl-owned"></div>
   </div>
 </div>
@@ -10211,6 +10216,11 @@ class Game {
     if (this.selftest) { this.applyRelic(pick[0].id); return; }
     this.relicOffer = pick; if (typeof UI !== 'undefined') UI.showRelics(this);
   }
+  relicRollCost() { return 40 + 40 * (this.relicRolls || 0); }
+  rerollRelics() {
+    const c = this.relicRollCost(); if (!this.relicOffer || this.money < c) { this.sfx('error'); return false; }
+    this.money -= c; this.relicRolls = (this.relicRolls || 0) + 1; this.relicOffer = null; this.offerRelics(); return true;
+  }
   relicCash() { return Math.round((60 + 14 * this.waveNumber) * this.diff.rewardMul / 5) * 5; }
   /** fresh = gerade gewählt (Leben/Geld gutschreiben); beim Laden nur die dauerhaften Wirkungen */
   applyRelic(id, fresh = true) {
@@ -15327,6 +15337,7 @@ const UI = {
     $('relicOwned').innerHTML = g.relics.length ? 'Deine Reliquien: ' + g.relics.map(id => { const r = CONFIG.relics.list.find(x => x.id === id); return `<span title="${r.name}: ${r.desc}">${r.icon}</span>`; }).join('') : 'Alle ' + CONFIG.relics.every + ' Wellen darfst du eine weitere wählen.';
     $('relicOwned').innerHTML += `<div style="margin-top:6px;font-size:12px;color:#a8977a">Die Bestien rüsten nach: jede Reliquie macht sie ${Math.round(CONFIG.relics.hpPer * 100)} % zäher.</div>`;
     $('relicCards').querySelectorAll('.rl-card').forEach(b => b.addEventListener('click', () => this.pickRelic(b.dataset.id)));
+    { const rb = $('relicRoll'), c = g.relicRollCost(); rb.textContent = '🎲 Neu würfeln · ' + c + ' Geld'; rb.disabled = g.money < c; rb.onclick = () => { if (g.rerollRelics()) SFX.play('click'); }; }
     $('relicScreen').classList.remove('hidden'); SFX.play('bonus');
     setTimeout(() => { const f = $('relicCards').querySelector('.rl-card'); if (f && !$('relicScreen').classList.contains('hidden')) f.focus({ preventScroll: true }); }, 60);
   },
