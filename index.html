@@ -12696,6 +12696,7 @@ const R3D = {
     const occupied = new Set();
     for (const d of map.decor) {
       const x = d.c + 0.5 - hw + (d.jx || 0) / T, z = d.r + 0.5 - hh + (d.jy || 0) / T;
+      if (this.lmBlocked(map, d.c + 0.5 - hw, d.r + 0.5 - hh)) continue;
       occupied.add(d.c + ',' + d.r);
       if (d.kind === 'panel') panels.push({ x: d.c + 0.5 - hw, z: d.r + 0.5 - hh, s: 1 });
       else if (d.kind === 'tree') trees.push({ x, z, s: 0.75 + d.s * 0.5, pine: d.s > 0.6 });
@@ -12707,7 +12708,7 @@ const R3D = {
     const nearEntry = (x, z) => x < -hw + 0.5 && Math.abs(z - (p0[1] + 0.5 - hh)) < 2.2;
     for (let i = 0; i < 900; i++) {
       const x = (rnd() - 0.5) * 70, z = (rnd() - 0.5) * 48;
-      if (!outside(x, z, 0.7) || nearEntry(x, z)) continue;
+      if (!outside(x, z, 0.7) || nearEntry(x, z) || this.lmBlocked(map, x, z, 0.4)) continue;
       const inPanelField = (z < -hh - 1.5 && z > -hh - 7 && Math.abs(x) < 14) || (x > hw + 1.5 && x < hw + 7 && Math.abs(z) < 5);
       if (inPanelField) continue;
       // Platz für Wehrmauer, Bastionstürme und Dom-Manufaktur freihalten
@@ -12727,7 +12728,7 @@ const R3D = {
     for (let i = 0; i < 760; i++) {
       const x = (rnd() - 0.5) * (COLS + 8), z = (rnd() - 0.5) * (ROWS + 6);
       const c = Math.floor(x + hw), r = Math.floor(z + hh);
-      if (isPath(c, r) || (c >= 0 && c < COLS && r >= 0 && r < ROWS && (map.open || (map.cells[r][c] === 'build' && rnd() < 0.55)))) continue;
+      if (isPath(c, r) || (c >= 0 && c < COLS && r >= 0 && r < ROWS && (map.open || (map.cells[r][c] === 'build' && rnd() < 0.55))) || this.lmBlocked(map, x, z, 0.1)) continue;
       tufts.push({ x, z, s: 0.18 + rnd() * 0.22, ry: rnd() * TAU });
     }
     this.buildDecor(W3, { trees, rocks, bushes, panels, tufts }, rnd);
@@ -12735,6 +12736,7 @@ const R3D = {
     this.buildSpires(W3, spires);
     this.buildProps(W3, map, rnd);
     this.buildBiome(W3, map, seededRandom(hashStr(map.def.id) + 77), isPath);
+    this.buildLandmark(W3, map, seededRandom(hashStr(map.def.id) + 99));
 
     // ---- Feuerschalen auf Steinsockeln entlang des Weges ----
     const lb = this.builder(), glowList = []; this.lampHeads = [];
@@ -12901,7 +12903,7 @@ const R3D = {
     const B = this.biome, BI = this.BIOMES, hw = COLS / 2, hh = ROWS / 2, M = this.M, p0 = map.def.path[0];
     this.puddles = null;
     const freeOut = (x, z, m = 0.7) => {
-      if (!(Math.abs(x) > hw + m || Math.abs(z) > hh + m)) return false;
+      if (!(Math.abs(x) > hw + m || Math.abs(z) > hh + m) || this.lmBlocked(map, x, z, 0.3)) return false;
       if (x < -hw + 0.5 && Math.abs(z - (p0[1] + 0.5 - hh)) < 2.4) return false;
       if ((z < -hh - 1.2 && z > -hh - 7.2 && Math.abs(x) < 14.2) || (x > hw + 1.2 && x < hw + 7.2 && Math.abs(z) < 5.2)) return false;
       if ((z < -hh - 6.4 && z > -hh - 12.6 && Math.abs(x) < 12.9) || (Math.abs(z + hh + 1) < 0.7 && Math.abs(x) < 13.8) || (Math.abs(x - hw - 1.05) < 0.7 && z > -5.5 && z < 4.8)) return false;
@@ -12911,7 +12913,7 @@ const R3D = {
     const inBoard = (x, z) => { const c = Math.floor(x + hw), r = Math.floor(z + hh); return c >= 0 && c < COLS && r >= 0 && r < ROWS ? { c, r } : null; };
     /** n freie Punkte: im Umland (bis rx/rz vom Zentrum) oder – wenn inner(c, r) zustimmt – auf dem Brett */
     const spots = (n, inner, m = 0.7, rx = hw + 5, rz = hh + 4) => { const out = []; for (let i = 0; i < n * 40 && out.length < n; i++) { const x = (rnd() * 2 - 1) * rx, z = (rnd() * 2 - 1) * rz, q = inBoard(x, z);
-      if (q ? inner && inner(q.c, q.r) : freeOut(x, z, m)) out.push({ x, z }); } return out; };
+      if (q ? inner && inner(q.c, q.r) && !this.lmBlocked(map, x, z, 0.3) : freeOut(x, z, m)) out.push({ x, z }); } return out; };
     const soft = this.texSoft || (this.texSoft = this.canvasTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, w * 0.16, w / 2, h / 2, w / 2); gr.addColorStop(0, '#fff'); gr.addColorStop(0.62, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, false, false));
     const disc = this.g('bioDisc', () => { const d = new THREE.CircleGeometry(1, 28); d.rotateX(-Math.PI / 2); return d; });
     const pools = (list, mat, y, k = 1, geo = disc) => { if (!list.length) return; const b = this.builder(); for (const q of list) { const s = (0.35 + rnd() * 0.5) * k; q.s = s; q.y = q.y || y; b.add(mat, geo, q.x, q.y, q.z, 0, rnd() * TAU, 0, s * (1 + rnd() * 0.8), 1, s); } const g = b.build('pools', false); g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.renderOrder = 1; } }); W3.add(g); };
@@ -12994,6 +12996,228 @@ const R3D = {
     } else if (B === BI.green) {
       // Ödland: giftig schimmernde Tümpel im Umland
       pools(spots(9, deco, 0.9), M.toxic || (M.toxic = poolMat('#0b0f09', 0.05, 0.85, '#2a4a10', 0.1)), 0.018, 1.2);
+    }
+  },
+  /* ---------- Wahrzeichen je Karte: geben jeder Karte ein eigenes Gesicht (nur Optik, auf nicht bebaubaren Feldern) ---------- */
+  /** Sperrzonen als Rechtecke [x0, z0, x1, z1] in Brett-Koordinaten: dort keine Bäume, Felsen, Paneele oder Gras aus der Streuung */
+  LANDMARKS: {
+    oase: [[-10.6, 5, 10.6, 7.4], [-10.4, -6, 10.4, -5], [-10.6, -5, -9, 0], [9, -5, 10.6, 0]],
+    staudamm: [[-3, -6.2, 4, -3]],
+    flussdelta: [[-10, 2, -6, 5.4], [-19, 2.2, -10, 5.4], [3, 5, 13, 7], [-1, -6, 5, -5]],
+    kraterrand: [],
+    gletscherpass: [[4, 2, 10.5, 6.6], [8, -2, 10.5, 2], [-1, -6, 3, -3]],
+    kernschmelze: [[-3, 3, 0, 7], [-10.4, -6, -8, 2]],
+  },
+  lmKey(map) { return (map.def.thumb || map.def.id); },
+  lmBlocked(map, x, z, m = 0) { const L = this.LANDMARKS[this.lmKey(map)]; return !!L && L.some(([x0, z0, x1, z1]) => x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m); },
+  /** Wasser: dunkel, spiegelnd, mit langsam wandernden Wellen (Normalenkarte, im Renderloop verschoben) */
+  waterMat() {
+    const M = this.M; if (M.water) return M.water;
+    const tex = this.canvasTex(256, 256, (g, w, h) => {
+      const id = g.createImageData(w, h), d = id.data;
+      // kachelbares Wertrauschen in drei Oktaven (keine sichtbaren Gittermuster)
+      const R = seededRandom(2024), oct = [[6, 1], [12, 0.45], [24, 0.18]].map(([n, amp]) => ({ n, amp, v: Array.from({ length: n * n }, () => R()) }));
+      const sm = t => t * t * (3 - 2 * t), val = (o, x, y) => { const fx = x / w * o.n, fy = y / h * o.n, ix = Math.floor(fx), iy = Math.floor(fy), tx = sm(fx - ix), ty = sm(fy - iy), at = (i, j) => o.v[((j % o.n + o.n) % o.n) * o.n + ((i % o.n + o.n) % o.n)];
+        const a = at(ix, iy) + (at(ix + 1, iy) - at(ix, iy)) * tx, b = at(ix, iy + 1) + (at(ix + 1, iy + 1) - at(ix, iy + 1)) * tx; return a + (b - a) * ty; };
+      const hm = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = 0; for (const o of oct) v += val(o, x, y) * o.amp; hm[y * w + x] = v; }
+      const H = (x, y) => hm[((y + h) % h) * w + ((x + w) % w)];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const nx = -(H(x + 1, y) - H(x - 1, y)) * 22, ny = -(H(x, y + 1) - H(x, y - 1)) * 22, l = Math.hypot(nx, ny, 1), i = (y * w + x) * 4;
+        d[i] = (nx / l * 0.5 + 0.5) * 255; d[i + 1] = (ny / l * 0.5 + 0.5) * 255; d[i + 2] = (1 / l * 0.5 + 0.5) * 255; d[i + 3] = 255;
+      }
+      g.putImageData(id, 0, 0);
+    }, true, false);
+    tex.repeat.set(0.35, 0.35);
+    const m = M.water = this.std('#08141a', 0.2, 0.1, { normalMap: tex, normalScale: new THREE.Vector2(0.35, 0.35) });
+    this.envOn(m, 0.75); return m;
+  },
+  /** Eis: hell, glatt, mit feinen Rissen */
+  iceMat() {
+    const M = this.M; if (M.lakeIce) return M.lakeIce;
+    const tex = this.canvasTex(512, 512, (g, w, h) => {
+      const R = seededRandom(919); g.fillStyle = '#b9d4e2'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 26; i++) { const x = R() * w, y = R() * h, r = 30 + R() * 90, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${R() < 0.5 ? '120,170,200' : '225,240,248'},0.35)`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
+      g.lineCap = 'round';
+      for (let i = 0; i < 40; i++) { let x = R() * w, y = R() * h, a = R() * TAU; g.strokeStyle = `rgba(255,255,255,${0.3 + R() * 0.45})`; g.lineWidth = 0.8 + R() * 1.4; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { a += (R() - 0.5) * 1.2; x += Math.cos(a) * 18; y += Math.sin(a) * 18; g.lineTo(x, y); } g.stroke(); }
+    }, true, true);
+    tex.repeat.set(0.3, 0.3);
+    const m = M.lakeIce = this.std('#8aa9bc', 0.05, 0.25, { map: tex });
+    this.envOn(m, 0.6); return m;
+  },
+  /** Unregelmäßige Fläche als flache Form (Ufer, Teich) */
+  blobGeo(cx, cz, rx, rz, seed, y, n = 56, wob = 1) {
+    const R = seededRandom(seed), ph = [R() * TAU, R() * TAU, R() * TAU], pts = [];
+    for (let i = 0; i < n; i++) { const a = i / n * TAU, r = 1 + wob * (0.1 * Math.sin(3 * a + ph[0]) + 0.06 * Math.sin(5 * a + ph[1]) + 0.035 * Math.sin(9 * a + ph[2])); pts.push(new THREE.Vector2(cx + Math.cos(a) * rx * r, -(cz + Math.sin(a) * rz * r))); }
+    const g = new THREE.ShapeGeometry(new THREE.Shape(pts), 2); g.rotateX(-Math.PI / 2); g.translate(0, y, 0); return g;
+  },
+  /** Band entlang einer Linie (Fluss), uv in Weltmaßen */
+  ribbonGeo(pts, width, y) {
+    const pos = [], uv = [], idx = [];
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, w = (typeof width === 'function' ? width(i / (pts.length - 1)) : width) / 2;
+      pos.push(p[0] + nx * w, y, p[1] + nz * w, p[0] - nx * w, y, p[1] - nz * w); uv.push(p[0] + nx * w, -(p[1] + nz * w), p[0] - nx * w, -(p[1] - nz * w));
+      if (i) { const k = i * 2; idx.push(k - 2, k, k - 1, k - 1, k, k + 1); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  },
+  /** glatte Linie durch Stützpunkte (Catmull-Rom), n Punkte */
+  smoothLine(ctrl, n) { const c = new THREE.CatmullRomCurve3(ctrl.map(p => new THREE.Vector3(p[0], 0, p[1]))); return c.getPoints(n).map(v => [v.x, v.z]); },
+  /** Palme: geringelter, leicht gebogener Stamm und hängende, gefaltete Wedel */
+  palm(b, x, z, s, rnd) {
+    const M = this.M, lean = rnd() * TAU, bend = 0.25 + rnd() * 0.35, Hh = (2.0 + rnd() * 0.6) * s, seg = 7;
+    const frondMat = M.frond || (M.frond = this.std('#46592a', 0, 0.78, { side: THREE.DoubleSide })), barkMat = M.bark || (M.bark = this.std('#5c4a36', 0, 0.95));
+    const ringG = this.g('palmRing', () => new THREE.CylinderGeometry(0.072, 0.09, 1, 7, 1));
+    const P = t => [x + Math.cos(lean) * bend * t * t * Hh * 0.45, t * Hh, z + Math.sin(lean) * bend * t * t * Hh * 0.45];
+    const top = P(1), up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3();
+    for (let i = 0; i < seg; i++) {
+      const a = P(i / seg), c = P((i + 1) / seg), L = Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]), k = 1 - i / seg * 0.35;
+      q.setFromUnitVectors(up, v.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]).normalize()); e.setFromQuaternion(q);
+      b.add(barkMat, ringG, (a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (a[2] + c[2]) / 2, e.x, e.y, e.z, s * k * 1.15, L * 1.02, s * k * 1.15);
+    }
+    const frond = this.g('palmFrond', () => {
+      const g = new THREE.PlaneGeometry(1, 0.34, 10, 2), p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) { const u = p.getX(i) + 0.5, vv = p.getY(i) / 0.17, wdt = Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.08)), 0.7) * 0.17; p.setXYZ(i, u, -u * u * 0.55 + Math.abs(vv) * 0.06, vv * wdt); }
+      g.computeVertexNormals(); return g;
+    });
+    const n = 8 + Math.floor(rnd() * 3);
+    for (let i = 0; i < n; i++) { const a = i / n * TAU + rnd() * 0.4, len = (0.85 + rnd() * 0.35) * s; b.add(frondMat, frond, top[0], top[1] - 0.03, top[2], 0, a, 0.25 - rnd() * 0.45, len * 1.2, len, len * 1.2); }
+    b.add(barkMat, this.g('palmNut', () => new THREE.SphereGeometry(0.1, 8, 6)), top[0], top[1] - 0.07, top[2], 0, 0, 0, s);
+  },
+  /** Schilf-Büschel am Ufer */
+  reeds(b, x, z, s, rnd) {
+    const M = this.M, mat = M.reed || (M.reed = this.std('#5d6436', 0, 0.85)), g = this.g('reed', () => new THREE.ConeGeometry(0.022, 1, 4, 1));
+    const n = 5 + Math.floor(rnd() * 6);
+    for (let i = 0; i < n; i++) { const a = rnd() * TAU, r = rnd() * 0.22 * s, h = (0.3 + rnd() * 0.4) * s; b.add(mat, g, x + Math.cos(a) * r, h / 2, z + Math.sin(a) * r, (rnd() - 0.5) * 0.35, 0, (rnd() - 0.5) * 0.35, 1, h, 1); }
+  },
+  buildLandmark(W3, map, rnd) {
+    const key = this.lmKey(map), M = this.M;
+    this.lmFx = null;
+    if (!this.LANDMARKS[key]) return;
+    const wet = M.shore || (M.shore = this.std('#2a241d', 0, 0.42)), bankC = this.biome === this.BIOMES.desert ? '#6a5236' : this.biome === this.BIOMES.snow ? '#e6eef4' : '#3b3326';
+    const bank = M['bank' + bankC] || (M['bank' + bankC] = this.std(bankC, 0, 0.8));
+    const addMesh = (geo, mat, ro = 0, shadow = false) => { const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.castShadow = shadow; if (ro) m.renderOrder = ro; W3.add(m); return m; };
+    const b = this.builder(), rk = M.rock, rockG = this.g('rock2s', () => this.lumpGeo(0.2, 1, 0.3, 0.42, 1.0, 5, true)), box = this.g('lmBox', () => new THREE.BoxGeometry(1, 1, 1));
+    const rain = [], fx = [];
+    const stones = (cx, cz, rx, rz, n, R, k = 1) => { for (let i = 0; i < n; i++) { const a = R() * TAU, s = (1.3 + R() * 2) * k; b.add(rk, rockG, cx + Math.cos(a) * (rx + 0.12), 0, cz + Math.sin(a) * (rz + 0.1), 0, R() * TAU, 0, s, s * 0.6, s); } };
+    const pond = (cx, cz, rx, rz, seed, mat = this.waterMat(), reeds = 10, stoneN = 7) => {
+      addMesh(this.blobGeo(cx, cz, rx + 0.42, rz + 0.3, seed, 0.006), bank);
+      addMesh(this.blobGeo(cx, cz, rx + 0.16, rz + 0.12, seed, 0.012), wet);
+      addMesh(this.blobGeo(cx, cz, rx, rz, seed, 0.022), mat);
+      const R = seededRandom(seed + 5);
+      for (let i = 0; i < reeds; i++) { const a = R() * TAU; this.reeds(b, cx + Math.cos(a) * (rx + 0.02), cz + Math.sin(a) * (rz + 0.02), 0.7 + R() * 0.5, R); }
+      stones(cx, cz, rx, rz, stoneN, R, 0.75);
+      for (let i = 0; i < 5; i++) { const a = R() * TAU, r = Math.sqrt(R()) * 0.7; rain.push({ x: cx + Math.cos(a) * rx * r, z: cz + Math.sin(a) * rz * r, s: Math.min(rx, rz) * 0.6, y: 0.03 }); }
+    };
+    const river = (ctrl, w, seed, n = 60) => {
+      const line = this.smoothLine(ctrl, n), R = seededRandom(seed);
+      addMesh(this.ribbonGeo(line, t => (w + 0.8) * (0.85 + 0.15 * Math.sin(t * 17)), 0.006), bank);
+      addMesh(this.ribbonGeo(line, t => w + 0.3, 0.012), wet);
+      addMesh(this.ribbonGeo(line, w, 0.022), this.waterMat());
+      for (let i = 2; i < line.length - 1; i += 3) { const [x, z] = line[i], sd = R() < 0.5 ? -1 : 1; if (R() < 0.6) this.reeds(b, x + (R() - 0.5) * 0.3, z + sd * (w / 2 + 0.12), 0.7 + R() * 0.5, R); if (R() < 0.2) { const s = 1.3 + R() * 1.6; b.add(rk, rockG, x, 0, z + sd * (w / 2 + 0.2), 0, R() * TAU, 0, s, s * 0.6, s); } }
+      return line;
+    };
+    if (key === 'oase') {
+      // Wasserstelle unten am Brett, ein schmaler Teich oben, Palmen an der Mauer und an den Rändern
+      pond(0, 6.05, 7.4, 0.82, 31, undefined, 26, 12);
+      pond(-2.3, -5.5, 2.1, 0.36, 57, undefined, 8, 5);
+      const R = seededRandom(5);
+      for (const [x, z, s] of [[-8.6, -5.45, 1.1], [-5.4, -5.5, 0.95], [1.1, -5.45, 1.05], [4.6, -5.5, 0.9], [8.1, -5.45, 1.15], [-9.5, -3.4, 1], [-9.5, -1, 0.85], [9.5, -3, 1.05], [9.5, -0.6, 0.9]]) this.palm(b, x, z, s, R);
+    } else if (key === 'staudamm') {
+      // Staubecken aus Beton zwischen den Wegen: Wasser, Überlauf mit Gischt, Pegelmast, Warnleuchten, Rohre
+      const x0 = -2.85, x1 = 3.85, z0 = -5.85, z1 = -3.2, cx = (x0 + x1) / 2, H = 0.32, th = 0.16, conc = M.concrete, dark = M.concreteDark;
+      b.add(conc, box, cx, H / 2, z0, 0, 0, 0, x1 - x0 + th, H, th); b.add(conc, box, x0, H / 2, (z0 + z1) / 2, 0, 0, 0, th, H, z1 - z0);
+      b.add(conc, box, x1, H / 2, (z0 + z1) / 2, 0, 0, 0, th, H, z1 - z0);
+      b.add(conc, box, (x0 + cx - 0.45) / 2, H / 2, z1, 0, 0, 0, cx - 0.45 - x0 + th, H, th); b.add(conc, box, (x1 + cx + 0.45) / 2, H / 2, z1, 0, 0, 0, x1 - cx - 0.45 + th, H, th);
+      b.add(dark, box, cx, 0.13, z1, 0, 0, 0, 0.9, 0.26, th * 1.1);
+      for (const x of [x0, x1]) for (const z of [z0, z1]) b.add(dark, box, x, H + 0.04, z, 0, 0, 0, 0.26, 0.08, 0.26);
+      const wq = new THREE.PlaneGeometry(x1 - x0 - th, z1 - z0 - th); wq.rotateX(-Math.PI / 2); wq.translate(cx, 0.24, (z0 + z1) / 2); addMesh(wq, this.waterMat());
+      b.add(M.metal, box, x1 - 0.5, 0.7, z0 + 0.4, 0, 0, 0, 0.06, 1.1, 0.06);
+      for (let i = 0; i < 6; i++) b.add(i % 2 ? M.dark : (M.warnY || (M.warnY = this.std('#d8a420', 0.3, 0.5))), box, x1 - 0.47, 0.3 + i * 0.13, z0 + 0.4, 0, 0, 0, 0.02, 0.12, 0.08);
+      const lampG = this.g('damLamp', () => new THREE.SphereGeometry(0.055, 8, 6)), red = M.warnRed || (M.warnRed = this.glowMat('#ff2a12', 3));
+      for (const x of [x0, x1]) for (const z of [z0, z1]) b.add(red, lampG, x, H + 0.13, z);
+      const pipe = this.g('lmPipe', () => new THREE.CylinderGeometry(0.09, 0.09, 1, 12));
+      b.add(M.metal, pipe, x0 - 0.05, 0.12, z0 + 0.7, 0, 0, Math.PI / 2, 1, 0.6, 1); b.add(M.metal, pipe, x0 - 0.05, 0.12, z0 + 1.2, 0, 0, Math.PI / 2, 1, 0.6, 1);
+      for (let i = 0; i < 8; i++) rain.push({ x: x0 + 0.5 + i * 0.8, z: -4.6 + (i % 2) * 0.6, s: 0.5, y: 0.25 });
+      fx.push({ k: 'mist', x: cx, y: 0.15, z: z1 + 0.35, r: 0.5 });
+    } else if (key === 'flussdelta') {
+      // Fluss von links, der sich im Eck in drei Arme mit Sandbänken auffächert; Bach unten rechts, Tümpel oben
+      river([[-19, 3.7], [-15, 3.2], [-12, 3.9], [-9.8, 3.6]], 1.05, 11);
+      river([[-9.8, 3.6], [-8.6, 3.1], [-7.4, 2.55], [-6.4, 2.4]], 0.6, 12, 20);
+      river([[-9.8, 3.6], [-8.4, 3.8], [-7.2, 3.6], [-6.3, 3.75]], 0.55, 13, 20);
+      river([[-9.8, 3.6], [-8.8, 4.3], [-7.6, 4.75], [-6.5, 4.85]], 0.5, 14, 20);
+      stones(-8.3, 3.25, 0.25, 0.12, 3, seededRandom(15), 0.8); stones(-8.2, 4.2, 0.22, 0.1, 3, seededRandom(16), 0.8);
+      river([[3.4, 5.55], [6, 5.45], [9, 5.7], [12.5, 5.5], [16, 5.8]], 0.7, 17);
+      pond(2, -5.52, 2.4, 0.36, 18, undefined, 8, 5);
+    } else if (key === 'gletscherpass') {
+      // zugefrorener See mit Schneewehen und Eisbrocken, kleiner Eistümpel oben
+      const ice = this.iceMat();
+      addMesh(this.blobGeo(7.1, 4.2, 3.2, 1.75, 41, 0.006), bank); addMesh(this.blobGeo(7.1, 4.2, 2.8, 1.45, 41, 0.016), ice);
+      addMesh(this.blobGeo(1, -4.7, 1.6, 0.95, 42, 0.006), bank); addMesh(this.blobGeo(1, -4.7, 1.3, 0.7, 42, 0.016), ice);
+      const R = seededRandom(43), shard = this.g('iceShard', () => { const g = new THREE.OctahedronGeometry(0.16, 0); g.scale(1, 1.8, 0.8); return g; });
+      const iceB = M.iceBlock || (M.iceBlock = this.std('#cfe6f2', 0.1, 0.2, { transparent: true, opacity: 0.92 }));
+      for (let i = 0; i < 14; i++) { const a = R() * TAU, r = 0.85 + R() * 0.25, s = 0.6 + R() * 1.2; b.add(iceB, shard, 7.1 + Math.cos(a) * 3 * r, 0.06 * s, 4.2 + Math.sin(a) * 1.6 * r, (R() - 0.5) * 0.8, R() * TAU, (R() - 0.5) * 0.8, s); }
+      stones(7.1, 4.2, 3, 1.6, 8, R); stones(1, -4.7, 1.4, 0.8, 5, R);
+      const mound = this.g('bioMound', () => new THREE.SphereGeometry(1, 28, 10, 0, TAU, 0, Math.PI / 2)), snowM = M.snowMound || (M.snowMound = this.std('#eef4f8', 0, 0.75));
+      for (let i = 0; i < 6; i++) { const x = 9.2 + (R() - 0.5) * 0.6, z = -1.6 + i * 0.6; b.add(snowM, mound, x, 0, z, 0, R() * TAU, 0, 0.5 + R() * 0.3, 0.12 + R() * 0.08, 0.35 + R() * 0.2); }
+    } else if (key === 'kernschmelze') {
+      // Reaktorgrube mit glühendem Kern und Dampf, dazu ein Kühlturm an der linken Mauer
+      const cx = -1.5, cz = 4.6, core = M.reactorGlow || (M.reactorGlow = this.std('#000000', 0, 0.5, { emissive: new THREE.Color('#7fd62e'), emissiveIntensity: 1.4 }));
+      const rimG = this.g('pitRim', () => new THREE.CylinderGeometry(1.15, 1.25, 0.3, 32, 1, true)), lipG = this.g('pitLip', () => { const g = new THREE.TorusGeometry(1.18, 0.07, 8, 40); g.rotateX(Math.PI / 2); return g; });
+      b.add(M.concreteDark, rimG, cx, 0.15, cz); b.add(M.metal, lipG, cx, 0.3, cz);
+      const coreD = this.g('bioDisc', () => { const d = new THREE.CircleGeometry(1, 28); d.rotateX(-Math.PI / 2); return d; });
+      b.add(core, coreD, cx, 0.12, cz, 0, 0, 0, 1.12);
+      for (let i = -3; i <= 3; i++) { b.add(M.dark, box, cx + i * 0.3, 0.26, cz, 0, 0, 0, 0.05, 0.05, 2.2 * Math.sqrt(1 - (i * 0.3 / 1.15) ** 2)); b.add(M.dark, box, cx, 0.24, cz + i * 0.3, 0, 0, 0, 2.2 * Math.sqrt(1 - (i * 0.3 / 1.15) ** 2), 0.04, 0.04); }
+      for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; b.add(i % 2 ? M.dark : (M.warnY || (M.warnY = this.std('#d8a420', 0.3, 0.5))), box, cx + Math.cos(a) * 1.22, 0.2, cz + Math.sin(a) * 1.22, 0, -a, 0, 0.06, 0.16, 0.4); }
+      const pipe = this.g('lmPipe', () => new THREE.CylinderGeometry(0.09, 0.09, 1, 12));
+      for (const a of [0.6, 2.5, 4]) b.add(M.metal, pipe, cx + Math.cos(a) * 1.6, 0.1, cz + Math.sin(a) * 1.6, Math.PI / 2, -a + Math.PI / 2, 0, 1, 0.8, 1);
+      // Kühlturm (Hyperboloid)
+      const tower = this.g('coolTower', () => { const pts = []; for (let i = 0; i <= 14; i++) { const t = i / 14, r = 0.95 - Math.sin(t * Math.PI * 0.8) * 0.36 + t * t * 0.1; pts.push(new THREE.Vector2(r, t * 3.2)); } return new THREE.LatheGeometry(pts, 32); });
+      const tm = M.towerC || (M.towerC = this.std('#7b7872', 0, 0.9, { side: THREE.DoubleSide }));
+      b.add(tm, tower, -9.1, 0.32, -3.9, 0, 0, 0, 1, 0.9, 1); b.add(M.concreteDark, this.g('coolBase', () => new THREE.CylinderGeometry(1.0, 1.05, 0.08, 32)), -9.1, 0.04, -3.9);
+      // schräge Stützen unter dem Mantel (typischer Kühlturm-Fuß)
+      for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; b.add(M.concrete, this.g('coolLeg', () => new THREE.CylinderGeometry(0.03, 0.03, 1, 5)), -9.1 + Math.cos(a) * 0.96, 0.18, -3.9 + Math.sin(a) * 0.96, 0, -a, (i % 2 ? 1 : -1) * 0.45, 1, 0.4, 1); }
+      b.add(M.concreteDark, this.g('coolRim', () => new THREE.TorusGeometry(1, 0.035, 6, 40)), -9.1, 0.33, -3.9, Math.PI / 2, 0, 0, 0.96);
+      for (let i = 0; i < 2; i++) b.add(M.dark, this.g('coolBand', () => new THREE.TorusGeometry(1, 0.03, 6, 40)), -9.1, 2.62 + i * 0.22, -3.9, Math.PI / 2, 0, 0, 0.74 + i * 0.035);
+      fx.push({ k: 'steam', x: -9.1, y: 3.2, z: -3.9, r: 0.7 }, { k: 'reactor', x: cx, y: 0.2, z: cz, r: 1 });
+    } else if (key === 'kraterrand') {
+      // alter Einschlagkrater in der Mitte der Spirale: verbrannter Boden, Auswurf-Strahlen, glimmende Risse (flach, bebaubar bleibt bebaubar)
+      const cx = -0.4, cz = -0.35, Rx = 4.6, Rz = 3.2;
+      if (!M.crater) {
+        const col = this.canvasTex(512, 512, (g, w, h) => {
+          const R = seededRandom(77), c = w / 2;
+          const gr = g.createRadialGradient(c, c, 0, c, c, c); gr.addColorStop(0, 'rgba(12,8,6,0.92)'); gr.addColorStop(0.45, 'rgba(22,15,10,0.8)'); gr.addColorStop(0.7, 'rgba(70,52,36,0.45)'); gr.addColorStop(0.8, 'rgba(110,86,60,0.32)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(0, 0, w, h); g.lineCap = 'round';
+          for (let i = 0; i < 46; i++) { const a = R() * TAU, r0 = c * (0.55 + R() * 0.2), r1 = c * (0.85 + R() * 0.15); g.strokeStyle = `rgba(${R() < 0.5 ? '18,12,8' : '120,96,70'},${0.15 + R() * 0.25})`; g.lineWidth = 2 + R() * 7; g.beginPath(); g.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); g.lineTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1); g.stroke(); }
+        }, false, true);
+        const glow = this.canvasTex(512, 512, (g, w, h) => {
+          const R = seededRandom(78), c = w / 2; g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.lineCap = 'round'; g.lineJoin = 'round';
+          for (let i = 0; i < 16; i++) {
+            let a = R() * TAU, r = c * 0.04 * R(), x = c + Math.cos(a) * r, y = c + Math.sin(a) * r; const len = c * (0.25 + R() * 0.3), st = 9;
+            for (let k = 0; k < st; k++) { const nx = x + Math.cos(a) * len / st, ny = y + Math.sin(a) * len / st; g.strokeStyle = `rgba(255,${120 + R() * 80 | 0},40,${0.95 - k / st * 0.8})`; g.lineWidth = 3.4 - k * 0.3; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); x = nx; y = ny; a += (R() - 0.5) * 0.9; }
+          }
+          const gr = g.createRadialGradient(c, c, 0, c, c, c * 0.3); gr.addColorStop(0, 'rgba(255,120,40,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(0, 0, w, h);
+        }, false, true);
+        M.crater = this.std('#ffffff', 0, 0.95, { map: col, transparent: true, depthWrite: false, emissive: new THREE.Color('#ff6a22'), emissiveMap: glow, emissiveIntensity: 1.2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      }
+      const q = new THREE.PlaneGeometry(Rx * 2, Rz * 2); q.rotateX(-Math.PI / 2); q.translate(cx, 0.014, cz);
+      addMesh(q, M.crater, 1);
+      fx.push({ k: 'ember', x: cx, y: 0.1, z: cz, r: 1.4 });
+    }
+    const m = b.build('landmark'); m.traverse(o => { if (o.isMesh && (o.material === M.frond || o.material === M.reed || o.material === M.reactorGlow)) o.castShadow = o.material === M.frond && !PHONE; }); W3.add(m);
+    if (rain.length) this.puddles = (this.puddles || []).concat(rain);
+    this.lmFx = fx.length ? fx : null;
+  },
+  /** Bewegte Teile der Wahrzeichen: Dampf aus dem Kühlturm, Gischt am Überlauf, Glut im Reaktor und im Krater */
+  updLandmarkFx() {
+    const t = this.time, M = this.M, c = this._lmC || (this._lmC = new THREE.Color());
+    for (const f of this.lmFx) {
+      if (f.k === 'steam') { c.set('#c9c6c0'); for (let i = 0; i < 9; i++) { const ph = (t * 0.12 + i / 9) % 1, s = f.r * (1 + ph * 2.4); this.addSmoke(f.x + Math.sin(i * 2.1 + t * 0.3) * 0.2 + ph * 1.4, f.y + ph * 3.2, f.z - ph * 0.5, s, c, 0.5 * Math.sin(ph * Math.PI)); } }
+      else if (f.k === 'mist') { c.set('#dfe8ec'); for (let i = 0; i < 4; i++) { const ph = (t * 0.5 + i / 4) % 1; this.addSmoke(f.x + (i - 1.5) * 0.18, f.y + ph * 0.4, f.z + ph * 0.25, f.r * (0.6 + ph), c, 0.35 * (1 - ph)); } }
+      else if (f.k === 'reactor') {
+        const p = 0.75 + 0.25 * Math.sin(t * 2.3) + 0.08 * Math.sin(t * 7.1); this.addGlow(f.x, f.y + 0.1, f.z, 1.6, 0.3, 0.8, 0.1, 0.22 * p); this.light(f.x, 0.9, f.z, '#9dff3a', 2.2 * p, 0); if (M.reactorGlow) M.reactorGlow.emissiveIntensity = 1.4 * p;
+        c.set('#b6c4a0'); for (let i = 0; i < 5; i++) { const ph = (t * 0.22 + i / 5) % 1; this.addSmoke(f.x + Math.sin(i * 1.7) * 0.4, f.y + ph * 1.8, f.z + Math.cos(i * 1.7) * 0.3, 0.5 + ph * 0.9, c, 0.3 * Math.sin(ph * Math.PI)); }
+      } else if (f.k === 'ember') { const p = 0.7 + 0.3 * Math.sin(t * 1.4); this.addGlow(f.x, f.y, f.z, 3.2, 1, 0.35, 0.08, 0.28 * p); }
     }
   },
   /** Kriegsspuren im Umland: Panzersperren aus gekreuzten Stahlträgern, ausgebrannte Kettenfahrzeuge mit Brandfleck */
@@ -14843,6 +15067,8 @@ const R3D = {
     const dt = game.paused ? 0 : realDt * game.speed * (game.slowmo > 0 ? 0.22 : 1);
     this.time += realDt; this.uTime.value = this.time;
     if ((this.bigFx && this.bigFx.length) || this.nkFlash > 0) this.updBigFx(realDt);
+    if (this.M && this.M.water) this.M.water.normalMap.offset.set(this.time * 0.012, this.time * 0.007);
+    if (this.lmFx) this.updLandmarkFx();
     if (this.M && this.M.lava) { const k = 0.74 + 0.18 * Math.sin(this.time * 1.3) + 0.08 * Math.sin(this.time * 3.7 + 1); this.M.lava.color.setRGB(2.25 * k, 0.52 * k, 0.08 * k); }   // Lava atmet langsam
     this.sync(game, dt);
     this.updateCamera(game, realDt);
