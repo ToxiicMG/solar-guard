@@ -6845,6 +6845,8 @@ const CONFIG = {
   },
   /** Abschuss-Serien: Abschüsse kurz hintereinander (window Sekunden Spielzeit) – Bonusgeld je Stufe nur einmal pro Welle */
   /* Reliquien: nach jeder 5. Welle eine von drei wählen. cfg wirkt auf die Turmwerte (all = alle Türme, tower = einzelne, add = plus, up = Verbesserungen billiger) */
+  /** Goldträger: ab Welle 3 trägt eine Bestie je Welle Beute – zäher und schneller, beim Abschuss ein Vielfaches ihres Kopfgelds */
+  goldCarrier: { from: 3, hp: 2.0, speed: 1.12, mul: 3, min: 10 },
   quests: {
     reward: 1, bonus: 1,
     list: [
@@ -6858,6 +6860,7 @@ const CONFIG = {
       { id: 'earn',   icon: '💰', text: 'Verdiene {n} Geld',                    n: [3000, 6000],    ev: 'earn' },
       { id: 'hero',   icon: '⚔️', text: 'Erledige {n} Bestien mit dem Helden',  n: [25, 50],        ev: 'heroKill' },
       { id: 'early',  icon: '⏩', text: 'Rufe {n} Wellen vorzeitig',            n: [5, 10],         ev: 'early' },
+      { id: 'gold',   icon: '💰', text: 'Erlege {n} Goldträger',                n: [3, 6, 10],      ev: 'gold' },
     ],
   },
   relics: {
@@ -7183,6 +7186,13 @@ const Lexicon = {
   get hints() { try { return localStorage.getItem('solarguard_lexhints') !== '0'; } catch (e) { return true; } },
   toggleHints() { const on = !this.hints; try { localStorage.setItem('solarguard_lexhints', on ? '1' : '0'); } catch (e) {} if (!on) $('lexToast').classList.remove('on'); return on; },
   hintLabel() { return this.hints ? '🆕 Gegner-Hinweise an' : '🆕 Gegner-Hinweise aus'; },
+  /** einmaliger Spielhinweis im selben Feld (z. B. Goldträger) */
+  hint(id, icon, title, text) {
+    const s = this.seen(), k = 'hint:' + id; if (s.includes(k) || !this.hints) return;
+    s.push(k); try { localStorage.setItem(this.key, JSON.stringify(s)); } catch (e) {}
+    const el = $('lexToast'); el.innerHTML = `<span class="ic">${icon}</span><span><b>${title}</b><small>${text}</small></span>`;
+    el.classList.add('on'); clearTimeout(this._t); this._t = setTimeout(() => el.classList.remove('on'), 7000); el.onclick = ev => { ev.stopPropagation(); el.classList.remove('on'); };
+  },
   /** kleiner Hinweis am Rand, das Spiel läuft weiter; Antippen öffnet die Karte(n) */
   toast(type) {
     const el = $('lexToast');
@@ -8232,6 +8242,8 @@ class Enemy {
   /** Tarnpanzer: nur anvisierbar, wenn aufgedeckt (Endboss mit Tarnfeld: nur während er getarnt ist) */
   get hidden() { return (!!this.cfg.stealth || !!this.cloaked) && !(this.revealT > 0); }
   /** Zum Endboss machen (letzte Welle eines Kapitels) */
+  /** Goldträger: zäher, schneller, glänzt golden */
+  makeGold() { const G = CONFIG.goldCarrier; this.gold = true; this.maxHp = Math.round(this.maxHp * G.hp); this.hp = this.hpShown = this.maxHp; this.speed *= G.speed; }
   makeChief(def) {
     this.chief = def; this.cphase = 0; this.cact = [];
     this.maxHp = Math.round(this.maxHp * def.hp); this.hp = this.hpShown = this.maxHp;
@@ -9353,6 +9365,7 @@ const ACHIEVEMENTS = [
   { id: 'weekly4',   icon: '🎖️', name: 'Eventjäger',           desc: 'Gewinne 4 Wochenevents.', stars: 3, prog: p => [p.stats.weeklyWins, 4] },
   { id: 'streak25',  icon: '🩸', name: 'Apokalypse',           desc: 'Schaffe eine Abschuss-Serie von 25 Bestien (Stufe Apokalypse).', stars: 2, test: (p, g) => !!g && (g.stats.bestStreak || 0) >= 25 },
   { id: 'quest20',   icon: '📜', name: 'Auftragsprofi',        desc: 'Erfülle insgesamt 20 Tagesaufträge.', stars: 2, test: p => (p.questDone || 0) >= 20 },
+  { id: 'gold30',    icon: '💰', name: 'Schatzjäger',          desc: 'Erlege insgesamt 30 Goldträger.', stars: 2, prog: p => [Math.min(30, p.stats.goldKills || 0), 30] },
   { id: 'relic5',    icon: '🏺', name: 'Reliquienhüter',       desc: 'Sammle 5 Reliquien in einem einzigen Spiel.', test: (p, g) => !!g && (g.relics || []).length >= 5 },
   { id: 'vet3',      icon: '🎖️', name: 'Lebende Legende',      desc: 'Bringe einen Turm in einem Spiel auf den Veteranen-Rang Legende (180 Abschüsse).', test: (p, g) => !!g && g.towers.some(t => (t.vet || 0) >= 3) },
   { id: 'login7',    icon: '🎁', name: 'Treue Wacht',          desc: 'Hole den Tagesbonus 7 Tage am Stück ab.', stars: 2, prog: p => [Math.min(7, (p.login && p.login.best) || 0), 7] },
@@ -9567,7 +9580,7 @@ const Meta = {
   },
 
   /* ---- Ereignisse aus dem laufenden Spiel ---- */
-  onKill(g, e) { if (!g.meta) return; const s = this.load().stats; s.kills++; if (e.boss) s.bosses++; },
+  onKill(g, e) { if (!g.meta) return; const s = this.load().stats; s.kills++; if (e.boss) s.bosses++; if (e.gold) s.goldKills = (s.goldKills || 0) + 1; },
   onBuild(g, t) {
     if (!g.meta) return;
     this.load().stats.built[t.type] = 1;
@@ -10093,6 +10106,7 @@ class Game {
     if (typeof UI !== 'undefined' && UI._repT) UI.hideWaveReport();
     const w = new Wave(this.waveNumber, this);
     this.activeWaves.push(w);
+    if (!this.demo && this.waveNumber >= CONFIG.goldCarrier.from) { const cand = w.queue.filter(q => q.type !== 'boss' && q.type !== 'mini' && !q.chief); if (cand.length) cand[Math.floor(cand.length * (0.25 + Math.random() * 0.6))].gold = true; }
     this.nextWaveTimer = null;
     this.banner = w.chief ? { text: '☠ FINALE WELLE ' + this.waveNumber, sub: 'Am Ende kommt der Endboss: ' + w.chief.name, life: 2.8, max: 2.8, boss: true }
       : { text: (w.hasBoss ? '⚠ BOSS-WELLE ' : 'WELLE ') + this.waveNumber, sub: w.hasBoss ? 'Der Schlundkoloss rückt an!' : w.queue.length + ' Bestien im Anmarsch', life: 2.4, max: 2.4, boss: w.hasBoss };
@@ -10104,6 +10118,7 @@ class Game {
     Lexicon.check(this, type);
     const e = new Enemy(type, wave.number, this);
     if (q && q.chief) { e.makeChief(q.chief); this.chiefE = e; this.shakeIt(8); this.sfx('boss'); this.banner = { text: '☠ ENDBOSS: ' + q.chief.name.toUpperCase(), sub: q.chief.intro, life: 3, max: 3, boss: true }; }
+    if (q && q.gold && !q.chief) { e.makeGold(); this.floatText(e.x + 6, e.y - 26, '💰 Goldträger!', '#ffd84a', 15); this.sfx('bonus'); if (!this.selftest) Lexicon.hint('gold', '💰', 'Goldträger', 'Golden leuchtende Bestie: zäher und schneller. Erlege sie für Extra-Beute!'); }
     e.wave = wave; wave.alive++;
     this.enemies.push(e);
     // Kamerafahrt zum Endboss (immer) und zum ersten Koloss eines Spiels, dazu kurz Zeitlupe
@@ -10151,6 +10166,14 @@ class Game {
     }
     this.floatText(e.x, e.y - 12, '+' + e.reward, '#ffd84a', 12);
     if (this.coins.length < 40) this.coins.push({ x: e.x, y: e.y, tx: 40, ty: -10, t: 0 });
+    if (e.gold) {
+      const G = CONFIG.goldCarrier, bonus = Math.max(G.min, Math.round(e.reward * G.mul));
+      this.earn(bonus); this.addScore(bonus * 5); this.stats.goldKills = (this.stats.goldKills || 0) + 1; this.q('gold');
+      this.floatText(e.x - 20, e.y - 34, '💰 BEUTE +' + bonus, '#ffd84a', 20);
+      for (let i = 0; i < 7 && this.coins.length < 48; i++) this.coins.push({ x: e.x + (Math.random() - 0.5) * T, y: e.y + (Math.random() - 0.5) * T, tx: 40, ty: -10, t: i * 0.03 });
+      this.particles.burst(e.x, e.y, { count: 26, colors: ['#ffd84a', '#fff3b0', '#ffb347'], speed: 210, life: 0.7, size: 3, type: 'glow', z: enemyZ(e) });
+      this.particles.ring(e.x, e.y, T * 1.2, '#ffd84a'); this.sfx('bonus');
+    }
   }
   /** Abschuss-Serie: viele Abschüsse kurz hintereinander → Ansage und einmaliges Bonusgeld je Stufe */
   streakKill(e) {
@@ -10255,6 +10278,7 @@ class Game {
     this.particles.burst(e.x, e.y, { count: 16, colors: ['#ff4d4d', '#ffd84a'], speed: 140, life: 0.5, size: 2, type: 'spark' });
     this.particles.flash(e.x, e.y, T, '#ff4d4d', 0.3);
     this.floatText(e.x - 30, e.y - 24, '-' + lost + ' ❤', '#ff6b6b', 16);
+    if (e.gold) this.floatText(e.x - 40, e.y - 44, 'Beute entkommen', '#e0b050', 14);
     if (e.chief && !this.demo) this.banner = { text: '☠ ' + e.chief.name.toUpperCase() + ' IST DURCHGEBROCHEN', sub: '−' + lost + ' Leben', life: 2.6, max: 2.6, boss: true };
     this.shakeIt(5);
     this.sfx('leak');
@@ -14694,6 +14718,12 @@ const R3D = {
             game.particles.burst(e.x + Math.cos(a) * rr, e.y + Math.sin(a) * rr, { count: 1, colors: ['#8fd8ff', '#d8f4ff'], speed: 25, life: 0.5, size: 3, type: 'glow', z: enemyZ(e) * 1.1 }); }
         }
         if (e.cfg.heal) this.addGlow(ox, y + 0.45, oz, 0.35, 0.4, 1, 0.55, 0.55 + 0.25 * Math.sin(this.time * 4 + e.phase));
+        if (e.gold) {
+          // Goldträger: goldener Schein am Boden, Leuchtpunkt über dem Kopf, drei kreisende Funken
+          const gy = y + (o.model.userData.height || 0.5) + 0.28, pu = 0.75 + 0.25 * Math.sin(this.time * 5 + e.phase);
+          this.addGlow(ox, y + 0.06, oz, 1.0, 1, 0.68, 0.12, 0.32); this.addGlow(ox, gy, oz, 0.36 * pu, 1, 0.8, 0.25, 0.95);
+          for (let i = 0; i < 3; i++) { const a = this.time * 3.2 + i * TAU / 3; this.addGlow(ox + Math.cos(a) * 0.36, y + 0.25 + Math.sin(this.time * 2 + i) * 0.08, oz + Math.sin(a) * 0.36, 0.09, 1, 0.85, 0.35, 0.95); }
+        }
         if (o.jamDish) {
           // Störsender: Schüssel dreht schneller, je näher der Impuls; Sender glüht auf
           const ch = e.jamCharge || 0, stun = e.stunT > 0;
@@ -16466,8 +16496,8 @@ function startGame(mapIndex, diffKey, levelIndex = null, opts = {}, resuming = f
 }
 /** Kartenvorschauen: werden einmal in 3D gerendert und im Browser zwischengespeichert */
 const Thumbs = {
-  KEY: 'solarguard_thumbs_v10', cache: null, failed: false,
-  load() { if (!this.cache) { try { this.cache = JSON.parse(localStorage.getItem(this.KEY)) || {}; } catch (e) { this.cache = {}; } } return this.cache; },
+  KEY: 'solarguard_thumbs_v11', cache: null, failed: false,
+  load() { if (!this.cache) { try { for (let v = 1; v < 11; v++) localStorage.removeItem('solarguard_thumbs_v' + v); } catch (e) {} try { this.cache = JSON.parse(localStorage.getItem(this.KEY)) || {}; } catch (e) { this.cache = {}; } } return this.cache; },
   /** fehlende Vorschauen erzeugen (erst wenn die Texturen geladen sind) */
   make() {
     const c = this.load();
