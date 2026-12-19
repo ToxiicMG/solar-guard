@@ -13013,6 +13013,13 @@ const R3D = {
     schlangenbiss: [[-10.6, 4, 5.4, 6.6]],
     nadeloehr: [[-10, -6, -3, -2], [6, -6, 10, 3], [-10, 3, 1, 6.6]],
     duenenmeer: [[8, 0, 10.6, 6.6], [-10.6, -2, -9, 6], [4, -6, 10.6, -5]],
+    sonnental: [[6.6, -6, 10.6, -3]],
+    doppelhelix: [[-10, 0, -7, 5]],
+    serpentin: [[-10.4, -6, 6, -4]],
+    kreuzweg: [[-10, -6, -6, 0]],
+    doppelkurve: [[-10, 3, -2, 6.6], [3, -6, 10.6, -4]],
+    regenwerk: [[-4.4, 5, 4.4, 6.8], [-10.6, -5, -9, 3]],
+    saegezahn: [[8, -1, 10.6, 6.6]],
   },
   lmKey(map) { return (map.def.thumb || map.def.id); },
   lmBlocked(map, x, z, m = 0) { const L = this.LANDMARKS[this.lmKey(map)]; return !!L && L.some(([x0, z0, x1, z1]) => x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m); },
@@ -13098,7 +13105,7 @@ const R3D = {
   },
   buildLandmark(W3, map, rnd) {
     const key = this.lmKey(map), M = this.M;
-    this.lmFx = null; this.lmCrystal = null;
+    this.lmFx = null; this.lmCrystal = null; this.lmSpin = null;
     if (!this.LANDMARKS[key]) return;
     const wet = M.shore || (M.shore = this.std('#2a241d', 0, 0.42)), bankC = this.biome === this.BIOMES.desert ? '#6a5236' : this.biome === this.BIOMES.snow ? '#e6eef4' : '#3b3326';
     const bank = M['bank' + bankC] || (M['bank' + bankC] = this.std(bankC, 0, 0.8));
@@ -13281,6 +13288,99 @@ const R3D = {
       const port = M.portGlow || (M.portGlow = this.glowMat('#ffb050', 1.4));
       for (let i = 0; i < 3; i++) { const d = -1.1 + i * 0.75; b.add(port, this.g('porthole', () => new THREE.CircleGeometry(0.1, 12)), hx - 0.84 * Math.cos(0.25) + Math.sin(0.25) * d, 0.45 - Math.sin(tilt) * d, hz + Math.sin(0.25) * 0.84 + Math.cos(0.25) * d, 0, -Math.PI / 2 + 0.25, 0); }
       for (const [x, z, sx, sy, sz] of [[9.8, 1.1, 1.1, 0.45, 0.9], [8.6, 5.3, 1.0, 0.5, 1.0], [9.9, 4.4, 0.8, 0.35, 1.2], [-9.8, 0.5, 0.8, 0.3, 1.4], [-9.8, 4.2, 0.9, 0.38, 1.6], [6, -5.5, 1.6, 0.3, 0.6], [9, -5.5, 1.4, 0.35, 0.6]]) b.add(sand, mound, x, 0, z, 0, 0, 0, sx, sy, sz);
+    } else if (key === 'sonnental') {
+      // Wahrzeichen der Sonnenwacht: großer Sonnenkollektor-Spiegel auf einem Turm, der langsam der Sonne folgt
+      const dx = 8.2, dz = -4.6;
+      b.add(M.concreteDark, this.g('octPad', () => new THREE.CylinderGeometry(1.0, 1.1, 0.16, 8)), dx, 0.08, dz);
+      b.add(M.metal, this.g('dishTower', () => new THREE.CylinderGeometry(0.16, 0.24, 1, 12)), dx, 0.85, dz, 0, 0, 0, 1, 1.5, 1);
+      const g = new THREE.Group(); g.position.set(dx, 1.62, dz); W3.add(g);
+      const dishM = M.dishM || (M.dishM = this.envOn(this.std('#c3cad2', 0.9, 0.22, { side: THREE.DoubleSide }), 0.9));
+      const dish = new THREE.Mesh(this.g('dish', () => { const pts = []; for (let i = 0; i <= 12; i++) { const r = i / 12 * 1.3; pts.push(new THREE.Vector2(r, r * r * 0.26)); } return new THREE.LatheGeometry(pts, 40); }), dishM);
+      const tilt = new THREE.Group(); tilt.rotation.x = -0.75; g.add(tilt); tilt.add(dish); dish.position.y = 0.1; dish.castShadow = true;
+      for (let i = 0; i < 8; i++) { const r = new THREE.Mesh(this.g('lmBox', () => new THREE.BoxGeometry(1, 1, 1)), M.dark); const a = i / 8 * TAU; r.position.set(Math.cos(a) * 0.65, 0.04 + 0.1, Math.sin(a) * 0.65); r.rotation.y = -a; r.scale.set(1.3, 0.05, 0.05); r.rotation.z = 0.3; tilt.add(r); }
+      for (let i = 0; i < 3; i++) { const a = i / 3 * TAU, p0 = new THREE.Vector3(Math.cos(a) * 1.0, 0.36, Math.sin(a) * 1.0), p1 = new THREE.Vector3(0, 1.25, 0), d = p1.clone().sub(p0), s = new THREE.Mesh(this.g('lmLeg', () => new THREE.CylinderGeometry(0.035, 0.035, 1, 5)), M.dark); s.position.copy(p0).add(p1).multiplyScalar(0.5); s.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); s.scale.set(0.8, d.length(), 0.8); tilt.add(s); }
+      const rec = new THREE.Mesh(this.g('receiver', () => new THREE.SphereGeometry(0.13, 14, 10)), M.recGlow || (M.recGlow = this.glowMat('#ffc04a', 3))); rec.position.y = 1.25; tilt.add(rec);
+      b.add(M.dark, box, dx, 1.55, dz, 0, 0, 0, 0.7, 0.16, 0.3);
+      this.lmSpin = { obj: g, k: 'dish' }; fx.push({ k: 'focus', obj: rec });
+    } else if (key === 'doppelhelix') {
+      // Doppelhelix-Antenne: zwei gewundene Stränge mit leuchtenden Sprossen, dreht sich langsam
+      const ax = -8.5, az = 2.6, H = 3.4, g = new THREE.Group(); g.position.set(ax, 0, az); W3.add(g);
+      b.add(M.concreteDark, this.g('octPad', () => new THREE.CylinderGeometry(1.0, 1.1, 0.16, 8)), ax, 0.08, az, 0, 0, 0, 0.9);
+      const mast = new THREE.Mesh(this.g('hxMast', () => new THREE.CylinderGeometry(0.07, 0.1, 1, 10)), M.dark); mast.scale.y = H + 0.6; mast.position.y = (H + 0.6) / 2; g.add(mast);
+      const helix = (ph) => { const pts = []; for (let i = 0; i <= 80; i++) { const t = i / 80, a = ph + t * TAU * 2.5; pts.push(new THREE.Vector3(Math.cos(a) * 0.42, 0.3 + t * H, Math.sin(a) * 0.42)); } return new THREE.CatmullRomCurve3(pts); };
+      const copper = M.copper || (M.copper = this.std('#b87333', 1, 0.35));
+      for (const ph of [0, Math.PI]) { const m = new THREE.Mesh(new THREE.TubeGeometry(helix(ph), 160, 0.045, 8, false), copper); m.castShadow = true; g.add(m); }
+      const node = M.nodeGlow || (M.nodeGlow = this.glowMat('#5ce1ff', 2.2)), rung = this.g('lmLeg', () => new THREE.CylinderGeometry(0.035, 0.035, 1, 5)), nd = this.g('hxNode', () => new THREE.SphereGeometry(0.06, 10, 8));
+      for (let i = 0; i < 18; i++) { const t = (i + 0.5) / 18, a = t * TAU * 2.5, y = 0.3 + t * H; const r = new THREE.Mesh(rung, M.metal); r.position.set(0, y, 0); r.rotation.set(0, -a, Math.PI / 2); r.scale.set(0.6, 0.84, 0.6); g.add(r); for (const s of [1, -1]) { const n = new THREE.Mesh(nd, node); n.position.set(Math.cos(a) * 0.42 * s, y, Math.sin(a) * 0.42 * s); g.add(n); } }
+      const top = new THREE.Mesh(nd, M.warnRed || (M.warnRed = this.glowMat('#ff2a12', 3))); top.position.y = H + 0.65; top.scale.setScalar(1.4); g.add(top);
+      this.lmSpin = { obj: g, k: 'helix' }; fx.push({ k: 'blink', x: ax, y: H + 0.65, z: az, c: [2, 0.25, 0.1] });
+    } else if (key === 'serpentin') {
+      // verfallenes Aquädukt aus Spitzbögen entlang der Mauer, oben fließt noch Wasser
+      const stone = M.stoneLm || (M.stoneLm = this.std('#55514b', 0, 0.88));
+      if (!this._spanG) {
+        const sh = new THREE.Shape(); sh.moveTo(-0.8, 0); sh.lineTo(-0.8, 1.55); sh.lineTo(0.8, 1.55); sh.lineTo(0.8, 0); sh.lineTo(0.55, 0); sh.lineTo(0.55, 0.65); sh.quadraticCurveTo(0.5, 1.05, 0, 1.2); sh.quadraticCurveTo(-0.5, 1.05, -0.55, 0.65); sh.lineTo(-0.55, 0); sh.lineTo(-0.8, 0);
+        this._spanG = new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 1, curveSegments: 8 }); this._spanG.translate(0, 0, -0.25); this._spanG.userData.shared = true;
+      }
+      const R = seededRandom(81), az = -5.0, broken = new Set([3, 7]);
+      for (let i = 0; i < 10; i++) {
+        const x = -9.2 + i * 1.6;
+        if (broken.has(i)) { b.add(stone, box, x - 0.6, 0.4, az, 0, 0, 0, 0.32, 0.8, 0.5); for (let k = 0; k < 4; k++) b.add(stone, box, x + (R() - 0.5) * 1.2, 0.12, az + 0.4 + R() * 0.6, R(), R(), R(), 0.3 + R() * 0.2, 0.22, 0.3); continue; }
+        b.add(stone, this._spanG, x, 0, az);
+        b.add(M.concreteDark, box, x, 1.62, az, 0, 0, 0, 1.62, 0.1, 0.56);
+        const wq = new THREE.PlaneGeometry(1.6, 0.32); wq.rotateX(-Math.PI / 2); wq.translate(x, 1.68, az); addMesh(wq, this.waterMat());
+      }
+      fx.push({ k: 'mist', x: -9.2 + 3 * 1.6 - 0.8, y: 0.2, z: az + 0.3, r: 0.4 }, { k: 'mist', x: -9.2 + 7 * 1.6 - 0.8, y: 0.2, z: az + 0.3, r: 0.4 });
+    } else if (key === 'kreuzweg') {
+      // Wegkapelle an der Kreuzung: Sockel, vier Säulen, Spitzdach, Feuerschale im Inneren, zwei Laternen
+      const stone = M.stoneLm || (M.stoneLm = this.std('#55514b', 0, 0.88)), sx = -8, sz = -3.2;
+      b.add(stone, box, sx, 0.15, sz, 0, 0, 0, 1.5, 0.3, 1.5); b.add(stone, box, sx, 0.34, sz, 0, 0, 0, 1.25, 0.08, 1.25);
+      for (const [ox, oz] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) b.add(stone, box, sx + ox, 1.0, sz + oz, 0, 0, 0, 0.18, 1.3, 0.18);
+      b.add(stone, box, sx, 1.7, sz, 0, 0, 0, 1.4, 0.14, 1.4);
+      b.add(M.dark, this.g('roof4', () => { const g = new THREE.ConeGeometry(1.05, 1.3, 4); g.rotateY(Math.PI / 4); return g; }), sx, 2.42, sz);
+      b.add(M.gold || M.metal, this.g('spire', () => new THREE.ConeGeometry(0.05, 0.5, 6)), sx, 3.3, sz);
+      b.add(M.dark, this.g('bowl', () => new THREE.CylinderGeometry(0.22, 0.1, 0.16, 12)), sx, 0.5, sz); fx.push({ k: 'fire', x: sx, y: 0.62, z: sz });
+      for (const [lx, lz] of [[-9.2, -0.8], [-6.6, -0.8]]) { b.add(M.dark, this.g('lmLeg', () => new THREE.CylinderGeometry(0.035, 0.035, 1, 5)), lx, 0.55, lz, 0, 0, 0, 1.4, 1.1, 1.4); b.add(M.lanternGlow || (M.lanternGlow = this.glowMat('#ff9a40', 0.9)), this.g('lantern', () => new THREE.BoxGeometry(0.16, 0.22, 0.16)), lx, 1.2, lz); fx.push({ k: 'fire', x: lx, y: 1.2, z: lz, small: 1 }); }
+    } else if (key === 'doppelkurve') {
+      // Funkstation: Bunker mit drehendem Radarschirm und Antennen, oben rechts liegende Treibstofftanks
+      const bx = -6.2, bz = 4.6;
+      b.add(M.concrete, box, bx, 0.4, bz, 0, 0, 0, 2.2, 0.8, 1.4); b.add(M.concreteDark, box, bx, 0.83, bz, 0, 0, 0, 2.3, 0.08, 1.5);
+      for (let i = 0; i < 4; i++) b.add(M.black, box, bx - 0.75 + i * 0.5, 0.55, bz - 0.71, 0, 0, 0, 0.3, 0.06, 0.02);
+      b.add(M.metal, this.g('hxMast', () => new THREE.CylinderGeometry(0.07, 0.1, 1, 10)), bx + 0.5, 1.2, bz, 0, 0, 0, 1, 0.75, 1);
+      for (const ox of [-0.85, -0.55]) b.add(M.dark, this.g('lmLeg', () => new THREE.CylinderGeometry(0.035, 0.035, 1, 5)), bx + ox, 1.5, bz + 0.3, 0, 0, 0, 0.6, 1.4, 0.6);
+      const g = new THREE.Group(); g.position.set(bx + 0.5, 1.6, bz); W3.add(g);
+      const refl = new THREE.Mesh(this.g('radarRefl', () => { const r = new THREE.CylinderGeometry(1.2, 1.2, 0.55, 20, 1, true, -0.6, 1.2); r.translate(0, 0, 0); return r; }), M.dishM || (M.dishM = this.envOn(this.std('#c3cad2', 0.9, 0.22, { side: THREE.DoubleSide }), 0.9)));
+      refl.rotation.x = -0.22; refl.position.set(0, 0.25, -1.05); refl.castShadow = true; g.add(refl);
+      const arm = new THREE.Mesh(this.g('lmBox', () => new THREE.BoxGeometry(1, 1, 1)), M.dark); arm.scale.set(0.08, 0.08, 0.4); arm.position.set(0, 0.1, 0.05); g.add(arm);
+      this.lmSpin = { obj: g, k: 'radar' }; fx.push({ k: 'blink', x: bx - 0.7, y: 2.25, z: bz + 0.3, c: [2, 0.25, 0.1] });
+      const tank = this.g('fuelTank', () => { const t = new THREE.CapsuleGeometry(0.42, 1.6, 6, 16); t.rotateZ(Math.PI / 2); return t; });
+      for (const [x, z] of [[6.3, -5.3], [8.6, -5.3]]) { b.add(M.metal, tank, x, 0.55, z); b.add(M.concreteDark, box, x - 0.5, 0.15, z, 0, 0, 0, 0.18, 0.3, 0.7); b.add(M.concreteDark, box, x + 0.5, 0.15, z, 0, 0, 0, 0.18, 0.3, 0.7); b.add(M.warnY || (M.warnY = this.std('#d8a420', 0.3, 0.5)), this.g('tankBand', () => { const g = new THREE.TorusGeometry(0.43, 0.03, 6, 24); g.rotateY(Math.PI / 2); return g; }), x, 0.55, z); }
+    } else if (key === 'regenwerk') {
+      // Wasserturm am linken Rand und eine gemauerte Rinne unten, in der Regenwasser abläuft
+      const wx = -9.5, wz = -1.8, leg = this.g('lmLeg', () => new THREE.CylinderGeometry(0.035, 0.035, 1, 5));
+      for (const [ox, oz] of [[-0.42, -0.42], [0.42, -0.42], [-0.42, 0.42], [0.42, 0.42]]) b.add(M.dark, leg, wx + ox * 0.9, 1.0, wz + oz * 0.9, oz * 0.08, 0, -ox * 0.08, 1.6, 2.0, 1.6);
+      for (const y of [0.6, 1.3]) { b.add(M.dark, box, wx, y, wz - 0.38, 0, 0, 0, 0.8, 0.04, 0.04); b.add(M.dark, box, wx, y, wz + 0.38, 0, 0, 0, 0.8, 0.04, 0.04); b.add(M.dark, box, wx - 0.38, y, wz, 0, 0, 0, 0.04, 0.04, 0.8); b.add(M.dark, box, wx + 0.38, y, wz, 0, 0, 0, 0.04, 0.04, 0.8); }
+      b.add(M.metal, this.g('wtTank', () => new THREE.CylinderGeometry(0.62, 0.62, 0.95, 24)), wx, 2.45, wz); b.add(M.dark, this.g('wtRoof', () => new THREE.ConeGeometry(0.68, 0.4, 24)), wx, 3.12, wz);
+      for (let i = 0; i < 3; i++) b.add(M.dark, this.g('wtBand', () => { const g = new THREE.TorusGeometry(0.63, 0.02, 6, 32); g.rotateX(Math.PI / 2); return g; }), wx, 2.1 + i * 0.33, wz);
+      b.add(M.metal, this.g('lmPipe', () => new THREE.CylinderGeometry(0.09, 0.09, 1, 12)), wx + 0.25, 1.0, wz + 0.25, 0, 0, 0, 0.7, 2.0, 0.7);
+      const conc = M.concreteDark, cz = 5.55;
+      b.add(conc, box, 0, 0.09, cz - 0.38, 0, 0, 0, 8.2, 0.18, 0.16); b.add(conc, box, 0, 0.09, cz + 0.38, 0, 0, 0, 8.2, 0.18, 0.16);
+      const wq = new THREE.PlaneGeometry(8.0, 0.6); wq.rotateX(-Math.PI / 2); wq.translate(0, 0.06, cz); addMesh(wq, this.waterMat());
+      for (let i = 0; i < 10; i++) rain.push({ x: -3.6 + i * 0.8, z: cz, s: 0.25, y: 0.07 });
+      b.add(M.metal, this.g('lmPipe', () => new THREE.CylinderGeometry(0.09, 0.09, 1, 12)), -4.2, 0.12, cz, 0, 0, Math.PI / 2, 1.2, 0.6, 1.2); fx.push({ k: 'mist', x: -3.9, y: 0.12, z: cz, r: 0.3 });
+    } else if (key === 'saegezahn') {
+      // riesiges rostiges Sägeblatt, halb im Boden versunken
+      if (!this._sawG) {
+        const sh = new THREE.Shape(), n = 26;
+        for (let i = 0; i <= n; i++) { const a0 = i / n * TAU, a1 = (i + 0.6) / n * TAU; const p0 = [Math.cos(a0) * 1.25, Math.sin(a0) * 1.25], p1 = [Math.cos(a1) * 1.48, Math.sin(a1) * 1.48]; if (i === 0) sh.moveTo(p0[0], p0[1]); else sh.lineTo(p0[0], p0[1]); if (i < n) sh.lineTo(p1[0], p1[1]); }
+        const hole = new THREE.Path(); hole.absarc(0, 0, 0.25, 0, TAU, true); sh.holes.push(hole);
+        this._sawG = new THREE.ExtrudeGeometry(sh, { depth: 0.07, bevelEnabled: false, curveSegments: 16 }); this._sawG.translate(0, 0, -0.035); this._sawG.userData.shared = true;
+      }
+      const saw = M.sawSteel || (M.sawSteel = this.std('#6a5040', 0.75, 0.5));
+      b.add(saw, this._sawG, 9.2, 0.55, 2.6, 0, -0.75, 0.2);
+      b.add(M.dark, this.g('sawHub', () => { const g = new THREE.CylinderGeometry(0.3, 0.3, 0.14, 16); g.rotateX(Math.PI / 2); return g; }), 9.2, 0.55, 2.6, 0, -0.75, 0);
+      const mound = this.g('bioMound', () => new THREE.SphereGeometry(1, 28, 10, 0, TAU, 0, Math.PI / 2));
+      b.add(M.dirtM || (M.dirtM = this.std('#3d3229', 0, 0.95)), mound, 9.2, 0, 2.6, 0, -0.75, 0, 1.6, 0.22, 0.55);
+      stones(9.2, 2.6, 1.1, 0.4, 6, seededRandom(83), 0.9);
     } else if (key === 'kraterrand') {
       // alter Einschlagkrater in der Mitte der Spirale: verbrannter Boden, Auswurf-Strahlen, glimmende Risse (flach, bebaubar bleibt bebaubar)
       const cx = -0.4, cz = -0.35, Rx = 4.6, Rz = 3.2;
@@ -13307,7 +13407,7 @@ const R3D = {
     }
     const m = b.build('landmark'); m.traverse(o => { if (o.isMesh && (o.material === M.frond || o.material === M.reed || o.material === M.reactorGlow)) o.castShadow = o.material === M.frond && !PHONE; }); W3.add(m);
     if (rain.length) this.puddles = (this.puddles || []).concat(rain);
-    this.lmFx = fx.length ? fx : null;
+    this.lmFx = fx.length || this.lmSpin ? fx : null;
   },
   /** Zackiger Blitz zwischen zwei Punkten (Linien plus Glühpunkte), seed wechselt das Muster */
   lmBolt(x1, y1, z1, x2, y2, z2, seed, a, col, jit, n) {
@@ -13323,6 +13423,7 @@ const R3D = {
   /** Bewegte Teile der Wahrzeichen: Dampf aus dem Kühlturm, Gischt am Überlauf, Glut im Reaktor und im Krater */
   updLandmarkFx() {
     const t = this.time, M = this.M, c = this._lmC || (this._lmC = new THREE.Color());
+    const sp = this.lmSpin; if (sp) sp.obj.rotation.y = sp.k === 'dish' ? 0.6 + Math.sin(t * 0.12) * 0.9 : sp.k === 'helix' ? t * 0.35 : t * 1.1;
     for (const f of this.lmFx) {
       if (f.k === 'steam') { c.set('#c9c6c0'); for (let i = 0; i < 9; i++) { const ph = (t * 0.12 + i / 9) % 1, s = f.r * (1 + ph * 2.4); this.addSmoke(f.x + Math.sin(i * 2.1 + t * 0.3) * 0.2 + ph * 1.4, f.y + ph * 3.2, f.z - ph * 0.5, s, c, 0.5 * Math.sin(ph * Math.PI)); } }
       else if (f.k === 'mist') { c.set('#dfe8ec'); for (let i = 0; i < 4; i++) { const ph = (t * 0.5 + i / 4) % 1; this.addSmoke(f.x + (i - 1.5) * 0.18, f.y + ph * 0.4, f.z + ph * 0.25, f.r * (0.6 + ph), c, 0.35 * (1 - ph)); } }
@@ -13352,7 +13453,8 @@ const R3D = {
         for (let i = 0; i < 3; i++) { const o = (i - 1) * 0.05; this.addLine(f.x + o, cy + 0.6, f.z, f.x + o * 3, 14, f.z, 1.6, 1.1, 0.4, 0.8 * p, 0); }
         this.addGlow(f.x, cy, f.z, 1.5, 1, 0.65, 0.2, 0.45 * p); this.addGlow(f.x, cy + 0.7, f.z, 0.7, 1, 0.8, 0.4, 0.6 * p); this.light(f.x, cy, f.z, '#ffb84a', 6 * p, 0);
       } else if (f.k === 'leak') { c.set('#d6d2cc'); for (let i = 0; i < 6; i++) { const ph = (t * 0.7 + i / 6) % 1; this.addSmoke(f.x + ph * 0.6, f.y + ph * 0.9, f.z + Math.sin(i * 2.3) * 0.1, f.r * (0.5 + ph * 1.6), c, 0.42 * (1 - ph)); } }
-      else if (f.k === 'fire') { const p = 0.75 + 0.25 * Math.sin(t * 17 + f.x) * Math.sin(t * 7.3); this.addGlow(f.x, f.y, f.z, 0.75 * p, 1, 0.5, 0.12, 1); this.addGlow(f.x, f.y + 0.15, f.z, 0.4, 1, 0.8, 0.4, 0.9 * p); this.light(f.x, f.y + 0.3, f.z, '#ff9a3a', 3.5 * p, 0); }
+      else if (f.k === 'focus') { const p = 0.85 + 0.15 * Math.sin(t * 3.1); const wp = f.obj.getWorldPosition(this._lmV || (this._lmV = new THREE.Vector3())); this.addGlow(wp.x, wp.y, wp.z, 0.9 * p, 1, 0.7, 0.25, 0.6); this.light(wp.x, wp.y, wp.z, '#ffc04a', 3 * p, 0); }
+      else if (f.k === 'fire') { const p = 0.75 + 0.25 * Math.sin(t * 17 + f.x) * Math.sin(t * 7.3), k = f.small ? 0.5 : 1; this.addGlow(f.x, f.y, f.z, 0.75 * p * k, 1, 0.5, 0.12, 1); this.addGlow(f.x, f.y + 0.15 * k, f.z, 0.4 * k, 1, 0.8, 0.4, 0.9 * p); if (!f.small) this.light(f.x, f.y + 0.3, f.z, '#ff9a3a', 3.5 * p, 0); }
     }
   },
   /** Kriegsspuren im Umland: Panzersperren aus gekreuzten Stahlträgern, ausgebrannte Kettenfahrzeuge mit Brandfleck */
