@@ -998,6 +998,19 @@ button.big{letter-spacing:.12em}
 }
 @keyframes mhIn{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
 @keyframes mhBreathe{50%{transform:translateY(-6px)}}
+/* Hauptmenü am Desktop: Schwierigkeit und Start-Knopf bleiben unten sichtbar, man muss nicht an 40 Levelkarten vorbei scrollen */
+@media (min-width:601px) and (min-height:521px){
+  #playRow{position:sticky;bottom:-16px;z-index:4;display:flex;align-items:center;gap:16px;margin:18px -28px -26px;padding:12px 28px 16px;border-radius:0 0 22px 22px;
+    background:linear-gradient(180deg,rgba(34,28,21,.97),rgba(18,15,11,.99));border-top:1px solid rgba(226,172,78,.3);box-shadow:0 -16px 30px rgba(0,0,0,.55)}
+  #playRow #diffHead{display:none}
+  #playRow .diffs{flex:1 1 auto;gap:8px}
+  #playRow .diffs button{min-width:110px;padding:8px 10px;font-size:15px}
+  #playRow .start-row{margin-top:0;flex:0 0 auto;flex-direction:column;align-items:stretch;gap:4px}
+  #playRow #startHint{max-width:280px;font-size:12px;text-align:center}
+  #playRow #startHint:empty{display:none}
+  #playRow .diffs button small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25}
+  #playRow #startHint{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+}
 </style>
 </head>
 <body>
@@ -7038,6 +7051,14 @@ const TARGET_MODES = [
 ];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const dist2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; };
+/** Spieltitel im Hauptmenü verkleinern, falls er neben Rang-Anzeige und Zahnrad nicht in seine Spalte passt */
+function fitTitle() {
+  const h = document.querySelector('.start-head h1'); if (!h || !h.parentElement) return;
+  h.style.fontSize = ''; const r = document.createRange(); r.selectNodeContents(h);
+  const tw = r.getBoundingClientRect().width, cw = h.parentElement.getBoundingClientRect().width;
+  if (tw > cw && cw > 60) h.style.fontSize = Math.max(18, parseFloat(getComputedStyle(h).fontSize) * cw / tw * 0.97) + 'px';
+}
+addEventListener('resize', () => requestAnimationFrame(fitTitle));
 function seededRandom(seed) { let s = (seed >>> 0) || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
 function hashStr(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
@@ -11058,8 +11079,6 @@ const R3D = {
       eyeRed: this.glowMat('#ff2a1a', 6), eyeCyan: this.glowMat('#5ff4ff', 5), eyeAmber: this.glowMat('#ffb020', 5),
       lampBulb: this.glowMat('#ffd890', 7), coreGlow: this.glowMat('#ffd25a', 4), portalGlow: this.glowMat('#ff6a1a', 6),
     };
-    // Felsen: Gesteinsmaserung, Risse und Farbflecken statt glatter Einfarb-Brocken
-    this.stoneMat(M.rock); this.stoneMat(M.rock2);
     for (const [k, v] of [['copper', 2.0], ['metal', 1.8], ['steel', 2.2], ['dark', 1.5], ['gold', 2.2], ['panel', 1.5], ['glass', 2.5], ['black', 1.2], ['white', 1.2]]) M[k].envMapIntensity = v;
     this.paints = {};
     for (const [k, c] of Object.entries(CONFIG.towers)) {
@@ -11075,6 +11094,8 @@ const R3D = {
     this.addCloudShadows(this.matGround, 1); this.addCloudShadows(this.matRoad, 0.16); this.addCloudShadows(M.tuft, 0.9);
     this.addTerrainDetail(this.matGround);
     this.addTopSnow(M.leaf2); this.addTopSnow(M.rock2); this.addTopSnow(M.panel, 0.55); this.addPuddles(this.matRoad);
+    // Felsen: Gesteinsmaserung, Farbflecken und feines Relief statt glatter Einfarb-Brocken (nach dem Schnee, der darauf aufbaut)
+    this.stoneMat(M.rock); this.stoneMat(M.rock2);
     // Geister-Material für die Bauvorschau
     this.ghostOk = new THREE.MeshStandardMaterial({ color: '#7dffb0', emissive: '#2bd47a', emissiveIntensity: 0.6, transparent: true, opacity: 0.55, depthWrite: false });
     this.ghostBad = new THREE.MeshStandardMaterial({ color: '#ff7d7d', emissive: '#d42b2b', emissiveIntensity: 0.6, transparent: true, opacity: 0.55, depthWrite: false });
@@ -12130,6 +12151,7 @@ const R3D = {
     const cv = document.getElementById('menuHeroCv'), ov = document.getElementById('startScreen');
     if (!cv || !ov || this._menuHero) return;
     try { if (this.heroKeyArt(cv)) { this._menuHero = true; ov.classList.add('hero-on'); } } catch (e) { console.warn('Menübild', e); }
+    requestAnimationFrame(fitTitle);
   },
   heroIcon(canvas) {
     const wk = this.makeHeroWalker();
@@ -12204,9 +12226,10 @@ const R3D = {
     const c = new THREE.Color(color).multiplyScalar(strength), prev = mat.onBeforeCompile;
     mat.onBeforeCompile = (sh, r) => {
       if (prev) prev(sh, r);
-      sh.uniforms.uTRim = { value: c };
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTRim;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += uTRim * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.6);');
+      sh.uniforms.uTRim = { value: c }; sh.uniforms.uTRimK = this.uTRimK || (this.uTRimK = { value: 1 });
+      // Kantenlicht nur an der Silhouette (Geometrie-Normale statt Normal-Map: sonst wirken die Türme nah wie mit Kreide bemalt), nah rangezoomt schwächer
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTRim; uniform float uTRimK;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += uTRim * uTRimK * pow(1.0 - clamp(dot(nonPerturbedNormal, normalize(vViewPosition)), 0.0, 1.0), 2.6);');
     };
     const pk = mat.userData.skin ? 'sk+' : '';
     mat.customProgramCacheKey = () => pk + 'tRim';
@@ -12294,7 +12317,9 @@ const R3D = {
     return mat;
   },
   stoneMat(m) {
-    m.onBeforeCompile = sh => {
+    const prev = m.onBeforeCompile, pk = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+    m.onBeforeCompile = (sh, r) => {
+      if (prev) prev.call(m, sh, r);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSP;').replace('#include <begin_vertex>', `#include <begin_vertex>
         vSP = position * 6.0;
         #ifdef USE_INSTANCING
@@ -12322,7 +12347,7 @@ const R3D = {
           normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2));
         }`);
     };
-    m.customProgramCacheKey = () => 'stone' + (m.vertexColors ? 'v' : '') + (m.flatShading ? 'f' : '');
+    m.customProgramCacheKey = () => 'stone' + (m.vertexColors ? 'v' : '') + (m.flatShading ? 'f' : '') + pk;
     return m;
   },
   /** Material mit Schmutz-/Rostschlieren für Modelle ohne Textur (Titan-Koloss) */
@@ -12528,7 +12553,8 @@ const R3D = {
       flake: this.texGlow,
     });
     const mk = (n, spawn, mat) => {
-      const P = new Float32Array(n * 3), V = new Float32Array(n * 3), geo = new THREE.BufferGeometry(), lines = !!mat.isLineBasicMaterial;
+      const P = new Float32Array(n * 3), V = new Float32Array(n * 3), geo = new THREE.BufferGeometry(), lines = !!(mat.isLineBasicMaterial || mat.userData.lines);
+      if (lines) geo.setAttribute('a', new THREE.BufferAttribute(Float32Array.from({ length: n * 2 }, (_, k) => k % 2 ? 0 : 0.55 + Math.random() * 0.45), 1));
       const o = { n, P, V, spawn, L: lines ? new Float32Array(n * 6) : null };
       for (let i = 0; i < n; i++) spawn(o, i, true);
       geo.setAttribute('position', new THREE.BufferAttribute(lines ? o.L : P, 3));
@@ -12540,7 +12566,10 @@ const R3D = {
     let wx;
     // Regen als dünne Striche (1 px, auch beim Reinzoomen keine dicken Stäbe)
     if (kind === 'rain') wx = mk(Math.round(1500 * F), (o, i, any) => { const j = i * 3; o.P[j] = (R() * 2 - 1) * BX; o.P[j + 1] = any ? R() * TOP : TOP * (0.85 + R() * 0.15); o.P[j + 2] = (R() * 2 - 1) * BZ; o.V[j] = 0.9; o.V[j + 1] = -(13 + R() * 5); o.V[j + 2] = 0.4; },
-      new THREE.LineBasicMaterial({ color: '#b9c6d8', transparent: true, opacity: 0.34, depthWrite: false }));
+      // Tropfen-Kopf hell, Schweif läuft durchsichtig aus (statt gleichmäßig weißer Kratzer)
+      Object.assign(new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color('#c4d0e0') }, uO: { value: 0.5 } }, transparent: true, depthWrite: false,
+        vertexShader: 'attribute float a; varying float vA; void main(){ vA = a; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'uniform vec3 uC; uniform float uO; varying float vA; void main(){ gl_FragColor = vec4(uC, vA * vA * uO); }' }), { userData: { lines: true } }));
     else if (kind === 'snow') wx = mk(Math.round(800 * F), (o, i, any) => { const j = i * 3; o.P[j] = (R() * 2 - 1) * BX; o.P[j + 1] = any ? R() * TOP : TOP; o.P[j + 2] = (R() * 2 - 1) * BZ; o.V[j] = 0.35 + R() * 0.3; o.V[j + 1] = -(0.7 + R() * 0.7); o.V[j + 2] = 0.12; },
       pm(tex.flake, '#ffffff', 0.42, 0.95));
     else if (kind === 'ash') wx = mk(Math.round(260 * F), (o, i, any) => { const j = i * 3; o.P[j] = (R() * 2 - 1) * BX; o.P[j + 1] = any ? R() * TOP : TOP; o.P[j + 2] = (R() * 2 - 1) * BZ; o.V[j] = 0.25 + R() * 0.25; o.V[j + 1] = -(0.35 + R() * 0.35); o.V[j + 2] = (R() - 0.5) * 0.2; },
@@ -12558,12 +12587,18 @@ const R3D = {
     const wx = this.wx; if (!wx) return;
     const t = this.time, gust = wx.kind === 'sand' ? 1 + 0.45 * Math.sin(t * 0.6) + 0.25 * Math.sin(t * 2.1) : 1;
     const step = (o, snow) => {
-      const P = o.P, V = o.V;
+      const P = o.P, V = o.V, splash = o === wx && wx.kind === 'rain' && !PHONE;
       for (let i = 0, j = 0; i < o.n; i++, j += 3) {
         if (snow) { P[j] += (V[j] + Math.sin(t * 1.3 + i) * 0.3) * dt; P[j + 2] += (V[j + 2] + Math.cos(t * 1.1 + i * 0.7) * 0.25) * dt; }
         else { P[j] += V[j] * gust * dt; P[j + 2] += V[j + 2] * gust * dt; }
         P[j + 1] += V[j + 1] * dt;
-        if (P[j + 1] < 0 || P[j] > wx.BX + 4) o.spawn(o, i, false);
+        if (P[j + 1] < 0 || P[j] > wx.BX + 4) {
+          // Aufprall: winziger Spritzer aus zwei hellen Strichen (jeder dritte Tropfen, nur im sichtbaren Bereich)
+          if (splash && P[j + 1] < 0 && i % 3 === 0 && Math.abs(P[j]) < 11 && Math.abs(P[j + 2]) < 7.5) { const x = P[j], z = P[j + 2], a = Math.random() * TAU, h = 0.05 + Math.random() * 0.06;
+            this.addLine(x, 0.015, z, x + Math.cos(a) * 0.05, h, z + Math.sin(a) * 0.05, 0.62, 0.68, 0.78, 0.42, 0);
+            this.addLine(x, 0.015, z, x - Math.cos(a) * 0.045, h * 0.8, z - Math.sin(a) * 0.045, 0.62, 0.68, 0.78, 0.36, 0); }
+          o.spawn(o, i, false);
+        }
       }
       if (o.L) { const L = o.L; for (let i = 0, j = 0, k = 0; i < o.n; i++, j += 3, k += 6) { L[k] = P[j]; L[k + 1] = P[j + 1]; L[k + 2] = P[j + 2]; L[k + 3] = P[j] - V[j] * 0.04; L[k + 4] = P[j + 1] - V[j + 1] * 0.04; L[k + 5] = P[j + 2] - V[j + 2] * 0.04; } }
       o.obj.geometry.attributes.position.needsUpdate = true;
@@ -14328,6 +14363,7 @@ const R3D = {
   /** Zoom (Mausrad / zwei Finger) und Verschieben (rechte Maustaste / zwei Finger) */
   applyZoomPan(pos, tgt) {
     const z = this.zoom;
+    if (this.uTRimK) this.uTRimK.value = 1 - 0.5 * clamp((z - 1.4) / 3, 0, 1);
     pos.sub(tgt).multiplyScalar(1 / z);
     // Nah rangezoomt: Kamera flacher stellen, damit man Türme und Bestien von der Seite sieht
     const tl = clamp((z - 1.6) / 3.4, 0, 1);
@@ -15715,6 +15751,7 @@ const UI = {
     const rk = Meta.rank();
     $('profileChip').innerHTML = `<span style="font-size:30px">🎖️</span><span><span class="rk">${rk.name}</span><small>${rk.next ? 'Nächster Rang ab ' + rk.next[0] + ' ★: ' + rk.next[1] : 'Höchster Rang erreicht!'}</small></span>
       <span><span class="st">${Meta.starsFree()} ★</span><small>frei · ${Meta.starsEarned()} gesammelt</small></span>`;
+    requestAnimationFrame(fitTitle);
     const buyable = CONFIG.research.filter(r => Meta.canBuy(r)).length;
     $('resBadge').textContent = buyable || '';
     $('achCount').textContent = Meta.load().ach.length + '/' + ACHIEVEMENTS.length;
