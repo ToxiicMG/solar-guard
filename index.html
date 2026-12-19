@@ -14681,6 +14681,7 @@ const R3D = {
     if (this.map !== game.map) this.setMap(game.map);
     const dt = game.paused ? 0 : realDt * game.speed * (game.slowmo > 0 ? 0.22 : 1);
     this.time += realDt; this.uTime.value = this.time;
+    if (this.M && this.M.lava) { const k = 0.74 + 0.18 * Math.sin(this.time * 1.3) + 0.08 * Math.sin(this.time * 3.7 + 1); this.M.lava.color.setRGB(2.25 * k, 0.52 * k, 0.08 * k); }   // Lava atmet langsam
     this.sync(game, dt);
     this.updateCamera(game, realDt);
     this.grade.uniforms.uRed.value = Math.max(0, game.flash) * (Settings.get('flash') ? 1.6 : 0.45); this.grade.uniforms.uTime.value = this.time;
@@ -15780,7 +15781,7 @@ const UI = {
     const s = g.stats, tw = isFinite(g.totalWaves) ? ' / ' + g.totalWaves : '';
     const items = [
       ['Punkte', fmt(g.score), true], [L ? 'Level' : 'Karte', L ? (g.levelIndex + 1) + ' · ' + g.mapDef.name : g.mapDef.name], ['Schwierigkeit', g.chal ? '🔥 ' + g.chalDef.name : g.diff.label], ['Erreichte Welle', g.waveNumber + tw],
-      ['Restleben', g.lives + ' / ' + g.startLives], ['Abschüsse', fmt(s.kills)], ['Bosse besiegt', s.bosses], ['Durchgelassen', s.leaked],
+      ['Restleben', g.lives + ' / ' + g.startLives], ['Abschüsse', fmt(s.kills)], ['Bosse besiegt', s.bosses], ['Reliquien', g.relics && g.relics.length ? g.relics.map(id => (CONFIG.relics.list.find(r => r.id === id) || {}).icon || '').join('') : '–'],
       ['Türme gebaut', s.built], ['Beste Serie', s.bestStreak ? '×' + s.bestStreak : '–'], ['Gesamtschaden', fmt(s.damage)], ['Spielzeit', fmtTime(s.time)],
     ];
     $('endStats').innerHTML = items.map(([k, v, hl]) => `<div class="${hl ? 'hl' : ''}"><small>${k}</small><b${hl ? ' id="endScore"' : ''}>${v}</b></div>`).join('');
