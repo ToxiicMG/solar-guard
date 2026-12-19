@@ -10040,6 +10040,8 @@ class Game {
     if (q && q.chief) { e.makeChief(q.chief); this.chiefE = e; this.shakeIt(8); this.sfx('boss'); this.banner = { text: '☠ ENDBOSS: ' + q.chief.name.toUpperCase(), sub: q.chief.intro, life: 3, max: 3, boss: true }; }
     e.wave = wave; wave.alive++;
     this.enemies.push(e);
+    // Kamerafahrt zum Endboss (immer) und zum ersten Koloss eines Spiels, dazu kurz Zeitlupe
+    if (!this.demo && !this.selftest && (e.chief || (type === 'boss' && !this.bossSeen)) && typeof R3D !== 'undefined' && R3D.ok) { if (type === 'boss') this.bossSeen = true; R3D.bossCam = { e, t: 0, dur: 2.6 }; this.slowmo = Math.max(this.slowmo || 0, 1.5); }
     this.particles.burst(e.x + 10, e.y, { count: 4, colors: ['#ff6a3d', '#ffb347'], speed: 60, life: 0.4, size: 2, type: 'spark' });
   }
   enemyKilled(e, source) {
@@ -13673,6 +13675,16 @@ const R3D = {
       const ip = new THREE.Vector3(sx + Math.sin(yaw) * D * 0.6, D * 0.45, sz + D * 0.8);
       pos.lerpVectors(ip, P.pos, k); tgt.lerpVectors(new THREE.Vector3(sx, 0, sz), P.target, k);
     }
+    if (!game.demo && this.bossCam) {
+      const B = this.bossCam, e = B.e; B.t += dt;
+      if (B.t >= B.dur || !e.alive || game.state !== 'playing') this.bossCam = null;
+      else {
+        const ease = x => x * x * (3 - 2 * x), k = B.t < 0.7 ? ease(B.t / 0.7) : B.t > B.dur - 0.8 ? 1 - ease((B.t - (B.dur - 0.8)) / 0.8) : 1;
+        const ft = this.V3b || (this.V3b = new THREE.Vector3()), fp = this.V3c || (this.V3c = new THREE.Vector3());
+        ft.set(this.X(e.x), 0.45, this.Z(e.y)); fp.copy(pos).sub(tgt).multiplyScalar(0.42).add(ft);
+        pos.lerp(fp, k * 0.92); tgt.lerp(ft, k * 0.92);
+      }
+    }
     if (game.shake > 0 && Settings.get('shake')) { const s = game.shake * 0.012; pos.x += (Math.random() - 0.5) * s; pos.y += (Math.random() - 0.5) * s; pos.z += (Math.random() - 0.5) * s; }
     cam.position.copy(pos); cam.lookAt(tgt); cam.updateMatrixWorld();
   },
@@ -14185,6 +14197,25 @@ const R3D = {
       if (e.hitFlash > 0) { p.emissive.setRGB(1, 1, 1); p.emissiveIntensity = e.hitFlash * 14; }
       else if (e.slow > 0) { p.emissive.setRGB(0.3, 0.75, 1); p.emissiveIntensity = 0.45; }
       else p.emissiveIntensity = 0;
+    }
+    // ---- Sterbende Bestien: kippen um, sacken zusammen und verglühen (nur Optik, ca. 0,9 s) ----
+    for (const [k, o] of this.objects) {
+      if (o.kind !== 'enemy' || !o.glb) continue;
+      if (!o.seen && !o.dieT && k.hp <= 0 && !game.demo && !k.chief) {
+        o.dieT = 1e-4; o.dieS = Math.random() < 0.5 ? -1 : 1; o.dieY = o.obj.position.y;
+        o.dieC = (o.mats || []).map(mt => mt.color ? mt.color.clone() : null);
+      }
+      if (o.dieT) {
+        if (!game.paused) o.dieT += dt;
+        const q = Math.min(1, o.dieT / 0.9), e2 = q * q * (3 - 2 * q);
+        if (q < 1) {
+          o.seen = true;
+          o.body.rotation.z = o.dieS * e2 * 1.15; o.body.rotation.x = e2 * 0.25;
+          o.obj.scale.y = 1 - 0.55 * q * q; o.obj.position.y = o.dieY - 0.12 * q * q;
+          const ch = this.cCh || (this.cCh = new THREE.Color('#140d09'));
+          (o.mats || []).forEach((mt, i) => { if (o.dieC[i]) mt.color.copy(o.dieC[i]).lerp(ch, Math.min(1, q * 1.4)); if (mt.emissive) { mt.emissive.setRGB(0.85, 0.24, 0.04); mt.emissiveIntensity = (1 - q) * (1 - q) * 0.32; } });
+        } else o.seen = false;
+      }
     }
     // ---- Aufräumen ----
     for (const [k, o] of this.objects) if (!o.seen) {
@@ -15794,7 +15825,7 @@ function startGame(mapIndex, diffKey, levelIndex = null, opts = {}, resuming = f
   if (menuSelection) { menuSelection.diff = g.daily || g.chal ? menuSelection.diff : diffKey; if (levelIndex !== null) menuSelection.level = levelIndex; }
   resize();
   UI.renderInfo();
-  UI.weatherChip(); UI.chalChip(); UI.relicBar(); $('relicScreen').classList.add('hidden');
+  UI.weatherChip(); UI.chalChip(); UI.relicBar(); if (typeof R3D !== 'undefined') R3D.bossCam = null; $('relicScreen').classList.add('hidden');
   const rh = $('rotateHint'); rh.classList.remove('gone'); clearTimeout(rh._t); rh._t = setTimeout(() => rh.classList.add('gone'), 5000);
   Story.onStart(g, resuming);
 }
