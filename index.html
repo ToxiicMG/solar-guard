@@ -14400,11 +14400,11 @@ const R3D = {
       // weiche Ränder: Helligkeit nach Blickwinkel zur Röhrenoberfläche (Mitte hell, Rand verläuft), Energiepulse wandern zum Ziel
       fragmentShader: `uniform float uTime; varying vec2 vUv; varying float vF;
         void main(){ float k = 0.7 + 0.3 * sin(vUv.y * 60.0 - uTime * 40.0); float f = pow(vF, 2.0);
-          gl_FragColor = vec4(vec3(1.0, 0.25, 0.65) * 1.7 * k * f + vec3(1.0, 0.6, 0.85) * pow(vF, 10.0) * 0.6, 1.0); }`,
+          gl_FragColor = vec4(vec3(1.0, 0.22, 0.62) * 1.3 * k * f + vec3(1.0, 0.55, 0.85) * pow(vF, 10.0) * 0.45, 1.0); }`,
     });
     const beams = new THREE.InstancedMesh(beamGeo, beamMat, 64); beams.frustumCulled = false; beams.count = 0; beams.renderOrder = 12; this.scene.add(beams);
     const cores = new THREE.InstancedMesh(beamGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: beamVS,
-      fragmentShader: 'varying vec2 vUv; varying float vF; void main(){ gl_FragColor = vec4(vec3(2.4, 1.9, 2.2) * pow(vF, 3.0), 1.0); }' }), 64);
+      fragmentShader: 'varying vec2 vUv; varying float vF; void main(){ gl_FragColor = vec4(vec3(1.7, 1.05, 1.45) * pow(vF, 3.0), 1.0); }' }), 64);
     cores.frustumCulled = false; cores.count = 0; cores.renderOrder = 12; this.scene.add(cores);
     // Blitze (Blitzspule) und Railgun-Strahlen: dünne leuchtende Zylinder mit Farbe pro Instanz
     const zaps = new THREE.InstancedMesh(beamGeo, new THREE.ShaderMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
@@ -15193,12 +15193,12 @@ const R3D = {
           for (let j = 1; j <= seg; j++) {
             const t = j / seg, jit = j === seg ? 0 : 0.16;
             const nx = ax + (bx - ax) * t + (rnd() - 0.5) * jit, ny = ay + (by - ay) * t + (rnd() - 0.5) * jit, nzz = az + (bz - az) * t + (rnd() - 0.5) * jit;
-            zap(px, py, pz, nx, ny, nzz, 0.022, 2.2 * k, 1.4 * k, 4.0 * k);
-            zap(px, py, pz, nx, ny, nzz, 0.008, 3 * k, 3 * k, 3.5 * k);
+            zap(px, py, pz, nx, ny, nzz, 0.026, 0.85 * k, 0.38 * k, 1.7 * k);   // violetter Hof: unter der Sättigungsgrenze, damit die Farbe nicht zu Weiß ausbleicht
+            zap(px, py, pz, nx, ny, nzz, 0.008, 1.5 * k, 1.15 * k, 2.1 * k);
             px = nx; py = ny; pz = nzz;
           }
-          this.addGlow(bx, by, bz, 0.7, 0.75, 0.5, 1, 1.4 * k);
-          if (i === 0) this.addGlow(ax, ay, az, 0.6, 0.8, 0.6, 1, 1.2 * k);
+          this.addGlow(bx, by, bz, 0.7, 0.6, 0.32, 1, 0.9 * k);
+          if (i === 0) this.addGlow(ax, ay, az, 0.6, 0.65, 0.4, 1, 0.8 * k);
         }
         if (k > 0.85) this.light(X(zp.pts[0].x), 1.2, Z(zp.pts[0].y), '#b583ff', 10, 0);
       } else if (zp.kind === 'rail') {
