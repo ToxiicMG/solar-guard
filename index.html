@@ -8322,6 +8322,7 @@ class Enemy {
     }
     if (this.slowTimer > 0) { this.slowTimer -= dt; if (this.slowTimer <= 0) this.slow = 0; }
     if (this.hitFlash > 0) this.hitFlash -= dt;
+    if (this.flashCd > 0) this.flashCd -= dt;
     if (this.maxShield) { this.shieldT += dt; if (this.shieldT > 2 && this.shield < this.maxShield) this.shield = Math.min(this.maxShield, this.shield + this.maxShield * 0.3 * dt); }
     this.hpShown += (this.hp - this.hpShown) * Math.min(1, dt * 3);
     this.phase += dt * 6;
@@ -8383,7 +8384,7 @@ class Enemy {
       if (dmg <= 0) return a;
     }
     dmg = Math.min(dmg, this.hp);
-    this.hp -= dmg; if (!ignoreArmor) this.hitFlash = 0.08;
+    this.hp -= dmg; if (!ignoreArmor && !(this.flashCd > 0)) { this.hitFlash = 0.08; this.flashCd = 0.24; }
     if (source) source.addDealt(dmg);
     game.stats.damage += dmg; game.logDamage(source, dmg, this);
     if (this.hp <= 0.001) { this.hp = 0; game.enemyKilled(this, source); }
@@ -8789,7 +8790,7 @@ class Tower {
   get needLos() { return this.type === 'laser' || this.type === 'blaster' || this.type === 'rail'; }
   losClear(e) {
     const ax = this.x, ay = this.y, dx = e.x - ax, dy = e.y - ay, L2 = dx * dx + dy * dy; if (L2 < 1 || typeof game === 'undefined' || !game) return true;
-    const R2 = (T * 0.36) ** 2;
+    const R2 = (T * 0.52) ** 2;   // ganze Modellbreite samt seitlicher Läufe, damit der Strahl nie sichtbar durch einen Nachbarturm geht
     for (const o of game.towers) {
       if (o === this || o.cfg.kind === 'wall') continue;
       const t = ((o.x - ax) * dx + (o.y - ay) * dy) / L2; if (t <= 0.02 || t >= 0.98) continue;
@@ -14272,7 +14273,7 @@ const R3D = {
         void main(){ vec2 p = vUv - 0.5; float r = length(p) * 2.0; if (r > 1.0) discard;
           float wave = fract(r - uTime * 0.45); float w = smoothstep(0.0, 0.08, wave) * (1.0 - smoothstep(0.08, 0.3, wave));
           float edge = smoothstep(0.9, 0.99, r) * (1.0 - smoothstep(0.99, 1.0, r));
-          float a = (0.025 + w * 0.06 * (1.0 - r * 0.5) + edge * 0.18);
+          float a = (0.01 + w * 0.045 * (1.0 - r * 0.5) + edge * 0.16);
           gl_FragColor = vec4(uCol * a, 1.0); }`,
     });
     this.discGeo = disc;
@@ -14361,16 +14362,19 @@ const R3D = {
     const shells = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 12, 10), this.std('#2a332c', 0.7, 0.35), 120);
     shells.castShadow = true; shells.frustumCulled = false; shells.count = 0; this.scene.add(shells);
     // Laserstrahlen
-    const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true); beamGeo.translate(0, 0.5, 0);
+    const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true); beamGeo.translate(0, 0.5, 0);
+    const beamVS = 'varying vec2 vUv; varying float vF; void main(){ vUv = uv; vec4 mv = modelViewMatrix * instanceMatrix * vec4(position,1.0); vec3 n = normalize(normalMatrix * mat3(instanceMatrix) * normal); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }';
     const beamMat = new THREE.ShaderMaterial({
       uniforms: { uTime: this.uTime }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position,1.0); }',
-      fragmentShader: `uniform float uTime; varying vec2 vUv;
-        void main(){ float side = abs(vUv.x - 0.5) * 2.0; float k = 0.75 + 0.25 * sin(vUv.y * 60.0 - uTime * 40.0);
-          gl_FragColor = vec4(vec3(1.0, 0.25, 0.65) * 1.35 * k, 1.0); }`,
+      vertexShader: beamVS,
+      // weiche Ränder: Helligkeit nach Blickwinkel zur Röhrenoberfläche (Mitte hell, Rand verläuft), Energiepulse wandern zum Ziel
+      fragmentShader: `uniform float uTime; varying vec2 vUv; varying float vF;
+        void main(){ float k = 0.7 + 0.3 * sin(vUv.y * 60.0 - uTime * 40.0); float f = pow(vF, 2.0);
+          gl_FragColor = vec4(vec3(1.0, 0.25, 0.65) * 1.7 * k * f + vec3(1.0, 0.6, 0.85) * pow(vF, 10.0) * 0.6, 1.0); }`,
     });
     const beams = new THREE.InstancedMesh(beamGeo, beamMat, 64); beams.frustumCulled = false; beams.count = 0; beams.renderOrder = 12; this.scene.add(beams);
-    const cores = new THREE.InstancedMesh(beamGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.05, 2.35), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), 64);
+    const cores = new THREE.InstancedMesh(beamGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: beamVS,
+      fragmentShader: 'varying vec2 vUv; varying float vF; void main(){ gl_FragColor = vec4(vec3(2.4, 1.9, 2.2) * pow(vF, 3.0), 1.0); }' }), 64);
     cores.frustumCulled = false; cores.count = 0; cores.renderOrder = 12; this.scene.add(cores);
     // Blitze (Blitzspule) und Railgun-Strahlen: dünne leuchtende Zylinder mit Farbe pro Instanz
     const zaps = new THREE.InstancedMesh(beamGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), 600);
@@ -14973,6 +14977,11 @@ const R3D = {
             game.particles.burst(e.x + Math.cos(a) * rr, e.y + Math.sin(a) * rr, { count: 1, colors: ['#8fd8ff', '#d8f4ff'], speed: 25, life: 0.5, size: 3, type: 'glow', z: enemyZ(e) * 1.1 }); }
         }
         if (e.cfg.heal) this.addGlow(ox, y + 0.45, oz, 0.35, 0.4, 1, 0.55, 0.55 + 0.25 * Math.sin(this.time * 4 + e.phase));
+        if (e.slow > 0) {
+          // Frost: kalter Schimmer am Boden und aufsteigende Eiskristalle statt das ganze Tier weiß anzumalen
+          this.addGlow(ox, y + 0.05, oz, (o.model.userData.size || 0.8) * 0.75, 0.35, 0.7, 1, 0.16);
+          if (!game.paused && Math.random() < dt * 7) game.particles.burst(e.x + (Math.random() - 0.5) * e.radius, e.y + (Math.random() - 0.5) * e.radius, { count: 1, colors: ['#e6f8ff', '#9ad8ff'], speed: 10, life: 0.7, size: 2, type: 'glow', z: enemyZ(e) * (0.4 + Math.random() * 0.8) });
+        }
         if (e.gold) {
           // Goldträger: goldener Schein am Boden, Leuchtpunkt über dem Kopf, drei kreisende Funken
           const gy = y + (o.model.userData.height || 0.5) + 0.28, pu = 0.75 + 0.25 * Math.sin(this.time * 5 + e.phase);
@@ -14988,8 +14997,8 @@ const R3D = {
           if (ch > 0.2 && !stun && !game.paused && Math.random() < dt * 25 * ch) game.particles.burst(e.x, e.y, { count: 1, colors: ['#e2c8ff', '#b57aff'], speed: 40, life: 0.35, size: 2, type: 'spark', z: (gy) * T });
         }
         for (const mt of o.mats) {
-          if (fl) { mt.emissive.setRGB(1, 1, 1); mt.emissiveIntensity = e.hitFlash * 3.5; }
-          else if (fr) { mt.emissive.setRGB(0.25, 0.6, 1); mt.emissiveIntensity = 0.35; }
+          if (fl) { mt.emissive.setRGB(1, 0.9, 0.78); mt.emissiveIntensity = e.hitFlash * 3.2; }
+          else if (fr) { mt.emissive.setRGB(0.18, 0.5, 1); mt.emissiveIntensity = 0.16; }
           else if (e.chief && !mt.emissiveMap && e.cact.includes('rage')) { mt.emissive.set(e.chief.color); mt.emissiveIntensity = 0.14 + 0.08 * Math.sin(this.time * 12); }
           else if (mt.emissiveIntensity !== 0 && !mt.emissiveMap) mt.emissiveIntensity = 0;
           else if (mt.emissiveMap) { mt.emissive.setRGB(1, 1, 1); mt.emissiveIntensity = 1; }
