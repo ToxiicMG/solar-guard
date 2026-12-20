@@ -13448,8 +13448,16 @@ const R3D = {
         [[bR, 1], [bP, 2]].forEach(([bb, ro]) => { const g = bb.build('frozen', false); g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.renderOrder = ro; } }); W3.add(g); }); }
     } else if (B === BI.autumn) {
       // Herbst: Falllaub auf Boden und Brett
-      const n = PHONE ? 700 : 1600, geo = this.g('bioLeaf', () => { const q = new THREE.PlaneGeometry(0.075, 0.05); q.rotateX(-Math.PI / 2); return q; });
-      const mat = M.leaf || (M.leaf = this.std('#ffffff', 0, 0.85, { side: THREE.DoubleSide }));
+      const n = PHONE ? 700 : 1600, geo = this.g('bioLeaf2', () => { const q = new THREE.PlaneGeometry(0.1, 0.07); q.rotateX(-Math.PI / 2); return q; });
+      // Blattform statt Rechteck: spitzes Ahorn-/Eichenblatt mit Mittelrippe und Stiel (Alpha-Ausschnitt, keine Sortierprobleme)
+      const leafTex = this.texLeaf || (this.texLeaf = this.canvasTex(64, 48, (g, w, h) => {
+        g.clearRect(0, 0, w, h); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(4, h / 2);
+        g.bezierCurveTo(w * 0.25, h * 0.02, w * 0.62, -h * 0.02, w * 0.9, h / 2); g.bezierCurveTo(w * 0.62, h * 1.02, w * 0.25, h * 0.98, 4, h / 2); g.fill();
+        g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 3; i++) { const x = w * (0.32 + i * 0.18); g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 3, h * 0.2); g.lineTo(x + 6, 0); g.fill(); g.beginPath(); g.moveTo(x, h); g.lineTo(x + 3, h * 0.8); g.lineTo(x + 6, h); g.fill(); }
+        g.globalCompositeOperation = 'source-over'; g.strokeStyle = 'rgba(120,120,120,1)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w * 0.86, h / 2); g.stroke();
+        g.lineWidth = 0.9; for (let i = 0; i < 4; i++) { const x = w * (0.22 + i * 0.16); g.beginPath(); g.moveTo(x, h / 2); g.lineTo(x + 7, h * 0.2); g.moveTo(x, h / 2); g.lineTo(x + 7, h * 0.8); g.stroke(); }
+      }, false, true));
+      const mat = M.fallLeaf || (M.fallLeaf = this.std('#ffffff', 0, 0.8, { side: THREE.DoubleSide, map: leafTex, alphaTest: 0.5 }));
       const im = new THREE.InstancedMesh(geo, mat, n), d = new THREE.Object3D(), col = new THREE.Color(), pal = ['#8a3a12', '#a5501a', '#6e2a10', '#b8742a', '#5a3a1e'];
       let k = 0;
       for (let i = 0; i < n * 3 && k < n; i++) { const x = (rnd() * 2 - 1) * 19, z = (rnd() * 2 - 1) * 12, q = inBoard(x, z); if (q ? isPath(q.c, q.r) && rnd() < 0.8 : !freeOut(x, z, 0.2)) continue;
@@ -17777,7 +17785,7 @@ if (location.search.includes('selftest')) {
   if (Q.has('losdmg')) for (const k of ['blaster', 'laser', 'rail']) for (const L of CONFIG.towers[k].levels) L.damage *= +Q.get('losdmg');
   const RES = { none: [], mid: ['eco1', 'eco5', 'bl1', 'ca1', 'fr1', 'la1', 'te1', 'ro1', 'ra1', 'bl2', 'ca2'], all: CONFIG.research.map(r => r.id) };
   Meta.save = () => {};
-  const NOP = { list: [], rings: [], flashes: [], burst() {}, smoke() {}, ring() {}, flash() {}, update() {} };
+  const NOP = { list: [], rings: [], flashes: [], burst() {}, smoke() {}, ring() {}, flash() {}, fire() {}, update() {} };
   const BOTS = { good: { max: 99 }, mid: { max: 8 }, lazy: { max: 5 } };
   const SEQ = ['blaster', 'cannon', 'frost', 'blaster', 'laser', 'tesla', 'cannon', 'rocket', 'plasma', 'rail', 'flak', 'booster', 'laser', 'tesla', 'rocket', 'cannon', 'plasma', 'rail', 'blaster', 'laser', 'booster', 'tesla', 'rocket', 'rail', 'frost', 'cannon', 'laser'];
   function cover(g, c, r, rad) { let n = 0; const R = Math.ceil(rad); for (let y = r - R; y <= r + R; y++) for (let x = c - R; x <= c + R; x++) if ((x - c) ** 2 + (y - r) ** 2 <= rad * rad && g.map.isPath(x, y)) n++; return n; }
