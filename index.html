@@ -11235,7 +11235,7 @@ const R3D = {
     this.uTint = { value: new THREE.Color(1, 1, 1) }; this.uSat = { value: 1 }; this.uSnow = { value: 0 };
     this.addCloudShadows(this.matGround, 1); this.addCloudShadows(this.matRoad, 0.16); this.addCloudShadows(M.tuft, 0.9);
     this.addTerrainDetail(this.matGround);
-    this.addTopSnow(M.leaf2); this.addTopSnow(M.rock2); this.addTopSnow(M.panel, 0.95); this.addPuddles(this.matRoad);
+    this.addTopSnow(M.leaf2, 1, true); this.addTopSnow(M.rock2); this.addTopSnow(M.panel, 0.95); this.addPuddles(this.matRoad);
     // Felsen: Gesteinsmaserung, Farbflecken und feines Relief statt glatter Einfarb-Brocken (nach dem Schnee, der darauf aufbaut)
     this.stoneMat(M.rock); this.stoneMat(M.rock2);
     // Geister-Material für die Bauvorschau
@@ -11332,8 +11332,8 @@ const R3D = {
     };
   },
   /** Schneehauben auf Baumkronen und Felsen (nur nach oben zeigende Flächen), Stärke = Schnee der Karte */
-  addTopSnow(mat, k = 1) {
-    mat.customProgramCacheKey = () => 'topSnow' + k;
+  addTopSnow(mat, k = 1, tier = false) {
+    mat.customProgramCacheKey = () => 'topSnow' + k + (tier ? 't' : '');
     const patchy = k < 1;   // Solarpaneele: Schnee nur fleckig und an der Unterkante, die Zellen bleiben sichtbar
     mat.onBeforeCompile = sh => {
       sh.uniforms.uSnow = this.uSnow; sh.uniforms.uCloud = { value: this.texCloud };
@@ -11354,6 +11354,7 @@ const R3D = {
         .replace('#include <color_fragment>', `#include <color_fragment>
           if (uSnow > 0.0) { float sp = 1.0;
             ${patchy ? 'float sn = texture2D(uCloud, vSW.xz * 0.9 + 0.21).r * 0.7 + texture2D(uCloud, vSW.xz * 2.7 + 0.6).r * 0.3; sp = smoothstep(0.55, 0.7, sn) * 0.85;' : 'sp = 0.75 + 0.25 * smoothstep(0.2, 0.7, texture2D(uCloud, vSW.xz * 0.5 + 0.4).r);'}
+            ${tier ? '#ifdef USE_MAP\n sp *= smoothstep(0.3, 0.62, vMapUv.y) * (0.45 + 0.55 * smoothstep(0.35, 0.75, texture2D(map, vMapUv).g));\n #endif' : ''}
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.88, 0.94), min(1.0, uSnow * 1.3) * ${k.toFixed(2)} * sp * smoothstep(0.3, 0.75, vUp)); }`);
     };
   },
@@ -12970,7 +12971,7 @@ const R3D = {
     desert: { tint: '#f0aa76', sat: 0.06, dry: 0.25, blight: 0.35, sand: 0.85, leaf: [0.16, 0.06, 0.35, 0.2],  pine: [0.2, 0.3, 0.15],   bush: [0.1, 0.25, 0.2],  tuft: [0.09, 0.3, 0.55], rock: '#a07c5c', trunk: '#5a4430', road: '#bca88e', trees: 0.3 },
     snow:   { tint: '#ffffff', sat: 0.6, dry: 0.2,  leaf: [0.4, 0.05, 0.2, 0.55],   pine: [0.4, 0.28, 0.17],   bush: [0.4, 0.12, 0.6],   tuft: [0.12, 0.15, 0.55], rock: '#9aa1aa', trunk: '#4a3a2c', road: '#8e8a86', trees: 0.85, snow: 0.7, pineP: 0.7, blight: 0.2 },
     wet:    { tint: '#c8c8c2', sat: 0.4, dry: 0.35, blight: 0.65, leaf: [0.25, 0.08, 0.45, 0.15], pine: [0.3, 0.22, 0.08],  bush: [0.2, 0.25, 0.11],  tuft: [0.12, 0.18, 0.42], rock: '#666a6e', trunk: '#3e2e22', road: '#94918c', trees: 0.9, pineP: 0.35 },
-    ash:    { tint: '#bcb6b0', sat: 0.08, dry: 0, leaf: [0.07, 0.03, 0.12, 0.13], pine: [0.08, 0.1, 0.1],   bush: [0.07, 0.1, 0.13],  tuft: [0.08, 0.12, 0.45], rock: '#5c5956', trunk: '#3a3029', road: '#9a968f', trees: 0.75, blight: 1, pineP: 0.12 },
+    ash:    { tint: '#bcb6b0', sat: 0.08, dry: 0, leaf: [0.07, 0.03, 0.12, 0.13], pine: [0.08, 0.1, 0.1],   bush: [0.07, 0.1, 0.13],  tuft: [0.08, 0.12, 0.45], rock: '#5c5956', trunk: '#3a3029', road: '#9a968f', trees: 0.75, blight: 1, pineP: 0 },
   },
   applyLook(def) {
     const L = this.look = this.LOOKS[def.look] || this.LOOKS.day, B = this.biome = this.BIOMES[def.biome] || this.BIOMES.green;
@@ -13121,7 +13122,7 @@ const R3D = {
         || [[-13.6, -hh - 1], [13.6, -hh - 1], [-13.6, hh + 2.6], [13.6, hh + 2.6]].some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 1.8)) continue;
       const v = rnd();
       if (BIO !== this.BIOMES.snow && rnd() < 0.07) { (rnd() < 0.75 ? traps : wrecks).push({ x, z, s: 0.8 + rnd() * 0.5, ry: rnd() * TAU }); continue; }
-      if (v < 0.62 * BIO.trees) trees.push({ x, z, s: 0.8 + rnd() * 0.8, pine: rnd() < (BIO.pineP || 0.45) });
+      if (v < 0.62 * BIO.trees) trees.push({ x, z, s: 0.8 + rnd() * 0.8, pine: rnd() < (BIO.pineP ?? 0.45) });
       else if (v < 0.74 + (1 - BIO.trees) * 0.15) rocks.push({ x, z, s: 0.6 + rnd() * 1.2 });
       else bushes.push({ x, z, s: 0.7 + rnd() * 0.7 });
     }
@@ -13253,6 +13254,22 @@ const R3D = {
     // Tannen: vier Etagen mit hängenden, leicht unregelmäßigen Zweigkränzen
     const cones = [];
     for (const t of pines) for (let k = 0; k < 4; k++) cones.push({ x: t.x, y: (0.36 + k * 0.19) * t.s, z: t.z, s: (0.36 - k * 0.075) * t.s, h: rnd() });
+    if (!this.texNeedle) {   // Nadelkleid: feine, schräg hängende Nadelbüschel und ein ausgefranster Saum statt glatter Kegelhaut
+      const nr = seededRandom(515);
+      this.texNeedle = this.canvasTex(256, 256, (g, w, h) => {
+        g.fillStyle = 'rgb(140,140,140)'; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 2600; i++) { const x = nr() * w, y = nr() * h, L = 5 + nr() * 11, a = Math.PI / 2 + (nr() - 0.5) * 0.9, v = Math.round(80 + nr() * 175 * (0.6 + 0.4 * (1 - y / h)));
+          g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 0.8 + nr() * 1.2; g.beginPath();
+          for (const dx of [0, -w, w]) { g.moveTo(x + dx, y); g.lineTo(x + dx + Math.cos(a) * L * 0.5, y + Math.sin(a) * L); } g.stroke(); }
+        // Saum: unregelmäßige Nadelspitzen am unteren Rand (Alpha), damit die Etagen nicht wie Röcke aussehen
+        const id = g.getImageData(0, 0, w, h), d = id.data;
+        for (let x = 0; x < w; x++) { const e = 14 + 10 * Math.abs(Math.sin(x * 0.19)) + 9 * nr() + 6 * Math.sin(x * 0.047);
+          for (let y = 0; y < h; y++) { const i = (y * w + x) * 4; d[i + 3] = y > h - e ? 0 : 255; if (y > h - e - 18) { const f = (y - (h - e - 18)) / 18; d[i] *= 1 - 0.3 * f; d[i + 1] *= 1 - 0.3 * f; d[i + 2] *= 1 - 0.3 * f; } } }
+        g.putImageData(id, 0, 0);
+      }, true, false);
+      this.texNeedle.repeat.set(5, 1); this.texNeedle.wrapT = THREE.ClampToEdgeWrapping;
+      Object.assign(M.leaf2, { map: this.texNeedle, bumpMap: this.texNeedle, bumpScale: 1.2, alphaTest: 0.5, side: THREE.DoubleSide }); M.leaf2.needsUpdate = true;
+    }
     const pi = inst(this.g('pine2', () => this.pineGeo()), M.leaf2, cones, (c, d) => { d.position.set(c.x, c.y, c.z); d.scale.set(c.s, c.s * 1.0, c.s); d.rotation.set(0, c.h * 6, 0); });
     if (pi) cones.forEach((c, i) => pi.setColorAt(i, col.setHSL(B.pine[0] + c.h * 0.05, B.pine[1], B.pine[2] + c.h * 0.06)));
     // Felsen
@@ -13392,9 +13409,12 @@ const R3D = {
       const lavaTex = this.texLava || (this.texLava = this.canvasTex(128, 64, (g, w, h) => {
         const id = g.createImageData(w, h), d = id.data;
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-          const u = x / w, t = Math.max(0, 1 - Math.abs((y + 0.5) / h * 2 - 1));
+          const u = x / w, t0 = Math.max(0, 1 - Math.abs((y + 0.5) / h * 2 - 1));
+          // ausgefranster Rand und verkrustete Abschnitte, an denen die Glut unter dunkler Schlacke verschwindet
+          const t = Math.max(0, Math.min(1, t0 + (0.1 * Math.sin(u * TAU * 17 + 2 * Math.sin(u * TAU * 41)) + 0.05 * Math.sin(u * TAU * 53 + (y > h / 2 ? 1.7 : 0))) * (1 - t0)));
+          const n1 = Math.sin(u * TAU * 2 + 1.3) * 0.6 + Math.sin(u * TAU * 5 + 0.4) * 0.4, crust = Math.min(1, Math.max(0, (n1 - 0.42) * 3.5));
           const core = 0.3 + 0.12 * Math.sin(u * TAU * 3 + Math.sin(u * TAU * 7) * 1.3) + 0.05 * Math.sin(u * TAU * 11);
-          const hot = Math.min(1, Math.max(0, (t - (1 - core)) / core)), mid = Math.min(1, t / 0.55), al = Math.min(1, t / 0.42), i = (y * w + x) * 4;
+          const hot = Math.min(1, Math.max(0, (t - (1 - core)) / core)) * (1 - crust) * (0.8 + 0.2 * Math.sin(u * TAU * 9)), mid = Math.min(1, t / 0.55) * (1 - 0.5 * crust), al = Math.min(1, t / 0.42) * (1 - 0.2 * crust), i = (y * w + x) * 4;
           d[i] = 255 * (0.42 + 0.58 * mid); d[i + 1] = 255 * Math.min(1, 0.04 + 0.3 * mid * mid + 0.55 * hot); d[i + 2] = 255 * Math.min(1, 0.01 + 0.04 * mid + 0.42 * hot * hot); d[i + 3] = 255 * al * al * (3 - 2 * al);
         }
         g.putImageData(id, 0, 0);
@@ -13432,6 +13452,7 @@ const R3D = {
           }
           base += P.length * 2; }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((v, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(idx); return g; };
+      for (const P of ribbons) for (let i = 1; i < P.length - 1; i += 2) if (P[i][2] > 0.03) this.lavaPts.push([P[i][0], (H ? H(P[i][0], P[i][1]) : 0) + 0.02, P[i][1]]);   // Funkenquellen
       if (ribbons.length) [[ribbon(3.2, 0.1, 0.016), halo, 1, 'lavaHalo'], [ribbon(1.5, 0.045, 0.018), glow, 2, 'lavaGlow'], [ribbon(0.55, 0.004, 0.021), lava, 3, 'lava']].forEach(([g, m, ro, nm]) => { const me = new THREE.Mesh(g, m); me.renderOrder = ro; me.name = nm; W3.add(me); });
       for (const v of spots(4, deco, 1.2)) { this.braziers.push([v.x, v.z, 0.04, 1.3]); this.stacks.push({ x: v.x, y: 0.1, z: v.z, v: 0.5 + rnd() * 0.4, vent: true }); }
     } else if (B === BI.desert) {
@@ -14308,7 +14329,7 @@ const R3D = {
   /** Wehrmauer statt Zaun, Bastionstürme mit Feuerschalen, Dom-Manufaktur mit Strebepfeilern, Turmspitzen, Rosette und Schloten, Ruinen im Umland */
   buildGothic(W3, map, rnd, { nearPath, coreX, coreZ, p0 }) {
     const K = this.gothicKit(), hw = COLS / 2, hh = ROWS / 2, b = this.builder(), entryZ = p0[1] + 0.5 - hh;
-    this.braziers = []; this.stacks = [];
+    this.braziers = []; this.stacks = []; this.lavaPts = [];
     const R2 = seededRandom(hashStr(map.def.id) + 404);
     // ---- Wehrmauer mit Zinnen und Pfeilern ----
     const posts = [], spans = [];
@@ -15856,6 +15877,15 @@ const R3D = {
       this.addGlow(hx, hy + 0.02 * s, hz, 0.11 * s, 1, 0.66, 0.28, lampA * 1.2 * fl);
       for (let k = 0; k < 3; k++) { const j = Math.sin(tt * (9 + k * 3) + i * 2.1 + k) * 0.018 * s; this.addGlow(hx + j, hy + (0.05 + k * 0.065) * s * fl, hz - j * 0.6, (0.1 - k * 0.024) * s * (0.85 + 0.3 * fl), 1, 0.6 - k * 0.16, 0.22 - k * 0.07, (0.62 - k * 0.15) * Math.min(1, lampA * 1.6)); }
       for (let k = 0; k < 2; k++) { const ph = (tt * 0.8 + k * 0.5 + i * 0.37 + hz * 0.1) % 1; this.addGlow(hx + Math.sin(i * 3 + k * 2 + tt * 2.3) * 0.05 * s, hy + (0.06 + ph * 0.5) * s, hz + Math.cos(i * 5 + k + tt * 1.9) * 0.04 * s, 0.04 * s, 1, 0.6, 0.2, (1 - ph) * 0.9); }
+    }
+    // Glutfunken steigen aus den Lavarissen auf
+    if (this.lavaPts && this.lavaPts.length) {
+      const LP = this.lavaPts, nL = LP.length, nE = Math.min(90, nL * 2);
+      for (let i = 0; i < nE; i++) {
+        const sp = 0.32 + (i % 5) * 0.05, cyc = tt * sp + i * 0.618, ph = cyc % 1, q = LP[(Math.floor(cyc) * 7 + i * 13) % nL];
+        const fl = 0.7 + 0.3 * Math.sin(tt * 17 + i * 3.1), dx = Math.sin(i * 2.3 + tt * 0.9) * 0.12 * ph, dz = Math.cos(i * 1.7 + tt * 0.7) * 0.1 * ph;
+        this.addGlow(q[0] + dx + ph * 0.18, q[1] + ph * (0.7 + (i % 3) * 0.2), q[2] + dz, 0.03 + 0.02 * (1 - ph), 1, 0.45 - ph * 0.25, 0.1, 0.9 * fl * Math.min(1, ph * 6) * (1 - ph) * (1 - ph));
+      }
     }
     // Rauch aus den Schloten der Dom-Manufaktur
     if (this.stacks && this.stacks.length) {
