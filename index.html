@@ -6450,6 +6450,7 @@ const CONFIG = {
 
   buildDistance: 2,      // Türme dürfen max. so viele Felder vom Pfad entfernt stehen
   startLives: 20,
+  losR: 0.52,            // Schusslinie: Breite (in Feldern) um andere Türme, die Direktfeuer blockiert
   sellRefund: 0.7,       // 70 % des investierten Geldes beim Verkauf
 
   difficulties: {
@@ -6509,10 +6510,10 @@ const CONFIG = {
       description: 'Leichte Geschützbastion. Günstig, schnelle Schüsse, wenig Schaden – trifft immer nur ein Ziel.',
       canHitFlying: true, projectileSpeed: 11, projectileColor: '#fff36b', projectileSize: 3,
       levels: [
-        { cost: 50,  damage: 8,  range: 2.6, fireRate: 3.0 },
-        { cost: 40,  damage: 11, range: 2.8, fireRate: 3.5 },
-        { cost: 70,  damage: 16, range: 3.0, fireRate: 4.2 },
-        { cost: 120, damage: 24, range: 3.3, fireRate: 5.0 },
+        { cost: 50,  damage: 9,  range: 2.6, fireRate: 3.0 },   // Direktfeuer: etwas mehr Schaden als Ausgleich für die Schusslinien-Regel
+        { cost: 40,  damage: 13, range: 2.8, fireRate: 3.5 },
+        { cost: 70,  damage: 18, range: 3.0, fireRate: 4.2 },
+        { cost: 120, damage: 28, range: 3.3, fireRate: 5.0 },
       ],
     },
     cannon: {
@@ -6573,10 +6574,10 @@ const CONFIG = {
       description: 'Gaußgeschütz auf schwerem Sockel. Sehr große Reichweite, langsames Nachladen. Der Schuss durchschlägt alle Bestien in einer Linie und ignoriert Panzerung.',
       canHitFlying: true,
       levels: [
-        { cost: 240, damage: 90,  range: 6.5, fireRate: 0.32 },
-        { cost: 170, damage: 135, range: 7.0, fireRate: 0.36 },
-        { cost: 280, damage: 200, range: 7.5, fireRate: 0.4 },
-        { cost: 420, damage: 300, range: 8.0, fireRate: 0.45 },
+        { cost: 240, damage: 108, range: 6.5, fireRate: 0.32 },
+        { cost: 170, damage: 162, range: 7.0, fireRate: 0.36 },
+        { cost: 280, damage: 240, range: 7.5, fireRate: 0.4 },
+        { cost: 420, damage: 360, range: 8.0, fireRate: 0.45 },
       ],
     },
     booster: {
@@ -6632,10 +6633,10 @@ const CONFIG = {
       canHitFlying: true, maxHeat: 2.5,
       // damage = Schaden pro Sekunde, ramp = Aufheizen (+x Schadensfaktor pro Sekunde bis maxHeat)
       levels: [
-        { cost: 200, damage: 30, range: 4.5, ramp: 0.5 },
-        { cost: 150, damage: 45, range: 5.0, ramp: 0.65 },
-        { cost: 250, damage: 65, range: 5.5, ramp: 0.8 },
-        { cost: 400, damage: 95, range: 6.0, ramp: 1.0 },
+        { cost: 200, damage: 36, range: 4.5, ramp: 0.5 },
+        { cost: 150, damage: 54, range: 5.0, ramp: 0.65 },
+        { cost: 250, damage: 78, range: 5.5, ramp: 0.8 },
+        { cost: 400, damage: 114, range: 6.0, ramp: 1.0 },
       ],
     },
   },
@@ -8800,7 +8801,7 @@ class Tower {
   get sellValue() { return Math.floor(this.invested * (CONFIG.sellRefund + (MODS.sell || 0))); }
 
   findTarget(enemies) {
-    const range = this.range; let best = null, bestVal = -Infinity;
+    const range = this.range; let best = null, bestVal = -Infinity, blk = false;
     for (const e of enemies) {
       if (!e.alive || (e.flying && !this.cfg.canHitFlying) || (this.cfg.airOnly && !e.flying) || e.hidden) continue;
       const d2 = dist2(this.x, this.y, e.x, e.y), rr2 = (range + e.radius * 0.5) ** 2;
@@ -8813,16 +8814,23 @@ class Tower {
         default: v = e.traveled;
       }
       if (this.cfg.airFirst && e.flying) v += 1e9;
-      if (v > bestVal && (!this.needLos || e.flying || this.losClear(e))) { bestVal = v; best = e; }
+      if (v > bestVal) { if (!this.needLos || e.flying || this.losClear(e)) { bestVal = v; best = e; } else blk = true; }
     }
+    if (blk && !best) this.losHint(); else this._blk0 = 0;
     return best;
+  }
+  /** Ziele in Reichweite, aber alle hinter anderen Türmen: kurzer Hinweis über dem Turm (höchstens alle 12 s, pro Spiel begrenzt) */
+  losHint() {
+    const G = this.g || (typeof game !== 'undefined' ? game : null); if (!G || G.demo || G.selftest || !G.stats) return;
+    const now = G.stats.time || 0; if (!this._blk0) { this._blk0 = now || 0.001; return; }
+    if (now - this._blk0 > 1.2 && now > (this._blkMsg || 0) && (G._blkN || 0) < 10) { G._blkN = (G._blkN || 0) + 1; this._blkMsg = now + 12; this._blk0 = 0; G.floatText(this.x, this.y - 34, '⛔ Schusslinie blockiert', '#ff9a7a', 12); }
   }
   /** Direktfeuer (Laser, Blaster, Railgun) braucht freie Schusslinie: kein anderer Turm darf zwischen Turm und Bodenbestie stehen */
   get needLos() { return this.type === 'laser' || this.type === 'blaster' || this.type === 'rail'; }
   losClear(e) {
-    const ax = this.x, ay = this.y, dx = e.x - ax, dy = e.y - ay, L2 = dx * dx + dy * dy; if (L2 < 1 || typeof game === 'undefined' || !game) return true;
-    const R2 = (T * 0.52) ** 2;   // ganze Modellbreite samt seitlicher Läufe, damit der Strahl nie sichtbar durch einen Nachbarturm geht
-    for (const o of game.towers) {
+    const G = this.g || (typeof game !== 'undefined' ? game : null), ax = this.x, ay = this.y, dx = e.x - ax, dy = e.y - ay, L2 = dx * dx + dy * dy; if (L2 < 1 || !G) return true;
+    const R2 = (T * CONFIG.losR) ** 2;   // ganze Modellbreite samt seitlicher Läufe, damit der Strahl nie sichtbar durch einen Nachbarturm geht
+    for (const o of G.towers) {
       if (o === this || o.cfg.kind === 'wall') continue;
       const t = ((o.x - ax) * dx + (o.y - ay) * dy) / L2; if (t <= 0.02 || t >= 0.98) continue;
       const px = ax + dx * t - o.x, py = ay + dy * t - o.y; if (px * px + py * py < R2) return false;
@@ -9649,6 +9657,10 @@ const Meta = {
     const p = this.load(), tm = p.tm || (p.tm = {}), n = tm[type] = (tm[type] || 0) + 1, v = this.mLv(n);
     const G = g.mstGain || (g.mstGain = {}); G[type] = (G[type] || 0) + 1;
     if (v > this.mLv(n - 1)) { g.mst[type] = v; this.save(); if (g.masteryUp) g.masteryUp(type, v, t); }
+    else { // „fast geschafft“: einmal pro Spiel und Typ, wenn der nächste Rang greifbar ist
+      const K = CONFIG.mastery.kills, nx = K[v], pv = v ? K[v - 1] : 0, N = g.mstNear || (g.mstNear = {});
+      if (nx && !N[type] && nx - n <= Math.min(120, Math.max(10, Math.round((nx - pv) * 0.1))) && typeof UI !== 'undefined') { N[type] = 1; UI.toast({ id: 'mstn_' + type, icon: '🎯', name: CONFIG.towers[type].name + ': ' + CONFIG.mastery.names[v] + ' in Reichweite', desc: 'Noch ' + fmt(nx - n) + ' Abschüsse bis zum nächsten Meisterschafts-Rang (' + UI.mstBonus(type, v + 1) + ')', kicker: 'Turm-Meisterschaft · fast geschafft' }); }
+    }
   },
   onKill(g, e) { if (!g.meta) return; const s = this.load().stats; s.kills++; if (e.boss) s.bosses++; if (e.gold) s.goldKills = (s.goldKills || 0) + 1; },
   onBuild(g, t) {
@@ -9741,7 +9753,7 @@ const SaveGame = {
     for (const id of d.relics || []) g.applyRelic(id, false);
     for (const q of d.towers) {
       if (!g.tcfg[q.type] || !g.map.canBuild(q.c, q.r) || g.towerAt(q.c, q.r)) continue;
-      const t = new Tower(q.type, q.c, q.r);
+      const t = new Tower(q.type, q.c, q.r); t.g = g;
       t.level = Math.min(q.l, t.maxLevel); t.invested = q.inv; t.targetMode = q.m || 'first'; t.damageDealt = q.dmg || 0; t.bonusDealt = q.bd || 0; t.kills = q.k || 0; t.spec = q.sp || null; t.dropAnim = 0; t.vet = CONFIG.vet.kills.filter(k => t.kills >= k).length;
       g.towers.push(t); if (g.map.open) g.map.setBlocked(q.c, q.r, true);
     }
@@ -9890,7 +9902,7 @@ class Game {
     const newType = this.chal === 'tower3' && type !== 'wall' && !this.chalTypes.includes(type);
     if (newType && this.chalTypes.length >= 3) { this.floatText((c + 0.5) * T, (r + 0.5) * T, 'Herausforderung: nur 3 Turmtypen', '#ff9a6a', 12); this.sfx('error'); return false; }
     this.money -= cost;
-    const t = new Tower(type, c, r);
+    const t = new Tower(type, c, r); t.g = this;
     this.towers.push(t); this.stats.built++;
     if (newType) { this.chalTypes.push(type); this.applyChalTypes(); this.floatText((c + 0.5) * T, (r + 0.5) * T - 22, '🎲 Turmtyp ' + this.chalTypes.length + '/3: ' + CONFIG.towers[type].name, '#ffb070', 13); }
     if (this.map.open) this.map.setBlocked(c, r, true);
@@ -17417,6 +17429,8 @@ requestAnimationFrame(loop);
      weekly=all      alle Wochenevent-Regeln auf der Karte dieser Woche, oder weekly=2026-W50,2026-W51 */
 if (location.search.includes('selftest')) {
   const out = [], Q = new URLSearchParams(location.search);
+  if (Q.has('los')) CONFIG.losR = +Q.get('los');
+  if (Q.has('losdmg')) for (const k of ['blaster', 'laser', 'rail']) for (const L of CONFIG.towers[k].levels) L.damage *= +Q.get('losdmg');
   const RES = { none: [], mid: ['eco1', 'eco5', 'bl1', 'ca1', 'fr1', 'la1', 'te1', 'ro1', 'ra1', 'bl2', 'ca2'], all: CONFIG.research.map(r => r.id) };
   Meta.save = () => {};
   const NOP = { list: [], rings: [], flashes: [], burst() {}, smoke() {}, ring() {}, flash() {}, update() {} };
