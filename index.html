@@ -11123,8 +11123,11 @@ const R3D = {
     // Schmutz/Ölfleck (Multiplikation, weiche unregelmäßige Ränder)
     this.texGrime = this.canvasTex(128, 128, (g, w) => {
       g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, w); g.globalCompositeOperation = 'multiply';
-      for (let i = 0; i < 22; i++) { const a = rnd() * TAU, d = rnd() * 34, x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d, r = 10 + rnd() * 22, gr = g.createRadialGradient(x, y, 0, x, y, r);
-        gr.addColorStop(0, 'rgba(150,138,124,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); }
+      // unregelmäßige, ausgefranste Schmutzschleier statt runder Rußkleckse mit schwarzem Kern
+      for (let i = 0; i < 34; i++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * 44, x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d, r = 5 + rnd() * 15, gr = g.createRadialGradient(x, y, 0, x, y, r);
+        gr.addColorStop(0, 'rgba(158,146,132,0.3)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); }
+      const ed = g.createRadialGradient(64, 64, 40, 64, 64, 64); ed.addColorStop(0, 'rgba(255,255,255,0)'); ed.addColorStop(1, 'rgba(255,255,255,1)');
+      g.globalCompositeOperation = 'source-over'; g.fillStyle = ed; g.fillRect(0, 0, w, w);
     }, false, false);
     // weiche runde Lichtflecken / Glühen
     this.texGlow = this.canvasTex(128, 128, (g, w) => {
