@@ -13320,24 +13320,53 @@ const R3D = {
       pools(road, m, 0.026, 0.5, quad);
       this.puddles = road.concat(ground.filter(q => inBoard(q.x, q.z)));
     } else if (B === BI.ash) {
-      // Asche: glühende Lavarisse mit verkohltem Rand, dazu rauchende Spalten
-      const lava = M.lava || (M.lava = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.62, 0.1) }));
-      const halo = M.lavaHalo || (M.lavaHalo = new THREE.MeshBasicMaterial({ color: '#2a0d04', transparent: true, opacity: 0.55, depthWrite: false, alphaMap: this.texSoft, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-      const quad = this.g('bioQuad', () => { const q = new THREE.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2); return q; });
-      const b = this.builder(), hb = this.builder(), starts = spots(34, deco, 0.4);
-      const crack = (x, z, a, w, n) => {
-        for (let i = 0; i < n; i++) {
-          const L = 0.22 + rnd() * 0.3, nx = x + Math.cos(a) * L, nz = z + Math.sin(a) * L, q = inBoard(nx, nz);
-          if (q ? !deco(q.c, q.r) : !freeOut(nx, nz, 0.3)) break;
-          const ww = w * (1 - i / (n + 2));
-          b.add(lava, quad, (x + nx) / 2, 0.02, (z + nz) / 2, 0, -a, 0, L + ww, 1, ww);
-          hb.add(halo, quad, (x + nx) / 2, 0.017, (z + nz) / 2, 0, -a, 0, L + 0.3, 1, 0.12 + ww * 5);
-          if (rnd() < 0.22 && n - i > 3) crack(nx, nz, a + (rnd() < 0.5 ? 1 : -1) * (0.5 + rnd() * 0.6), ww * 0.7, Math.floor((n - i) * 0.6));
-          x = nx; z = nz; a += (rnd() - 0.5) * 0.9;
+      // Asche: glühende Lavarisse als durchgehende, sich verjüngende Bänder – weißgelber Kern, orange Flanken, dunkelrot auslaufender Rand,
+      // darum ein additiver Hitzeschein und ein verkohlter Saum (statt aneinandergereihter Rechtecke)
+      const band = this.texBand || (this.texBand = this.canvasTex(4, 64, (g, w, h) => { for (let y = 0; y < h; y++) { const t = 1 - Math.abs((y + 0.5) / h * 2 - 1), v = Math.round(255 * t * t * (3 - 2 * t)); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, y, w, 1); } }, true, false));
+      const lavaTex = this.texLava || (this.texLava = this.canvasTex(128, 64, (g, w, h) => {
+        const id = g.createImageData(w, h), d = id.data;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const u = x / w, t = Math.max(0, 1 - Math.abs((y + 0.5) / h * 2 - 1));
+          const core = 0.3 + 0.12 * Math.sin(u * TAU * 3 + Math.sin(u * TAU * 7) * 1.3) + 0.05 * Math.sin(u * TAU * 11);
+          const hot = Math.min(1, Math.max(0, (t - (1 - core)) / core)), mid = Math.min(1, t / 0.55), al = Math.min(1, t / 0.42), i = (y * w + x) * 4;
+          d[i] = 255 * (0.42 + 0.58 * mid); d[i + 1] = 255 * Math.min(1, 0.04 + 0.3 * mid * mid + 0.55 * hot); d[i + 2] = 255 * Math.min(1, 0.01 + 0.04 * mid + 0.42 * hot * hot); d[i + 3] = 255 * al * al * (3 - 2 * al);
         }
+        g.putImageData(id, 0, 0);
+      }, true, false));
+      const off = (f) => ({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f });
+      const lava = M.lava || (M.lava = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 1.55, 1.3), map: lavaTex, ...off(-4) }));
+      const glow = M.lavaGlow || (M.lavaGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.24, 0.05, 0.01), map: band, blending: THREE.AdditiveBlending, ...off(-3) }));
+      const halo = M.lavaHalo || (M.lavaHalo = new THREE.MeshBasicMaterial({ color: '#1e0a04', opacity: 0.62, alphaMap: band, ...off(-2) }));
+      const starts = spots(28, deco, 0.4), ribbons = [], H = this.groundH;
+      const crack = (x, z, a, w, n) => {
+        const pts = [[x, z, w * 0.35]];
+        for (let i = 0; i < n; i++) {
+          const L = 0.13 + rnd() * 0.2, nx = x + Math.cos(a) * L, nz = z + Math.sin(a) * L, q = inBoard(nx, nz);
+          if (q ? !deco(q.c, q.r) : !freeOut(nx, nz, 0.3)) break;
+          const ww = w * (1 - i / (n + 2)) * (0.75 + rnd() * 0.5);
+          pts.push([nx, nz, ww]);
+          if (rnd() < 0.22 && n - i > 3) crack(nx, nz, a + (rnd() < 0.5 ? 1 : -1) * (0.5 + rnd() * 0.6), ww * 0.7, Math.floor((n - i) * 0.55));
+          x = nx; z = nz; a += (rnd() - 0.5) * 1.25;
+        }
+        if (pts.length < 2) return;
+        pts[pts.length - 1][2] *= 0.12;
+        // einmal glätten (Chaikin), Zickzack bleibt erkennbar, Enden bleiben fest
+        let P = pts; for (let k = 0; k < 1; k++) { const Q = [P[0]]; for (let i = 0; i < P.length - 1; i++) { const A = P[i], B2 = P[i + 1]; Q.push(A.map((v, j) => v * 0.75 + B2[j] * 0.25), A.map((v, j) => v * 0.25 + B2[j] * 0.75)); } Q.push(P[P.length - 1]); P = Q; }
+        ribbons.push(P);
       };
-      for (const st of starts) crack(st.x, st.z, rnd() * TAU, 0.05 + rnd() * 0.045, 9 + Math.floor(rnd() * 10));
-      W3.add(hb.build('lavaHalo', false)); W3.add(b.build('lava', false));
+      for (const st of starts) crack(st.x, st.z, rnd() * TAU, 0.05 + rnd() * 0.045, 13 + Math.floor(rnd() * 14));
+      /** Band entlang aller Risse: Breite = w·wk + wa, liegt dem Gelände auf */
+      const ribbon = (wk, wa, y) => { const pos = [], uv = [], idx = []; let base = 0;
+        for (const P of ribbons) { let s = 0;
+          for (let i = 0; i < P.length; i++) { const A = P[Math.max(0, i - 1)], C = P[Math.min(P.length - 1, i + 1)], dx = C[0] - A[0], dz = C[1] - A[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, w = P[i][2] * wk + wa;
+            if (i) s += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+            const gy = y + (H ? H(P[i][0], P[i][1]) : 0);
+            pos.push(P[i][0] + nx * w, gy, P[i][1] + nz * w, P[i][0] - nx * w, gy, P[i][1] - nz * w); uv.push(s / 1.3, 0, s / 1.3, 1);
+            if (i) { const o = base + (i - 1) * 2; idx.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); }
+          }
+          base += P.length * 2; }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((v, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(idx); return g; };
+      if (ribbons.length) [[ribbon(3.2, 0.1, 0.016), halo, 1, 'lavaHalo'], [ribbon(1.5, 0.045, 0.018), glow, 2, 'lavaGlow'], [ribbon(0.55, 0.004, 0.021), lava, 3, 'lava']].forEach(([g, m, ro, nm]) => { const me = new THREE.Mesh(g, m); me.renderOrder = ro; me.name = nm; W3.add(me); });
       for (const v of spots(4, deco, 1.2)) { this.braziers.push([v.x, v.z, 0.04, 1.3]); this.stacks.push({ x: v.x, y: 0.1, z: v.z, v: 0.5 + rnd() * 0.4, vent: true }); }
     } else if (B === BI.desert) {
       // Wüste: Dünen im Umland, halb verschüttete Rohrleitungen
@@ -15977,7 +16006,7 @@ const R3D = {
     if ((this.bigFx && this.bigFx.length) || this.nkFlash > 0) this.updBigFx(realDt);
     if (this.M && this.M.water) this.M.water.normalMap.offset.set(this.time * 0.012, this.time * 0.007); if (this.uWT) this.uWT.value = this.time;
     if (this.lmFx) this.updLandmarkFx();
-    if (this.M && this.M.lava) { const k = 0.74 + 0.18 * Math.sin(this.time * 1.3) + 0.08 * Math.sin(this.time * 3.7 + 1); this.M.lava.color.setRGB(2.25 * k, 0.52 * k, 0.08 * k); }   // Lava atmet langsam
+    if (this.M && this.M.lava) { const k = 0.74 + 0.18 * Math.sin(this.time * 1.3) + 0.08 * Math.sin(this.time * 3.7 + 1); this.M.lava.color.setRGB(1.9 * k, 1.55 * k, 1.3 * k); if (this.M.lavaGlow) this.M.lavaGlow.color.setRGB(0.24 * k, 0.05 * k, 0.01 * k); }   // Lava atmet langsam
     this.sync(game, dt);
     this.updateCamera(game, realDt);
     this.grade.uniforms.uRed.value = Math.max(0, game.flash) * (Settings.get('flash') ? 1.6 : 0.45); this.grade.uniforms.uTime.value = this.time;
