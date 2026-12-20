@@ -14063,12 +14063,38 @@ const R3D = {
       g.fillStyle = e; g.fillRect(0, 0, w, w); g.save(); g.translate(w, 0); g.rotate(Math.PI / 2); g.fillStyle = e; g.fillRect(0, 0, w, w); g.restore();
     });
     const plates = new THREE.InstancedMesh(this.g('plate', () => new THREE.BoxGeometry(0.93, 0.05, 0.93)), this.std('#ffffff', 0.1, 0.82, { envMapIntensity: 0.8, map: this.texConcrete }), cells.length);
-    const col = new THREE.Color(), rnd = seededRandom(5), dq = new THREE.Object3D();
+    const col = new THREE.Color(), rnd = seededRandom(5), dq = new THREE.Object3D(), vr = seededRandom(77), dq2 = new THREE.Object3D();
     cells.forEach(([c, r], i) => {
       dq.position.set(c + 0.5 - COLS / 2, 0.02, r + 0.5 - ROWS / 2); dq.rotation.set(0, Math.floor(rnd() * 4) * Math.PI / 2, 0); dq.updateMatrix(); plates.setMatrixAt(i, dq.matrix);
-      const v = 0.19 + rnd() * 0.045; plates.setColorAt(i, col.setRGB(v * 0.98, v, v * 1.03));
+      const v = 0.19 + rnd() * 0.045, q = vr(); let cr = v * 0.98, cg = v, cb = v * 1.03;
+      if (q < 0.12) { cr *= 0.72; cg *= 0.72; cb *= 0.74; }                 // ölgetränkte Platte
+      else if (q < 0.2) { cr *= 1.12; cg *= 1.0; cb *= 0.86; }               // Rostwasser-Spuren
+      else if (q < 0.27) { cr *= 1.08; cg *= 1.08; cb *= 1.06; }             // neuere, hellere Platte
+      plates.setColorAt(i, col.setRGB(cr, cg, cb));
     });
     plates.receiveShadow = true; W3.add(plates);
+    // Weltweite Abnutzung über alle Platten: großflächige Ruß-/Ölschatten und Rissnetze in einzelnen Zonen (nicht pro Platte wiederholt)
+    plates.material.onBeforeCompile = sh => {
+      sh.uniforms.uCrackW = { value: this.texCrack };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPW = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec3 vPW; uniform sampler2D uCrackW;
+        float ph(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float pn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(ph(i), ph(i + vec2(1, 0)), f.x), mix(ph(i + vec2(0, 1)), ph(i + vec2(1, 1)), f.x), f.y); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+        { float n1 = pn(vPW.xz * 0.32) * 0.65 + pn(vPW.xz * 1.1) * 0.35, n2 = pn(vPW.xz * 0.21 + 7.3);
+          diffuseColor.rgb *= mix(1.0, 0.6, smoothstep(0.55, 0.85, n1));
+          float ck = texture2D(uCrackW, vPW.xz * 0.42).r; diffuseColor.rgb *= mix(1.0, ck, smoothstep(0.58, 0.78, n2) * 0.6); }`);
+    };
+    plates.material.customProgramCacheKey = () => 'openFloor';
+    // Ölflecken und Schmutz oben auf den Platten (Multiplikation)
+    { const spots = []; for (const [c, r] of cells) if (vr() < 0.22) spots.push({ x: c + 0.5 - COLS / 2 + (vr() - 0.5) * 0.6, z: r + 0.5 - ROWS / 2 + (vr() - 0.5) * 0.6, s: 0.45 + vr() * 0.9 });
+      if (spots.length) {
+        const gmat = new THREE.MeshBasicMaterial({ map: this.texGrime, transparent: true, depthWrite: false, toneMapped: false, fog: false, blending: THREE.CustomBlending, blendSrc: 200, blendDst: 202, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+        const dq = this.g('decalQ', () => { const q2 = new THREE.PlaneGeometry(1, 1); q2.rotateX(-Math.PI / 2); return q2; }), gm = new THREE.InstancedMesh(dq, gmat, spots.length);
+        spots.forEach((sp, i) => { dq2.position.set(sp.x, 0.047, sp.z); dq2.rotation.set(0, vr() * TAU, 0); dq2.scale.set(sp.s, 1, sp.s * (0.6 + vr() * 0.6)); dq2.updateMatrix(); gm.setMatrixAt(i, dq2.matrix); });
+        gm.renderOrder = 1; W3.add(gm);
+      } }
     // Felsriegel (nicht bebaubar, Bestien müssen außen herum)
     if (map.rocks && map.rocks.length) {
       const list = [];
