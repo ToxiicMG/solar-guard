@@ -13671,6 +13671,27 @@ const R3D = {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     return g;
   },
+  /** Uferstreifen mit weichem Rand: Band entlang der Linie, uv.x = Weglänge, uv.y = 1 innen … 0 am Außenrand (für eine ausgefranste Alpha-Kante) */
+  softRibbonGeo(pts, width, feather, y) {
+    const pos = [], uv = [], idx = []; let s = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, w = typeof width === 'function' ? width(i / (pts.length - 1)) : width;
+      if (i) s += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]);
+      for (const [k, v] of [[w + feather, 0], [w - feather * 0.5, 1], [-(w - feather * 0.5), 1], [-(w + feather), 0]]) { pos.push(p[0] + nx * k, y, p[1] + nz * k); uv.push(s / 1.6 + (k > 0 ? 0 : 0.37), v); }
+      if (i) { const o = (i - 1) * 4; for (const q of [0, 1, 2]) idx.push(o + q, o + 4 + q, o + q + 1, o + q + 1, o + 4 + q, o + 5 + q); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  },
+  /** Ufer um einen Teich mit weichem, ausgefranstem Außenrand (Fächer innen, Ring nach außen) */
+  softBlobGeo(cx, cz, rx, rz, seed, y, feather, n = 56) {
+    const R = seededRandom(seed), ph = [R() * TAU, R() * TAU, R() * TAU], pos = [cx, y, cz], uv = [0.5, 1], idx = [];
+    for (let i = 0; i <= n; i++) { const a = i / n * TAU, r = 1 + 0.1 * Math.sin(3 * a + ph[0]) + 0.06 * Math.sin(5 * a + ph[1]) + 0.035 * Math.sin(9 * a + ph[2]);
+      for (const [k, v] of [[-feather * 0.5, 1], [feather, 0]]) { pos.push(cx + Math.cos(a) * (rx * r + k), y, cz + Math.sin(a) * (rz * r + k)); uv.push(i / n * 6, v); }
+      if (i) { const o = 1 + (i - 1) * 2; idx.push(0, o + 2, o, o, o + 2, o + 1, o + 1, o + 2, o + 3); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  },
   /** glatte Linie durch Stützpunkte (Catmull-Rom), n Punkte */
   smoothLine(ctrl, n) { const c = new THREE.CatmullRomCurve3(ctrl.map(p => new THREE.Vector3(p[0], 0, p[1]))); return c.getPoints(n).map(v => [v.x, v.z]); },
   /** Palme: geringelter, leicht gebogener Stamm und hängende, gefaltete Wedel */
@@ -13706,13 +13727,20 @@ const R3D = {
     if (!this.LANDMARKS[key]) return;
     const wet = M.shore || (M.shore = this.std('#2a241d', 0, 0.42)), bankC = this.biome === this.BIOMES.desert ? '#6a5236' : this.biome === this.BIOMES.snow ? '#e6eef4' : '#3b3326';
     const bank = M['bank' + bankC] || (M['bank' + bankC] = this.std(bankC, 0, 0.8));
+    // weiche Ufer: ausgefranster Alpha-Rand (Rauschen entlang des Ufers), damit Fluss und Teich im Boden sitzen statt als Streifen darauf
+    const shoreA = this.texShoreA || (this.texShoreA = this.canvasTex(256, 32, (g, w, h) => { const id = g.createImageData(w, h), d = id.data;
+      for (let x = 0; x < w; x++) { const u = x / w, e = 0.45 + 0.14 * Math.sin(u * TAU * 2 + 1.1) + 0.08 * Math.sin(u * TAU * 5 + 0.3) + 0.03 * Math.sin(u * TAU * 11);
+        for (let y = 0; y < h; y++) { const v = 1 - y / (h - 1), t = Math.min(1, Math.max(0, (v - (e - 0.38)) / 0.5)), i = (y * w + x) * 4; d[i] = d[i + 1] = d[i + 2] = 255 * t * t * (3 - 2 * t); d[i + 3] = 255; } }
+      g.putImageData(id, 0, 0); }, true, false));
+    const softM = (key, base) => M[key] || (M[key] = Object.assign(base.clone(), { alphaMap: shoreA, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    const bankS = softM('bankS' + bankC, bank), wetS = softM('shoreS', wet);
     const addMesh = (geo, mat, ro = 0, shadow = false) => { const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.castShadow = shadow; if (ro) m.renderOrder = ro; W3.add(m); return m; };
     const b = this.builder(), rk = M.rock, rockG = this.g('rock2s', () => this.lumpGeo(0.2, 1, 0.3, 0.42, 1.0, 5, true)), box = this.g('lmBox', () => new THREE.BoxGeometry(1, 1, 1));
     const rain = [], fx = [];
     const stones = (cx, cz, rx, rz, n, R, k = 1) => { for (let i = 0; i < n; i++) { const a = R() * TAU, s = (1.3 + R() * 2) * k; b.add(rk, rockG, cx + Math.cos(a) * (rx + 0.12), 0, cz + Math.sin(a) * (rz + 0.1), 0, R() * TAU, 0, s, s * 0.6, s); } };
     const pond = (cx, cz, rx, rz, seed, mat = this.waterMat(), reeds = 10, stoneN = 7) => {
-      addMesh(this.blobGeo(cx, cz, rx + 0.42, rz + 0.3, seed, 0.006), bank);
-      addMesh(this.blobGeo(cx, cz, rx + 0.16, rz + 0.12, seed, 0.012), wet);
+      addMesh(this.softBlobGeo(cx, cz, rx + 0.36, rz + 0.26, seed, 0.006, 0.3), bankS, 1);
+      addMesh(this.softBlobGeo(cx, cz, rx + 0.12, rz + 0.09, seed, 0.012, 0.14), wetS, 2);
       addMesh(this.blobGeo(cx, cz, rx, rz, seed, 0.022), mat);
       const R = seededRandom(seed + 5);
       for (let i = 0; i < reeds; i++) { const a = R() * TAU; this.reeds(b, cx + Math.cos(a) * (rx + 0.02), cz + Math.sin(a) * (rz + 0.02), 0.7 + R() * 0.5, R); }
@@ -13721,8 +13749,8 @@ const R3D = {
     };
     const river = (ctrl, w, seed, n = 60) => {
       const line = this.smoothLine(ctrl, n), R = seededRandom(seed);
-      addMesh(this.ribbonGeo(line, t => (w + 0.8) * (0.85 + 0.15 * Math.sin(t * 17)), 0.006), bank);
-      addMesh(this.ribbonGeo(line, t => w + 0.3, 0.012), wet);
+      addMesh(this.softRibbonGeo(line, t => (w * 0.5 + 0.34) * (0.88 + 0.12 * Math.sin(t * 17)), 0.3, 0.006), bankS, 1);
+      addMesh(this.softRibbonGeo(line, w * 0.5 + 0.1, 0.12, 0.012), wetS, 2);
       addMesh(this.ribbonGeo(line, w, 0.022), this.waterMat());
       for (let i = 2; i < line.length - 1; i += 3) { const [x, z] = line[i], sd = R() < 0.5 ? -1 : 1; if (R() < 0.6) this.reeds(b, x + (R() - 0.5) * 0.3, z + sd * (w / 2 + 0.12), 0.7 + R() * 0.5, R); if (R() < 0.2) { const s = 1.3 + R() * 1.6; b.add(rk, rockG, x, 0, z + sd * (w / 2 + 0.2), 0, R() * TAU, 0, s, s * 0.6, s); } }
       return line;
@@ -14230,12 +14258,21 @@ const R3D = {
     this.buildGothic(W3, map, rnd, { nearPath, coreX, coreZ, p0 });
     // ---- Schrotthaufen neben der Zufahrt am Portal ----
     const sb = this.builder(), z0 = p0[1] + 0.5 - hh;
+    // Kisten mit Sicke, Rahmen, Nieten und Roststreifen statt glatter Würfel
+    if (!M.crateA) { const cr = seededRandom(733);
+      const t = this.canvasTex(128, 128, (g, w, h) => { g.fillStyle = 'rgb(170,170,170)'; g.fillRect(0, 0, w, h);
+        for (let x = 14; x < w - 10; x += 12) { g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(x, 8, 3, h - 16); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x + 4, 8, 3, h - 16); }
+        g.strokeStyle = 'rgb(70,70,70)'; g.lineWidth = 7; g.strokeRect(3.5, 3.5, w - 7, h - 7); g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1.5; g.strokeRect(7.5, 7.5, w - 15, h - 15);
+        g.fillStyle = 'rgb(40,40,40)'; for (const [x, y] of [[6, 6], [w - 6, 6], [6, h - 6], [w - 6, h - 6], [w / 2, 6], [w / 2, h - 6]]) { g.beginPath(); g.arc(x, y, 2.2, 0, TAU); g.fill(); }
+        for (let i = 0; i < 26; i++) { const x = cr() * w, y = cr() * h * 0.6, L = 10 + cr() * 50, v = 60 + cr() * 70; g.strokeStyle = `rgba(${v},${v * 0.8},${v * 0.6},${0.2 + cr() * 0.3})`; g.lineWidth = 1 + cr() * 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (cr() - 0.5) * 3, y + L); g.stroke(); }
+        for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(${cr() < 0.5 ? '30,20,10' : '230,210,190'},${cr() * 0.2})`; g.fillRect(cr() * w, cr() * h, 1 + cr() * 3, 1 + cr() * 2); } }, true, false);
+      M.crateA = this.std('#8b5634', 0.5, 0.68, { map: t, bumpMap: t, bumpScale: 0.8 }); M.crateB = this.std('#4f5a4a', 0.5, 0.7, { map: t, bumpMap: t, bumpScale: 0.8 }); }
     for (const side of [-1, 1]) for (let k = 0; k < 2; k++) {
       const cx = -hw - 1.6 - k * 2.3 - rnd() * 0.6, cz = z0 + side * (1.55 + rnd() * 0.5);
       if (nearPath(cx, cz, 0.7)) continue;
       for (let j = 0; j < 5; j++) {
         const x = cx + (rnd() - 0.5) * 0.8, z = cz + (rnd() - 0.5) * 0.6, v = rnd();
-        if (v < 0.4) sb.add(rnd() < 0.5 ? M.rust : M.rustDark, this.g('scBox', () => new THREE.BoxGeometry(1, 1, 1)), x, 0.1, z, (rnd() - 0.5) * 0.3, rnd() * 3, (rnd() - 0.5) * 0.3, 0.26 + rnd() * 0.2, 0.18 + rnd() * 0.14, 0.22 + rnd() * 0.18);
+        if (v < 0.4) sb.add(rnd() < 0.5 ? M.crateA : M.crateB, this.g('scBox', () => new THREE.BoxGeometry(1, 1, 1)), x, 0.1, z, (rnd() - 0.5) * 0.3, rnd() * 3, (rnd() - 0.5) * 0.3, 0.26 + rnd() * 0.2, 0.18 + rnd() * 0.14, 0.22 + rnd() * 0.18);
         else if (v < 0.65) sb.add(M.rubber, this.g('scTire', () => new THREE.TorusGeometry(0.12, 0.05, 6, 14)), x, 0.05, z, Math.PI / 2 + (rnd() - 0.5) * 0.4, 0, rnd() * 3);
         else if (v < 0.85) sb.add(rnd() < 0.5 ? M.rust : M.metal, this.g('scSheet', () => new THREE.BoxGeometry(1, 0.02, 1)), x, 0.06 + rnd() * 0.08, z, (rnd() - 0.5) * 0.9, rnd() * 3, (rnd() - 0.5) * 0.9, 0.42, 1, 0.3);
         else sb.add(rnd() < 0.5 ? M.hazard : M.rust, this.g('scBarrel', () => new THREE.CylinderGeometry(0.1, 0.1, 0.3, 10)), x, rnd() < 0.5 ? 0.15 : 0.1, z, rnd() < 0.5 ? 0 : Math.PI / 2, rnd() * 3, 0);
