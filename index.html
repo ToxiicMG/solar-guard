@@ -9856,7 +9856,12 @@ class Game {
 
   sfx(name, x) { if (!this.demo) { SFX.panX = typeof x === 'number' && isFinite(x) ? Math.max(-1, Math.min(1, x / (COLS * T) * 2 - 1)) * 0.5 : 0; SFX.play(name); SFX.panX = 0; Haptics.fx(name); } }
   spawnHero() { this.hero = new Hero(this); return this.hero; }
-  shakeIt(a) { if (!this.demo) this.shake = Math.max(this.shake, a); }
+  shakeIt(a) {
+    if (this.demo) return;
+    this.shake = Math.max(this.shake, a);
+    // Handy: kurzes Vibrieren bei schweren Treffern (Leben verloren, Boss, Atombombe) – folgt der Einstellung „Bildschirmwackeln“
+    if (a >= 4 && !this.selftest && navigator.vibrate && Settings.get('shake')) { const now = performance.now(); if (now - (this.vibT || 0) > 220) { this.vibT = now; try { navigator.vibrate(Math.round(Math.min(110, a * 7))); } catch (e) {} } }
+  }
 
   /* ---------- Geld & Punkte ---------- */
   earn(amount) { this.money += amount; this.stats.earned += amount; if (amount > 0) this.q('earn', amount); }
@@ -10894,7 +10899,7 @@ const R3D = {
     const r = this.renderer;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
     r.outputColorSpace = THREE.SRGBColorSpace;
-    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     this.V = new THREE.Vector3(); this.V2 = new THREE.Vector3(); this.Q = new THREE.Quaternion(); this.M4 = new THREE.Matrix4();
     this.uTime = { value: 0 };
 
@@ -16524,7 +16529,7 @@ const UI = {
     } else if (tab === 'acc') {
       h = row('Farbsehschwäche', 'Passt die Farben im Spiel an, Lebensbalken werden blau, gelb, rot', seg('cb', [[0, 'Aus'], [2, 'Rot-Grün (Deuteranopie)'], [1, 'Rot (Protanopie)'], [3, 'Blau-Gelb (Tritanopie)']], S.get('cb')))
         + row('Textgröße', 'Seitenleiste, Menüs und Texte auf dem Spielfeld', seg('text', [[100, '100 %'], [115, '115 %'], [130, '130 %']], S.get('text')))
-        + row('Bildschirmwackeln', 'bei Explosionen und Treffern', onoff('shake', S.get('shake')))
+        + row('Bildschirmwackeln', 'bei Explosionen und Treffern (auf dem Handy mit Vibration)', onoff('shake', S.get('shake')))
         + row('Blitze abschwächen', 'Gewitterblitze und rotes Aufblinken bei Lebensverlust', seg('flash', [[0, 'Abgeschwächt'], [1, 'Normal']], S.get('flash') ? 1 : 0))
         + row('Gegner-Hinweise', 'Karte beim ersten Auftauchen neuer Bestien', onoff('lex', Lexicon.hints))
         + row('Story-Funksprüche', 'Kurze Dialoge zu Kapitelbeginn und vor großen Bossen', onoff('story', S.get('story')))
