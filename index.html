@@ -13715,7 +13715,13 @@ const R3D = {
   /** Palme: geringelter, leicht gebogener Stamm und hängende, gefaltete Wedel */
   palm(b, x, z, s, rnd) {
     const M = this.M, lean = rnd() * TAU, bend = 0.25 + rnd() * 0.35, Hh = (2.0 + rnd() * 0.6) * s, seg = 7;
-    const frondMat = M.frond || (M.frond = this.std('#46592a', 0, 0.78, { side: THREE.DoubleSide })), barkMat = M.bark || (M.bark = this.std('#5c4a36', 0, 0.95));
+    if (!M.frond) { const fr = seededRandom(818);   // Palmwedel: Mittelrippe mit vielen schmalen Fiederblättchen (Alpha-Kante) statt glatter Fläche
+      const ft = this.canvasTex(256, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.lineCap = 'round';
+        for (let x = 6; x < w - 4; x += 3.2) { const L = 30 * Math.pow(Math.sin(Math.PI * Math.min(1, x / w * 1.05)), 0.6), v = 120 + fr() * 120, sw = 0.12 + fr() * 0.12;
+          for (const sd of [-1, 1]) { g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 2.2 + fr(); g.beginPath(); g.moveTo(x, h / 2); g.quadraticCurveTo(x + L * 0.35, h / 2 + sd * L * 0.55, x + L * (0.55 + sw), h / 2 + sd * L * 0.98); g.stroke(); } }
+        g.strokeStyle = 'rgb(150,140,90)'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke(); }, false, false);
+      M.frond = this.std('#4c6230', 0, 0.78, { side: THREE.DoubleSide, map: ft, alphaTest: 0.5 }); }
+    const frondMat = M.frond, barkMat = M.bark || (M.bark = this.std('#5c4a36', 0, 0.95));
     const ringG = this.g('palmRing', () => new THREE.CylinderGeometry(0.072, 0.09, 1, 7, 1));
     const P = t => [x + Math.cos(lean) * bend * t * t * Hh * 0.45, t * Hh, z + Math.sin(lean) * bend * t * t * Hh * 0.45];
     const top = P(1), up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3();
@@ -13755,7 +13761,8 @@ const R3D = {
         for (let y = 0; y < h; y++) { const v = 1 - y / (h - 1), t = Math.min(1, Math.max(0, (v - (e - 0.38)) / 0.5)), i = (y * w + x) * 4; d[i] = d[i + 1] = d[i + 2] = 255 * t * t * (3 - 2 * t); d[i + 3] = 255; } }
       g.putImageData(id, 0, 0); }, true, false));
     const softM = (key, base) => M[key] || (M[key] = Object.assign(base.clone(), { alphaMap: shoreA, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
-    const bankS = softM('bankS' + bankC, bank), wetS = softM('shoreS', wet);
+    const wetC = this.biome === this.BIOMES.desert ? '#4a3622' : this.biome === this.BIOMES.snow ? '#6d7882' : null;   // feuchter Sand bzw. nasser Schnee statt schwarzem Rand
+    const bankS = softM('bankS' + bankC, bank), wetS = wetC ? (M['shoreS' + wetC] || (M['shoreS' + wetC] = Object.assign(softM('shoreS', wet).clone(), { color: new THREE.Color(wetC) }))) : softM('shoreS', wet);
     const addMesh = (geo, mat, ro = 0, shadow = false) => { const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.castShadow = shadow; if (ro) m.renderOrder = ro; W3.add(m); return m; };
     const b = this.builder(), rk = M.rock, rockG = this.g('rock2s', () => this.lumpGeo(0.2, 1, 0.3, 0.42, 1.0, 5, true)), box = this.g('lmBox', () => new THREE.BoxGeometry(1, 1, 1));
     const rain = [], fx = [];
