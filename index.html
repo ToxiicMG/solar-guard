@@ -61,6 +61,13 @@
     background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.03));box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
   .stat .val{font-weight:900;font-size:18px;font-variant-numeric:tabular-nums;line-height:1.05}
   .stat small{display:block;font-size:9.5px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.1em}
+  .stat.has-st,#topbar .stat.has-st{padding-right:46px}
+  .lv-st{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:flex;gap:1px;font-size:11px;line-height:1;pointer-events:auto}
+  .lv-st b{color:rgba(255,255,255,.16);font-weight:900} .lv-st b.on{color:#ffc350;text-shadow:0 0 6px rgba(255,195,80,.55)}
+  .lv-st.lost{animation:lvStLost 1s ease-out}
+  @keyframes lvStLost{0%{transform:translateY(-50%) scale(1.9);filter:drop-shadow(0 0 8px #ff4a3a)}25%{transform:translateY(-50%) scale(1.45) rotate(-9deg)}55%{transform:translateY(-50%) scale(1.15) rotate(6deg)}100%{transform:translateY(-50%)}}
+  @media (max-width:700px),(max-height:500px){.stat.has-st,#topbar .stat.has-st{padding-right:40px}.lv-st{font-size:9px;right:6px}}
+  @media (prefers-reduced-motion:reduce){.lv-st.lost{animation:none}}
   .stat.money .val{color:var(--gold)}
   .stat.bump{animation:bump .25s ease-out}
   @keyframes bump{40%{transform:scale(1.08);box-shadow:0 0 22px rgba(226,172,78,.55)}}
@@ -1156,7 +1163,7 @@ body:has(#startScreen:not(.hidden)) #topbar,body:has(#startScreen:not(.hidden)) 
   <header id="topbar">
     <div class="brand">SONNENWACHT<small id="mapLabel">–</small></div>
     <div class="stat money" title="Geld"><span class="ico">💰</span><span><small>Geld</small><span class="val" id="money">0</span></span></div>
-    <div class="stat" id="livesBox" title="Leben"><span class="ico">❤️</span><span><small>Leben</small><span class="val" id="lives">20</span></span></div>
+    <div class="stat" id="livesBox" title="Leben"><span class="ico">❤️</span><span><small>Leben</small><span class="val" id="lives">20</span></span><span id="lvStars" class="lv-st" style="display:none"></span></div>
     <div class="stat" title="Aktuelle Welle"><span class="ico">🌊</span><span><small>Welle</small><span class="val" id="wave">0 / 30</span></span></div>
     <div class="stat" id="scoreBox" title="Punkte"><span class="ico">⭐</span><span><small>Punkte</small><span class="val" id="score">0</span></span></div>
     <div class="spacer"></div>
@@ -10536,8 +10543,13 @@ class Game {
     this.stats.wavesCleared++; this.q('wave');
     this.floatText(W / 2, H / 2 + 50, 'WELLE ' + w.number + ' GEHALTEN  ·  +' + bonus, '#ffc350', 20);
     this.sfx('wavedone');
+    // Makellos-Serie: Wellen ohne verlorenes Leben hintereinander bringen wachsenden Zusatzbonus (+10 % je Welle, höchstens +50 %)
+    const clean = !this.waveRec(w.number).leaked; this.flawless = clean ? (this.flawless || 0) + 1 : 0;
+    let fb = 0, ty = H / 2 + 76;
+    if (clean && this.flawless >= 2 && !this.demo) { fb = Math.max(1, Math.round(bonus * Math.min(0.5, 0.1 * (this.flawless - 1)))); this.earn(fb); this.stats.bestFlawless = Math.max(this.stats.bestFlawless || 0, this.flawless);
+      this.floatText(W / 2, ty, '💎 MAKELLOS ×' + this.flawless + '  ·  +' + fb, '#9fe8ff', 17); ty += 24; }
     const bank = this.relicCount('bank') ? Math.min(80, Math.floor(this.money * CONFIG.relics.list.find(r => r.id === 'bank').bank)) : 0;
-    if (bank > 0) { this.earn(bank); this.floatText(W / 2, H / 2 + 76, '🏦 Zinsen +' + bank, '#ffd76a', 16); }
+    if (bank > 0) { this.earn(bank); this.floatText(W / 2, ty, '🏦 Zinsen +' + bank, '#ffd76a', 16); }
     if (!this.demo && !this.selftest && typeof UI !== 'undefined') UI.showWaveReport(this, w.number);
     Meta.onWave(this);
     if (!this.demo && w.number % CONFIG.relics.every === 0 && w.number < this.totalWaves && this.state === 'playing') this.offerRelics();
@@ -18814,6 +18826,16 @@ const UI = {
     setText($('money'), fmt(game.money));
     setText($('lives'), String(game.lives));
     $('livesBox').classList.toggle('danger', game.lives <= 5 && !game.demo);
+    // Sternekurs in der Kampagne direkt an den Leben: verliert man einen Stern, zuckt die Anzeige rot auf
+    { const ls = $('lvStars'), g = game, show = !g.demo && !!g.level && !g.chal && g.state === 'playing';
+      let n = -1;
+      if (show) { const S = CONFIG.stars, lost = Math.max(0, g.startLives - g.lives); n = g.cont ? 1 : lost <= S.three ? 3 : lost <= S.two ? 2 : 1; if (g.diffKey === 'easy') n = Math.min(n, S.easyMax); }
+      if (ls._n !== n || ls._g !== g) {
+        const drop = show && ls._g === g && ls._n > n;
+        ls._n = n; ls._g = g; ls.style.display = show ? '' : 'none'; $('livesBox').classList.toggle('has-st', show);
+        if (show) { const S = CONFIG.stars; ls.innerHTML = [0, 1, 2].map(i => `<b class="${i < n ? 'on' : ''}">★</b>`).join(''); ls.title = `Sternekurs: 3 ★ bei höchstens ${S.three} verlorenen Leben, 2 ★ bei höchstens ${S.two}`; }
+        if (drop) { ls.classList.remove('lost'); void ls.offsetWidth; ls.classList.add('lost'); }
+      } }
     setText($('wave'), game.waveNumber + ' / ' + (isFinite(game.totalWaves) ? game.totalWaves : '∞'));
     setText($('score'), fmt(game.score));
     const can = game.canCallNext() && !game.demo;
@@ -18891,7 +18913,7 @@ const UI = {
     const W = g.waveLog[n], el = $('waveRep'); if (!W || !el) return;
     const list = g.statSources(n).slice(0, 3), max = list.length ? list[0].dmg : 0;
     el.innerHTML = `<div class="h"><span>📊 Welle ${n} geschafft</span><span class="x" data-x="1">✕</span></div>`
-      + `<div class="s">${fmt(W.dmg)} Schaden · ${W.kills} Abschüsse${W.leaked ? ` · <b style="color:#ff7a7a">−${W.leaked} ❤</b>` : ' · −0 ❤'}</div>`
+      + `<div class="s">${fmt(W.dmg)} Schaden · ${W.kills} Abschüsse${W.leaked ? ` · <b style="color:#ff7a7a">−${W.leaked} ❤</b>` : g.flawless >= 2 && n === g.waveNumber ? ` · <b style="color:#9fe8ff">💎 Makellos ×${g.flawless}</b>` : ' · −0 ❤'}</div>`
       + list.map((o, i) => this.srcRow(g, o, max, 'r' + (i + 1))).join('') + `<div class="t">Antippen für die ganze Statistik</div>`;
     el.onclick = ev => { if (ev.target.dataset.x) { this.hideWaveReport(); return; } this.hideWaveReport(); this.openStats(n); };
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
