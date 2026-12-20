@@ -470,6 +470,7 @@
   .chal-btn.on .sw{background:#ff8a3c} .chal-btn.on .sw::after{left:19px;background:#fff}
   .chal-btn.locked{opacity:.55;filter:grayscale(.6)}
   .end-chal{font-size:20px;font-weight:900;color:#ffb070;margin-top:6px;text-shadow:0 0 14px rgba(255,120,40,.6)}
+  #contBtn small{display:block;font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:none;opacity:.85;margin-top:3px}
   .skins{margin-bottom:14px;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid var(--line)}
   .skins h4{font-size:14px;font-weight:900;margin-bottom:8px}
   .skin-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
@@ -1181,6 +1182,7 @@ button.big{letter-spacing:.12em}
     <div id="endDmg"></div>
     <div class="start-row">
       <button id="nextLvlBtn" class="primary big">▶ Nächstes Level</button>
+      <button id="contBtn" class="primary big" style="display:none"></button>
       <button id="againBtn" class="primary big">↻ Nochmal</button>
       <button id="endMenuBtn" class="big">⌂ Hauptmenü</button>
     </div>
@@ -9398,7 +9400,7 @@ const ACHIEVEMENTS = [
   { id: 'first_win', icon: '🏁', name: 'Erster Sieg',          desc: 'Gewinne ein Spiel.', test: p => p.stats.wins >= 1 },
   { id: 'camp6',     icon: '🗺️', name: 'Halbzeit',             desc: 'Schließe Kampagnen-Level 6 ab.', test: p => !!(p.camp[5] && p.camp[5].won) },
   { id: 'camp12',    icon: '🌞', name: 'Retter des Sonnentals', desc: 'Schließe Kapitel 1 (Level 12) ab.', stars: 2, test: p => !!(p.camp[11] && p.camp[11].won) },
-  { id: 'perfect',   icon: '💎', name: 'Makellos',             desc: 'Gewinne ein Level, ohne ein Leben zu verlieren.', test: (p, g) => !!(g && g.victory && g.lives >= g.startLives) },
+  { id: 'perfect',   icon: '💎', name: 'Makellos',             desc: 'Gewinne ein Level, ohne ein Leben zu verlieren.', test: (p, g) => !!(g && g.victory && !g.cont && g.lives >= g.startLives) },
   { id: 'stars24',   icon: '⭐', name: 'Sternensammler',       desc: 'Sammle 24 Kampagnen-Sterne.', prog: p => [Meta.campStarsTotal(false), 24] },
   { id: 'stars36',   icon: '🌟', name: 'Sternenhimmel',        desc: 'Sammle 36 Kampagnen-Sterne.', stars: 2, prog: p => [Meta.campStarsTotal(false), 36] },
   { id: 'camp22',    icon: '⛈️', name: 'Sturmerprobt',         desc: 'Schließe Kapitel 2 (Wetterfront) ab.', stars: 2, test: p => !!(p.camp[21] && p.camp[21].won) },
@@ -9687,9 +9689,10 @@ const Meta = {
       const lost = g.startLives - g.lives, S = CONFIG.stars;
       let st = lost <= S.three ? 3 : lost <= S.two ? 2 : 1;
       if (g.diffKey === 'easy') st = Math.min(st, S.easyMax);
+      if (g.cont) { st = 1; res.cont = true; }
       const c = this.campEntry(g.levelIndex);
-      c.won = true; c.stars = Math.max(c.stars, st); c.master = c.master || g.diffKey === 'hard'; c.best = Math.max(c.best || 0, g.score);
-      res.stars = st; res.master = g.diffKey === 'hard';
+      c.won = true; c.stars = Math.max(c.stars, st); c.master = c.master || (g.diffKey === 'hard' && !g.cont); c.best = Math.max(c.best || 0, g.score);
+      res.stars = st; res.master = g.diffKey === 'hard' && !g.cont;
     }
     if (g.victory && g.daily && !g.weekly && !p.daily[g.daily.date]) { p.daily[g.daily.date] = true; p.stats.dailyWins++; res.daily = true; }
     if (g.weekly) {
@@ -9731,7 +9734,7 @@ const SaveGame = {
   write(g) {
     if (!this.quiet(g)) return false;
     const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily && !g.weekly ? Meta.today() : null, weekly: g.weekly ? g.daily.week : null, chal: g.chal || null, ct: g.chalTypes && g.chalTypes.length ? g.chalTypes : undefined,
-      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics,
+      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, cont: g.cont || 0,
       towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined })),
       traps: g.traps.map(t => ({ k: t.k, c: t.c, r: t.r, t: Math.round(t.t * 10) / 10, h: t.horiz ? 1 : 0 })),
       hero: g.hero ? { l: g.hero.level, xp: Math.round(g.hero.xp), x: Math.round(g.hero.x), y: Math.round(g.hero.y), k: g.hero.kills, d: Math.round(g.hero.damageDealt) } : null };
@@ -9747,7 +9750,7 @@ const SaveGame = {
     SFX.init();
     startGame(d.mapIndex, d.diffKey, d.levelIndex, d.chal && d.levelIndex !== null ? { chal: d.chal } : d.endless ? { endless: true } : d.weekly ? { daily: Meta.weeklyDef(d.weekly) } : d.daily ? { daily: Meta.dailyDef() } : {}, true);
     const g = game;
-    g.money = d.money; g.lives = d.lives; g.startLives = d.startLives; g.score = d.score; g.waveNumber = d.wave;
+    g.money = d.money; g.lives = d.lives; g.startLives = d.startLives; g.score = d.score; g.waveNumber = d.wave; g.cont = d.cont || 0;
     if (d.ct && g.chal === 'tower3') { g.chalTypes = d.ct.slice(); g.applyChalTypes(); }
     Object.assign(g.stats, d.stats); Object.assign(g.best, d.best || {});
     for (const id of d.relics || []) g.applyRelic(id, false);
@@ -9760,7 +9763,8 @@ const SaveGame = {
     for (const q of d.traps || []) if (SPC[q.k] && g.trapCellOk(q.c, q.r)) g.traps.push({ k: q.k, c: q.c, r: q.r, x: (q.c + 0.5) * T, y: (q.r + 0.5) * T, t: q.t, max: SPC[q.k].time || 0, horiz: !!q.h, seed: Math.random() });
     if (d.hero && g.hero) { const h = g.hero; h.level = clamp(d.hero.l, 1, h.maxLevel); h.xp = d.hero.xp; h.x = h.tx = d.hero.x; h.y = h.ty = d.hero.y; h.kills = d.hero.k || 0; h.damageDealt = d.hero.d || 0; }
     g.nextWaveTimer = Math.max(CONFIG.waves.breakTime, 8);
-    g.banner = { text: 'WEITER GEHT\'S', sub: 'Spielstand geladen · Welle ' + (d.wave + 1) + ' kommt gleich', life: 3.5, max: 3.5 };
+    g.banner = d.cont && d.fresh ? { text: 'ZWEITE CHANCE', sub: 'Zurück vor Welle ' + (d.wave + 1) + ' · baue um und halte die Stellung', life: 3.5, max: 3.5 }
+      : { text: 'WEITER GEHT\'S', sub: 'Spielstand geladen · Welle ' + (d.wave + 1) + ' kommt gleich', life: 3.5, max: 3.5 };
     UI.renderInfo(); UI.relicBar();
     return true;
   },
@@ -10480,9 +10484,13 @@ class Game {
     if (this.demo) { startDemo(); return; }
     if (victory) this.q('win');
     this.state = 'over'; this.victory = victory;
-    if (this.meta) SaveGame.clear();
+    if (this.meta) {
+      const cp = !victory && !this.endless && !this.daily && !this.chal && !this.selftest ? SaveGame.read() : null;
+      this.checkpoint = cp && cp.mapIndex === this.mapIndex && cp.levelIndex === this.levelIndex && cp.wave > 0 ? cp : null;
+      SaveGame.clear();
+    }
     if (victory) this.addScore(this.lives * CONFIG.score.lifeBonus);
-    this.newHighscore = this.weekly || this.chal ? false : Highscores.submit(this.mapDef.id + (this.endless ? '_endless' : ''), { score: this.score, diff: this.diffKey, wave: this.waveNumber, victory, date: new Date().toISOString().slice(0, 10) });
+    this.newHighscore = this.weekly || this.chal || this.cont ? false : Highscores.submit(this.mapDef.id + (this.endless ? '_endless' : ''), { score: this.score, diff: this.diffKey, wave: this.waveNumber, victory, date: new Date().toISOString().slice(0, 10) });
     if (this.meta) this.result = Meta.recordGame(this);
     this.sfx(victory ? 'victory' : 'defeat');
     UI.showEnd(this);
@@ -16124,6 +16132,12 @@ const UI = {
     $('statsBack').addEventListener('click', () => this.closeStats());
     $('restartBtn').addEventListener('click', () => { $('menuScreen').classList.add('hidden'); startGame(game.mapIndex, game.diffKey, game.levelIndex, game.opts); });
     $('mainMenuBtn').addEventListener('click', () => { $('menuScreen').classList.add('hidden'); if (game && game.meta && game.waveNumber > 0) SaveGame.write(game); this.showStart(); });
+    $('contBtn').addEventListener('click', () => {
+      const cp = game && game.checkpoint; if (!cp) return;
+      $('endScreen').classList.add('hidden');
+      try { localStorage.setItem(SaveGame.KEY, JSON.stringify(Object.assign({}, cp, { cont: (game.cont || 0) + 1, fresh: 1, t: Date.now() }))); } catch (e) {}
+      if (!SaveGame.resume()) startGame(game.mapIndex, game.diffKey, game.levelIndex, game.opts);
+    });
     $('againBtn').addEventListener('click', () => { $('endScreen').classList.add('hidden'); startGame(game.mapIndex, game.diffKey, game.levelIndex, game.opts); });
     $('nextLvlBtn').addEventListener('click', () => { $('endScreen').classList.add('hidden'); startGame(0, game.diffKey, game.levelIndex + 1); });
     document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => { SFX.init(); SFX.play('click'); this.showTab(b.dataset.tab); }));
@@ -16983,6 +16997,7 @@ const UI = {
     if (g.victory && L && g.chal) st += `<div class="end-stars">🔥</div><div class="end-chal">${R.chal ? 'Herausforderung geschafft · +' + CONFIG.challenge.reward + ' ★' : 'Herausforderung erneut geschafft'}</div>`;
     else if (g.victory && L) { let h = ''; for (let i = 0; i < 3; i++) h += `<span class="st${i < (R.stars || 0) ? ' on' : ' off'}" style="animation-delay:${0.5 + i * 0.42}s">★</span>`; st += `<div class="end-stars anim">${h}${R.master ? '<span class="crown st on" style="animation-delay:1.8s">👑</span>' : ''}</div>`;
       for (let i = 0; i < (R.stars || 0); i++) setTimeout(() => { if (!$('endScreen').classList.contains('hidden')) SFX.play(i === 2 ? 'wave' : 'up'); }, 650 + i * 420); }
+    if (R.cont) st += `<div class="end-chal">Mit zweiter Chance geschafft · für 3 ★ ohne Fortsetzung gewinnen</div>`;
     if (R.gained > 0) st += `<div class="end-gain">+${R.gained} ★ für die Forschung${R.weekly ? ' (inkl. Wochenevent)' : R.daily ? ' (inkl. Tagesmission)' : ''}</div>`;
     if (g.newAch && g.newAch.length) st += `<div class="end-ach">${g.newAch.map(a => `<div>${a.icon} ${a.name}</div>`).join('')}</div>`;
     // Rang-Fortschritt (Sterne aus der Kampagne)
@@ -17034,7 +17049,10 @@ const UI = {
       const b = $('endStatsBtn'); if (b) b.onclick = () => this.openStats('all'); }
     const hasNext = g.victory && L && !g.chal && g.levelIndex < CONFIG.campaign.length - 1;
     $('nextLvlBtn').style.display = hasNext ? '' : 'none';
-    $('againBtn').classList.toggle('primary', !hasNext);
+    const cp = g.checkpoint, canCont = !g.victory && !!cp && (g.cont || 0) < 2, cb = $('contBtn');
+    cb.style.display = canCont ? '' : 'none';
+    if (canCont) cb.innerHTML = `⟲ Ab Welle ${cp.wave + 1} weiter<small>${(g.cont || 0) ? 'Letzte Chance' : 'Zweite Chance'} · ${cp.lives} ❤ · ${fmt(cp.money)} 💰 · ${L ? 'Sieg zählt 1 ★' : 'ohne Highscore'}</small>`;
+    $('againBtn').classList.toggle('primary', !hasNext && !canCont);
     Story.onEnd(g, () => $('endScreen').classList.remove('hidden'));
   },
 };
