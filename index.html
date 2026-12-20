@@ -13356,6 +13356,10 @@ const R3D = {
     const dish = this.g('spDish', () => new THREE.CylinderGeometry(0.66, 0.5, 0.07, 20)), rim = this.g('spRim', () => { const t = new THREE.TorusGeometry(0.66, 0.035, 6, 28); t.rotateX(Math.PI / 2); return t; });
     const core = this.g('spCore', () => new THREE.SphereGeometry(0.07, 10, 8)), ring = this.g('spRing', () => new THREE.CylinderGeometry(0.27, 0.27, 0.09, 12));
     const sunA = Math.atan2(this.look.sunPos[2], -this.look.sunPos[0]);
+    const mirror = M.dishMirror || (M.dishMirror = this.std('#b8c2ce', 0.85, 0.32, { side: THREE.DoubleSide, flatShading: true, envMapIntensity: 1.4, emissive: new THREE.Color('#5d6b7e'), emissiveIntensity: 0.3 }));
+    const bowl = this.g('spBowl', () => { const pts = []; for (let i = 0; i <= 6; i++) { const r = 0.64 * i / 6; pts.push(new THREE.Vector2(r, 0.24 * r * r + 0.02)); } return new THREE.LatheGeometry(pts, 14); });
+    const rod = this.g('spRod', () => { const g = new THREE.CylinderGeometry(0.012, 0.016, 0.36, 6); g.translate(0, 0.2, 0); return g; });
+    const coreF = this.g('spCoreF', () => { const g = new THREE.SphereGeometry(0.06, 10, 8); g.translate(0, 0.39, 0); return g; });
     for (const p of list) {
       const H = 1.45;
       b.add(GK.stoneDark, GK.sbox(0.78, 0.28, 0.78), p.x, 0.14, p.z);
@@ -13365,9 +13369,11 @@ const R3D = {
       b.add(GK.brass, ring, p.x, 0.28 + H + 0.05, p.z);
       b.add(GK.iron, this.g('spPost', () => new THREE.CylinderGeometry(0.05, 0.07, 0.45, 8)), p.x, 0.28 + H + 0.28, p.z);
       const y = 0.28 + H + 0.5;
-      b.add(glass, dish, p.x, y, p.z, 0, sunA, 0.55);
-      b.add(GK.brass, rim, p.x, y + 0.03, p.z, 0, sunA, 0.55);
-      b.add(GK.fire, core, p.x, y + 0.06, p.z);
+      b.add(GK.iron, dish, p.x, y - 0.02, p.z, 0, sunA, 0.55, 1, 0.6, 1);   // Rückschale
+      b.add(mirror, bowl, p.x, y, p.z, 0, sunA, 0.55);                       // facettierter Hohlspiegel, spiegelt den Himmel
+      b.add(GK.brass, rim, p.x, y + 0.1, p.z, 0, sunA, 0.55);
+      b.add(GK.iron, rod, p.x, y, p.z, 0, sunA, 0.55);                      // Sammler im Brennpunkt
+      b.add(GK.fire, coreF, p.x, y, p.z, 0, sunA, 0.55);
     }
     const m = b.build('spires'); m.castShadow = true; m.receiveShadow = true; W3.add(m);
   },
