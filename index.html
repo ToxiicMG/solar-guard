@@ -11209,13 +11209,13 @@ const R3D = {
       neben dem Weg abgetretenes Gras mit Erde (Maske aus den Wegfeldern, in setMap erzeugt) */
   addTerrainDetail(mat) {
     const U = this.uTer = { uPathMask: { value: this.texBlank || (this.texBlank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)) }, uMaskO: { value: new THREE.Vector2(-20, -12) },
-      uMaskS: { value: new THREE.Vector2(40, 24) }, uDirt: { value: new THREE.Color('#6d5a44') }, uDry: { value: 1 }, uBlight: { value: 0 }, uCrack: { value: this.texCrack } };
+      uMaskS: { value: new THREE.Vector2(40, 24) }, uDirt: { value: new THREE.Color('#6d5a44') }, uDry: { value: 1 }, uBlight: { value: 0 }, uCrack: { value: this.texCrack }, uSand: { value: 0 } };
     this.texBlank.needsUpdate = true;
     const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey;
     mat.customProgramCacheKey = () => key() + 'ter';
     mat.onBeforeCompile = (sh, r) => {
       prev(sh, r); Object.assign(sh.uniforms, U);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uPathMask; uniform vec2 uMaskO; uniform vec2 uMaskS; uniform vec3 uDirt; uniform float uDry; uniform float uBlight; uniform sampler2D uCrack;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uPathMask; uniform vec2 uMaskO; uniform vec2 uMaskS; uniform vec3 uDirt; uniform float uDry; uniform float uBlight; uniform sampler2D uCrack; uniform float uSand;')
         .replace('#include <map_fragment>', `#ifdef USE_MAP
           vec4 sampledDiffuseColor = texture2D(map, vMapUv);
           vec4 s2 = texture2D(map, vMapUv * 0.41 + vec2(0.37, 0.71));
@@ -11235,7 +11235,14 @@ const R3D = {
             float ash = smoothstep(0.5, 0.85, texture2D(uCloud, vWP.xz * 0.045 + vec2(0.41, 0.13)).r * 1.45);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.12, 0.115) * (0.75 + 0.5 * wn), ash * 0.6 * uBlight);
             float ck = texture2D(uCrack, vWP.xz * 0.11).r * texture2D(uCrack, vWP.xz * 0.043 + vec2(0.3, 0.6)).r;
-            diffuseColor.rgb *= mix(1.0, ck, uBlight * (0.55 + 0.35 * ash) * (1.0 - wk * 0.6)); }`)
+            diffuseColor.rgb *= mix(1.0, ck, uBlight * (0.55 + 0.35 * ash) * (1.0 - wk * 0.6));
+            // Wüste: helle Flugsand-Decke mit Dünenschatten und feinen Windriffeln, am Weg zertreten
+            if (uSand > 0.0) {
+              float sc = smoothstep(0.3, 0.62, texture2D(uCloud, vWP.xz * 0.06 + 0.53).r * 0.75 + texture2D(uCloud, vWP.xz * 0.27 + 0.1).r * 0.4);
+              float dune = texture2D(uCloud, vWP.xz * 0.045 + 0.7).r, rip = sin(dot(vWP.xz, vec2(0.6, 0.8)) * 7.5 + texture2D(uCloud, vWP.xz * 0.1 + 0.4).r * 12.0);
+              vec3 sand = vec3(0.47) * (0.8 + 0.35 * dune) * (0.94 + 0.06 * rip) * (0.92 + 0.16 * wn);
+              diffuseColor.rgb = mix(diffuseColor.rgb, sand, uSand * (0.35 + 0.65 * sc) * (1.0 - wk * 0.55));
+            } }`)
         // Schnee: am Wegrand grauer, zertretener Matsch, dahinter ein heller aufgeschobener Schneewall (nach der Schneedecke)
         .replace('#include <alphamap_fragment>', `if (uSnow > 0.0) {
             float wr = texture2D(uPathMask, (vWP.xz - uMaskO) / uMaskS).r, wq = texture2D(uCloud, vWP.xz * 0.53 + 0.31).r, wj = wr + (wq - 0.5) * 0.14;
@@ -12773,7 +12780,7 @@ const R3D = {
       pm(tex.flake, '#8f8a84', 0.16, 0.7));
     else {
       wx = mk(Math.round(1000 * F), (o, i, any) => { const j = i * 3; o.P[j] = any ? (R() * 2 - 1) * BX : -BX; o.P[j + 1] = R() * 3.2; o.P[j + 2] = (R() * 2 - 1) * BZ; o.V[j] = 5 + R() * 5; o.V[j + 1] = -(0.1 + R() * 0.35); o.V[j + 2] = (R() - 0.5) * 1.2; },
-        pm(tex.flake, '#e2c497', 0.3, 0.72));
+        pm(tex.flake, '#cfae84', 0.17, 0.5));
       wx.dust = mk(PHONE ? 14 : 24, (o, i, any) => { const j = i * 3; o.P[j] = any ? (R() * 2 - 1) * BX : -BX - 3; o.P[j + 1] = 0.6 + R() * 2.2; o.P[j + 2] = (R() * 2 - 1) * BZ; o.V[j] = 2 + R() * 2; o.V[j + 1] = 0; o.V[j + 2] = (R() - 0.5) * 0.4; },
         pm(tex.flake, '#c9a070', 8, 0.16));
     }
@@ -12877,7 +12884,7 @@ const R3D = {
   BIOMES: {
     green:  { tint: '#cbc6bb', sat: 0.42, dry: 0.7,  blight: 0.8, leaf: [0.19, 0.08, 0.36, 0.16], pine: [0.24, 0.16, 0.075], bush: [0.13, 0.16, 0.11], tuft: [0.1, 0.22, 0.5],   rock: '#7a7a76', trunk: '#4a3a2e', road: '#a6a29b', trees: 0.8, pineP: 0.28 },
     autumn: { tint: '#e8cfa8', sat: 0.42, dry: 0.65, blight: 0.7, leaf: [0.0, 0.11, 0.75, 0.24],  pine: [0.22, 0.2, 0.08],  bush: [0.05, 0.3, 0.14],  tuft: [0.08, 0.3, 0.5], rock: '#7d776e', trunk: '#4b3526', road: '#a8a198', trees: 0.85, pineP: 0.3 },
-    desert: { tint: '#f0aa76', sat: 0.06, dry: 0.25, blight: 0.35, leaf: [0.16, 0.06, 0.35, 0.2],  pine: [0.2, 0.3, 0.15],   bush: [0.1, 0.25, 0.2],  tuft: [0.09, 0.3, 0.55], rock: '#a07c5c', trunk: '#5a4430', road: '#bca88e', trees: 0.3 },
+    desert: { tint: '#f0aa76', sat: 0.06, dry: 0.25, blight: 0.35, sand: 0.85, leaf: [0.16, 0.06, 0.35, 0.2],  pine: [0.2, 0.3, 0.15],   bush: [0.1, 0.25, 0.2],  tuft: [0.09, 0.3, 0.55], rock: '#a07c5c', trunk: '#5a4430', road: '#bca88e', trees: 0.3 },
     snow:   { tint: '#ffffff', sat: 0.6, dry: 0.2,  leaf: [0.4, 0.05, 0.2, 0.55],   pine: [0.4, 0.28, 0.17],   bush: [0.4, 0.12, 0.6],   tuft: [0.12, 0.15, 0.55], rock: '#9aa1aa', trunk: '#4a3a2c', road: '#8e8a86', trees: 0.85, snow: 0.7, pineP: 0.7, blight: 0.2 },
     wet:    { tint: '#c8c8c2', sat: 0.4, dry: 0.35, blight: 0.65, leaf: [0.25, 0.08, 0.45, 0.15], pine: [0.3, 0.22, 0.08],  bush: [0.2, 0.25, 0.11],  tuft: [0.12, 0.18, 0.42], rock: '#666a6e', trunk: '#3e2e22', road: '#94918c', trees: 0.9, pineP: 0.35 },
     ash:    { tint: '#bcb6b0', sat: 0.08, dry: 0, leaf: [0.07, 0.03, 0.12, 0.13], pine: [0.08, 0.1, 0.1],   bush: [0.07, 0.1, 0.13],  tuft: [0.08, 0.12, 0.45], rock: '#5c5956', trunk: '#3a3029', road: '#9a968f', trees: 0.75, blight: 1, pineP: 0.12 },
@@ -12893,7 +12900,8 @@ const R3D = {
     if (this.rimT) for (const t in this.rimT) this.updEnemyRim(t);
     if (this.grade && L.g) { const u = this.grade.uniforms; u.uSat.value = L.g[0]; u.uCon.value = L.g[1]; u.uShadow.value.set(L.g[2]).lerp(new THREE.Color(1, 1, 1), (this.bright - 1) * 0.8); u.uHigh.value.set(L.g[3]); u.uGrain.value = PHONE ? 0 : L.g[4]; u.uVig.value = 0.22 - (this.bright - 1) * 0.25; }
     { const gm = B.snow ? this.texGrass : (this.texWaste || this.texGrass); if (this.matGround.map !== gm) { this.matGround.map = gm; this.matGround.bumpMap = B.snow ? null : this.texWaste; this.matGround.needsUpdate = true; } }
-    this.uTint.value.set(B.tint); this.uSat.value = B.sat; this.uSnow.value = B.snow || 0; if (this.uTer) this.uTer.uBlight.value = B.blight || 0;
+    if (this.uSkyW) this.uSkyW.value.set(L.sky).multiplyScalar(L === this.LOOKS.night ? 0.16 : 0.3);
+    this.uTint.value.set(B.tint); this.uSat.value = B.sat; this.uSnow.value = B.snow || 0; if (this.uTer) { this.uTer.uBlight.value = B.blight || 0; this.uTer.uSand.value = (B.sand || 0) * (L === this.LOOKS.night ? 0.55 : 1); }
     if (this.uWet) this.uWet.value = B === this.BIOMES.wet || def.weather === 'rain' ? 1 : 0;
     this._hemiBase = this.hemi.intensity; this._expBase = this.renderer.toneMappingExposure;
     if (this.envMats) { const es = this.envScale(); for (const m of this.envMats) m.envMapIntensity = m.userData.envK * es; }
@@ -13345,13 +13353,19 @@ const R3D = {
       g.putImageData(id, 0, 0);
     }, true, false);
     tex.repeat.set(0.35, 0.35);
-    const m = M.water = this.std('#08141a', 0.2, 0.13, { normalMap: tex, normalScale: new THREE.Vector2(0.3, 0.3) });
+    const m = M.water = this.std('#0f2a30', 0.2, 0.13, { normalMap: tex, normalScale: new THREE.Vector2(0.3, 0.3) });
     this.envOn(m, 0.75);
     // zweite, gegenläufig wandernde Wellenschicht: keine erkennbare Kachel, ruhigere und natürlichere Spiegelungen
     const uWT = this.uWT || (this.uWT = { value: 0 });
+    // Himmels-Spiegelung (Fresnel) in der Farbe des Kartenhimmels und etwas Tiefenfarbe: Wasser statt schwarzem Teer
+    const uSkyW = this.uSkyW || (this.uSkyW = { value: new THREE.Color(0.2, 0.22, 0.24) });
+    if (this.look) uSkyW.value.set(this.look.sky).multiplyScalar(this.look === this.LOOKS.night ? 0.16 : 0.3);
     m.onBeforeCompile = sh => {
-      sh.uniforms.uWT = uWT;
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWT;')
+      sh.uniforms.uWT = uWT; sh.uniforms.uSkyW = uSkyW;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWT; uniform vec3 uSkyW;')
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          { float wf = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.2);
+            totalEmissiveRadiance += uSkyW * (0.1 + 0.9 * wf) + vec3(0.004, 0.018, 0.02); }`)
         .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;',
           'vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0; vec3 mapN2 = texture2D( normalMap, vNormalMapUv * 1.83 + vec2( -uWT * 0.017, uWT * 0.011 ) ).xyz * 2.0 - 1.0; mapN = vec3( ( mapN.xy + mapN2.xy ) * 0.62, mapN.z * mapN2.z );'));
     };
