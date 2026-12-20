@@ -9576,6 +9576,7 @@ const ACHIEVEMENTS = [
   { id: 'gold30',    icon: '💰', name: 'Schatzjäger',          desc: 'Erlege insgesamt 30 Goldträger.', stars: 2, prog: p => [Math.min(30, p.stats.goldKills || 0), 30] },
   { id: 'relic5',    icon: '🏺', name: 'Reliquienhüter',       desc: 'Sammle 5 Reliquien in einem einzigen Spiel.', test: (p, g) => !!g && (g.relics || []).length >= 5 },
   { id: 'vet3',      icon: '🎖️', name: 'Lebende Legende',      desc: 'Bringe einen Turm in einem Spiel auf den Veteranen-Rang Legende (180 Abschüsse).', test: (p, g) => !!g && g.towers.some(t => (t.vet || 0) >= 3) },
+  { id: 'flaw10',    icon: '💎', name: 'Eiserne Wacht',        desc: 'Halte 10 Wellen hintereinander, ohne ein Leben zu verlieren.', test: (p, g) => !!g && (g.flawless || 0) >= 10 },
   { id: 'login7',    icon: '🎁', name: 'Treue Wacht',          desc: 'Hole den Tagesbonus 7 Tage am Stück ab.', stars: 2, prog: p => [Math.min(7, (p.login && p.login.best) || 0), 7] },
   { id: 'hero10',    icon: '🤖', name: 'Heldenhaft',           desc: 'Bringe Volt in einem Spiel auf Stufe 10.', stars: 2, test: (p, g) => !!g && !!g.hero && g.hero.level >= 10 },
   { id: 'research10', icon: '🔬', name: 'Forscher',            desc: 'Schalte 10 Forschungen frei.', prog: p => [p.research.length, 10] },
@@ -19008,7 +19009,7 @@ const UI = {
     const items = [
       ['Punkte', fmt(g.score), true], [L ? 'Level' : 'Karte', L ? (g.levelIndex + 1) + ' · ' + g.mapDef.name : g.mapDef.name], ['Schwierigkeit', g.chal ? '🔥 ' + g.chalDef.name : g.diff.label], ['Erreichte Welle', g.waveNumber + tw],
       ['Restleben', g.lives + ' / ' + g.startLives], ['Abschüsse', fmt(s.kills)], ['Bosse besiegt', s.bosses], ['Reliquien', g.relics && g.relics.length ? g.relics.map(id => (CONFIG.relics.list.find(r => r.id === id) || {}).icon || '').join('') : '–'],
-      ['Türme gebaut', s.built], ['Beste Serie', s.bestStreak ? '×' + s.bestStreak : '–'], ['Gesamtschaden', fmt(s.damage)], ['Spielzeit', fmtTime(s.time)],
+      ['Türme gebaut', s.built], ['Beste Serie', s.bestStreak ? '×' + s.bestStreak : '–'], ['Makellos-Serie', s.bestFlawless ? '💎 ×' + s.bestFlawless : '–'], ['Gesamtschaden', fmt(s.damage)], ['Spielzeit', fmtTime(s.time)],
     ];
     $('endStats').innerHTML = items.map(([k, v, hl]) => `<div class="${hl ? 'hl' : ''}"><small>${k}</small><b${hl ? ' id="endScore"' : ''}>${v}</b></div>`).join('');
     { const el = $('endScore'), tgt = g.score, t0 = performance.now() + 300; if (el && tgt > 0) { el.textContent = '0'; const step = now => { const k = Math.max(0, Math.min(1, (now - t0) / 1300)), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(Math.round(tgt * e)); if (k < 1 && el.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step); } }
