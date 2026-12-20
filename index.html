@@ -11489,7 +11489,19 @@ const R3D = {
       // Solarblock: Betonsockel mit geneigtem Solarmodul und Warnleuchten
       const b = this.builder();
       b.add(M.concrete, this.g('wBlock', () => new THREE.RoundedBoxGeometry(0.92, 0.3, 0.92, 2, 0.05)), 0, 0.15, 0);
-      b.add(M.hazard, this.g('wStripe', () => new THREE.BoxGeometry(0.94, 0.05, 0.94)), 0, 0.06, 0);
+      // Warnband mit schrägen Streifen statt flacher Orangeplatte
+      if (!M.hazStripe) { const ht = this.canvasTex(128, 16, (g, w, h) => { g.fillStyle = '#1b1a18'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8b42a'; for (let x = -16; x < w + 16; x += 16) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + 8, h); g.lineTo(x + 16, 0); g.lineTo(x + 8, 0); g.closePath(); g.fill(); }
+          g.fillStyle = 'rgba(0,0,0,0.25)'; for (let i = 0; i < 60; i++) g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1); });
+        ht.repeat.set(2, 1); M.hazStripe = this.std('#ffffff', 0.25, 0.55, { map: ht }); }
+      b.add(M.hazStripe, this.g('wStripe', () => new THREE.BoxGeometry(0.94, 0.05, 0.94)), 0, 0.06, 0);
+      // Kantenschutz aus Stahlwinkeln mit Bolzen und ein umlaufendes Stahlband: wirkt wie ein schweres Bollwerk statt wie ein Kunststoffkasten
+      for (const [x, z] of [[0.45, 0.45], [-0.45, 0.45], [0.45, -0.45], [-0.45, -0.45]]) {
+        b.add(M.metal, this.g('wCornA', () => new THREE.BoxGeometry(0.035, 0.26, 0.16)), x, 0.17, z - Math.sign(z) * 0.06);
+        b.add(M.metal, this.g('wCornB', () => new THREE.BoxGeometry(0.16, 0.26, 0.035)), x - Math.sign(x) * 0.06, 0.17, z);
+        for (const yy of [0.09, 0.25]) b.add(M.dark, this.g('wBolt', () => new THREE.CylinderGeometry(0.012, 0.012, 0.012, 6)), x - Math.sign(x) * 0.09, yy, z + Math.sign(z) * 0.003, Math.PI / 2, 0, 0);
+      }
+      for (const [x, z] of [[0, 0.46], [0, -0.46], [0.46, 0], [-0.46, 0]]) b.add(M.dark, this.g('wBandS' + (x ? 'x' : 'z'), () => new THREE.BoxGeometry(x ? 0.03 : 0.94, 0.04, x ? 0.94 : 0.03)), x, 0.2, z);
+      for (const sx of [-0.3, 0.3]) b.add(M.metal, this.g('wStrut', () => new THREE.BoxGeometry(0.04, 0.1, 0.04)), sx, 0.33, 0.3);   // Stützen unter dem hochgeklappten Modul
       b.add(M.metal, this.g('wFrame', () => new THREE.BoxGeometry(0.84, 0.04, 0.84)), 0, 0.36, 0, -0.18, 0, 0);
       b.add(M.panel, this.g('wCells', () => new THREE.BoxGeometry(0.8, 0.012, 0.8)), 0, 0.385, 0, -0.18, 0, 0);
       for (const [x, z] of [[0.4, 0.4], [-0.4, 0.4], [0.4, -0.4], [-0.4, -0.4]]) b.add(M.eyeAmber, this.g('wLed', () => new THREE.SphereGeometry(0.025, 8, 6)), x, 0.31, z);
