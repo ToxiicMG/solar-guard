@@ -6642,8 +6642,8 @@ const CONFIG = {
     },
     plasma: {
       name: 'Plasmawerfer', role: 'Panzerbrecher', short: 'Ignoriert Panzerung, setzt in Brand · gegen Boss', key: 'P', kind: 'projectile', color: '#3ff2ff',
-      description: 'Gepanzerte Plasma-Artillerie. Die Plasmakugel durchdringt jede Panzerung, explodiert und setzt Bestien in Brand. Ideal gegen Panzerkäfer und den Koloss. Erreicht keine Flieger.',
-      canHitFlying: false, pierce: true, projectileSpeed: 6, projectileColor: '#7dfcff', projectileSize: 6,
+      description: 'Gepanzerter Plasmawerfer. Schießt eine glühende Energiekugel in gerader Bahn, die jede Panzerung durchdringt, beim Aufprall explodiert und Bestien in Brand setzt. Ideal gegen Panzerkäfer und den Koloss. Erreicht keine Flieger.',
+      canHitFlying: false, pierce: true, projectileSpeed: 9.5, projectileColor: '#7dfcff', projectileSize: 6,
       // burn = Brandschaden pro Sekunde, burnTime = Dauer in Sekunden
       levels: [
         { cost: 180, damage: 42,  range: 3.0, fireRate: 0.5,  splash: 0.6,  burn: 10, burnTime: 3 },
@@ -9142,8 +9142,9 @@ class Projectile {
     this.x += dx / d * step; this.y += dy / d * step;
     const prog = clamp(1 - Math.hypot(this.tx - this.x, this.ty - this.y) / this.dist0, 0, 1);
     if (this.missile) this.z = T * (0.55 + Math.sin(prog * Math.PI) * 1.0 + (this.target && this.target.flying ? prog * 0.7 : 0));
+    else if (this.plasma) { const zt = this.target ? enemyZ(this.target) : T * 0.35; this.z = T * 0.62 + (zt - T * 0.62) * prog; }   // Energiekugel fliegt gerade aufs Ziel statt im Artilleriebogen
     else if (this.splash > 0) this.z = T * (0.6 + Math.sin(prog * Math.PI) * 1.4 * Math.min(1, this.dist0 / (T * 3)));
-    if (this.splash > 0 && Math.random() < dt * (this.missile ? 60 : 30)) game.particles.smoke(this.x, this.y, this.missile ? 2.5 : 3, 0.45, this.z || 4);
+    if (this.splash > 0 && !this.plasma && Math.random() < dt * (this.missile ? 60 : 30)) game.particles.smoke(this.x, this.y, this.missile ? 2.5 : 3, 0.45, this.z || 4);
   }
   hit(game) {
     if (this.splash > 0) {
@@ -15786,6 +15787,9 @@ const R3D = {
         }
         // heller Kern, weicher Schein, Leuchtschweif aus den letzten Positionen
         this.addGlow(px, h, pz, 0.75, 0, 0.42, 1, 0.38); this.addGlow(px, h, pz, 0.13, 0.55, 0.95, 1, 1.4);
+        // knisternde Entladungen: kleine Blitzpunkte kreisen flackernd um die Kugel
+        for (let k = 0; k < 4; k++) { const a = tm * (8 + k * 1.7) + k * 1.57 + seed * 6, b = tm * (5.3 - k) + k, rr = r0 * (1.25 + 0.35 * Math.sin(tm * 23 + k * 3 + seed * 7)), fl = 0.5 + 0.5 * Math.sin(tm * 41 + k * 5 + seed * 11);
+          this.addGlow(px + Math.cos(a) * Math.cos(b) * rr, h + Math.sin(b) * rr, pz + Math.sin(a) * Math.cos(b) * rr, 0.07 + 0.05 * fl, 0.7, 1, 1, 0.6 + 0.9 * fl); }
         const tr = p._tr || (p._tr = []); tr.unshift(px, h, pz); if (tr.length > 24) tr.length = 24;
         for (let j = 3; j < tr.length; j += 3) { const k = 1 - j / 24; this.addGlow(tr[j], tr[j + 1], tr[j + 2], 0.3 * k + 0.06, 0, 0.5, 1, 0.45 * k); }
         this.light(px, h, pz, '#3ff2ff', 3.2, 0);
