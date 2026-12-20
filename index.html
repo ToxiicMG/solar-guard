@@ -1090,8 +1090,8 @@ button.big{letter-spacing:.12em}
         <div id="info"></div>
         <div class="help">
           <b>Bauen:</b> Turm wählen, dann auf ein Fundament neben dem Pfad klicken (Touch: antippen, nochmal tippen).<br>
-          <b>Turm antippen:</b> Upgrade, Verkaufen, Zielmodus.<br>
-          <b>Tasten:</b> 1–9 Türme (5 = Solarblock) · Leertaste Pause · N Welle · U Upgrade · Entf Verkaufen · M Ton · Esc Abbrechen · Shift+Klick mehrfach bauen<br><b>Kamera:</b> Mausrad/zwei Finger oder + und − zoomen · rechte Maustaste verschieben · mittlere Maustaste, Shift+Mausrad, Tasten , und . oder zwei Finger drehen · 0 Reset<br>
+          <b>Turm antippen:</b> Verbessern, Verkaufen, Zielmodus.<br>
+          <b>Tasten:</b> 1–9 Türme (5 = Solarblock) · Leertaste Pause · N Welle · U Verbessern · Entf Verkaufen · M Ton · Esc Abbrechen · Shift+Klick mehrfach bauen<br><b>Kamera:</b> Mausrad/zwei Finger oder + und − zoomen · rechte Maustaste verschieben · mittlere Maustaste, Shift+Mausrad, Tasten , und . oder zwei Finger drehen · 0 Reset<br>
           <small style="opacity:.7">3D-Modelle: mit Meshy AI und Tripo3D erzeugt · Geräusche: Kenney (CC0) · Schriften: Chakra Petch, Barlow Condensed (OFL) · Musik (OpenGameArt): „Pondering the Cosmos“ und „Menacing Otherworld“ von Ruskerdax, „Morbid Technology“ von Tsorthan Grove (CC0), „Dark Sci Fi“ von Esiltir und „Darkness March“ von Alexandr Zhelanov (CC-BY 4.0)</small>
         </div>
       </section>
@@ -7567,7 +7567,7 @@ const Tutorial = {
         done: g => g.waveNumber >= 1 },
       { text: T_ ? 'Die Bestien kommen! <b>Tippe einen deiner Türme an</b>.' : 'Die Bestien kommen! <b>Klicke einen deiner Türme an</b>.', spot: g => { const t = g.towers.find(t => t.type === 'blaster') || g.towers[0]; return t ? { x: t.x, y: t.y, h: 1.2 } : null; },
         done: g => !!g.selectedTower || g.towers.some(t => t.level > 0 || t.upT > 0) },
-      { text: 'Hier kannst du ihn <b>verbessern</b>, verkaufen oder sein Ziel wählen. Jedes Upgrade macht ihn deutlich stärker.', el: () => $('upBtn'), next: true,
+      { text: 'Hier kannst du ihn <b>verbessern</b>, verkaufen oder sein Ziel wählen. Jede Stufe macht ihn deutlich stärker.', el: () => $('upBtn'), next: true,
         done: g => g.towers.some(t => t.level > 0 || t.upT > 0), back: g => !g.selectedTower && !g.towers.some(t => t.level > 0 || t.upT > 0) ? 4 : -1 },
       { text: 'Perfekt, mehr musst du nicht wissen! Halte die Bestien vom <b>Sonnenkern</b> fern. Viel Glück, Kommandant!', next: true, auto: 8, done: () => false },
     ];
@@ -7677,7 +7677,7 @@ const Settings = {
 /** Tastenbelegung: Standard aus CONFIG bzw. fest, eigene Belegung in Settings.keys */
 const Keys = {
   capturing: null,
-  FIXED: { next: ['N', 'Nächste Welle'], pause: [' ', 'Pause'], hero: ['H', 'Held auswählen'], heroAb: ['Q', 'Held-Fähigkeit'], upgrade: ['U', 'Upgrade'], sell: ['Delete', 'Verkaufen'], mute: ['M', 'Ton an/aus'], view: ['0', 'Kamera zurücksetzen'], rotL: [',', 'Kamera nach links drehen'], rotR: ['.', 'Kamera nach rechts drehen'] },
+  FIXED: { next: ['N', 'Nächste Welle'], pause: [' ', 'Pause'], hero: ['H', 'Held auswählen'], heroAb: ['Q', 'Held-Fähigkeit'], upgrade: ['U', 'Verbessern'], sell: ['Delete', 'Verkaufen'], mute: ['M', 'Ton an/aus'], view: ['0', 'Kamera zurücksetzen'], rotL: [',', 'Kamera nach links drehen'], rotR: ['.', 'Kamera nach rechts drehen'] },
   def(id) {
     if (id.startsWith('t:')) { const c = CONFIG.towers[id.slice(2)]; return c ? (c.key0 || c.key) : ''; }
     if (id.startsWith('s:')) { const c = CONFIG.specials[id.slice(2)]; return c ? (c.key0 || c.key) : ''; }
@@ -9974,7 +9974,7 @@ class Game {
     this.particles.burst(t.x, t.y, { count: 22, colors: ['#ffd84a', '#ffffff', t.cfg.color], speed: 130, life: 0.6, size: 2, type: 'spark' });
     this.particles.ring(t.x, t.y, T * 0.9, '#ffd84a');
     this.particles.flash(t.x, t.y, T * 0.9, '#ffd84a', 0.3);
-    this.floatText(t.x, t.y - 22, 'UPGRADE!', '#ffd84a', 14);
+    this.floatText(t.x, t.y - 22, 'VERBESSERT!', '#ffd84a', 14);
     this.sfx('upgrade');
     if (this.meta && t.level === t.maxLevel) Meta.check(this);
     return true;
@@ -10606,7 +10606,7 @@ class Game {
     if (this.paused && !this.storyHold && this.state === 'playing' && !this.demo) {
       c.fillStyle = 'rgba(6,10,16,0.45)'; c.fillRect(0, 0, W, H);
       this.label(c, 'PAUSE', W / 2, H / 2 - 6, '#ffffff', 52);
-      this.label(c, 'Du kannst trotzdem bauen und upgraden', W / 2, H / 2 + 34, '#c5d2df', 14);
+      this.label(c, 'Du kannst trotzdem bauen und verbessern', W / 2, H / 2 + 34, '#c5d2df', 14);
     }
     c.textBaseline = 'alphabetic'; c.textAlign = 'center';
   }
@@ -10719,7 +10719,7 @@ class Game {
     if (pauseOv) {
       c.fillStyle = 'rgba(6,10,16,0.45)'; c.fillRect(0, 0, SW, SH);
       this.label(c, 'PAUSE', SW / 2, SH / 2 - 6, '#ffffff', 52);
-      this.label(c, this.autoPaused ? 'Tippen zum Weiterspielen' : 'Du kannst trotzdem bauen und upgraden', SW / 2, SH / 2 + 34, '#c5d2df', 14);
+      this.label(c, this.autoPaused ? 'Tippen zum Weiterspielen' : 'Du kannst trotzdem bauen und verbessern', SW / 2, SH / 2 + 34, '#c5d2df', 14);
     }
     c.textBaseline = 'alphabetic'; c.textAlign = 'center';
   }
@@ -16197,7 +16197,7 @@ function rebuildBackground() {
 function statRows(type, lvl, sv) {
   const c = TCFG[type], s = sv || c.levels[lvl];
   switch (c.kind) {
-    case 'wall': return [['Wirkung', 'Blockiert den Weg'], ['Upgrades', 'keine']];
+    case 'wall': return [['Wirkung', 'Blockiert den Weg'], ['Verbesserung', 'keine']];
     case 'chain': return [['Schaden', Math.round(s.damage)], ['Reichweite', s.range.toFixed(1)], ['Feuerrate', s.fireRate.toFixed(1) + '/s'], ['Sprünge', s.chains]];
     case 'missile': return [['Schaden', Math.round(s.damage)], ['Reichweite', s.range.toFixed(1)], ['Feuerrate', s.fireRate.toFixed(2) + '/s'], ['Raketen', s.missiles]];
     case 'rail': return [['Schaden', Math.round(s.damage)], ['Reichweite', s.range.toFixed(1)], ['Nachladen', (1 / s.fireRate).toFixed(1) + ' s']];
@@ -16957,15 +16957,15 @@ const UI = {
       const modes = isBuff ? '' : c.kind === 'pulse' ? `<div class="muted">Stampft, sobald Bestien im Umkreis sind.</div>` : c.kind === 'aura' ? `<div class="muted">Wirkt auf alle Bodenbestien im Radius.</div>` :
         `<div class="muted">Zielmodus</div><div class="modes">${TARGET_MODES.map(m => `<button data-mode="${m.id}" class="${t.targetMode === m.id ? 'active' : ''}" title="${m.hint}">${m.label}</button>`).join('')}</div>`;
       const up = t.upgradeCost;
-      info.innerHTML = `<div class="title" style="color:${c.color}">${c.name}<span class="lvl">Upgrade ${t.level}/${t.maxLevel}</span>${X}</div>
+      info.innerHTML = `<div class="title" style="color:${c.color}">${c.name}<span class="lvl">Stufe ${t.level}/${t.maxLevel}</span>${X}</div>
         <table>${rows}</table>
         ${specHTML}
         ${towerNotes(t.type).map(n => n.startsWith('🔗') ? `<div class="note combo">${n}</div>` : `<div class="note">• ${n}</div>`).join('')}
         ${buffLine}${this.mstLine(t)}
         ${modes}
-        ${up !== null && !(t.upT > 0) ? `<div class="muted uptime">⏱ Upgrade ${t.level + 1} dauert ${secs(game.upgradeDuration(t.level + 1, up))}</div>` : ''}
+        ${up !== null && !(t.upT > 0) ? `<div class="muted uptime">⏱ Stufe ${t.level + 1} dauert ${secs(game.upgradeDuration(t.level + 1, up))}</div>` : ''}
         <div class="actions">
-          <button data-action="upgrade" id="upBtn" class="primary">${t.upT > 0 ? '⏳ Upgrade <span id="upPct">0</span> %' : up === null ? '★ Max. Stufe' : '⬆ Upgrade 💰' + up}</button>
+          <button data-action="upgrade" id="upBtn" class="primary">${t.upT > 0 ? '⏳ Ausbau <span id="upPct">0</span> %' : up === null ? '★ Max. Stufe' : '⬆ Ausbau 💰' + up}</button>
           ${game.noSell ? '<button class="danger" disabled title="Herausforderung: kein Verkaufen">🔒 Verkaufen</button>' : `<button data-action="sell" class="danger">Verkaufen +${t.sellValue}</button>`}
         </div>`;
       this.refreshInfo();
@@ -17209,7 +17209,7 @@ const UI = {
     // Niederlage: gezielter Tipp zur Bestie, die am meisten durchkam
     if (!g.victory && !g.endless) {
       const lt = g.stats.leakT || {}, worst = Object.keys(lt).sort((a, b) => lt[b] - lt[a])[0], lx = worst && CONFIG.lexicon && CONFIG.lexicon[worst];
-      if (worst) st += `<div class="end-tip"><b>💡 ${CONFIG.enemies[worst].name}: ${lt[worst]} Leben verloren</b><span>${lx && lx.tip ? lx.tip : 'Baue früh mehr Türme und nutze Upgrades, bevor die großen Wellen kommen.'}</span></div>`;
+      if (worst) st += `<div class="end-tip"><b>💡 ${CONFIG.enemies[worst].name}: ${lt[worst]} Leben verloren</b><span>${lx && lx.tip ? lx.tip : 'Baue früh mehr Türme und verbessere sie, bevor die großen Wellen kommen.'}</span></div>`;
     }
     $('endStars').innerHTML = st;
     const s = g.stats, tw = isFinite(g.totalWaves) ? ' / ' + g.totalWaves : '';
