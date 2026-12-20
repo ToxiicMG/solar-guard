@@ -11239,7 +11239,22 @@ const R3D = {
     { const ob = M.tuft.onBeforeCompile; M.tuft.customProgramCacheKey = () => 'cloudTuft';   // Halme: Rückseiten nicht umdrehen, sonst werden sie schwarz
       M.tuft.onBeforeCompile = sh => { ob(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal);'); }; }
     this.addTerrainDetail(this.matGround);
-    this.addTopSnow(M.leaf2, 1, true); this.addTopSnow(M.rock2); this.addTopSnow(M.panel, 0.95); this.addPuddles(this.matRoad);
+    this.addTopSnow(M.leaf2, 1, true); this.addTopSnow(M.rock2);
+    { const ob = M.rock2.onBeforeCompile; M.rock2.customProgramCacheKey = () => 'rockDetail';   // Felsen: Risse, Körnung und Flecken (dreiseitig projiziert) statt glatter Knetmasse
+      M.rock2.onBeforeCompile = sh => { ob(sh); sh.uniforms.uCrackR = { value: this.texCrack };
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRN;').replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+          { vec3 wn2 = objectNormal;
+            #ifdef USE_INSTANCING
+              wn2 = mat3(instanceMatrix) * wn2;
+            #endif
+            vRN = normalize(mat3(modelMatrix) * wn2); }`);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRN; uniform sampler2D uCrackR;').replace('#include <color_fragment>', `#include <color_fragment>
+          { vec3 an = pow(abs(normalize(vRN)), vec3(3.0)); an /= (an.x + an.y + an.z + 1e-4);
+            #define TRI(T, S, O) (texture2D(T, vSW.yz * S + O).r * an.x + texture2D(T, vSW.xz * S + O).r * an.y + texture2D(T, vSW.xy * S + O).r * an.z)
+            float cr = TRI(uCrackR, 0.55, 0.13), cr2 = TRI(uCrackR, 1.4, 0.71), nz = TRI(uCloud, 1.7, 0.29), nz2 = TRI(uCloud, 6.1, 0.47);
+            diffuseColor.rgb *= (0.38 + 0.62 * cr) * (0.7 + 0.3 * cr2) * (0.78 + 0.44 * nz) * (0.88 + 0.24 * nz2);
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.86, 0.95, 0.78), smoothstep(0.55, 0.8, nz) * smoothstep(0.5, 0.9, vRN.y) * 0.6); }`);
+      }; } this.addTopSnow(M.panel, 0.95); this.addPuddles(this.matRoad);
     // Felsen: Gesteinsmaserung, Farbflecken und feines Relief statt glatter Einfarb-Brocken (nach dem Schnee, der darauf aufbaut)
     this.stoneMat(M.rock); this.stoneMat(M.rock2);
     // Geister-Material für die Bauvorschau
@@ -13256,8 +13271,15 @@ const R3D = {
     const leafy = trees.filter(t => !t.pine), pines = trees.filter(t => t.pine);
     inst(this.g('trunk', () => new THREE.CylinderGeometry(0.05, 0.085, 0.5, 6)), M.trunk, pines, (t, d) => { d.position.set(t.x, 0.25 * t.s, t.z); d.scale.setScalar(t.s); d.rotation.set(0, 0, 0); });
     // kahle, tote Bäume statt Laubkronen (verwüstetes Land)
-    const deadwood = M.deadwood || (M.deadwood = this.std('#3b332c', 0, 0.95));
-    inst(this.g('deadTree', () => this.deadTreeGeo()), deadwood, leafy, (t, d) => { d.position.set(t.x, 0, t.z); d.scale.setScalar(t.s * 1.1); d.rotation.set((rnd() - 0.5) * 0.14, rnd() * TAU, (rnd() - 0.5) * 0.14); });
+    if (!M.deadwood) { const br = seededRandom(271);   // Rinde: längs verlaufende Furchen, helle Grate, Querrisse
+      const bark = this.canvasTex(64, 256, (g, w, h) => { g.fillStyle = 'rgb(165,165,165)'; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 22; i++) { let x = br() * w; const v = 40 + br() * 50; g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 1 + br() * 2.5; g.beginPath(); g.moveTo(x, 0);
+          for (let y = 0; y <= h; y += 8) { x += (br() - 0.5) * 3; g.lineTo(x, y); } g.stroke(); g.beginPath(); g.moveTo(x - w, 0); g.stroke(); }
+        for (let i = 0; i < 40; i++) { const x = br() * w, y = br() * h, L = 3 + br() * 8, v = 200 + br() * 55; g.strokeStyle = `rgba(${v},${v},${v},0.5)`; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 1, y + L * 2); g.stroke(); }
+        for (let i = 0; i < 18; i++) { const x = br() * w, y = br() * h; g.strokeStyle = 'rgba(30,30,30,0.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 4 + br() * 8, y + (br() - 0.5) * 3); g.stroke(); } }, true, false);
+      bark.repeat.set(2, 2); M.deadwood = this.std('#4a4038', 0, 0.95, { map: bark, bumpMap: bark, bumpScale: 1.5 }); }
+    const deadwood = M.deadwood;
+    inst(this.g('deadTree2', () => this.deadTreeGeo()), deadwood, leafy, (t, d) => { d.position.set(t.x, 0, t.z); d.scale.setScalar(t.s * 1.1); d.rotation.set((rnd() - 0.5) * 0.14, rnd() * TAU, (rnd() - 0.5) * 0.14); });
     // Tannen: vier Etagen mit hängenden, leicht unregelmäßigen Zweigkränzen
     const cones = [];
     for (const t of pines) for (let k = 0; k < 4; k++) cones.push({ x: t.x, y: (0.36 + k * 0.19) * t.s, z: t.z, s: (0.36 - k * 0.075) * t.s, h: rnd() });
@@ -14335,7 +14357,7 @@ const R3D = {
     const parts = [], rnd = seededRandom(5), up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
     const V = (x, y, z) => new THREE.Vector3(x, y, z);
     const limb = (a, b, r0, r1) => {
-      const d = b.clone().sub(a), L = d.length(), g = new THREE.CylinderGeometry(r1, r0, L, 5, 1, true);
+      const d = b.clone().sub(a), L = d.length(), g = new THREE.CylinderGeometry(r1, r0, L, r0 > 0.04 ? 8 : 5, 1, true);
       g.translate(0, L / 2, 0); q.setFromUnitVectors(up, d.normalize()); M4.compose(a, q, one); g.applyMatrix4(M4); parts.push(g);
     };
     const pts = [V(0, -0.05, 0), V(0.04, 0.32, 0.02), V(-0.03, 0.62, 0.05), V(0.05, 0.92, 0.01), V(0.02, 1.12, -0.03)], rad = [0.09, 0.066, 0.046, 0.026, 0.008];
