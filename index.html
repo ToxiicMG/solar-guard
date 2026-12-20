@@ -12759,13 +12759,13 @@ const R3D = {
   /** Licht-Stimmungen pro Karte (look) – Sonne, Himmel, Nebel, Belichtung, Laternen */
   LOOKS: {
     // grimmig: Smog, rostiges Sonnenlicht, kalte Schatten, warme Feuerlichter; g = Farbkorrektur [Sättigung, Kontrast, Schatten-Tönung, Licht-Tönung, Körnung]
-    day:    { sun: '#f4d4a6', sunI: 2.3,  sunPos: [-12, 11.5, 7.5], sky: '#8b95a1', gnd: '#35302b', hemiI: 0.58, bg: '#4c535a', fog: [34, 90], exp: 1.06, env: 0.24, lamp: 0.32, bloom: 0.5,  rim: [0.13, 0.14, 0.17], g: [0.8, 1.12, '#93a6bf', '#ffe2b8', 0.045] },
+    day:    { sun: '#f4d4a6', sunI: 2.3,  sunPos: [-12, 11.5, 7.5], sky: '#8b95a1', gnd: '#35302b', hemiI: 0.58, bg: '#4c535a', fog: [34, 90], exp: 1.1, env: 0.24, lamp: 0.32, bloom: 0.5,  rim: [0.13, 0.14, 0.17], g: [0.8, 1.12, '#93a6bf', '#ffe2b8', 0.045] },
     golden: { sun: '#ff8c4a', sunI: 2.1,  sunPos: [-15, 6.5, 9],    sky: '#9c7666', gnd: '#3e2a20', hemiI: 0.52, bg: '#6c4434', fog: [36, 90], exp: 1.18, env: 0.24, lamp: 0.36, bloom: 0.6,  rim: [0.2, 0.13, 0.1],  g: [0.84, 1.08, '#aab0c8', '#ffdcb6', 0.045] },
     dusk:   { sun: '#ff6a3a', sunI: 1.35, sunPos: [-15, 6,   6],    sky: '#7a6880', gnd: '#30262c', hemiI: 0.64, bg: '#3c3038', fog: [32, 86], exp: 1.12, env: 0.2,  lamp: 0.42, bloom: 0.66, rim: [0.2, 0.15, 0.2],  g: [0.8, 1.08, '#a8a8c8', '#ffd2b4', 0.05] },
-    storm:  { sun: '#c8c8c6', sunI: 0.95, sunPos: [-10, 13, 7],     sky: '#7c7c7c', gnd: '#2a2a28', hemiI: 0.6,  bg: '#40444a', fog: [32, 84], tw: 0.7, exp: 1.1,  env: 0.24, lamp: 0.46, bloom: 0.6,  rim: [0.15, 0.16, 0.19], g: [0.66, 1.08, '#aeb6c2', '#f2ece2', 0.05] },
+    storm:  { sun: '#c8c8c6', sunI: 0.95, sunPos: [-10, 13, 7],     sky: '#7c7c7c', gnd: '#2a2a28', hemiI: 0.6,  bg: '#40444a', fog: [32, 84], tw: 0.7, exp: 1.18, env: 0.24, lamp: 0.46, bloom: 0.6,  rim: [0.15, 0.16, 0.19], g: [0.66, 1.08, '#aeb6c2', '#f2ece2', 0.05] },
     snow:   { sun: '#fbefdc', sunI: 1.4,  sunPos: [-12, 11, 8],     sky: '#b6bcc4', gnd: '#56585c', hemiI: 0.64, bg: '#90969c', fog: [38, 94], exp: 0.92, env: 0.28, lamp: 0.3,  bloom: 0.45, rim: [0.16, 0.17, 0.2],  g: [0.74, 1.06, '#b8c2d2', '#fff4e6', 0.035] },
     sand:   { sun: '#ffc68a', sunI: 1.8,  sunPos: [-14, 8, 8],      sky: '#b8987a', gnd: '#523e2c', hemiI: 0.7,  bg: '#907456', fog: [18, 72], exp: 1.14, env: 0.24, lamp: 0.32, bloom: 0.5,  rim: [0.2, 0.15, 0.1],  g: [0.8, 1.07, '#b8b0a8', '#ffe4c2', 0.045] },
-    night:  { sun: '#9ca6cc', sunI: 0.78, sunPos: [-9, 13, 8],      sky: '#58607c', gnd: '#222228', hemiI: 0.7,  bg: '#14161e', fog: [30, 84], exp: 1.34, env: 0.18, lamp: 0.55, bloom: 0.74, rim: [0.26, 0.28, 0.42], g: [0.76, 1.07, '#a0a8c8', '#ffdcb4', 0.05] },
+    night:  { sun: '#9ca6cc', sunI: 0.78, sunPos: [-9, 13, 8],      sky: '#58607c', gnd: '#222228', hemiI: 0.7,  bg: '#14161e', fog: [30, 84], exp: 1.46, env: 0.18, lamp: 0.55, bloom: 0.74, rim: [0.26, 0.28, 0.42], g: [0.76, 1.07, '#a0a8c8', '#ffdcb4', 0.05] },
   },
   /** Landschaften (biome) – Bodenfarbe, Laub, Gras, Felsen */
   BIOMES: {
@@ -13468,7 +13468,18 @@ const R3D = {
       // Umspannwerk
       const tx = 8, tz = 3, ins = M.insul || (M.insul = this.std('#8a5a3a', 0.1, 0.3)), copper = M.copper || (M.copper = this.std('#b87333', 1, 0.35));
       b.add(M.concreteDark, box, tx, 0.06, tz, 0, 0, 0, 3.2, 0.12, 3.6);
-      for (const oz of [-0.8, 0.8]) { b.add(M.metal, box, tx - 0.5, 0.55, tz + oz, 0, 0, 0, 1.1, 0.9, 0.9); for (let i = 0; i < 7; i++) b.add(M.dark, box, tx - 1.08, 0.55, tz + oz - 0.36 + i * 0.12, 0, 0, 0, 0.06, 0.8, 0.04); }
+      // Leistungstransformatoren: lackierter Kessel, Kühlrippen-Batterie mit Sammelrohren, Ausdehnungsgefäß, drei Durchführungen, Warnschild
+      const trafo = M.trafoM || (M.trafoM = this.grimeMat('#56604f', 0.45, 0.58, { rustMix: 0.3, grimeScale: 1.8 })), pipeG = this.g('lmPipe', () => new THREE.CylinderGeometry(0.09, 0.09, 1, 12));
+      for (const oz of [-0.8, 0.8]) {
+        const cx = tx - 0.45, cz = tz + oz;
+        b.add(trafo, box, cx, 0.5, cz, 0, 0, 0, 0.95, 0.8, 0.82); b.add(M.dark, box, cx, 0.925, cz, 0, 0, 0, 1.0, 0.05, 0.88); b.add(M.dark, box, cx, 0.12, cz, 0, 0, 0, 1.02, 0.08, 0.9);
+        for (let i = 0; i < 9; i++) b.add(trafo, box, cx - 0.62, 0.5, cz - 0.36 + i * 0.09, 0, 0, 0, 0.22, 0.62, 0.022);
+        for (const y of [0.2, 0.8]) b.add(M.dark, pipeG, cx - 0.52, y, cz, Math.PI / 2, 0, 0, 0.35, 0.8, 0.35);
+        b.add(trafo, this.g('trafoCons', () => { const g = new THREE.CylinderGeometry(0.12, 0.12, 0.62, 16); g.rotateX(Math.PI / 2); return g; }), cx + 0.22, 1.16, cz);
+        for (const dz of [-0.2, 0.2]) b.add(M.dark, box, cx + 0.22, 1.02, cz + dz, 0, 0, 0, 0.04, 0.16, 0.04);
+        for (let k = 0; k < 3; k++) { const bz2 = cz - 0.25 + k * 0.25; for (let d = 0; d < 4; d++) b.add(ins, this.g('bushDisc', () => new THREE.CylinderGeometry(0.06, 0.06, 0.035, 10)), cx - 0.18, 1.0 + d * 0.06, bz2); b.add(copper, this.g('bushCap', () => new THREE.CylinderGeometry(0.025, 0.035, 0.06, 8)), cx - 0.18, 1.25, bz2); }
+        b.add(M.warnY || (M.warnY = this.std('#d8a420', 0.3, 0.5)), box, cx + 0.48, 0.55, cz, 0, 0, Math.PI / 4, 0.012, 0.16, 0.16);
+      }
       const posts = [];
       for (let i = 0; i < 3; i++) { const x = tx + 0.9, z = tz - 1 + i, h = 1.35; b.add(M.metal, this.g('insPost', () => new THREE.CylinderGeometry(0.05, 0.07, 1, 8)), x, h / 2, z, 0, 0, 0, 1, h, 1); for (let k = 0; k < 5; k++) b.add(ins, this.g('insDisc', () => new THREE.CylinderGeometry(0.11, 0.11, 0.05, 12)), x, h + 0.04 + k * 0.08, z); b.add(copper, this.g('capBall', () => new THREE.SphereGeometry(0.09, 10, 8)), x, h + 0.48, z); posts.push([x, h + 0.48, z]); }
       for (let i = 0; i < 9; i++) b.add(M.metal, leg, tx - 1.55 + (i % 3) * 1.55, 0.4, tz - 1.75 + Math.floor(i / 3) * 1.75, 0, 0, 0, 0.9, 0.8, 0.9);
