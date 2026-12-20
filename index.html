@@ -13737,7 +13737,11 @@ const R3D = {
   reeds(b, x, z, s, rnd) {
     const M = this.M, mat = M.reed || (M.reed = this.std('#5d6436', 0, 0.85)), g = this.g('reed', () => new THREE.ConeGeometry(0.022, 1, 4, 1));
     const n = 5 + Math.floor(rnd() * 6);
-    for (let i = 0; i < n; i++) { const a = rnd() * TAU, r = rnd() * 0.22 * s, h = (0.3 + rnd() * 0.4) * s; b.add(mat, g, x + Math.cos(a) * r, h / 2, z + Math.sin(a) * r, (rnd() - 0.5) * 0.35, 0, (rnd() - 0.5) * 0.35, 1, h, 1); }
+    const headM = M.reedHead || (M.reedHead = this.std('#4a3020', 0, 0.9)), hg = this.g('reedHead', () => new THREE.CapsuleGeometry(0.026, 0.1, 3, 6));
+    for (let i = 0; i < n; i++) { const a = rnd() * TAU, r = rnd() * 0.22 * s, h = (0.3 + rnd() * 0.4) * s, rx = (rnd() - 0.5) * 0.35, rz = (rnd() - 0.5) * 0.35, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+      b.add(mat, g, px, h / 2, pz, rx, 0, rz, 1, h, 1);
+      if (rnd() < 0.4) { const d = 0.26 * h; b.add(headM, hg, px - d * Math.sin(rz), h / 2 + d * Math.cos(rz) * Math.cos(rx), pz + d * Math.cos(rz) * Math.sin(rx), rx, 0, rz, s * 0.9, s * 0.9, s * 0.9); }   // Rohrkolben
+    }
   },
   buildLandmark(W3, map, rnd) {
     const key = this.lmKey(map), M = this.M;
