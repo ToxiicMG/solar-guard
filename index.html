@@ -286,6 +286,17 @@
   .rl-card .d{font-size:13.5px;line-height:1.35;color:#d8c9ae;min-height:36px}
   .rl-card .k{position:absolute;top:8px;right:10px;font-size:11px;font-weight:900;color:rgba(255,220,160,.55)}
   .rl-card .st{font-size:11px;font-weight:900;color:#9fd0ff;letter-spacing:.06em}
+  /* Seltenheit: Bronze, Blau, Violett mit langsam wanderndem Schimmer */
+  .rl-card .rar{font-size:10.5px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:#c9a274;margin:-2px 0 -4px}
+  .rl-card.t1{background:linear-gradient(180deg,rgba(28,56,74,.96),rgba(12,22,30,.97));border-color:rgba(95,208,255,.5)} .rl-card.t1 .rar{color:#7fdcff}
+  .rl-card.t1 .ic{box-shadow:inset 0 0 0 2px rgba(95,208,255,.5),inset 0 0 0 5px rgba(0,0,0,.35),inset 0 0 20px rgba(0,0,0,.65),0 6px 16px rgba(0,0,0,.45)!important;background:radial-gradient(circle at 50% 38%,rgba(120,210,255,.22),rgba(8,16,24,.7) 72%)!important}
+  .rl-card.t1:hover,.rl-card.t1:focus-visible{border-color:#7fdcff;box-shadow:0 22px 44px rgba(0,0,0,.6),0 0 34px rgba(95,208,255,.3)}
+  .rl-card.t2{background:linear-gradient(180deg,rgba(60,32,84,.96),rgba(20,10,30,.97));border-color:rgba(197,139,255,.65);overflow:hidden} .rl-card.t2 .rar{color:#dcb2ff;text-shadow:0 0 10px rgba(197,139,255,.6)}
+  .rl-card.t2 .ic{box-shadow:inset 0 0 0 2px rgba(210,160,255,.6),inset 0 0 0 5px rgba(0,0,0,.35),inset 0 0 20px rgba(0,0,0,.6),0 0 22px rgba(170,100,255,.35)!important;background:radial-gradient(circle at 50% 38%,rgba(200,150,255,.26),rgba(16,8,26,.7) 72%)!important}
+  .rl-card.t2::after{content:"";position:absolute;inset:-40% -60%;background:linear-gradient(105deg,transparent 42%,rgba(230,200,255,.16) 50%,transparent 58%);animation:rlShine 3.2s ease-in-out infinite;pointer-events:none}
+  .rl-card.t2:hover,.rl-card.t2:focus-visible{border-color:#dcb2ff;box-shadow:0 22px 44px rgba(0,0,0,.6),0 0 38px rgba(197,139,255,.4)}
+  @keyframes rlShine{0%,35%{transform:translateX(-45%)}75%,100%{transform:translateX(45%)}}
+  @media (prefers-reduced-motion:reduce){.rl-card.t2::after{animation:none;display:none}}
   .rl-roll{margin-top:14px;padding:8px 16px;border-radius:12px;font:inherit;font-weight:800;font-size:14px;color:#f0e2c4;background:rgba(40,32,22,.9);border:1px solid rgba(226,172,78,.35);cursor:pointer}
   .rl-roll:hover:not(:disabled){border-color:#ffc350}
   .rl-roll:disabled{opacity:.45;cursor:default}
@@ -334,6 +345,11 @@
   .menu-panel{max-width:380px;text-align:center}
   .menu-panel h1{font-size:34px}
   .menu-panel button{display:block;width:100%;margin-top:12px;padding:13px}
+  .pause-info{margin:-6px 0 4px;font-size:13px;color:var(--muted,#9fb0bf);line-height:1.45}
+  .pause-info .pi-h{font-weight:800;color:#e8eef4;font-size:15px;letter-spacing:.02em}
+  .pause-info .pi-st{margin-top:4px;display:flex;align-items:center;justify-content:center;gap:3px;flex-wrap:wrap;font-weight:700;color:#cfd8e0}
+  .pause-info .pi-st i{font-style:normal;font-size:17px;color:rgba(255,255,255,.16)} .pause-info .pi-st i.on{color:#ffc350;text-shadow:0 0 8px rgba(255,195,80,.5)}
+  .pause-info .pi-st small{flex-basis:100%;font-size:11.5px;color:var(--muted,#9fb0bf);font-weight:600}
   .toggle-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
   .toggle-row button{flex:1 1 40%;margin-top:0}
   .overlay{animation:ovIn .22s ease-out}
@@ -346,7 +362,8 @@
   .set-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
   .set-tabs button{flex:1 1 auto;padding:9px 10px;font-size:13px;border:2px solid transparent}
   .set-tabs button.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
-  #setBody{margin-top:14px;display:flex;flex-direction:column;gap:12px;min-height:260px}
+  #setBody{margin-top:14px;display:flex;flex-direction:column;gap:12px;height:min(500px,calc(100vh - 250px));min-height:240px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+  #setBody>*{flex-shrink:0}   /* feste Höhe: Fenster springt beim Reiterwechsel nicht */
   .set-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
   .set-row > label{flex:1 1 170px;font-weight:800;font-size:14px}
   .set-row > label small{display:block;font-weight:500;color:var(--muted);font-size:11.5px;margin-top:2px}
@@ -481,7 +498,7 @@
   .skin canvas,.skin .ph{width:76px;height:76px;border-radius:10px;background:radial-gradient(circle at 40% 35%,#3a5a3a,#1d2e1f);display:grid;place-items:center;font-size:34px}
   .skin b{font-size:13px} .skin small{font-size:11px;color:var(--muted);line-height:1.25}
   .skin.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 18px rgba(226,172,78,.25)} .skin.sel small{color:var(--gold);font-weight:800}
-  .skin.locked canvas,.skin.locked .ph{filter:grayscale(1) brightness(.55)} .skin.locked{opacity:.75}
+  .skin.locked canvas,.skin.locked .ph{filter:saturate(.6) brightness(.62)} .skin.locked{opacity:.82}   /* Farbe bleibt erkennbar: man sieht, was man freischalten kann */
   .wk-board{margin:12px auto 0;max-width:360px;text-align:left;background:rgba(0,0,0,.3);border:1px solid rgba(224,123,139,.35);border-radius:12px;padding:8px 12px}
   .wk-board h4{font-size:12px;letter-spacing:.12em;color:#eaa5b0;margin-bottom:4px}
   .wk-board div{display:flex;gap:8px;font-size:14px;padding:2px 0;color:#dacfba}
@@ -1241,6 +1258,7 @@ body:has(#startScreen:not(.hidden)) #topbar,body:has(#startScreen:not(.hidden)) 
 <div id="menuScreen" class="overlay hidden">
   <div class="panel menu-panel">
     <h1>PAUSE</h1>
+    <div id="pauseInfo" class="pause-info"></div>
     <button id="resumeBtn" class="primary">▶ Weiterspielen</button>
     <button id="statsBtn">📊 Statistik</button>
     <button id="setBtn">⚙ Einstellungen</button>
@@ -18361,7 +18379,19 @@ const UI = {
     if (!game || game.state !== 'playing' || game.demo) return;
     this.wasPaused = game.paused; game.paused = true;
     if (typeof BuildPop !== 'undefined' && BuildPop.close) BuildPop.close(); $('musPop').classList.add('hidden');
+    try { $('pauseInfo').innerHTML = this.pauseInfo(game); } catch (e) { $('pauseInfo').innerHTML = ''; }
     $('menuScreen').classList.remove('hidden');
+  },
+  /** Kopfzeile im Pausenmenü: Einsatz, Welle und (in der Kampagne) auf welchem Sternekurs man gerade liegt */
+  pauseInfo(g) {
+    const L = g.level, S = CONFIG.stars, lost = Math.max(0, g.startLives - g.lives);
+    let st = '';
+    if (L && !g.chal) {
+      let n = g.cont ? 1 : lost <= S.three ? 3 : lost <= S.two ? 2 : 1; if (g.diffKey === 'easy') n = Math.min(n, S.easyMax);
+      const left = g.cont ? -1 : n === 3 ? S.three - lost : n === 2 ? S.two - lost : -1;
+      st = `<div class="pi-st">Kurs ${[0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}">★</i>`).join('')}${left > 0 ? `<small>noch ${left} Leben Spielraum für ${n} ★</small>` : left === 0 ? `<small>jedes weitere verlorene Leben kostet einen Stern</small>` : ''}</div>`;
+    }
+    return `<div class="pi-h">${L ? 'Level ' + (g.levelIndex + 1) + ' · ' : ''}${Story.esc(g.mapDef.name)}</div><div class="pi-s">${Story.esc(g.chal ? g.chalDef.name : g.diff.label)} · Welle ${g.waveNumber} / ${g.endless ? '∞' : g.totalWaves}</div>${st}`;
   },
   closeMenu() {
     $('menuScreen').classList.add('hidden');
@@ -18490,7 +18520,8 @@ const UI = {
     if (typeof BuildPop !== 'undefined' && BuildPop.close) BuildPop.close();
     g.relicHold = true; g.paused = true;
     const cnt = {}; for (const r of g.relics) cnt[r] = (cnt[r] || 0) + 1;
-    $('relicCards').innerHTML = g.relicOffer.map((r, i) => `<button class="rl-card" data-id="${r.id}"><span class="k">${i + 1}</span><span class="ic">${r.icon}</span><b>${r.name}</b><span class="d">${r.cash ? 'Sofort +' + g.relicCash() + ' Geld' : r.desc}</span>${cnt[r.id] ? `<span class="st">bereits ×${cnt[r.id]} · stapelt</span>` : ''}</button>`).join('');
+    const tier = r => r.w >= 8 ? 0 : r.w >= 6 ? 1 : 2, TN = ['Gewöhnlich', 'Selten', 'Legendär'];   // Seltenheit folgt dem Ziehgewicht
+    $('relicCards').innerHTML = g.relicOffer.map((r, i) => `<button class="rl-card t${tier(r)}" data-id="${r.id}"><span class="k">${i + 1}</span><span class="ic">${r.icon}</span><span class="rar">${TN[tier(r)]}</span><b>${r.name}</b><span class="d">${r.cash ? 'Sofort +' + g.relicCash() + ' Geld' : r.desc}</span>${cnt[r.id] ? `<span class="st">bereits ×${cnt[r.id]} · stapelt</span>` : ''}</button>`).join('');
     $('relicOwned').innerHTML = g.relics.length ? 'Deine Reliquien: ' + g.relics.map(id => { const r = CONFIG.relics.list.find(x => x.id === id); return `<span title="${r.name}: ${r.desc}">${r.icon}</span>`; }).join('') : 'Alle ' + CONFIG.relics.every + ' Wellen darfst du eine weitere wählen.';
     $('relicOwned').innerHTML += `<div style="margin-top:6px;font-size:12px;color:#a8977a">Die Bestien rüsten nach: jede Reliquie macht sie ${Math.round(CONFIG.relics.hpPer * 100)} % zäher.</div>`;
     $('relicCards').querySelectorAll('.rl-card').forEach(b => b.addEventListener('click', () => this.pickRelic(b.dataset.id)));
