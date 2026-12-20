@@ -10489,7 +10489,7 @@ class Game {
     this.drawBossBar(c);
     this.drawCountdown(c);
     this.drawStreak(c);
-    if (this.banner) this.drawBanner(c);
+    if (this.banner && !(this.paused && !this.storyHold && this.state === 'playing' && !this.demo)) this.drawBanner(c);
     if (this.flash > 0) {
       const g = c.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.7);
       g.addColorStop(0, 'rgba(255,0,0,0)'); g.addColorStop(1, `rgba(255,30,30,${this.flash * 1.2})`);
@@ -10606,8 +10606,9 @@ class Game {
     this.drawBossBar(c, SW);
     this.drawCountdown(c, SH);
     this.drawStreak(c, SW);
-    if (this.banner) this.drawBanner(c, SW, SH);
-    if (this.paused && !this.storyHold && this.state === 'playing' && !this.demo) {
+    const pauseOv = this.paused && !this.storyHold && this.state === 'playing' && !this.demo;
+    if (this.banner && !pauseOv) this.drawBanner(c, SW, SH);   // Pause-Schrift nicht über das Wellen-Banner legen
+    if (pauseOv) {
       c.fillStyle = 'rgba(6,10,16,0.45)'; c.fillRect(0, 0, SW, SH);
       this.label(c, 'PAUSE', SW / 2, SH / 2 - 6, '#ffffff', 52);
       this.label(c, this.autoPaused ? 'Tippen zum Weiterspielen' : 'Du kannst trotzdem bauen und upgraden', SW / 2, SH / 2 + 34, '#c5d2df', 14);
