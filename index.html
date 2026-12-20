@@ -11242,9 +11242,12 @@ const R3D = {
       uMaskS: { value: new THREE.Vector2(40, 24) }, uDirt: { value: new THREE.Color('#6d5a44') }, uDry: { value: 1 }, uBlight: { value: 0 }, uCrack: { value: this.texCrack }, uSand: { value: 0 } };
     this.texBlank.needsUpdate = true;
     const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey;
-    mat.customProgramCacheKey = () => key() + 'ter';
+    mat.customProgramCacheKey = () => key() + 'ter2';
     mat.onBeforeCompile = (sh, r) => {
       prev(sh, r); Object.assign(sh.uniforms, U);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vSlope;')
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  vSlope = 1.0 - clamp(objectNormal.y, 0.0, 1.0);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vSlope;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uPathMask; uniform vec2 uMaskO; uniform vec2 uMaskS; uniform vec3 uDirt; uniform float uDry; uniform float uBlight; uniform sampler2D uCrack; uniform float uSand;')
         .replace('#include <map_fragment>', `#ifdef USE_MAP
           vec4 sampledDiffuseColor = texture2D(map, vMapUv);
@@ -11278,6 +11281,13 @@ const R3D = {
               vec3 sand = vec3(0.47) * (0.8 + 0.35 * dune) * (0.94 + 0.06 * rip) * (0.92 + 0.16 * wn);
               diffuseColor.rgb = mix(diffuseColor.rgb, sand, uSand * (0.35 + 0.65 * sc) * (1.0 - wk * 0.55));
             }
+            // Felshänge: an steileren Stellen der Hügel bricht nackter, geschichteter Fels durch (Farbton der Landschaft bleibt)
+            { float rn = texture2D(uCloud, vWP.xz * 0.19 + vec2(0.37, 0.11)).r;
+              float rk = smoothstep(0.07, 0.2, vSlope + (rn - 0.5) * 0.12) * smoothstep(0.03, 0.2, vWP.y) * (1.0 - uSnow * 0.6);
+              float lum2 = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+              float strata = 0.86 + 0.12 * sin(vWP.y * 7.0 + rn * 6.0) + 0.1 * (texture2D(uCloud, vWP.xz * 1.3 + 0.7).r - 0.5);
+              vec3 rockC = mix(vec3(lum2), diffuseColor.rgb, 0.45) * 0.8 * strata * (0.7 + 0.45 * texture2D(uCrack, vWP.xz * 0.23 + 0.3).r);
+              diffuseColor.rgb = mix(diffuseColor.rgb, rockC, rk * 0.85); }
             // Nahdetail: feine Körnung, Kiesel und Erdkrümel – nur sichtbar, wenn die Kamera nah dran ist (sonst flimmerfrei ausgeblendet)
             { float fw = length(fwidth(vWP.xz)), nearK = 1.0 - smoothstep(0.012, 0.045, fw);
               float gr = texture2D(uCloud, vWP.xz * 2.7 + 0.17).r * 0.55 + texture2D(uCloud, vWP.xz * 6.3 + 0.61).r * 0.45;
@@ -12979,15 +12989,17 @@ const R3D = {
       const dx = Math.max(0, Math.abs(x) - hw - 9), dz = Math.max(0, Math.abs(z) - hh - 7.5);
       let d = Math.hypot(dx, dz);
       if (Math.abs(z - (p0[1] + 0.5 - hh)) < 1.6 && x < 0) d = Math.min(d, Math.max(0, Math.abs(z - (p0[1] + 0.5 - hh)) - 0.8));
-      return d > 0 ? Math.max(0, (1 - Math.exp(-d * 0.18)) * (2.2 + noise(x, z) * 1.6)) : 0;
+      if (d <= 0) return 0;
+      // Grate: scharfe Kämme (1 − |welle|), wachsen erst mit Abstand zum Brett
+      const ra = Math.sin(x * 0.43 + Math.sin(z * 0.29) * 1.8) * Math.cos(z * 0.39 + Math.sin(x * 0.23) * 1.4), ridge = 1 - Math.sqrt(ra * ra + 0.035);   // weich gerundeter Grat (keine Treppchen-Kante im Gitter)
+      return Math.max(0, (1 - Math.exp(-d * 0.18)) * (2.2 + noise(x, z) * 1.6) + (1 - Math.exp(-d * 0.3)) * (ridge - 0.45) * 0.95);
     };
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i);
       const dx = Math.max(0, Math.abs(x) - hw - 9), dz = Math.max(0, Math.abs(z) - hh - 7.5);
       let d = Math.hypot(dx, dz);
       if (Math.abs(z - (p0[1] + 0.5 - hh)) < 1.6 && x < 0) d = Math.min(d, Math.max(0, Math.abs(z - (p0[1] + 0.5 - hh)) - 0.8)); // Zufahrt flach halten
-      const hgt = d > 0 ? (1 - Math.exp(-d * 0.18)) * (2.2 + noise(x, z) * 1.6) : 0;
-      pos.setY(i, Math.max(0, hgt));
+      pos.setY(i, hAt(x, z));
       const n = 0.5 + 0.5 * noise(x * 1.7, z * 1.9), far = Math.min(1, d * 0.06);
       cols[i * 3] = 0.86 + n * 0.18 - far * 0.12; cols[i * 3 + 1] = 0.9 + n * 0.12 - far * 0.05; cols[i * 3 + 2] = 0.8 + n * 0.1 - far * 0.08;
       uv.setXY(i, x / 1.8, z / 1.8);
@@ -13197,10 +13209,10 @@ const R3D = {
     this.resetView(); this.yaw = this.yawT = 0;
   },
   buildDecor(W3, { trees, rocks, bushes, panels, tufts }, rnd) {
-    const M = this.M, dummy = new THREE.Object3D(), col = new THREE.Color(), B = this.biome || this.BIOMES.green, H = this.groundH;
+    const M = this.M, dummy = new THREE.Object3D(), col = new THREE.Color(), B = this.biome || this.BIOMES.green, H = this.groundH; this._decorIMs = [];
     const inst = (geo, mat, list, setup, shadow = true) => {
       if (!list.length) return null;
-      const im = new THREE.InstancedMesh(geo, mat, list.length);
+      const im = new THREE.InstancedMesh(geo, mat, list.length); this._decorIMs.push(im);
       list.forEach((it, i) => { setup(it, dummy, i); const gy = H ? H(dummy.position.x, dummy.position.z) : 0; if (gy > 0.02) dummy.position.y += gy - 0.06; dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); });
       im.castShadow = shadow; im.receiveShadow = true; W3.add(im); return im;
     };
@@ -13331,13 +13343,32 @@ const R3D = {
       // Wüste: Dünen im Umland, halb verschüttete Rohrleitungen
       // Dünen aus demselben Bodenmaterial wie die Ebene (gleiche Farbe, Textur und Körnung), Kuppe etwas heller
       const dg = [], M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S3 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
-      const addDune = (x, z, sx, sy, sz) => { const g = mound.clone(); M4.compose(V.set(x, -0.03, z), Q.setFromAxisAngle(UP, rnd() * TAU), S3.set(sx, sy, sz)); g.applyMatrix4(M4);
+      // echte Dünenform statt Halbkugel: lange flache Luvseite, scharfer Kamm, steile Leeseite; alle im selben Wind ausgerichtet
+      const duneY = (px, pz) => { const u0 = 0.38; if (px * px + pz * pz >= 1) return 0;
+        const H = px < u0 ? Math.pow(Math.max(0, (px + 1) / (1 + u0)), 1.3) : Math.max(0, 1 - Math.pow((px - u0) / (1 - u0), 0.85));
+        return H * Math.pow(Math.max(0, 1 - (pz * pz) / Math.max(1e-3, 1 - px * px)), 0.6); };
+      const duneF = [];
+      const addDune = (x, z, sx, sy, sz) => { const g = this.g('bioDune', () => { const d = new THREE.SphereGeometry(1, 40, 16, 0, TAU, 0, Math.PI / 2), P0 = d.attributes.position;
+          for (let i = 0; i < P0.count; i++) P0.setY(i, duneY(P0.getX(i), P0.getZ(i)));
+          d.computeVertexNormals(); return d; }).clone();
+        M4.compose(V.set(x, -0.03, z), Q.setFromAxisAngle(UP, 0.35 + (rnd() - 0.5) * 0.5), S3.set(sx, sy, sz)); g.applyMatrix4(M4); duneF.push({ inv: M4.clone().invert(), sy });
         const P = g.attributes.position, cl = new Float32Array(P.count * 3), uv = g.attributes.uv;
         for (let i = 0; i < P.count; i++) { const h = Math.min(1, Math.max(0, P.getY(i)) / Math.max(0.05, sy)); cl[i * 3] = 0.86 + h * 0.14; cl[i * 3 + 1] = 0.88 + h * 0.1; cl[i * 3 + 2] = 0.8 + h * 0.06; uv.setXY(i, P.getX(i) / 1.8, P.getZ(i) / 1.8); }
         g.setAttribute('color', new THREE.BufferAttribute(cl, 3)); dg.push(g); };
       for (const d of spots(16, null, 1.4)) addDune(d.x, d.z, 1.4 + rnd() * 2.0, 0.3 + rnd() * 0.5, 0.8 + rnd() * 1.2);
       for (const d of spots(10, deco, 9)) addDune(d.x, d.z, 0.5 + rnd() * 0.4, 0.12 + rnd() * 0.12, 0.35 + rnd() * 0.3);
       if (dg.length) { const dm = new THREE.Mesh(THREE.mergeGeometries(dg), this.matGround); dm.receiveShadow = true; dm.castShadow = true; W3.add(dm); }
+      // Bäume, Felsen, Büsche und Gras, die unter einer Düne lägen, auf die Dünenoberfläche setzen (sonst ragen nur Spitzen heraus)
+      if (duneF.length && this._decorIMs) {
+        const m4 = new THREE.Matrix4(), pp = new THREE.Vector3(), lp = new THREE.Vector3();
+        const dH = (x, z) => { let h = 0; for (const d of duneF) { lp.set(x, 0, z).applyMatrix4(d.inv); const y = duneY(lp.x, lp.z); if (y > 0) h = Math.max(h, y * d.sy - 0.03); } return h; };
+        for (const im of this._decorIMs) {
+          if (im.material && im.material.isMeshBasicMaterial) continue;
+          let ch = false;
+          for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m4); pp.setFromMatrixPosition(m4); const h = dH(pp.x, pp.z); if (h > 0.03) { m4.elements[13] += h - 0.03; im.setMatrixAt(i, m4); ch = true; } }
+          if (ch) { im.instanceMatrix.needsUpdate = true; if (im.computeBoundingSphere) im.computeBoundingSphere(); }
+        }
+      }
       const b = this.builder();
       const rust = M.rustPipe || (M.rustPipe = this.std('#5e3f2a', 0.55, 0.7));
       const pipe = this.g('bioPipe', () => { const c = new THREE.CylinderGeometry(0.13, 0.13, 1, 12, 1, true); c.rotateZ(Math.PI / 2); return c; }), ring = this.g('bioPipeRing', () => { const c = new THREE.CylinderGeometry(0.16, 0.16, 0.08, 12); c.rotateZ(Math.PI / 2); return c; });
