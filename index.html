@@ -14046,12 +14046,14 @@ const R3D = {
           for (let i = 0; i < 46; i++) { const a = R() * TAU, r0 = c * (0.55 + R() * 0.2), r1 = c * (0.85 + R() * 0.15); g.strokeStyle = `rgba(${R() < 0.5 ? '18,12,8' : '120,96,70'},${0.15 + R() * 0.25})`; g.lineWidth = 2 + R() * 7; g.beginPath(); g.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); g.lineTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1); g.stroke(); }
         }, false, true);
         const glow = this.canvasTex(512, 512, (g, w, h) => {
+          // glimmende Risse: gezackt, verzweigt und zum Rand hin dünner und kühler (statt gerader Strahlen)
           const R = seededRandom(78), c = w / 2; g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.lineCap = 'round'; g.lineJoin = 'round';
-          for (let i = 0; i < 16; i++) {
-            let a = R() * TAU, r = c * 0.04 * R(), x = c + Math.cos(a) * r, y = c + Math.sin(a) * r; const len = c * (0.25 + R() * 0.3), st = 9;
-            for (let k = 0; k < st; k++) { const nx = x + Math.cos(a) * len / st, ny = y + Math.sin(a) * len / st; g.strokeStyle = `rgba(255,${120 + R() * 80 | 0},40,${0.95 - k / st * 0.8})`; g.lineWidth = 3.4 - k * 0.3; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); x = nx; y = ny; a += (R() - 0.5) * 0.9; }
-          }
-          const gr = g.createRadialGradient(c, c, 0, c, c, c * 0.3); gr.addColorStop(0, 'rgba(255,120,40,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(0, 0, w, h);
+          const crack = (x, y, a, n, wd, hot) => { for (let k = 0; k < n; k++) { const L = c * (0.025 + R() * 0.03), nx = x + Math.cos(a) * L, ny = y + Math.sin(a) * L, f = 1 - k / n;
+              g.strokeStyle = `rgba(255,${(90 + 110 * hot * f) | 0},${(30 + 40 * hot * f) | 0},${0.35 + 0.6 * f})`; g.lineWidth = Math.max(0.6, wd * f); g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
+              if (R() < 0.16 && n - k > 4) crack(nx, ny, a + (R() < 0.5 ? 1 : -1) * (0.5 + R() * 0.7), Math.floor((n - k) * 0.6), wd * f * 0.6, hot * 0.7);
+              x = nx; y = ny; a += (R() - 0.5) * 0.9; } };
+          for (let i = 0; i < 13; i++) { const a = i / 13 * TAU + (R() - 0.5) * 0.4, r = c * (0.03 + R() * 0.08); crack(c + Math.cos(a) * r, c + Math.sin(a) * r, a, 10 + Math.floor(R() * 9), 2.6 + R() * 1.4, 1); }
+          const gr = g.createRadialGradient(c, c, 0, c, c, c * 0.22); gr.addColorStop(0, 'rgba(255,110,40,0.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(0, 0, w, h);
         }, false, true);
         M.crater = this.std('#ffffff', 0, 0.95, { map: col, transparent: true, depthWrite: false, emissive: new THREE.Color('#ff6a22'), emissiveMap: glow, emissiveIntensity: 1.2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       }
