@@ -6468,9 +6468,9 @@ const CONFIG = {
   sellRefund: 0.7,       // 70 % des investierten Geldes beim Verkauf
 
   difficulties: {
-    easy:   { label: 'Leicht', hint: 'Mehr Startgeld, schwächere Bestien', startMoney: 320, hpMul: 0.85, speedMul: 0.95, rewardMul: 1.1,  scoreMul: 0.75 },
-    normal: { label: 'Normal', hint: 'Fordernd – Planung nötig',            startMoney: 240, hpMul: 1.15, speedMul: 1.0,  rewardMul: 0.95, scoreMul: 1.0  },
-    hard:   { label: 'Schwer', hint: 'Zähe, schnelle Bestien, wenig Geld',  startMoney: 200, hpMul: 1.45, speedMul: 1.1,  rewardMul: 0.85, scoreMul: 1.5  },
+    easy:   { label: 'Leicht', hint: 'Mehr Geld, schwächere Bestien', startMoney: 320, hpMul: 0.85, speedMul: 0.95, rewardMul: 1.1,  scoreMul: 0.75 },
+    normal: { label: 'Normal', hint: 'Fordernd, Planung nötig',            startMoney: 240, hpMul: 1.15, speedMul: 1.0,  rewardMul: 0.95, scoreMul: 1.0  },
+    hard:   { label: 'Schwer', hint: 'Zähe, schnelle Bestien',              startMoney: 200, hpMul: 1.45, speedMul: 1.1,  rewardMul: 0.85, scoreMul: 1.5  },
   },
 
   waves: {
@@ -6909,11 +6909,11 @@ const CONFIG = {
     list: [
       { id: 'kill',   icon: '🗡️', text: 'Erledige {n} Bestien',                 n: [150, 250, 400], ev: 'kill' },
       { id: 'wave',   icon: '🌊', text: 'Halte {n} Wellen',                     n: [15, 25, 40],    ev: 'wave' },
-      { id: 'boss',   icon: '⚔️', text: 'Besiege {n} Kolosse',                  n: [1, 2, 3],       ev: 'boss' },
+      { id: 'boss',   icon: '⚔️', text: 'Besiege {n} {Koloss|Kolosse}',        n: [1, 2, 3],       ev: 'boss' },
       { id: 'streak', icon: '🩸', text: 'Schaffe eine Abschuss-Serie von {n}',  n: [10, 16, 25],    ev: 'streak', max: true },
       { id: 'relic',  icon: '🏺', text: 'Wähle {n} Reliquien',                  n: [2, 3, 5],       ev: 'relic' },
       { id: 'up',     icon: '🔧', text: 'Verbessere Türme {n}-mal',             n: [10, 20, 30],    ev: 'up' },
-      { id: 'win',    icon: '🏆', text: 'Gewinne {n} Spiel(e)',                 n: [1, 2],          ev: 'win' },
+      { id: 'win',    icon: '🏆', text: 'Gewinne {n} {Spiel|Spiele}',          n: [1, 2],          ev: 'win' },
       { id: 'earn',   icon: '💰', text: 'Verdiene {n} Geld',                    n: [3000, 6000],    ev: 'earn' },
       { id: 'hero',   icon: '⚔️', text: 'Erledige {n} Bestien mit dem Helden',  n: [25, 50],        ev: 'heroKill' },
       { id: 'early',  icon: '⏩', text: 'Rufe {n} Wellen vorzeitig',            n: [5, 10],         ev: 'early' },
@@ -9503,7 +9503,7 @@ const Meta = {
     return p.quests;
   },
   questDef(id) { return CONFIG.quests.list.find(d => d.id === id); },
-  questText(q) { return this.questDef(q.id).text.replace('{n}', fmt(q.n)); },
+  questText(q) { return this.questDef(q.id).text.replace('{n}', fmt(q.n)).replace(/\{([^|{}]*)\|([^|{}]*)\}/g, (m, a, b) => q.n === 1 ? a : b); },
   /** Fortschritt melden (nur in gewerteten Spielen); erfüllt = Stern sofort gutschreiben und Hinweis zeigen */
   qAdd(ev, n = 1) {
     const Q = this.quests(), p = this.load(); let changed = false;
@@ -16564,7 +16564,7 @@ const UI = {
       : weekly ? 'Wochenevent: ' + CONFIG.weekly.waves + ' Wellen auf Normal, eigene Bestenliste.'
       : chal ? '🔥 Herausforderung „' + chal.name + '“ auf Normal: ' + chal.desc + '.'
       : daily ? 'Tagesmission: ' + CONFIG.daily.waves + ' Wellen auf Normal.'
-      : `Sterne: 3 ★ = höchstens ${S.three} Leben verloren · 2 ★ = höchstens ${S.two} · 1 ★ = geschafft.`;
+      : `3 ★: höchstens ${S.three} Leben verloren · 2 ★: höchstens ${S.two} · 1 ★: geschafft`;
     const L = sel.tab === 'camp' && !daily ? sel.level : null;
     $('startBtn').textContent = sel.tab === 'free' ? '▶ Einsatz starten' : weekly ? '▶ Wochenevent starten' : daily ? '▶ Tagesmission starten' : chal ? '🔥 Herausforderung Level ' + (L + 1) + ' starten' : '▶ Level ' + (L + 1) + ' starten';
   },
