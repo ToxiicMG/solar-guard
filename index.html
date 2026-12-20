@@ -13560,8 +13560,10 @@ const R3D = {
       for (let i = 0; i < 10; i++) {
         const x = -9.2 + i * 1.6;
         if (broken.has(i)) { b.add(stone, box, x - 0.6, 0.4, az, 0, 0, 0, 0.32, 0.8, 0.5); for (let k = 0; k < 4; k++) b.add(stone, box, x + (R() - 0.5) * 1.2, 0.12, az + 0.4 + R() * 0.6, R(), R(), R(), 0.3 + R() * 0.2, 0.22, 0.3); continue; }
-        b.add(stone, this._spanG, x, 0, az);
+        b.add(M.archStone || (M.archStone = this.stoneMat(this.std('#d4cec4', 0, 0.9, { map: (() => { const t = this.gothicKit().stone.map.clone(); t.repeat.set(0.42, 0.42); t.needsUpdate = true; return t; })() }))), this._spanG, x, 0, az);
         b.add(M.concreteDark, box, x, 1.62, az, 0, 0, 0, 1.62, 0.1, 0.56);
+        // Moos- und Wasserspuren unter der Rinne, Gesims als Steinleiste
+        b.add(stone, box, x, 1.52, az + 0.27, 0, 0, 0, 1.62, 0.06, 0.06);
         const wq = new THREE.PlaneGeometry(1.6, 0.32); wq.rotateX(-Math.PI / 2); wq.translate(x, 1.68, az); addMesh(wq, this.waterMat());
       }
       fx.push({ k: 'mist', x: -9.2 + 3 * 1.6 - 0.8, y: 0.2, z: az + 0.3, r: 0.4 }, { k: 'mist', x: -9.2 + 7 * 1.6 - 0.8, y: 0.2, z: az + 0.3, r: 0.4 });
@@ -13653,14 +13655,35 @@ const R3D = {
     } else if (key === 'saegezahn') {
       // riesiges rostiges Sägeblatt, halb im Boden versunken
       if (!this._sawG) {
-        const sh = new THREE.Shape(), n = 26;
-        for (let i = 0; i <= n; i++) { const a0 = i / n * TAU, a1 = (i + 0.6) / n * TAU; const p0 = [Math.cos(a0) * 1.25, Math.sin(a0) * 1.25], p1 = [Math.cos(a1) * 1.48, Math.sin(a1) * 1.48]; if (i === 0) sh.moveTo(p0[0], p0[1]); else sh.lineTo(p0[0], p0[1]); if (i < n) sh.lineTo(p1[0], p1[1]); }
+        // Hakenzähne mit runder Spanlücke, vier Dehnungsschlitze mit Bohrung am Ende, Mittelloch; Kanten leicht gefast
+        const sh = new THREE.Shape(), n = 30, Rt = 1.48, Rb = 1.27, Rg = 1.2;
+        for (let i = 0; i < n; i++) {
+          const a = i / n * TAU, da = TAU / n, tip = [Math.cos(a) * Rt, Math.sin(a) * Rt];
+          const back = [Math.cos(a + da * 0.62) * Rb, Math.sin(a + da * 0.62) * Rb], gl = [Math.cos(a + da * 0.86) * Rg, Math.sin(a + da * 0.86) * Rg], face = [Math.cos(a + da) * (Rb + 0.02), Math.sin(a + da) * (Rb + 0.02)];
+          if (i === 0) sh.moveTo(tip[0], tip[1]); else sh.lineTo(tip[0], tip[1]);
+          sh.lineTo(back[0], back[1]); sh.quadraticCurveTo(gl[0], gl[1], face[0], face[1]);
+        }
+        sh.closePath();
         const hole = new THREE.Path(); hole.absarc(0, 0, 0.25, 0, TAU, true); sh.holes.push(hole);
-        this._sawG = new THREE.ExtrudeGeometry(sh, { depth: 0.07, bevelEnabled: false, curveSegments: 16 }); this._sawG.translate(0, 0, -0.035); this._sawG.userData.shared = true;
+        for (let k = 0; k < 4; k++) {
+          const a = k / 4 * TAU + 0.4, ca = Math.cos(a), sa = Math.sin(a), px = -sa, py = ca, w = 0.018, r0 = 0.9, r1 = 1.16;
+          const sl = new THREE.Path(); sl.moveTo(ca * r0 + px * w, sa * r0 + py * w); sl.lineTo(ca * r1 + px * w, sa * r1 + py * w); sl.lineTo(ca * r1 - px * w, sa * r1 - py * w); sl.lineTo(ca * r0 - px * w, sa * r0 - py * w); sl.closePath(); sh.holes.push(sl);
+          const bh = new THREE.Path(); bh.absarc(ca * (r0 - 0.04), sa * (r0 - 0.04), 0.045, 0, TAU, true); sh.holes.push(bh);
+        }
+        this._sawG = new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1, curveSegments: 6 }); this._sawG.translate(0, 0, -0.025); this._sawG.userData.shared = true;
+        // Hartmetall-Schneiden an jeder Zahnspitze, Flansch mit sechs Schrauben
+        const tips = [], hubs = [];
+        for (let i = 0; i < n; i++) { const a = i / n * TAU, g = new THREE.BoxGeometry(0.03, 0.07, 0.078); g.translate(0, -0.035, 0); g.rotateZ(a + 0.5); g.translate(Math.cos(a) * (Rt - 0.012), Math.sin(a) * (Rt - 0.012), 0); tips.push(g); }
+        const fl = new THREE.CylinderGeometry(0.42, 0.42, 0.12, 28); fl.rotateX(Math.PI / 2); hubs.push(fl);
+        for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, g = new THREE.CylinderGeometry(0.04, 0.04, 0.17, 6); g.rotateX(Math.PI / 2); g.translate(Math.cos(a) * 0.32, Math.sin(a) * 0.32, 0); hubs.push(g); }
+        const ax = new THREE.CylinderGeometry(0.2, 0.2, 0.22, 16); ax.rotateX(Math.PI / 2); hubs.push(ax);
+        this._sawTipG = THREE.mergeGeometries(tips); this._sawTipG.userData.shared = true;
+        this._sawHubG = THREE.mergeGeometries(hubs); this._sawHubG.userData.shared = true;
       }
-      const saw = M.sawSteel || (M.sawSteel = this.std('#6a5040', 0.75, 0.5));
+      const saw = M.sawRust || (M.sawRust = this.grimeMat('#8a8178', 0.55, 0.46, { rustMix: 0.75, grimeScale: 1.4 }));
       b.add(saw, this._sawG, 9.2, 0.55, 2.6, 0, -0.75, 0.2);
-      b.add(M.dark, this.g('sawHub', () => { const g = new THREE.CylinderGeometry(0.3, 0.3, 0.14, 16); g.rotateX(Math.PI / 2); return g; }), 9.2, 0.55, 2.6, 0, -0.75, 0);
+      b.add(M.metal, this._sawTipG, 9.2, 0.55, 2.6, 0, -0.75, 0.2);
+      b.add(M.hubSteel || (M.hubSteel = this.grimeMat('#5b5e61', 0.8, 0.4, { rustMix: 0.3 })), this._sawHubG, 9.2, 0.55, 2.6, 0, -0.75, 0.2);
       const mound = this.g('bioMound', () => new THREE.SphereGeometry(1, 28, 10, 0, TAU, 0, Math.PI / 2));
       b.add(M.dirtM || (M.dirtM = this.std('#3d3229', 0, 0.95)), mound, 9.2, 0, 2.6, 0, -0.75, 0, 1.6, 0.22, 0.55);
       stones(9.2, 2.6, 1.1, 0.4, 6, seededRandom(83), 0.9);
