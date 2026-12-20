@@ -11239,7 +11239,7 @@ const R3D = {
     { const ob = M.tuft.onBeforeCompile; M.tuft.customProgramCacheKey = () => 'cloudTuft';   // Halme: Rückseiten nicht umdrehen, sonst werden sie schwarz
       M.tuft.onBeforeCompile = sh => { ob(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal);'); }; }
     this.addTerrainDetail(this.matGround);
-    this.addTopSnow(M.leaf2, 1, true); this.addTopSnow(M.rock2);
+    this.addTopSnow(M.leaf2, 1, true); this.addTopSnow(M.rock2, 1, false, [0.55, 0.85]);   // Felsen: nur auf flachen Kuppen, Flanken bleiben Stein
     { const ob = M.rock2.onBeforeCompile; M.rock2.customProgramCacheKey = () => 'rockDetail';   // Felsen: Risse, Körnung und Flecken (dreiseitig projiziert) statt glatter Knetmasse
       M.rock2.onBeforeCompile = sh => { ob(sh); sh.uniforms.uCrackR = { value: this.texCrack };
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRN;').replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
@@ -11354,8 +11354,8 @@ const R3D = {
     };
   },
   /** Schneehauben auf Baumkronen und Felsen (nur nach oben zeigende Flächen), Stärke = Schnee der Karte */
-  addTopSnow(mat, k = 1, tier = false) {
-    mat.customProgramCacheKey = () => 'topSnow' + k + (tier ? 't' : '');
+  addTopSnow(mat, k = 1, tier = false, up = [0.3, 0.75]) {
+    mat.customProgramCacheKey = () => 'topSnow' + k + (tier ? 't' : '') + up.join('_');
     const patchy = k < 1;   // Solarpaneele: Schnee nur fleckig und an der Unterkante, die Zellen bleiben sichtbar
     mat.onBeforeCompile = sh => {
       sh.uniforms.uSnow = this.uSnow; sh.uniforms.uCloud = { value: this.texCloud };
@@ -11377,7 +11377,7 @@ const R3D = {
           if (uSnow > 0.0) { float sp = 1.0;
             ${patchy ? 'float sn = texture2D(uCloud, vSW.xz * 0.9 + 0.21).r * 0.7 + texture2D(uCloud, vSW.xz * 2.7 + 0.6).r * 0.3; sp = smoothstep(0.55, 0.7, sn) * 0.85;' : 'sp = 0.75 + 0.25 * smoothstep(0.2, 0.7, texture2D(uCloud, vSW.xz * 0.5 + 0.4).r);'}
             ${tier ? '#ifdef USE_MAP\n sp *= smoothstep(0.3, 0.62, vMapUv.y) * (0.45 + 0.55 * smoothstep(0.35, 0.75, texture2D(map, vMapUv).g));\n #endif' : ''}
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.88, 0.94), min(1.0, uSnow * 1.3) * ${k.toFixed(2)} * sp * smoothstep(0.3, 0.75, vUp)); }`);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.88, 0.94), min(1.0, uSnow * 1.3) * ${k.toFixed(2)} * sp * smoothstep(${up[0].toFixed(2)}, ${up[1].toFixed(2)}, vUp${patchy || tier ? '' : ' + (sp - 0.85) * 0.6'})); }`);
     };
   },
   addCloudShadows(mat, snowK = 1) {
