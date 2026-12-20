@@ -12324,6 +12324,25 @@ const R3D = {
     mat.userData.rim = true;
     return mat;
   },
+  /** Öl: schillernder Regenbogenfilm (Dünnschicht-Farben, die mit dem Blickwinkel wandern) */
+  oilSheen(m) {
+    m.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOW = (modelMatrix * vec4(position, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec3 vOW;
+        float oh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float on2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(oh(i), oh(i + vec2(1, 0)), f.x), mix(oh(i + vec2(0, 1)), oh(i + vec2(1, 1)), f.x), f.y); }`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        {
+          float fres = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 1.5);
+          float th = on2(vOW.xz * 4.0) * 0.6 + on2(vOW.xz * 13.0) * 0.4 + fres * 0.8;
+          vec3 film = 0.5 + 0.5 * cos(6.2832 * (th * 1.6 + vec3(0.0, 0.33, 0.67)));
+          totalEmissiveRadiance += film * (0.012 + 0.035 * fres);
+        }`);
+    };
+    m.customProgramCacheKey = () => 'oilSheen';
+    return m;
+  },
   /** Sand: Windrippeln (feines Relief quer zur Windrichtung) und fleckige Färbung statt einer glatten Einfarb-Kuppe */
   sandMat(m) {
     m.onBeforeCompile = sh => {
@@ -12384,6 +12403,7 @@ const R3D = {
   },
   /** Material mit Schmutz-/Rostschlieren für Modelle ohne Textur (Titan-Koloss) */
   grimeMat(color, metalness, roughness, extra = {}) {
+    const rk = (extra.rustMix ?? 0.55).toFixed(2), sc = (extra.grimeScale ?? 1).toFixed(2); extra = Object.assign({}, extra); delete extra.rustMix; delete extra.grimeScale;
     const m = this.std(color, metalness, roughness, Object.assign({ envMapIntensity: 1.4 }, extra));
     m.userData.grime = true;
     m.onBeforeCompile = sh => {
@@ -12395,11 +12415,13 @@ const R3D = {
           return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
                      mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
         .replace('#include <color_fragment>', `#include <color_fragment>
-          float gN = n3(vOP * 9.0) * 0.6 + n3(vOP * 31.0) * 0.4;
-          float streak = n3(vec3(vOP.x * 40.0, vOP.y * 4.0, vOP.z * 40.0));
+          vec3 gP = vOP * ${sc};
+          float gN = n3(gP * 9.0) * 0.6 + n3(gP * 31.0) * 0.4;
+          float streak = n3(vec3(gP.x * 40.0, gP.y * 4.0, gP.z * 40.0));
           diffuseColor.rgb *= 0.72 + 0.4 * gN - 0.18 * smoothstep(0.55, 0.9, streak);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.17, 0.08), smoothstep(0.62, 0.85, n3(vOP * 14.0 + 3.0)) * 0.55);`);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.17, 0.08), smoothstep(0.62, 0.85, n3(gP * 14.0 + 3.0) * 0.7 + gN * 0.3) * ${rk});`);
     };
+    m.customProgramCacheKey = () => 'grime' + rk + sc;
     return m;
   },
   buildEnemyGLB(type) {
@@ -13425,7 +13447,7 @@ const R3D = {
       this.lmCrystal = new THREE.Mesh(this.g('crystal', () => { const g = new THREE.OctahedronGeometry(0.32, 0); g.scale(1, 2, 1); return g; }), gold); this.lmCrystal.position.set(kx, 1.4, kz); W3.add(this.lmCrystal);
     } else if (key === 'schlangenbiss') {
       // rostige Rohrleitung, die sich wie eine Schlange durch den Rand windet: Flansche, Stützen, Handrad, zwei Lecks mit Dampf, Ölpfütze
-      const rust = M.rust || (M.rust = this.std('#5b3b27', 0.55, 0.62)), pts = [];
+      const rust = M.pipeRust || (M.pipeRust = this.grimeMat('#4f3524', 0.55, 0.66, { rustMix: 0.22, grimeScale: 2.2 })), pts = [];
       for (let i = 0; i <= 16; i++) { const x = -10.8 + i * 1.0; pts.push(new THREE.Vector3(x, 0.14 + 0.07 * Math.sin(x * 1.7), 5.05 + 0.5 * Math.sin(x * 0.85 + 0.6))); }
       const curve = new THREE.CatmullRomCurve3(pts);
       addMesh(new THREE.TubeGeometry(curve, 140, 0.19, 12, false), rust, 0, true);
@@ -13434,7 +13456,7 @@ const R3D = {
       const vp = curve.getPointAt(0.45); b.add(M.metal, this.g('valveStem', () => new THREE.CylinderGeometry(0.03, 0.03, 0.3, 6)), vp.x, vp.y + 0.3, vp.z); b.add(M.warnRed || (M.warnRed = this.glowMat('#ff2a12', 3)), this.g('valveWheel', () => { const g = new THREE.TorusGeometry(0.14, 0.022, 6, 16); g.rotateX(Math.PI / 2); return g; }), vp.x, vp.y + 0.45, vp.z, 0, 0, 0, 1);
       const l1 = curve.getPointAt(0.22), l2 = curve.getPointAt(0.72);
       fx.push({ k: 'leak', x: l1.x, y: l1.y + 0.18, z: l1.z, r: 0.35 }, { k: 'leak', x: l2.x, y: l2.y + 0.18, z: l2.z, r: 0.3 });
-      const oil = M.oilPool || (M.oilPool = this.envOn(this.std('#07080a', 0.4, 0.06), 1));
+      const oil = M.oilPool || (M.oilPool = this.oilSheen(this.envOn(this.std('#07080a', 0.4, 0.06), 1)));
       addMesh(this.blobGeo(l2.x + 0.2, l2.z + 0.55, 0.7, 0.35, 61, 0.012), oil);
     } else if (key === 'nadeloehr') {
       // Nadelöhr: gotischer Steinbogen mit schmalem Durchlass und Feuerschalen, ein Obelisk und Mauerreste
@@ -13454,7 +13476,7 @@ const R3D = {
       for (let i = 0; i < 7; i++) { const x = -9.2 + i * 1.5 + R() * 0.4, z = 4.4 + R() * 1.2, h = 0.25 + R() * 0.9; b.add(stone, box, x, h / 2, z, 0, R() * 0.6 - 0.3, 0, 0.9 + R() * 0.5, h, 0.32); if (R() < 0.6) b.add(stone, box, x + 0.5, 0.08, z + 0.4, R(), R(), R(), 0.3, 0.16, 0.25); }
     } else if (key === 'duenenmeer') {
       // halb versunkener Schiffsrumpf in Sanddünen
-      const sand = M.duneSand || (M.duneSand = this.sandMat(this.std('#7f6143', 0, 0.95))), rust = M.hullRust || (M.hullRust = this.std('#3f2b1f', 0.5, 0.7));
+      const sand = M.duneSand || (M.duneSand = this.sandMat(this.std('#7f6143', 0, 0.95))), rust = M.hullRust || (M.hullRust = this.grimeMat('#3f2b1f', 0.5, 0.7, { rustMix: 0.25, grimeScale: 2 }));
       const mound = this.g('bioMound', () => new THREE.SphereGeometry(1, 28, 10, 0, TAU, 0, Math.PI / 2));
       // Düne: flache Luvseite, Kamm, steile Leeseite; der Rand taucht leicht in den Boden ein (kein Flimmern)
       const dune = this.g('duneG', () => { const g = new THREE.PlaneGeometry(2, 2, 28, 28); g.rotateX(-Math.PI / 2); const P = g.attributes.position;
