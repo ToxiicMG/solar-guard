@@ -12347,7 +12347,7 @@ const R3D = {
         if (this.glb.sg_kern && this.core && !this.core.glb) { this.world.remove(this.core.g); this.buildCore(this.world, this.map); }
       }
       // vorhandene Gegner neu aufbauen, Vorschaubilder neu rendern
-      this.enemyTemplates = {}; this.enemyIcons = null; this.towerTemplates = {}; this.ghostKey = null;
+      this.enemyTemplates = {}; this.enemyIcons = null; this.towerTemplates = {}; this.ghostKey = null; this.warmGrp = null;
       // Bestien 30 % größer: im Gewühl besser zu erkennen (nur Optik, Trefferzonen bleiben gleich)
       if (!this._enemyBig) { this._enemyBig = true; for (const c of Object.values(this.ENEMY_MODELS)) c.size *= 1.3; }
       for (const [k, o] of this.objects) if (o.kind === 'enemy' || o.kind === 'hero') { this.scene.remove(o.obj); this.objects.delete(k); } else if (o.kind === 'tower') o.level = -1;
@@ -15879,6 +15879,24 @@ const R3D = {
     if (typeof BuildPop !== 'undefined') BuildPop.sync();
   },
 
+  /** Gegner-Shader vorab übersetzen (unsichtbar, im Hintergrund): das erste Auftauchen eines Typs ruckelt dann nicht mehr */
+  prewarm() {
+    if (!this.modelsReady || !this.renderer.compileAsync) return;
+    try {
+      if (!this.warmGrp) {
+        const g = this.warmGrp = new THREE.Group();
+        for (const t of Object.keys(CONFIG.enemies)) try {
+          g.add(this.enemyModel(t));
+          // Tarnpanzer werden im Spiel durchsichtig: diese Variante gleich mit übersetzen
+          if (CONFIG.enemies[t].stealth) { const m2 = this.enemyModel(t); for (const mt of m2.userData.mats || []) mt.transparent = true; g.add(m2); }
+        } catch (e) {}
+        g.updateMatrixWorld(true);
+      }
+      // wie im Spiel in den Nachbearbeitungs-Puffer übersetzen (linearer Farbraum, ohne Tonemapping), sonst entsteht ein anderes Programm
+      const r = this.renderer, prt = r.getRenderTarget(); r.setRenderTarget(this.composer.readBuffer);
+      try { r.compileAsync(this.warmGrp, this.camera, this.scene).catch(() => {}); } finally { r.setRenderTarget(prt); }
+    } catch (e) {}
+  },
   /* ---------- Frame zeichnen ---------- */
   render(game, realDt) {
     if (!this.ok) return;
@@ -15887,7 +15905,7 @@ const R3D = {
       if (!document.hidden && performance.now() - this.lostAt > 2500 && !this.reloading) { this.reloading = true; if (game) game.paused = true; setTimeout(() => location.reload(), 300); }
       return;
     }
-    if (this.map !== game.map) this.setMap(game.map);
+    if (this.map !== game.map) { this.setMap(game.map); if (!game.demo && !game.selftest) this.prewarm(); }
     const dt = game.paused ? 0 : realDt * game.speed * (game.slowmo > 0 ? 0.22 : 1);
     this.time += realDt; this.uTime.value = this.time;
     if ((this.bigFx && this.bigFx.length) || this.nkFlash > 0) this.updBigFx(realDt);
