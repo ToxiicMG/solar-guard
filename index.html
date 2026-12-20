@@ -15578,8 +15578,18 @@ const R3D = {
         for (const m of zp._mz || [[0, 0, 0]]) {
           const ax = ax0 + m[0], ay = ay0 + m[1], az = az0 + m[2], bx = bx0 + m[0], by = by0 + m[1] * 0.3, bz = bz0 + m[2];
           zap(ax, ay, az, bx, by, bz, 0.08 * k + 0.015, 0.04 * k, 0.5 * k, 0.95 * k);
-          zap(ax, ay, az, bx, by, bz, 0.02, 0.35 * k, 1.25 * k, 1.9 * k);
+          zap(ax, ay, az, bx, by, bz, 0.012 + 0.018 * k * k, 0.7 * k, 1.7 * k, 2.3 * k);   // heißer, fast weißer Kern
           for (let j = 0; j < 7; j++) { const t = j / 6; this.addGlow(ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t, 0.15 * k + 0.05, 0.12, 0.55, 1, 0.3 * k); }
+          // Spiralspur um den Strahl: weitet sich beim Verblassen und dreht sich weiter (klassische Railgun-Signatur)
+          if (k > 0.12) { d.set(bx - ax, by - ay, bz - az); const len = d.length();
+            if (len > 0.2) { d.multiplyScalar(1 / len); const ux = -d.z, uz = d.x, ul = Math.hypot(ux, uz) || 1, Ux = ux / ul, Uz = uz / ul, Vx = d.y * Uz, Vy = d.z * Ux - d.x * Uz, Vz = -d.y * Ux;
+              const segs = Math.min(64, Math.ceil(len * 10)), turns = len * 1.25, rr = 0.05 + (1 - k) * 0.16, ph = (1 - k) * 3.5; let qx = 0, qy = 0, qz = 0;
+              for (let j = 0; j <= segs; j++) { const t = j / segs, an = t * turns * TAU + ph, c = Math.cos(an) * rr, sn = Math.sin(an) * rr;
+                const hx = ax + (bx - ax) * t + Ux * c + Vx * sn, hy = ay + (by - ay) * t + Vy * sn, hz = az + (bz - az) * t + Uz * c + Vz * sn;
+                if (j) zap(qx, qy, qz, hx, hy, hz, 0.011, 0.25 * k, 0.95 * k, 1.5 * k);
+                qx = hx; qy = hy; qz = hz; } } }
+          this.addGlow(bx, by, bz, 0.22 + 0.4 * k, 0.35, 0.95, 1, 0.85 * k);   // Einschlagblitz am Ende
+          this.addGlow(ax, ay, az, 0.18 + 0.32 * k, 0.5, 1, 1, 0.9 * k);       // Mündungsblitz
         }
       }
     }
