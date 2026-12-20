@@ -13351,10 +13351,24 @@ const R3D = {
       // unregelmäßige Ränder statt runder Scheiben: mehrere weiche Kleckse, dann zu einer klaren Wasserkante geschärft
       const ptex = ptexF();
       const quad = this.g('bioQuad', () => { const q = new THREE.PlaneGeometry(2.2, 2.2); q.rotateX(-Math.PI / 2); return q; });
-      const m = M.puddle || (M.puddle = poolMat('#0b0f14', 0.02, 0.94));
-      m.alphaMap = ptex; m.metalness = 0.3; m.userData.envK = 0.85; m.envMapIntensity = 0.85 * this.envScale(); m.needsUpdate = true;
+      const m = M.puddle2 || (M.puddle2 = poolMat('#131a21', 0.03, 0.93));
+      m.alphaMap = ptex; m.metalness = 0.25; m.userData.envK = 0.7; m.envMapIntensity = 0.7 * this.envScale(); m.needsUpdate = true;
+      // Himmelsspiegelung mit ziehenden Wolken und feinem Kräuseln, damit die Fläche nicht wie eine einfarbige Scheibe wirkt
+      if (!m.userData.sky) { m.userData.sky = true; m.customProgramCacheKey = () => 'puddleSky';
+        m.onBeforeCompile = sh => { sh.uniforms.uCloud = { value: this.texCloud }; sh.uniforms.uTime = this.uTime;
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPw = (modelMatrix * vec4(position, 1.0)).xyz;');
+          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPw; uniform sampler2D uCloud; uniform float uTime;')
+            .replace('#include <opaque_fragment>', `{ float cl = texture2D(uCloud, vPw.xz * 0.09 + vec2(uTime * 0.012, uTime * 0.005)).r, cl2 = texture2D(uCloud, vPw.xz * 0.31 - vec2(uTime * 0.02, 0.0)).r;
+              float rip = sin(dot(vPw.xz, vec2(9.0, 6.0)) + uTime * 2.2 + cl2 * 8.0) * 0.5 + 0.5;
+              outgoingLight *= 0.62 + 0.75 * smoothstep(0.25, 0.8, cl) + 0.08 * rip; }
+            #include <opaque_fragment>`); }; }
+      // nasser, dunkler Erdsaum um jede Pfütze (gleiche Form, etwas größer) – Wasser sitzt im Boden statt wie eine Scheibe darauf
+      const wr = M.wetRim || (M.wetRim = poolMat('#06080a', 0.35, 0.42)); wr.alphaMap = ptex; wr.metalness = 0; wr.userData.envK = 0.35; wr.envMapIntensity = 0.35 * this.envScale(); wr.needsUpdate = true;
       const ground = spots(20, (c, r) => deco(c, r) || rnd() < 0.25, 0.4);
-      pools(ground, m, 0.016, 1, quad);
+      if (ground.length) { const bP = this.builder(), bR = this.builder();
+        for (const q of ground) { const k = 0.35 + rnd() * 0.5, ry = rnd() * TAU, st = 1 + rnd() * 0.8; q.s = k; q.y = 0.016;
+          bR.add(wr, quad, q.x, 0.012, q.z, 0, ry, 0, k * st * 1.35, 1, k * 1.35); bP.add(m, quad, q.x, 0.016, q.z, 0, ry, 0, k * st, 1, k); }
+        [[bR, 1], [bP, 2]].forEach(([bb, ro]) => { const g = bb.build('pools', false); g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.renderOrder = ro; } }); W3.add(g); }); }
       const road = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (isPath(c, r) && rnd() < 0.14) road.push({ x: c + 0.2 + rnd() * 0.6 - hw, z: r + 0.2 + rnd() * 0.6 - hh, y: 0.026 });
       pools(road, m, 0.026, 0.5, quad);
       this.puddles = road.concat(ground.filter(q => inBoard(q.x, q.z)));
