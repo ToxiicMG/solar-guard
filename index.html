@@ -6893,9 +6893,9 @@ const CONFIG = {
   quests: {
     reward: 1, bonus: 1,
     list: [
-      { id: 'kill',   icon: '💀', text: 'Erledige {n} Bestien',                 n: [150, 250, 400], ev: 'kill' },
+      { id: 'kill',   icon: '🗡️', text: 'Erledige {n} Bestien',                 n: [150, 250, 400], ev: 'kill' },
       { id: 'wave',   icon: '🌊', text: 'Halte {n} Wellen',                     n: [15, 25, 40],    ev: 'wave' },
-      { id: 'boss',   icon: '☠️', text: 'Besiege {n} Kolosse',                  n: [1, 2, 3],       ev: 'boss' },
+      { id: 'boss',   icon: '⚔️', text: 'Besiege {n} Kolosse',                  n: [1, 2, 3],       ev: 'boss' },
       { id: 'streak', icon: '🩸', text: 'Schaffe eine Abschuss-Serie von {n}',  n: [10, 16, 25],    ev: 'streak', max: true },
       { id: 'relic',  icon: '🏺', text: 'Wähle {n} Reliquien',                  n: [2, 3, 5],       ev: 'relic' },
       { id: 'up',     icon: '🔧', text: 'Verbessere Türme {n}-mal',             n: [10, 20, 30],    ev: 'up' },
@@ -7017,7 +7017,7 @@ const CONFIG = {
     { map: 'felsenfeld',     waves: 24, hpMul: 1.1,  money: 260, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster', 'wall'], splitter: 4, shield: 6, intro: 'Felsen versperren schon Teile des Feldes. Nutze sie!' },
     { map: 'kurzschluss',    waves: 25, hpMul: 1.35, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, intro: 'Ein kurzer Weg. Jeder Turm muss sitzen.' },
     { map: 'saegezahn',      waves: 28, hpMul: 1.45, money: 260, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, intro: 'Die Bestien werden zäher. Halte durch!' },
-    { map: 'kernschmelze',   waves: 30, hpMul: 1.6,  money: 260, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 3, intro: 'Das Finale. Drei Kolosse und alles dazwischen.' },
+    { map: 'kernschmelze',   waves: 30, hpMul: 1.5,  money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 3, intro: 'Das Finale. Drei Kolosse und alles dazwischen.' },
     // Bonus-Kapitel Wetterfront
     { map: 'regenwerk',      waves: 20, hpMul: 1.2,  money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 7, intro: 'Bonus-Kapitel Wetterfront! Gewitterregen: Blitzspulen machen +25 % Schaden, Plasma brennt schwächer.' },
     { map: 'gletscherpass',  waves: 22, hpMul: 1.3,  money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 6, intro: 'Schneetreiben: Bodenbestien kommen langsamer voran und das Frostfeld reicht weiter.' },
@@ -8309,7 +8309,7 @@ class Enemy {
     while (this.cphase < n && this.hp / this.maxHp <= 1 - (this.cphase + 1) / (n + 1)) {
       const k = D.phases[this.cphase++], P = CONFIG.chiefPhases[k];
       this.cact.push(k); this.stunT = Math.max(this.stunT || 0, 2.2); this.invulnT = 1.0;   // kurz unverwundbar, bleibt etwas länger stehen
-      game.banner = { text: '☠ ' + D.name.toUpperCase() + ' · PHASE ' + (this.cphase + 1), sub: P.icon + ' ' + P.name + ': ' + P.desc, life: 2.6, max: 2.6, boss: true };
+      game.banner = { text: '⚠ ' + D.name.toUpperCase() + ' · PHASE ' + (this.cphase + 1), sub: P.icon + ' ' + P.name + ': ' + P.desc, life: 2.6, max: 2.6, boss: true };
       game.sfx('boss'); game.shakeIt(6);
       game.particles.ring(this.x, this.y, T * 2.2, D.color, 0.7); game.particles.flash(this.x, this.y, T * 1.6, D.color, 0.35);
       if (k === 'shield') { this.maxShield = Math.round(this.maxHp * 0.18); this.shield = this.maxShield; this.shieldT = 0; }
@@ -10191,7 +10191,7 @@ class Game {
     this.activeWaves.push(w);
     if (!this.demo && this.waveNumber >= CONFIG.goldCarrier.from) { const cand = w.queue.filter(q => q.type !== 'boss' && q.type !== 'mini' && !q.chief); if (cand.length) cand[Math.floor(cand.length * (0.25 + Math.random() * 0.6))].gold = true; }
     this.nextWaveTimer = null;
-    this.banner = w.chief ? { text: '☠ FINALE WELLE ' + this.waveNumber, sub: 'Am Ende kommt der Endboss: ' + w.chief.name, life: 2.8, max: 2.8, boss: true }
+    this.banner = w.chief ? { text: '⚠ FINALE WELLE ' + this.waveNumber, sub: 'Am Ende kommt der Endboss: ' + w.chief.name, life: 2.8, max: 2.8, boss: true }
       : { text: (w.hasBoss ? '⚠ BOSS-WELLE ' : 'WELLE ') + this.waveNumber, sub: w.hasBoss ? 'Der Schlundkoloss rückt an!' : w.queue.length + ' Bestien im Anmarsch', life: 2.4, max: 2.4, boss: w.hasBoss };
     this.sfx(w.hasBoss ? 'boss' : 'wave');
     if (w.hasBoss) this.shakeIt(4);
@@ -10200,7 +10200,7 @@ class Game {
   spawnEnemy(type, wave, q) {
     Lexicon.check(this, type);
     const e = new Enemy(type, wave.number, this);
-    if (q && q.chief) { e.makeChief(q.chief); this.chiefE = e; this.shakeIt(8); this.sfx('boss'); this.banner = { text: '☠ ENDBOSS: ' + q.chief.name.toUpperCase(), sub: q.chief.intro, life: 3, max: 3, boss: true }; }
+    if (q && q.chief) { e.makeChief(q.chief); this.chiefE = e; this.shakeIt(8); this.sfx('boss'); this.banner = { text: '⚠ ENDBOSS: ' + q.chief.name.toUpperCase(), sub: q.chief.intro, life: 3, max: 3, boss: true }; }
     if (q && q.gold && !q.chief) { e.makeGold(); this.floatText(e.x + 6, e.y - 26, '💰 Goldträger!', '#ffd84a', 15); this.sfx('bonus'); if (!this.selftest) Lexicon.hint('gold', '💰', 'Goldträger', 'Golden leuchtende Bestie: zäher und schneller. Erlege sie für Extra-Beute!'); }
     e.wave = wave; wave.alive++;
     this.enemies.push(e);
@@ -10236,7 +10236,7 @@ class Game {
       this.stats.bosses++; this.q('boss');
       if (!this.demo) this.slowmo = 1.5;   // Zeitlupe (echte Sekunden)
       this.explosion(e.x, e.y, T * 1.6, true);
-      this.banner = e.chief ? { text: '☠ ' + e.chief.name.toUpperCase() + ' BESIEGT!', sub: 'Endboss zerstört · +' + e.reward + ' Geld', life: 3, max: 3 } : { text: 'KOLOSS BESIEGT!', sub: '+' + e.reward + ' Geld', life: 2.2, max: 2.2 };
+      this.banner = e.chief ? { text: '⚔ ' + e.chief.name.toUpperCase() + ' BESIEGT!', sub: 'Endboss zerstört · +' + e.reward + ' Geld', life: 3, max: 3 } : { text: 'KOLOSS BESIEGT!', sub: '+' + e.reward + ' Geld', life: 2.2, max: 2.2 };
       if (e.chief) { this.explosion(e.x + T * 0.6, e.y, T * 1.3, true); this.explosion(e.x - T * 0.5, e.y + T * 0.3, T * 1.2, true); this.shakeIt(12); this.stats.chiefs = (this.stats.chiefs || 0) + 1; }
     } else {
       const p = this.particles, col = e.cfg.color;
@@ -10377,7 +10377,7 @@ class Game {
     this.particles.flash(e.x, e.y, T, '#ff4d4d', 0.3);
     this.floatText(e.x - 30, e.y - 24, '-' + lost + ' ❤', '#ff6b6b', 16);
     if (e.gold) this.floatText(e.x - 40, e.y - 44, 'Beute entkommen', '#e0b050', 14);
-    if (e.chief && !this.demo) this.banner = { text: '☠ ' + e.chief.name.toUpperCase() + ' IST DURCHGEBROCHEN', sub: '−' + lost + ' Leben', life: 2.6, max: 2.6, boss: true };
+    if (e.chief && !this.demo) this.banner = { text: '⚠ ' + e.chief.name.toUpperCase() + ' IST DURCHGEBROCHEN', sub: '−' + lost + ' Leben', life: 2.6, max: 2.6, boss: true };
     this.shakeIt(5);
     this.sfx('leak');
     if (this.lives <= 0) this.endGame(false);
@@ -10786,7 +10786,7 @@ class Game {
     c.fillStyle = 'rgba(10,6,8,0.82)'; rr(c, x - 12, y - 8, w + 24, D ? 52 : 40, 10); c.fill();
     c.strokeStyle = D ? D.color : 'rgba(255,80,80,0.5)'; c.lineWidth = D ? 2 : 1.5; c.stroke();
     c.font = '900 13px system-ui, sans-serif'; c.textBaseline = 'middle';
-    c.textAlign = 'left'; c.fillStyle = D ? D.color : '#ff9a9a'; c.fillText('☠ ' + (D ? 'ENDBOSS · ' + D.name : boss.cfg.name).toUpperCase(), x, y + 4);
+    c.textAlign = 'left'; c.fillStyle = D ? D.color : '#ff9a9a'; c.fillText('⚠ ' + (D ? 'ENDBOSS · ' + D.name : boss.cfg.name).toUpperCase(), x, y + 4);
     if (D) {
       // Phasen: Markierungen auf der Leiste, darunter die aktive Fähigkeit
       const n = D.phases.length;
@@ -11240,7 +11240,7 @@ const R3D = {
             float rust = smoothstep(0.62, 0.9, texture2D(uCloud, vWP.xz * 0.09 + vec2(0.61, 0.37)).r * 1.3);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.16, 0.08) * (0.8 + 0.4 * wn), rust * 0.35 * uBlight);
             float ck = texture2D(uCrack, vWP.xz * 0.11).r * texture2D(uCrack, vWP.xz * 0.043 + vec2(0.3, 0.6)).r;
-            diffuseColor.rgb *= mix(1.0, ck, uBlight * (0.55 + 0.35 * ash) * (1.0 - wk * 0.6));
+            diffuseColor.rgb *= mix(1.0, 0.32 + 0.68 * ck, uBlight * (0.55 + 0.35 * ash) * (1.0 - wk * 0.6));   // Risse dunkelbraun statt tintenschwarz
             // Wüste: helle Flugsand-Decke mit Dünenschatten und feinen Windriffeln, am Weg zertreten
             if (uSand > 0.0) {
               float sc = smoothstep(0.3, 0.62, texture2D(uCloud, vWP.xz * 0.06 + 0.53).r * 0.75 + texture2D(uCloud, vWP.xz * 0.27 + 0.1).r * 0.4);
@@ -16304,7 +16304,7 @@ const UI = {
       const b = document.createElement('button');
       if (CONFIG.chiefs[i]) b.dataset.chief = '1';
       b.className = 'lvl-card' + (open ? '' : ' locked') + (sel.sub !== 'daily' && sel.sub !== 'weekly' && sel.level === i ? ' selected' : '');
-      b.innerHTML = `<img data-thumb="${m.thumb || m.id}" alt=""><span class="num">${i + 1}</span>${CONFIG.chiefs[i] ? '<span class="chief" title="Endboss: ' + CONFIG.chiefs[i].name + '">☠</span>' : ''}${open ? '' : '<span class="lock">🔒</span>'}
+      b.innerHTML = `<img data-thumb="${m.thumb || m.id}" alt=""><span class="num">${i + 1}</span>${CONFIG.chiefs[i] ? '<span class="chief" title="Endboss: ' + CONFIG.chiefs[i].name + '">⚔</span>' : ''}${open ? '' : '<span class="lock">🔒</span>'}
         <span class="nm">${m.name}</span><span class="stars">${this.starHTML(c ? c.stars : 0, 3, c && c.master)}${c && c.won ? `<span class="chs${c.ch ? ' on' : ''}" title="Herausforderung${c.ch ? ' geschafft' : ''}">🔥</span>` : ''}</span>
         <span class="new">${nw.length && i > 0 ? 'Neu: ' + nw.map(t => CONFIG.towers[t].name).join(', ') : i === 0 ? 'Einstieg' : m.weather ? CONFIG.weather[m.weather].icon + ' ' + CONFIG.weather[m.weather].name : '&nbsp;'}</span>`;
       b.onclick = () => {
@@ -16328,7 +16328,7 @@ const UI = {
       const CD = Meta.chalDef(sel.level), won = !!(c && c.won), chOn = !!sel.chal && won;
       const chBtn = `<button class="chal-btn${chOn ? ' on' : ''}${won ? '' : ' locked'}" id="chalBtn"><span>🔥 Herausforderung: ${CD.icon} ${CD.name}<small>${won ? CD.desc + ' · immer Normal · ' + (c.ch ? '✓ geschafft' : '+' + CONFIG.challenge.reward + ' ★') : 'Wird nach dem ersten Sieg in diesem Level freigeschaltet'}</small></span>${won ? '<span class="sw"></span>' : '<span style="margin-left:auto">🔒</span>'}</button>`;
       const twl = L.towers;
-      li.innerHTML = `<div class="li-t"><b>Level ${sel.level + 1}: ${m.name}</b> <span class="help">· ${L.waves} Wellen${c && c.best ? ' · Bestwert ' + fmt(c.best) : ''}</span><p>${L.intro}${(B => B ? ` <b style="color:${B.color}">☠ Endboss: ${B.name}</b> mit ${B.phases.length + 1} Phasen (${B.phases.map(k => CONFIG.chiefPhases[k].icon + ' ' + CONFIG.chiefPhases[k].name).join(', ')}).` : '')(CONFIG.chiefs[sel.level])}</p>${chBtn}</div><div class="tw">${twl.map(t => this.towerImg(t)).join('')}</div>`;
+      li.innerHTML = `<div class="li-t"><b>Level ${sel.level + 1}: ${m.name}</b> <span class="help">· ${L.waves} Wellen${c && c.best ? ' · Bestwert ' + fmt(c.best) : ''}</span><p>${L.intro}${(B => B ? ` <b style="color:${B.color}">⚠ Endboss: ${B.name}</b> mit ${B.phases.length + 1} Phasen (${B.phases.map(k => CONFIG.chiefPhases[k].icon + ' ' + CONFIG.chiefPhases[k].name).join(', ')}).` : '')(CONFIG.chiefs[sel.level])}</p>${chBtn}</div><div class="tw">${twl.map(t => this.towerImg(t)).join('')}</div>`;
       $('chalBtn').onclick = () => { SFX.init(); if (!won) { SFX.play('error'); return; } sel.chal = !sel.chal; SFX.play('click'); this.renderCampaign(); this.renderDiffs(); Thumbs.fill(); };
     }
   },
@@ -17005,7 +17005,7 @@ const UI = {
     if (g.victory && L && !g.chal && g.levelIndex < CONFIG.campaign.length - 1) {
       const NL = CONFIG.campaign[g.levelIndex + 1], nm = CONFIG.maps.find(x => x.id === NL.map), nw = NL.towers.filter(t => !CONFIG.campaign[g.levelIndex].towers.includes(t));
       const th = Thumbs.load()[nm.thumb || nm.id];
-      st += `<div class="end-next">${th ? `<img src="${th}" alt="">` : ''}<div><small>ALS NÄCHSTES · LEVEL ${g.levelIndex + 2}</small><b>${nm.name}</b><span>${nw.length ? '🆕 Neu: ' + nw.map(t => CONFIG.towers[t].name).join(', ') : CONFIG.chiefs[g.levelIndex + 1] ? '☠ Endboss: ' + CONFIG.chiefs[g.levelIndex + 1].name : nm.desc || ''}</span></div></div>`;
+      st += `<div class="end-next">${th ? `<img src="${th}" alt="">` : ''}<div><small>ALS NÄCHSTES · LEVEL ${g.levelIndex + 2}</small><b>${nm.name}</b><span>${nw.length ? '🆕 Neu: ' + nw.map(t => CONFIG.towers[t].name).join(', ') : CONFIG.chiefs[g.levelIndex + 1] ? '⚠ Endboss: ' + CONFIG.chiefs[g.levelIndex + 1].name : nm.desc || ''}</span></div></div>`;
     }
     // Niederlage: gezielter Tipp zur Bestie, die am meisten durchkam
     if (!g.victory && !g.endless) {
