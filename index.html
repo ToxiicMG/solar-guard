@@ -10658,7 +10658,7 @@ class Game {
     for (const e of this.enemies) {
       if (e.hp >= e.maxHp || e.boss) continue;
       const p = R3D.project(e.x + (e.lx || 0), e.y + (e.ly || 0), enemyZ(e) + e.radius * 1.5 + 8);
-      const w = clamp(e.radius / T * tp * 1.8, 20, 64), h = Math.max(4, Math.round(tp * 0.075)), x = p.x - w / 2, y = p.y - h / 2;
+      const w = clamp(e.radius / T * tp * 1.8, 20, 64), h = clamp(Math.round(tp * 0.075), 4, 7), x = p.x - w / 2, y = p.y - h / 2;   // nah rangezoomt: schlanke Balken statt Klötze
       const f = clamp(e.hp / e.maxHp, 0, 1), fs = clamp(e.hpShown / e.maxHp, 0, 1);
       c.fillStyle = 'rgba(8,10,14,0.75)'; rr(c, x - 1.5, y - 1.5, w + 3, h + 3, 3); c.fill();
       if (fs > f) { c.fillStyle = 'rgba(255,240,200,0.85)'; c.fillRect(x + w * f, y, w * (fs - f), h); }
