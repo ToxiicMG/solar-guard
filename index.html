@@ -10636,7 +10636,7 @@ class Game {
       const cx = bx - r * 0.35;
       c.beginPath(); c.arc(cx, p.y, r, 0, TAU); c.fillStyle = '#0a1620'; c.fill(); c.lineWidth = 2; c.strokeStyle = max ? '#ffd24a' : h.level >= 5 ? '#b08cff' : HC.color; c.stroke();
       c.font = `900 ${Math.round(r * 1.15)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffffff'; c.fillText(String(h.level), cx, p.y + 0.5);
-      if (h.abCd <= 0 && !this.demo) { c.font = `${Math.round(r * 1.1)}px system-ui, sans-serif`; c.fillText('⚡', bx + bw + r * 0.75, p.y); }
+      if (h.abCd <= 0 && !this.demo) { c.font = `${Math.round(r * 1.1)}px system-ui, sans-serif`; { const t = '⚡', x0 = bx + bw + r * 0.75, sz = Math.round(r * 1.1); let ok = false; try { ok = GI.ctext(c, t, x0, p.y, sz, () => {}); } catch (e) {} if (!ok) c.fillText(t, x0, p.y); } }
     }
     // Gestörte Türme (Störsender/EMP-Stoß): Funk-Symbol mit Restzeit-Ring
     for (const t of this.towers) {
@@ -10645,7 +10645,7 @@ class Game {
       c.globalAlpha = 0.75 + 0.25 * Math.sin(performance.now() / 70);
       c.beginPath(); c.arc(p.x, p.y, r, 0, TAU); c.fillStyle = 'rgba(28,10,48,0.88)'; c.fill();
       c.beginPath(); c.arc(p.x, p.y, r, -Math.PI / 2, -Math.PI / 2 + TAU * f); c.strokeStyle = '#c08cff'; c.lineWidth = 2.5; c.stroke();
-      c.font = `${Math.round(r * 1.05)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffffff'; c.fillText('📡', p.x, p.y + 0.5);
+      c.font = `${Math.round(r * 1.05)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffffff'; { let ok = false; try { ok = GI.ctext(c, '📡', p.x, p.y + 0.5, Math.round(r * 1.05), () => {}); } catch (e) {} if (!ok) c.fillText('📡', p.x, p.y + 0.5); }
       c.beginPath(); c.moveTo(p.x - r * 0.62, p.y + r * 0.62); c.lineTo(p.x + r * 0.62, p.y - r * 0.62); c.strokeStyle = '#ff4a5a'; c.lineWidth = 2.2; c.stroke();
       c.globalAlpha = 1;
     }
@@ -10749,7 +10749,9 @@ class Game {
   label(c, text, x, y, color, size, fam) {
     c.font = `700 ${size}px ${fam || '"SGCond", system-ui, -apple-system, "Segoe UI", sans-serif'}`;
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.lineJoin = 'round'; c.lineWidth = Math.max(2.5, size * 0.17); c.strokeStyle = 'rgba(4,6,9,0.88)'; c.strokeText(text, x, y);
+    c.lineJoin = 'round'; c.lineWidth = Math.max(2.5, size * 0.17); c.strokeStyle = 'rgba(4,6,9,0.88)';
+    try { if (GI.ctext(c, text, x, y, size, (t, px) => { c.strokeText(t, px, y); c.fillStyle = color; c.fillText(t, px, y); })) return; } catch (e) {}
+    c.strokeText(text, x, y);
     c.fillStyle = color; c.fillText(text, x, y);
   }
   drawRange(c, x, y, r, ok, strong) {
@@ -10806,7 +10808,7 @@ class Game {
     c.fillStyle = 'rgba(10,6,8,0.82)'; rr(c, x - 12, y - 8, w + 24, D ? 52 : 40, 10); c.fill();
     c.strokeStyle = D ? D.color : 'rgba(255,80,80,0.5)'; c.lineWidth = D ? 2 : 1.5; c.stroke();
     c.font = '900 13px system-ui, sans-serif'; c.textBaseline = 'middle';
-    c.textAlign = 'left'; c.fillStyle = D ? D.color : '#ff9a9a'; c.fillText('⚠ ' + (D ? 'ENDBOSS · ' + D.name : boss.cfg.name).toUpperCase(), x, y + 4);
+    c.textAlign = 'left'; c.fillStyle = D ? D.color : '#ff9a9a'; { const t = '⚠ ' + (D ? 'ENDBOSS · ' + D.name : boss.cfg.name).toUpperCase(); let ok = false; try { const fm = /([\d.]+)px/.exec(c.font), fs = fm ? +fm[1] : 14; ok = GI.ctext(c, t, x, y + 4, fs, (q, px) => c.fillText(q, px, y + 4)); } catch (e) {} if (!ok) c.fillText(t, x, y + 4); }
     if (D) {
       // Phasen: Markierungen auf der Leiste, darunter die aktive Fähigkeit
       const n = D.phases.length;
@@ -17560,6 +17562,34 @@ const GI = {
     }
     return c[name];
   },
+  /** Icon als fertiges Bitmap (96 px) für schnelles Zeichnen in jedem Frame; null, solange es noch lädt */
+  bmp(name) {
+    const B = this.bmps || (this.bmps = {});
+    if (B[name] !== undefined) return B[name];
+    const im = this.img(name); if (!im) return (B[name] = null);
+    if (!im.complete || !im.naturalWidth) return null;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 96; cv.getContext('2d').drawImage(im, 0, 0, 96, 96);
+    return (B[name] = cv);
+  },
+  /** Text mit Icons auf ein Canvas; draw(teil, x) zeichnet einen Textteil linksbündig. false = kein Icon im Text (oder noch nicht geladen) */
+  ctext(c, text, x, y, size, draw) {
+    if (!this.re1 || !this.re1.test(text)) return false;
+    const parts = []; let last = 0, m; this.re.lastIndex = 0;
+    while ((m = this.re.exec(text))) {
+      if (m.index > last) parts.push(text.slice(last, m.index));
+      const b = this.bmp(this.map[m[1]]); if (!b) return false;
+      parts.push(b); last = m.index + m[0].length;
+    }
+    if (last < text.length) parts.push(text.slice(last));
+    const isz = size * 1.12, ws = parts.map(q => typeof q === 'string' ? c.measureText(q).width : isz + size * 0.06);
+    const tw = ws.reduce((a, b) => a + b, 0), al = c.textAlign, bl = c.textBaseline;
+    let px = al === 'center' ? x - tw / 2 : al === 'right' || al === 'end' ? x - tw : x;
+    const top = bl === 'middle' ? y - isz / 2 : bl === 'top' || bl === 'hanging' ? y : y - isz * 0.82;
+    c.textAlign = 'left';
+    parts.forEach((q, i) => { if (typeof q === 'string') draw(q, px); else c.drawImage(q, px, top, isz, isz); px += ws[i]; });
+    c.textAlign = al;
+    return true;
+  },
   /** Emoji als Icon auf ein Canvas zeichnen (lädt bei Bedarf nach); false, wenn es kein Icon dafür gibt */
   draw(ctx, emo, cx, cy, size, glow) {
     const name = this.map[String(emo).replace(/\uFE0F/g, '')], im = name && this.img(name); if (!im) return false;
@@ -17570,6 +17600,7 @@ const GI = {
   },
 };
 GI.init();
+try { for (const n of ['coin', 'bolt', 'warn', 'flame', 'swords', 'crown', 'star', 'target', 'shield', 'snow', 'heart', 'burst', 'dish']) GI.img(n); } catch (e) {}
 UI.init();
 ASSETS.load(() => {
   if (R3D.ok) {
