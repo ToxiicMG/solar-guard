@@ -11104,6 +11104,9 @@ const R3D = {
       eyeRed: this.glowMat('#ff2a1a', 6), eyeCyan: this.glowMat('#5ff4ff', 5), eyeAmber: this.glowMat('#ffb020', 5),
       lampBulb: this.glowMat('#ffd890', 7), coreGlow: this.glowMat('#ffd25a', 4), portalGlow: this.glowMat('#ff6a1a', 6),
     };
+    // Beton aller Bauten mit Sichtbeton-Struktur in Weltkoordinaten (Schalungsfugen, Schlieren, Spritzschmutz) statt glatter Einfarbflächen
+    M.concrete.color.set('#9a9891'); M.concrete.map = this.bunkerTex(); this.worldMap(M.concrete, 0.6);
+    M.concreteDark.color.set('#7a7c7e'); M.concreteDark.map = this.bunkerTex(); this.worldMap(M.concreteDark, 0.6);
     for (const [k, v] of [['copper', 2.0], ['metal', 1.8], ['steel', 2.2], ['dark', 1.5], ['gold', 2.2], ['panel', 1.5], ['glass', 2.5], ['black', 1.2], ['white', 1.2]]) M[k].envMapIntensity = v;
     this.paints = {};
     for (const [k, c] of Object.entries(CONFIG.towers)) {
@@ -12341,6 +12344,23 @@ const R3D = {
     mat.userData.rim = true;
     return mat;
   },
+  /** Textur in Weltkoordinaten (dreiseitige Projektion): lange, skalierte Kästen bekommen gleichmäßig große Betonstruktur statt gestreckter UVs */
+  worldMap(m, ts = 0.5) {
+    const prev = m.onBeforeCompile, pk = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+    m.onBeforeCompile = (sh, r) => {
+      if (prev) prev.call(m, sh, r);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTW; varying vec3 vTN;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTW = (modelMatrix * vec4(transformed, 1.0)).xyz; vTN = normalize(mat3(modelMatrix) * objectNormal);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTW; varying vec3 vTN;')
+        .replace('#include <map_fragment>', `#ifdef USE_MAP
+          { vec3 bw = pow(abs(vTN), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
+            vec4 sdc = texture2D(map, vTW.zy * ${ts.toFixed(3)}) * bw.x + texture2D(map, vTW.xz * ${ts.toFixed(3)} + 0.37) * bw.y + texture2D(map, vTW.xy * ${ts.toFixed(3)}) * bw.z;
+            diffuseColor *= sdc; }
+          #endif`);
+    };
+    m.customProgramCacheKey = () => 'wmap' + ts + pk;
+    return m;
+  },
   /** Öl: schillernder Regenbogenfilm (Dünnschicht-Farben, die mit dem Blickwinkel wandern) */
   oilSheen(m) {
     m.onBeforeCompile = sh => {
@@ -13326,13 +13346,13 @@ const R3D = {
       for (const [x, z, s] of [[-8.6, -5.45, 1.1], [-5.4, -5.5, 0.95], [1.1, -5.45, 1.05], [4.6, -5.5, 0.9], [8.1, -5.45, 1.15], [-9.5, -3.4, 1], [-9.5, -1, 0.85], [9.5, -3, 1.05], [9.5, -0.6, 0.9]]) this.palm(b, x, z, s, R);
     } else if (key === 'staudamm') {
       // Staubecken aus Beton zwischen den Wegen: Wasser, Überlauf mit Gischt, Pegelmast, Warnleuchten, Rohre
-      const x0 = -2.85, x1 = 3.85, z0 = -5.85, z1 = -3.2, cx = (x0 + x1) / 2, H = 0.32, th = 0.16, conc = M.concrete, dark = M.concreteDark;
+      const x0 = -2.85, x1 = 3.85, z0 = -5.85, z1 = -3.2, cx = (x0 + x1) / 2, H = 0.32, th = 0.16, conc = M.damC || (M.damC = this.worldMap(this.std('#b3afa7', 0, 0.93, { map: this.bunkerTex() }), 0.55)), dark = M.concreteDark;
       b.add(conc, box, cx, H / 2, z0, 0, 0, 0, x1 - x0 + th, H, th); b.add(conc, box, x0, H / 2, (z0 + z1) / 2, 0, 0, 0, th, H, z1 - z0);
       b.add(conc, box, x1, H / 2, (z0 + z1) / 2, 0, 0, 0, th, H, z1 - z0);
       b.add(conc, box, (x0 + cx - 0.45) / 2, H / 2, z1, 0, 0, 0, cx - 0.45 - x0 + th, H, th); b.add(conc, box, (x1 + cx + 0.45) / 2, H / 2, z1, 0, 0, 0, x1 - cx - 0.45 + th, H, th);
       b.add(dark, box, cx, 0.13, z1, 0, 0, 0, 0.9, 0.26, th * 1.1);
       for (const x of [x0, x1]) for (const z of [z0, z1]) b.add(dark, box, x, H + 0.04, z, 0, 0, 0, 0.26, 0.08, 0.26);
-      const wq = new THREE.PlaneGeometry(x1 - x0 - th, z1 - z0 - th); wq.rotateX(-Math.PI / 2); wq.translate(cx, 0.24, (z0 + z1) / 2); addMesh(wq, this.waterMat());
+      const wq = new THREE.PlaneGeometry(x1 - x0 - th, z1 - z0 - th); { const uv = wq.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0) / 1.4, uv.getY(i) * (z1 - z0) / 1.4); } wq.rotateX(-Math.PI / 2); wq.translate(cx, 0.24, (z0 + z1) / 2); addMesh(wq, this.waterMat());
       b.add(M.metal, box, x1 - 0.5, 0.7, z0 + 0.4, 0, 0, 0, 0.06, 1.1, 0.06);
       for (let i = 0; i < 6; i++) b.add(i % 2 ? M.dark : (M.warnY || (M.warnY = this.std('#d8a420', 0.3, 0.5))), box, x1 - 0.47, 0.3 + i * 0.13, z0 + 0.4, 0, 0, 0, 0.02, 0.12, 0.08);
       const lampG = this.g('damLamp', () => new THREE.SphereGeometry(0.055, 8, 6)), red = M.warnRed || (M.warnRed = this.glowMat('#ff2a12', 3));
@@ -13340,7 +13360,12 @@ const R3D = {
       const pipe = this.g('lmPipe', () => new THREE.CylinderGeometry(0.09, 0.09, 1, 12));
       b.add(M.metal, pipe, x0 - 0.05, 0.12, z0 + 0.7, 0, 0, Math.PI / 2, 1, 0.6, 1); b.add(M.metal, pipe, x0 - 0.05, 0.12, z0 + 1.2, 0, 0, Math.PI / 2, 1, 0.6, 1);
       for (let i = 0; i < 8; i++) rain.push({ x: x0 + 0.5 + i * 0.8, z: -4.6 + (i % 2) * 0.6, s: 0.5, y: 0.25 });
-      fx.push({ k: 'mist', x: cx, y: 0.15, z: z1 + 0.35, r: 0.5 });
+      fx.push({ k: 'mist', x: cx, y: 0.12, z: z1 + 0.3, r: 0.32 });
+      // Überlauf: Wasser stürzt über die Wehrkante schräg nach unten in ein kurzes Tosbecken
+      { const sp = new THREE.PlaneGeometry(0.86, 0.5, 1, 4); { const uv = sp.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.6, uv.getY(i) * 0.35); }
+        sp.rotateX(-Math.PI / 2 + 0.5); sp.translate(cx, 0.13, z1 + 0.2); addMesh(sp, this.waterMat());
+        const pool = new THREE.PlaneGeometry(1.1, 0.5); pool.rotateX(-Math.PI / 2); pool.translate(cx, 0.025, z1 + 0.62); addMesh(pool, this.waterMat());
+        for (const sd of [-1, 1]) b.add(dark, box, cx + sd * 0.5, 0.06, z1 + 0.58, 0, 0, 0, 0.08, 0.12, 0.6); }
     } else if (key === 'flussdelta') {
       // Fluss von links, der sich im Eck in drei Arme mit Sandbänken auffächert; Bach unten rechts, Tümpel oben
       river([[-19, 3.7], [-15, 3.2], [-12, 3.9], [-9.8, 3.6]], 1.05, 11);
@@ -13590,7 +13615,7 @@ const R3D = {
       // Sockel, Hauptkörper, abgesetzte Deckplatte mit Überstand
       b.add(M.concreteDark, box, bx, 0.05, bz, 0, 0, 0, 2.42, 0.1, 1.62);
       b.add(bc, box, bx, 0.45, bz, 0, 0, 0, 2.2, 0.8, 1.4);
-      b.add(M.concreteDark, box, bx, 0.88, bz, 0, 0, 0, 2.36, 0.1, 1.56); b.add(M.bunkerRoof || (M.bunkerRoof = this.stoneMat(this.std('#8a8b86', 0, 0.96))), box, bx, 0.97, bz, 0, 0, 0, 2.1, 0.08, 1.3);
+      b.add(M.concreteDark, box, bx, 0.88, bz, 0, 0, 0, 2.36, 0.1, 1.56); b.add(M.bunkerRoof || (M.bunkerRoof = this.stoneMat(this.std('#5d5e5a', 0, 0.96))), box, bx, 0.97, bz, 0, 0, 0, 2.1, 0.08, 1.3);
       // Schießscharten mit Sturz auf Vorder- und Rückseite
       for (const sd of [-1, 1]) for (let i = 0; i < (sd > 0 ? 2 : 4); i++) {
         const x = sd > 0 ? bx - 0.75 + i * 0.5 : bx - 0.75 + i * 0.5;
