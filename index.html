@@ -14470,6 +14470,8 @@ const R3D = {
     this.buildScene(W3, map, rnd, { nearPath, coreX, coreZ, p0 });
     this.buildBoardProps(W3, this._boardProps || [], this.sceneKind, seededRandom(hashStr(map.def.id) + 321));
     this.mergePools(W3);
+    // Kulissen-Schatten merken: schwache Geräte schalten sie bei Bedarf ab (siehe automatische Qualitätsanpassung)
+    W3.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { o.userData.scnSh = true; if (this._lowScnSh) o.castShadow = false; } }); this._scnRoot = W3;
     // ---- Schrotthaufen neben der Zufahrt am Portal ----
     const sb = this.builder(), z0 = p0[1] + 0.5 - hh;
     // Kisten mit Sicke, Rahmen, Nieten und Roststreifen statt glatter Würfel
@@ -17681,6 +17683,7 @@ const R3D = {
       if (this.ao && this.ao.enabled) this.ao.enabled = false;
       else if (this.maxDpr > this.minDpr) { this.maxDpr = Math.max(this.minDpr, this.maxDpr - 0.25); resize(); }
       else if (this.sun.shadow.mapSize.width > 1024) { this.sun.shadow.mapSize.set(1024, 1024); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } }
+      else if (!this._lowScnSh && this._scnRoot) { this._lowScnSh = true; this._scnRoot.traverse(o => { if (o.userData.scnSh) o.castShadow = false; }); }
       // Notbremse: ruckelt es weiter deutlich (unter 20 Bilder/s), lieber etwas weicher als stockend
       else if (this._ft > 1 / 20 && this.maxDpr > 1.25) { this.maxDpr = Math.max(1.25, this.maxDpr - 0.25); resize(); }
     }
