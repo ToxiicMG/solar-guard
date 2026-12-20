@@ -6468,7 +6468,7 @@ const CONFIG = {
   sellRefund: 0.7,       // 70 % des investierten Geldes beim Verkauf
 
   difficulties: {
-    easy:   { label: 'Leicht', hint: 'Mehr Geld, schwächere Bestien', startMoney: 320, hpMul: 0.85, speedMul: 0.95, rewardMul: 1.1,  scoreMul: 0.75 },
+    easy:   { label: 'Leicht', hint: 'Mehr Geld, schwache Bestien', startMoney: 320, hpMul: 0.85, speedMul: 0.95, rewardMul: 1.1,  scoreMul: 0.75 },
     normal: { label: 'Normal', hint: 'Fordernd, Planung nötig',            startMoney: 240, hpMul: 1.15, speedMul: 1.0,  rewardMul: 0.95, scoreMul: 1.0  },
     hard:   { label: 'Schwer', hint: 'Zähe, schnelle Bestien',              startMoney: 200, hpMul: 1.45, speedMul: 1.1,  rewardMul: 0.85, scoreMul: 1.5  },
   },
@@ -11359,7 +11359,7 @@ const R3D = {
     const patchy = k < 1;   // Solarpaneele: Schnee nur fleckig und an der Unterkante, die Zellen bleiben sichtbar
     mat.onBeforeCompile = sh => {
       sh.uniforms.uSnow = this.uSnow; sh.uniforms.uCloud = { value: this.texCloud };
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp; varying vec3 vSW;')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp; varying vec3 vSW; varying float vLZ;')
         .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
           { vec3 wn = objectNormal;
             #ifdef USE_INSTANCING
@@ -11371,11 +11371,11 @@ const R3D = {
             #ifdef USE_INSTANCING
               sw = instanceMatrix * sw;
             #endif
-            vSW = (modelMatrix * sw).xyz; }`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUp; varying vec3 vSW; uniform float uSnow; uniform sampler2D uCloud;')
+            vSW = (modelMatrix * sw).xyz; vLZ = position.z; }`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUp; varying vec3 vSW; varying float vLZ; uniform float uSnow; uniform sampler2D uCloud;')
         .replace('#include <color_fragment>', `#include <color_fragment>
           if (uSnow > 0.0) { float sp = 1.0;
-            ${patchy ? 'float sn = texture2D(uCloud, vSW.xz * 0.9 + 0.21).r * 0.7 + texture2D(uCloud, vSW.xz * 2.7 + 0.6).r * 0.3; sp = smoothstep(0.55, 0.7, sn) * 0.85;' : 'sp = 0.75 + 0.25 * smoothstep(0.2, 0.7, texture2D(uCloud, vSW.xz * 0.5 + 0.4).r);'}
+            ${patchy ? 'float sn = texture2D(uCloud, vSW.xz * 0.9 + 0.21).r * 0.7 + texture2D(uCloud, vSW.xz * 2.7 + 0.6).r * 0.3; sp = max(smoothstep(0.1, 0.19, vLZ) * (0.75 + 0.25 * sn), smoothstep(0.64, 0.76, sn) * 0.8);   // Schnee rutscht ab: Streifen an der Unterkante, sonst nur Flocken' : 'sp = 0.75 + 0.25 * smoothstep(0.2, 0.7, texture2D(uCloud, vSW.xz * 0.5 + 0.4).r);'}
             ${tier ? '#ifdef USE_MAP\n sp *= smoothstep(0.3, 0.62, vMapUv.y) * (0.45 + 0.55 * smoothstep(0.35, 0.75, texture2D(map, vMapUv).g));\n #endif' : ''}
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.88, 0.94), min(1.0, uSnow * 1.3) * ${k.toFixed(2)} * sp * smoothstep(${up[0].toFixed(2)}, ${up[1].toFixed(2)}, vUp${patchy || tier ? '' : ' + (sp - 0.85) * 0.6'})); }`);
     };
@@ -16658,12 +16658,12 @@ const UI = {
     const sel = menuSelection, d = Meta.dailyDef(), done = Meta.dailyDone(), dm = CONFIG.maps.find(m => m.id === d.map);
     const dateLbl = new Date().toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' });
     $('dailyCard').innerHTML = `<button class="daily${sel.sub === 'daily' ? ' selected' : ''}" id="dailyBtn"><img data-thumb="${dm.thumb || d.map}" alt="">
-      <span><span class="kicker">📅 TAGESMISSION · ${dateLbl.toUpperCase()}</span><b style="font-size:18px">${dm.name}</b> <span class="help">· ${d.waves} Wellen · jeden Tag neu</span><br>
+      <span><span class="kicker">📅 TAGESMISSION · ${dateLbl.toUpperCase()}</span><b style="font-size:18px">${dm.name}</b><br><span class="help">${d.waves} Wellen · jeden Tag neu</span><br>
       ${d.mods.map(m => `<span class="tag">${m.name}: ${m.desc}</span>`).join('')}</span>
       <span class="dr${done ? ' done' : ''}">${done ? '✓ Heute geschafft' : '+' + CONFIG.daily.reward + ' ★'}</span></button>`;
     const wd = Meta.weeklyDef(), wm = CONFIG.maps.find(m => m.id === wd.map), wk = Meta.week(), we = Meta.load().weekly[wd.week], ev = wd.event;
     $('dailyCard').insertAdjacentHTML('beforeend', `<button class="daily weekly${sel.sub === 'weekly' ? ' selected' : ''}" id="weeklyBtn"><img data-thumb="${wm.thumb || wd.map}" alt="">
-      <span><span class="kicker">🏆 WOCHENEVENT · KW ${wk.no}</span><b style="font-size:18px;white-space:nowrap">${ev.icon}&nbsp;${ev.name}</b> <span class="help">· ${wm.name} · ${wd.waves} Wellen</span><br>
+      <span><span class="kicker">🏆 WOCHENEVENT · KW ${wk.no}</span><b style="font-size:18px;white-space:nowrap">${ev.icon}&nbsp;${ev.name}</b><br><span class="help">${wm.name}\u00a0· <span style="white-space:nowrap">${wd.waves} Wellen</span></span><br>
       <span class="tag">${ev.desc}</span></span>
       <span class="dr${we && we.won ? ' done' : ''}">${we && we.won ? '✓ Geschafft' : '+' + CONFIG.weekly.reward + ' ★'}<small>⏳ <span id="wkLeft">${Meta.weekLeft()}</span></small>${we && we.best ? '<small>Rekord ' + fmt(we.best) + '</small>' : ''}</span></button>`);
     $('dailyBtn').onclick = () => { sel.sub = 'daily'; SFX.init(); this.showTab('camp'); };
@@ -16729,7 +16729,7 @@ const UI = {
     for (const [k, d] of Object.entries(CONFIG.difficulties)) {
       const b = document.createElement('button');
       b.className = k === sel.diff ? 'selected' : '';
-      const extra = sel.tab === 'camp' ? (k === 'easy' ? ' · max. 2 ★' : k === 'hard' ? ' · +👑 Meisterstern' : ' · bis 3 ★') : '';
+      const extra = sel.tab === 'camp' ? (k === 'easy' ? '\u00a0· max.\u00a02\u00a0★' : k === 'hard' ? '\u00a0· +👑\u00a0Meisterstern' : '\u00a0· bis\u00a03\u00a0★') : '';
       b.innerHTML = `${d.label}<small>${d.hint}${extra}</small>`;
       b.onclick = () => { sel.diff = k; SFX.init(); SFX.play('click'); dl.querySelectorAll('button').forEach(x => x.classList.toggle('selected', x === b)); };
       dl.appendChild(b);
