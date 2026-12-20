@@ -11233,7 +11233,12 @@ const R3D = {
             float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
             diffuseColor.rgb = mix(diffuseColor.rgb, lum * vec3(1.02, 0.97, 0.88), uBlight * 0.72);
             float ash = smoothstep(0.5, 0.85, texture2D(uCloud, vWP.xz * 0.045 + vec2(0.41, 0.13)).r * 1.45);
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.12, 0.115) * (0.75 + 0.5 * wn), ash * 0.6 * uBlight);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.15, 0.14) * (0.75 + 0.5 * wn), ash * 0.5 * uBlight);
+            // helle, staubtrockene Flächen und rostrote Erde: Abwechslung in der Helligkeit statt durchgehend dunkler Ödnis
+            float dust = smoothstep(0.5, 0.82, texture2D(uCloud, vWP.xz * 0.065 + vec2(0.23, 0.91)).r * 1.35 + (wn - 0.5) * 0.3);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.31, 0.27) * (0.82 + 0.36 * wn), dust * 0.5 * uBlight * (1.0 - wk * 0.5));
+            float rust = smoothstep(0.62, 0.9, texture2D(uCloud, vWP.xz * 0.09 + vec2(0.61, 0.37)).r * 1.3);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.16, 0.08) * (0.8 + 0.4 * wn), rust * 0.35 * uBlight);
             float ck = texture2D(uCrack, vWP.xz * 0.11).r * texture2D(uCrack, vWP.xz * 0.043 + vec2(0.3, 0.6)).r;
             diffuseColor.rgb *= mix(1.0, ck, uBlight * (0.55 + 0.35 * ash) * (1.0 - wk * 0.6));
             // Wüste: helle Flugsand-Decke mit Dünenschatten und feinen Windriffeln, am Weg zertreten
