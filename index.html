@@ -17106,8 +17106,8 @@ function startGame(mapIndex, diffKey, levelIndex = null, opts = {}, resuming = f
 }
 /** Kartenvorschauen: werden einmal in 3D gerendert und im Browser zwischengespeichert */
 const Thumbs = {
-  KEY: 'solarguard_thumbs_v11', cache: null, failed: false,
-  load() { if (!this.cache) { try { for (let v = 1; v < 11; v++) localStorage.removeItem('solarguard_thumbs_v' + v); } catch (e) {} try { this.cache = JSON.parse(localStorage.getItem(this.KEY)) || {}; } catch (e) { this.cache = {}; } } return this.cache; },
+  KEY: 'solarguard_thumbs_v12', cache: null, failed: false,
+  load() { if (!this.cache) { try { for (let v = 1; v < 12; v++) localStorage.removeItem('solarguard_thumbs_v' + v); } catch (e) {} try { this.cache = JSON.parse(localStorage.getItem(this.KEY)) || {}; } catch (e) { this.cache = {}; } } return this.cache; },
   /** fehlende Vorschauen erzeugen (erst wenn die Texturen geladen sind) */
   make() {
     const c = this.load();
