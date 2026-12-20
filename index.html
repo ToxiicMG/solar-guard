@@ -43,6 +43,7 @@
   html{background-color:#0e0c09}
   html,body{overscroll-behavior:none;position:fixed;inset:0;width:100%}
   #sidebar,#infoSec,.overlay{overflow-x:hidden!important;overscroll-behavior:contain}
+  #sidebar #infoSec{overscroll-behavior:auto}   /* Turm-Info in der Seitenleiste: Mausrad an die Leiste weiterreichen (sonst scrollt über der Info nichts) */
   #app{display:flex;flex-direction:column;position:fixed;inset:0;height:auto}
 
   /* ---------- Top-Leiste ---------- */
@@ -640,6 +641,7 @@
     .shop-item .txt{align-items:center}
     .shop-item .nm,.shop-item .key{display:none}
     .shop-item .cost{font-size:11px}
+    #sidebar #infoSec,#infoSec{overscroll-behavior:contain}
     #infoSec{position:fixed;z-index:6;left:calc(env(safe-area-inset-left) + 6px);bottom:6px;width:232px;max-height:calc(100% - 52px);overflow:auto;display:none;border-radius:14px;
       box-shadow:0 12px 34px rgba(0,0,0,.6)}
     body.sel #infoSec{display:flex}
@@ -1052,6 +1054,26 @@ button.big{letter-spacing:.12em}
 .rl-card .ic .gi{width:54px;height:54px;vertical-align:0}
 .rl-card:hover .ic{box-shadow:inset 0 0 0 2px #ffc350,inset 0 0 0 5px rgba(0,0,0,.35),inset 0 0 20px rgba(0,0,0,.55),0 0 22px rgba(255,180,60,.35)}
 @media (max-width:700px),(max-height:500px){.rl-card .ic{width:60px;height:60px}.rl-card .ic .gi{width:38px;height:38px}}
+/* Oberleiste nie umbrechen: sonst ändert sich ihre Höhe, sobald die Bonuszahl bei „Nächste Welle“ breiter wird – das Spielfeld wird neu skaliert und flackert schwarz */
+@media (orientation:landscape) and (min-height:521px){
+  #topbar{flex-wrap:nowrap}
+  #topbar>*{flex-shrink:0}
+  #topbar .brand{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #topbar .spacer{flex:1 1 0;min-width:0}
+  #nextBonus{display:inline-block;min-width:5.4em;text-align:left;font-variant-numeric:tabular-nums}
+}
+@media (orientation:landscape) and (min-height:521px) and (max-width:1340px){
+  #topbar{gap:6px;padding-left:8px;padding-right:8px}
+  #topbar .nw-long{display:none}
+  #topbar .stat{min-width:0;padding-right:9px;gap:6px}
+}
+@media (orientation:landscape) and (min-height:521px) and (max-width:1120px){
+  #topbar .brand{font-size:14px;letter-spacing:.05em;margin-right:0}
+  #topbar .stat .ico{width:24px;height:24px;font-size:13px}
+  #topbar .stat .val{font-size:16px}
+  #topbar #muteBtn,#topbar #musBtn,#topbar #menuBtn{padding-left:8px;padding-right:8px}
+  #nextBonus{min-width:4.6em}
+}
 </style>
 </head>
 <body>
@@ -16316,7 +16338,7 @@ const R3D = {
     this.renderer.setClearColor(0x000000, 1);
     this.composer.render(realDt);
     // Automatische Qualitätsanpassung: läuft es zu langsam, erst AO aus, dann Auflösung senken
-    this._ft = (this._ft || 1 / 60) * 0.97 + Math.min(realDt, 0.1) * 0.03; this._fc = (this._fc || 0) + 1;
+    if (realDt > 0) { this._ft = (this._ft || 1 / 60) * 0.97 + Math.min(realDt, 0.1) * 0.03; this._fc = (this._fc || 0) + 1; }   // Sofort-Bild nach Größenänderung (dt 0) nicht mitzählen
     // (Schwelle unter 27 Bilder/s: Geräte mit 30-Hz-Sparmodus sollen nicht unscharf werden)
     if (this._fc > 240 && this._ft > 1 / 27 && !document.hidden) {
       this._fc = 0;
@@ -16418,9 +16440,14 @@ function resize() {
   const stage = $('stage');
   if (R3D.ok) {
     const sw = Math.max(1, stage.clientWidth), sh = Math.max(1, stage.clientHeight), dpr = Math.min(window.devicePixelRatio || 1, R3D.gfxCap);
+    const key = sw + 'x' + sh + '@' + dpr + '/' + R3D.maxDpr;
+    if (resize._k === key) return;   // gleiche Größe: Canvas nicht neu setzen (das löscht es)
+    resize._k = key;
     canvas.width = Math.floor(sw * dpr); canvas.height = Math.floor(sh * dpr);
     view.rs = dpr; view.sw = sw; view.sh = sh;
     R3D.resize(sw, sh, Math.min(dpr, R3D.maxDpr));
+    // sofort neu zeichnen: sonst bleibt das frisch geleerte Canvas bis zum nächsten Bild schwarz (Flackern beim Ändern der Leisten)
+    if (game && !resize._busy) { resize._busy = true; try { ctx.setTransform(view.rs, 0, 0, view.rs, 0, 0); ctx.clearRect(0, 0, view.sw, view.sh); R3D.render(game, 0); game.renderOverlay3D(ctx, 0); } catch (err) {} resize._busy = false; }
     return;
   }
   const sw = stage.clientWidth - 20, sh = stage.clientHeight - 20;
@@ -16804,7 +16831,7 @@ const UI = {
     for (const [k, d] of Object.entries(CONFIG.difficulties)) {
       const b = document.createElement('button');
       b.className = k === sel.diff ? 'selected' : '';
-      const extra = sel.tab === 'camp' ? (k === 'easy' ? '\u00a0· max.\u00a02\u00a0★' : k === 'hard' ? '\u00a0· +👑\u00a0Meisterstern' : '\u00a0· bis\u00a03\u00a0★') : '';
+      const extra = sel.tab === 'camp' ? (k === 'easy' ? '\u00a0· max.\u00a02\u00a0★' : k === 'hard' ? '\u00a0· 3\u00a0★\u00a0+\u00a0👑' : '\u00a0· bis\u00a03\u00a0★') : '';
       b.innerHTML = `${d.label}<small>${d.hint}${extra}</small>`;
       b.onclick = () => { sel.diff = k; SFX.init(); SFX.play('click'); dl.querySelectorAll('button').forEach(x => x.classList.toggle('selected', x === b)); };
       dl.appendChild(b);
@@ -17329,8 +17356,8 @@ const UI = {
         }
       }
       for (const [k, S] of Object.entries(SPC)) {
-        const non = on && (!game.noSpecials || S.trap), nb = $(k === 'nuke' ? 'nukeBtn' : 'sp_' + k); nb.classList.toggle('on', non); if (!non) continue;
-        const ready = game.specialReady(k), rich = game.money >= S.cost, cd = game.spCd[k] || 0, full = S.trap && game.trapCount(k) >= S.max;
+        const non = !!(on && (!game.noSpecials || S.trap)), nb = $(k === 'nuke' ? 'nukeBtn' : 'sp_' + k); nb.classList.toggle('on', non); if (!non) continue;
+        const ready = game.specialReady(k), rich = game.money >= S.cost, cd = game.spCd[k] || 0, full = !!(S.trap && game.trapCount(k) >= S.max);   // !! wichtig: toggle(x, undefined) schaltet bei jedem Aufruf um (Flackern)
         nb.style.setProperty('--p', ready ? 0 : (cd / S.cooldown).toFixed(3));
         setText($(k === 'nuke' ? 'nukeInfo' : 'spInfo_' + k), !ready ? (cd > 0 ? '⏳ ' + Math.ceil(cd) + ' s' : S.icon + ' …') : '💰 ' + S.cost + (S.trap ? ' · ' + game.trapCount(k) + '/' + S.max : ''));
         nb.classList.toggle('cant', !ready || !rich || full); nb.classList.toggle('ready', ready && rich && game.aimNuke !== k); nb.classList.toggle('aim', game.aimNuke === k);
