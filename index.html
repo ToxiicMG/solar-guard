@@ -11235,7 +11235,7 @@ const R3D = {
     this.uTint = { value: new THREE.Color(1, 1, 1) }; this.uSat = { value: 1 }; this.uSnow = { value: 0 };
     this.addCloudShadows(this.matGround, 1); this.addCloudShadows(this.matRoad, 0.16); this.addCloudShadows(M.tuft, 0.9);
     this.addTerrainDetail(this.matGround);
-    this.addTopSnow(M.leaf2); this.addTopSnow(M.rock2); this.addTopSnow(M.panel, 0.55); this.addPuddles(this.matRoad);
+    this.addTopSnow(M.leaf2); this.addTopSnow(M.rock2); this.addTopSnow(M.panel, 0.95); this.addPuddles(this.matRoad);
     // Felsen: Gesteinsmaserung, Farbflecken und feines Relief statt glatter Einfarb-Brocken (nach dem Schnee, der darauf aufbaut)
     this.stoneMat(M.rock); this.stoneMat(M.rock2);
     // Geister-Material für die Bauvorschau
@@ -11334,18 +11334,27 @@ const R3D = {
   /** Schneehauben auf Baumkronen und Felsen (nur nach oben zeigende Flächen), Stärke = Schnee der Karte */
   addTopSnow(mat, k = 1) {
     mat.customProgramCacheKey = () => 'topSnow' + k;
+    const patchy = k < 1;   // Solarpaneele: Schnee nur fleckig und an der Unterkante, die Zellen bleiben sichtbar
     mat.onBeforeCompile = sh => {
-      sh.uniforms.uSnow = this.uSnow;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp;')
+      sh.uniforms.uSnow = this.uSnow; sh.uniforms.uCloud = { value: this.texCloud };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp; varying vec3 vSW;')
         .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
           { vec3 wn = objectNormal;
             #ifdef USE_INSTANCING
               wn = mat3(instanceMatrix) * wn;
             #endif
-            vUp = normalize(mat3(modelMatrix) * wn).y; }`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUp; uniform float uSnow;')
+            vUp = normalize(mat3(modelMatrix) * wn).y; }`)
+        .replace('#include <project_vertex>', `#include <project_vertex>
+          { vec4 sw = vec4(transformed, 1.0);
+            #ifdef USE_INSTANCING
+              sw = instanceMatrix * sw;
+            #endif
+            vSW = (modelMatrix * sw).xyz; }`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUp; varying vec3 vSW; uniform float uSnow; uniform sampler2D uCloud;')
         .replace('#include <color_fragment>', `#include <color_fragment>
-          if (uSnow > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.88, 0.94), min(1.0, uSnow * 1.3) * ${k.toFixed(2)} * smoothstep(0.3, 0.75, vUp));`);
+          if (uSnow > 0.0) { float sp = 1.0;
+            ${patchy ? 'float sn = texture2D(uCloud, vSW.xz * 0.9 + 0.21).r * 0.7 + texture2D(uCloud, vSW.xz * 2.7 + 0.6).r * 0.3; sp = smoothstep(0.55, 0.7, sn) * 0.85;' : 'sp = 0.75 + 0.25 * smoothstep(0.2, 0.7, texture2D(uCloud, vSW.xz * 0.5 + 0.4).r);'}
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.88, 0.94), min(1.0, uSnow * 1.3) * ${k.toFixed(2)} * sp * smoothstep(0.3, 0.75, vUp)); }`);
     };
   },
   addCloudShadows(mat, snowK = 1) {
@@ -12972,6 +12981,7 @@ const R3D = {
     if (this.bloom) this.bloom.strength = L.bloom * 0.68;   // dezenter: kein Schleier über Türmen beim Reinzoomen
     (this.uRim || (this.uRim = { value: new THREE.Color() })).value.setRGB(...(L.rim || [0.1, 0.12, 0.16]));
     if (this.rimT) for (const t in this.rimT) this.updEnemyRim(t);
+    this.lavaS = L.g ? Math.max(1, 0.82 / L.g[0]) : 1;   // Lava gegen Entsättigung (Gewitter) nachsättigen
     if (this.grade && L.g) { const u = this.grade.uniforms; u.uSat.value = L.g[0]; u.uCon.value = L.g[1]; u.uShadow.value.set(L.g[2]).lerp(new THREE.Color(1, 1, 1), (this.bright - 1) * 0.8); u.uHigh.value.set(L.g[3]); u.uGrain.value = PHONE ? 0 : L.g[4]; u.uVig.value = 0.22 - (this.bright - 1) * 0.25; }
     { const gm = B.snow ? this.texGrass : (this.texWaste || this.texGrass); if (this.matGround.map !== gm) { this.matGround.map = gm; this.matGround.bumpMap = B.snow ? null : this.texWaste; this.matGround.needsUpdate = true; } }
     if (this.uSkyW) this.uSkyW.value.set(L.sky).multiplyScalar(L === this.LOOKS.night ? 0.16 : 0.3);
@@ -13395,14 +13405,14 @@ const R3D = {
       const halo = M.lavaHalo || (M.lavaHalo = new THREE.MeshBasicMaterial({ color: '#1e0a04', opacity: 0.62, alphaMap: band, ...off(-2) }));
       const starts = spots(22, deco, 0.4), ribbons = [], H = this.groundH;
       const crack = (x, z, a, w, n) => {
-        const pts = [[x, z, w * 0.35]];
+        const pts = [[x, z, w * 0.35]], a0 = a;
         for (let i = 0; i < n; i++) {
-          const L = 0.13 + rnd() * 0.2, nx = x + Math.cos(a) * L, nz = z + Math.sin(a) * L, q = inBoard(nx, nz);
+          const L = 0.1 + rnd() * 0.18, nx = x + Math.cos(a) * L, nz = z + Math.sin(a) * L, q = inBoard(nx, nz);
           if (q ? !deco(q.c, q.r) : !freeOut(nx, nz, 0.3)) break;
           const ww = w * (1 - i / (n + 2)) * (0.75 + rnd() * 0.5);
           pts.push([nx, nz, ww]);
           if (rnd() < 0.22 && n - i > 3) crack(nx, nz, a + (rnd() < 0.5 ? 1 : -1) * (0.5 + rnd() * 0.6), ww * 0.7, Math.floor((n - i) * 0.55));
-          x = nx; z = nz; a += (rnd() - 0.5) * 1.25;
+          x = nx; z = nz; a = a0 + (a - a0) * 0.45 + (rnd() - 0.5) * 1.1;   // zackig um eine Grundrichtung, ohne sich einzurollen
         }
         if (pts.length < 2) return;
         pts[pts.length - 1][2] *= 0.12;
@@ -13410,7 +13420,7 @@ const R3D = {
         let P = pts; for (let k = 0; k < 1; k++) { const Q = [P[0]]; for (let i = 0; i < P.length - 1; i++) { const A = P[i], B2 = P[i + 1]; Q.push(A.map((v, j) => v * 0.75 + B2[j] * 0.25), A.map((v, j) => v * 0.25 + B2[j] * 0.75)); } Q.push(P[P.length - 1]); P = Q; }
         ribbons.push(P);
       };
-      for (const st of starts) crack(st.x, st.z, rnd() * TAU, 0.05 + rnd() * 0.045, 10 + Math.floor(rnd() * 12));
+      for (const st of starts) crack(st.x, st.z, rnd() * TAU, 0.042 + rnd() * 0.04, 10 + Math.floor(rnd() * 12));
       /** Band entlang aller Risse: Breite = w·wk + wa, liegt dem Gelände auf */
       const ribbon = (wk, wa, y) => { const pos = [], uv = [], idx = []; let base = 0;
         for (const P of ribbons) { let s = 0;
@@ -16090,7 +16100,7 @@ const R3D = {
     if ((this.bigFx && this.bigFx.length) || this.nkFlash > 0) this.updBigFx(realDt);
     if (this.M && this.M.water) this.M.water.normalMap.offset.set(this.time * 0.012, this.time * 0.007); if (this.uWT) this.uWT.value = this.time;
     if (this.lmFx) this.updLandmarkFx();
-    if (this.M && this.M.lava) { const k = 0.74 + 0.18 * Math.sin(this.time * 1.3) + 0.08 * Math.sin(this.time * 3.7 + 1); this.M.lava.color.setRGB(1.9 * k, 1.55 * k, 1.3 * k); if (this.M.lavaGlow) this.M.lavaGlow.color.setRGB(0.24 * k, 0.05 * k, 0.01 * k); }   // Lava atmet langsam
+    if (this.M && this.M.lava) { const k = 0.74 + 0.18 * Math.sin(this.time * 1.3) + 0.08 * Math.sin(this.time * 3.7 + 1); const ls = this.lavaS || 1; this.M.lava.color.setRGB(1.9 * k, 1.55 * k / ls, 1.3 * k / (ls * ls)); if (this.M.lavaGlow) this.M.lavaGlow.color.setRGB(0.24 * k * ls, 0.05 * k, 0.01 * k); }   // Lava atmet langsam
     this.sync(game, dt);
     this.updateCamera(game, realDt);
     this.grade.uniforms.uRed.value = Math.max(0, game.flash) * (Settings.get('flash') ? 1.6 : 0.45); this.grade.uniforms.uTime.value = this.time;
