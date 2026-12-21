@@ -16927,10 +16927,11 @@ const R3D = {
     mark.add(this.M.hazard, this.g('gateMark', () => new THREE.BoxGeometry(0.93, 0.055, 0.93)), map.gate.c + 0.5 - COLS / 2, 0.02, map.gate.r + 0.5 - ROWS / 2);
     W3.add(mark.build('gate', false));
     // Routenpfeile
-    const shape = new THREE.Shape(); shape.moveTo(0.16, 0); shape.lineTo(-0.08, 0.13); shape.lineTo(-0.02, 0); shape.lineTo(-0.08, -0.13); shape.closePath();
-    const ag = new THREE.ShapeGeometry(shape); ag.rotateX(-Math.PI / 2);
-    this.routeMesh = new THREE.InstancedMesh(ag, map.def.biome === 'snow' ? new THREE.MeshBasicMaterial({ color: new THREE.Color(0.02, 0.62, 0.5), transparent: true, opacity: 0.9, depthWrite: false })
-      : new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 2.2, 1.4), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }), 600);
+    // Winkelpfeil wie die Laufpfeile auf den Wegkarten (statt weißer Papierflieger)
+    const shape = new THREE.Shape(); shape.moveTo(0.13, 0); shape.lineTo(-0.05, 0.15); shape.lineTo(-0.12, 0.15); shape.lineTo(0.06, 0); shape.lineTo(-0.12, -0.15); shape.lineTo(-0.05, -0.15); shape.closePath();
+    const ag = new THREE.ShapeGeometry(shape); ag.rotateX(-Math.PI / 2); ag.scale(1.35, 1, 1.35);
+    this.routeMesh = new THREE.InstancedMesh(ag, map.def.biome === 'snow' ? new THREE.MeshBasicMaterial({ color: new THREE.Color(0.8, 0.3, 0.04), transparent: true, opacity: 0.9, depthWrite: false })
+      : new THREE.MeshBasicMaterial({ color: new THREE.Color(1.15, 0.44, 0.09), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), 600);
     this.routeMesh.frustumCulled = false; this.routeMesh.renderOrder = 4; this.routeMesh.count = 0; W3.add(this.routeMesh);
     this.routeVer = -1;
   },
