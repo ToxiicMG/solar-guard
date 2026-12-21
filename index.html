@@ -6734,8 +6734,8 @@ const CONFIG = {
       falloff: 0.8,
     },
     rocket: {
-      name: 'Raketenwerfer', role: 'Lenkraketen', short: 'Zielsuchende Raketen · +50 % gegen Flieger', key: '7', kind: 'missile', color: '#ff8a2a',
-      description: 'Feuert zielsuchende Raketen mit kleiner Explosion. Trifft Boden und Luft, gegen Flieger +50 % Schaden.',
+      name: 'Raketenwerfer', role: 'Lenkraketen', short: 'Zielsuchende Raketen · +50 % gegen Flieger', key: '7', kind: 'missile', color: '#ff8a2a',
+      description: 'Feuert zielsuchende Raketen mit kleiner Explosion. Trifft Boden und Luft, gegen Flieger +50 % Schaden.',
       canHitFlying: true, projectileSpeed: 5.5, airBonus: 1.5,
       levels: [
         { cost: 160, damage: 34, range: 3.6, fireRate: 0.55, splash: 0.7, missiles: 1 },
@@ -6946,90 +6946,90 @@ const CONFIG = {
        lives = zusätzliche Leben
        tower + mul = Wert auf allen Stufen * (1 + x) · tower + add = Wert + x · tower + cost = Preis * (1 + x) */
   research: [
-    { id: 'eco1', group: 'eco', name: 'Startkapital I',   desc: '+10 % Startgeld',                    cost: 1, eff: { money: 0.1 } },
-    { id: 'eco2', group: 'eco', name: 'Startkapital II',  desc: '+10 % Startgeld',                    cost: 3, req: 'eco1', eff: { money: 0.1 } },
-    { id: 'eco3', group: 'eco', name: 'Schrotthandel',    desc: '+8 % Kopfgeld für Abschüsse',        cost: 3, req: 'eco1', eff: { reward: 0.08 } },
-    { id: 'eco4', group: 'eco', name: 'Recycling',        desc: 'Verkaufen bringt 85 % statt 70 %',   cost: 2, eff: { sell: 0.15 } },
+    { id: 'eco1', group: 'eco', name: 'Startkapital I',   desc: '+10 % Startgeld',                    cost: 1, eff: { money: 0.1 } },
+    { id: 'eco2', group: 'eco', name: 'Startkapital II',  desc: '+10 % Startgeld',                    cost: 3, req: 'eco1', eff: { money: 0.1 } },
+    { id: 'eco3', group: 'eco', name: 'Schrotthandel',    desc: '+8 % Kopfgeld für Abschüsse',        cost: 3, req: 'eco1', eff: { reward: 0.08 } },
+    { id: 'eco4', group: 'eco', name: 'Recycling',        desc: 'Verkaufen bringt 85 % statt 70 %',   cost: 2, eff: { sell: 0.15 } },
     { id: 'eco5', group: 'eco', name: 'Panzerglas',       desc: '+3 Leben',                           cost: 2, eff: { lives: 3 } },
     { id: 'eco6', group: 'eco', name: 'Notstromkern',     desc: '+5 Leben',                           cost: 4, req: 'eco5', eff: { lives: 5 } },
-    { id: 'eco7', group: 'eco', name: 'Frühwarnsystem',   desc: '+50 % Bonus für vorzeitige Wellen',  cost: 2, eff: { early: 0.5 } },
-    { id: 'bl1', group: 'blaster', name: 'Hartkernmunition', desc: '+15 % Schaden',         cost: 1, eff: { tower: 'blaster', mul: { damage: 0.15 } } },
-    { id: 'bl2', group: 'blaster', name: 'Zielfernrohr',     desc: '+12 % Reichweite',      cost: 2, req: 'bl1', eff: { tower: 'blaster', mul: { range: 0.12 } } },
-    { id: 'bl3', group: 'blaster', name: 'Schnellfeuer',     desc: '+20 % Feuerrate',       cost: 3, req: 'bl2', eff: { tower: 'blaster', mul: { fireRate: 0.2 } } },
-    { id: 'ca1', group: 'cannon', name: 'Schwere Granaten',  desc: '+15 % Schaden',         cost: 1, eff: { tower: 'cannon', mul: { damage: 0.15 } } },
-    { id: 'ca2', group: 'cannon', name: 'Splitterhülle',     desc: '+20 % Explosionsradius', cost: 2, req: 'ca1', eff: { tower: 'cannon', mul: { splash: 0.2 } } },
-    { id: 'ca3', group: 'cannon', name: 'Autolader',         desc: '+20 % Feuerrate',       cost: 3, req: 'ca2', eff: { tower: 'cannon', mul: { fireRate: 0.2 } } },
-    { id: 'fr1', group: 'frost', name: 'Kühlmittel',         desc: '+8 % mehr Verlangsamung', cost: 1, eff: { tower: 'frost', add: { slow: 0.08 } } },
-    { id: 'fr2', group: 'frost', name: 'Weitstrahler',       desc: '+15 % Reichweite',      cost: 2, req: 'fr1', eff: { tower: 'frost', mul: { range: 0.15 } } },
+    { id: 'eco7', group: 'eco', name: 'Frühwarnsystem',   desc: '+50 % Bonus für vorzeitige Wellen',  cost: 2, eff: { early: 0.5 } },
+    { id: 'bl1', group: 'blaster', name: 'Hartkernmunition', desc: '+15 % Schaden',         cost: 1, eff: { tower: 'blaster', mul: { damage: 0.15 } } },
+    { id: 'bl2', group: 'blaster', name: 'Zielfernrohr',     desc: '+12 % Reichweite',      cost: 2, req: 'bl1', eff: { tower: 'blaster', mul: { range: 0.12 } } },
+    { id: 'bl3', group: 'blaster', name: 'Schnellfeuer',     desc: '+20 % Feuerrate',       cost: 3, req: 'bl2', eff: { tower: 'blaster', mul: { fireRate: 0.2 } } },
+    { id: 'ca1', group: 'cannon', name: 'Schwere Granaten',  desc: '+15 % Schaden',         cost: 1, eff: { tower: 'cannon', mul: { damage: 0.15 } } },
+    { id: 'ca2', group: 'cannon', name: 'Splitterhülle',     desc: '+20 % Explosionsradius', cost: 2, req: 'ca1', eff: { tower: 'cannon', mul: { splash: 0.2 } } },
+    { id: 'ca3', group: 'cannon', name: 'Autolader',         desc: '+20 % Feuerrate',       cost: 3, req: 'ca2', eff: { tower: 'cannon', mul: { fireRate: 0.2 } } },
+    { id: 'fr1', group: 'frost', name: 'Kühlmittel',         desc: '+8 % mehr Verlangsamung', cost: 1, eff: { tower: 'frost', add: { slow: 0.08 } } },
+    { id: 'fr2', group: 'frost', name: 'Weitstrahler',       desc: '+15 % Reichweite',      cost: 2, req: 'fr1', eff: { tower: 'frost', mul: { range: 0.15 } } },
     { id: 'fr3', group: 'frost', name: 'Kryo-Bündel',        desc: 'Doppelter Kälteschaden', cost: 2, req: 'fr2', eff: { tower: 'frost', mul: { damage: 1 } } },
-    { id: 'la1', group: 'laser', name: 'Fokuslinse',         desc: '+15 % Schaden',         cost: 2, eff: { tower: 'laser', mul: { damage: 0.15 } } },
-    { id: 'la2', group: 'laser', name: 'Schnellheizung',     desc: '+30 % schneller aufheizen', cost: 2, req: 'la1', eff: { tower: 'laser', mul: { ramp: 0.3 } } },
-    { id: 'la3', group: 'laser', name: 'Kristalloptik',      desc: '+12 % Reichweite',      cost: 3, req: 'la2', eff: { tower: 'laser', mul: { range: 0.12 } } },
-    { id: 'te1', group: 'tesla', name: 'Kupferwicklung',     desc: '+15 % Schaden',         cost: 2, eff: { tower: 'tesla', mul: { damage: 0.15 } } },
+    { id: 'la1', group: 'laser', name: 'Fokuslinse',         desc: '+15 % Schaden',         cost: 2, eff: { tower: 'laser', mul: { damage: 0.15 } } },
+    { id: 'la2', group: 'laser', name: 'Schnellheizung',     desc: '+30 % schneller aufheizen', cost: 2, req: 'la1', eff: { tower: 'laser', mul: { ramp: 0.3 } } },
+    { id: 'la3', group: 'laser', name: 'Kristalloptik',      desc: '+12 % Reichweite',      cost: 3, req: 'la2', eff: { tower: 'laser', mul: { range: 0.12 } } },
+    { id: 'te1', group: 'tesla', name: 'Kupferwicklung',     desc: '+15 % Schaden',         cost: 2, eff: { tower: 'tesla', mul: { damage: 0.15 } } },
     { id: 'te2', group: 'tesla', name: 'Überschlag',         desc: '+1 Sprung pro Blitz',   cost: 3, req: 'te1', eff: { tower: 'tesla', add: { chains: 1 } } },
-    { id: 'te3', group: 'tesla', name: 'Hochspannung',       desc: '+15 % Feuerrate',       cost: 3, req: 'te2', eff: { tower: 'tesla', mul: { fireRate: 0.15 } } },
-    { id: 'ro1', group: 'rocket', name: 'Sprengkopf',        desc: '+15 % Schaden',         cost: 2, eff: { tower: 'rocket', mul: { damage: 0.15 } } },
-    { id: 'ro2', group: 'rocket', name: 'Leitsystem',        desc: '+12 % Reichweite',      cost: 2, req: 'ro1', eff: { tower: 'rocket', mul: { range: 0.12 } } },
+    { id: 'te3', group: 'tesla', name: 'Hochspannung',       desc: '+15 % Feuerrate',       cost: 3, req: 'te2', eff: { tower: 'tesla', mul: { fireRate: 0.15 } } },
+    { id: 'ro1', group: 'rocket', name: 'Sprengkopf',        desc: '+15 % Schaden',         cost: 2, eff: { tower: 'rocket', mul: { damage: 0.15 } } },
+    { id: 'ro2', group: 'rocket', name: 'Leitsystem',        desc: '+12 % Reichweite',      cost: 2, req: 'ro1', eff: { tower: 'rocket', mul: { range: 0.12 } } },
     { id: 'ro3', group: 'rocket', name: 'Salvenrohr',        desc: '+1 Rakete pro Salve',   cost: 4, req: 'ro2', eff: { tower: 'rocket', add: { missiles: 1 } } },
-    { id: 'ra1', group: 'rail', name: 'Supraleiter',         desc: '+15 % Schaden',         cost: 2, eff: { tower: 'rail', mul: { damage: 0.15 } } },
-    { id: 'ra2', group: 'rail', name: 'Kondensatorbank',     desc: '+20 % schneller nachladen', cost: 3, req: 'ra1', eff: { tower: 'rail', mul: { fireRate: 0.2 } } },
-    { id: 'ra3', group: 'rail', name: 'Serienfertigung',     desc: '−15 % Preis',           cost: 3, req: 'ra2', eff: { tower: 'rail', cost: -0.15 } },
-    { id: 'bo1', group: 'booster', name: 'Verstärkerfunk',   desc: '+5 % mehr Bonus-Schaden', cost: 2, eff: { tower: 'booster', add: { dmg: 0.05 } } },
-    { id: 'bo2', group: 'booster', name: 'Richtantenne',     desc: '+20 % Wirkradius',      cost: 3, req: 'bo1', eff: { tower: 'booster', mul: { range: 0.2 } } },
+    { id: 'ra1', group: 'rail', name: 'Supraleiter',         desc: '+15 % Schaden',         cost: 2, eff: { tower: 'rail', mul: { damage: 0.15 } } },
+    { id: 'ra2', group: 'rail', name: 'Kondensatorbank',     desc: '+20 % schneller nachladen', cost: 3, req: 'ra1', eff: { tower: 'rail', mul: { fireRate: 0.2 } } },
+    { id: 'ra3', group: 'rail', name: 'Serienfertigung',     desc: '−15 % Preis',           cost: 3, req: 'ra2', eff: { tower: 'rail', cost: -0.15 } },
+    { id: 'bo1', group: 'booster', name: 'Verstärkerfunk',   desc: '+5 % mehr Bonus-Schaden', cost: 2, eff: { tower: 'booster', add: { dmg: 0.05 } } },
+    { id: 'bo2', group: 'booster', name: 'Richtantenne',     desc: '+20 % Wirkradius',      cost: 3, req: 'bo1', eff: { tower: 'booster', mul: { range: 0.2 } } },
     { id: 'wa1', group: 'wall', name: 'Leichtbau-Quader',    desc: 'Bollwerke kosten 10 statt 15', cost: 2, eff: { tower: 'wall', cost: -0.34 } },
-    { id: 'eco8', group: 'eco', name: 'Schnellbau-Kran',  desc: 'Verbesserungen bauen 35 % schneller', cost: 2, eff: { upTime: -0.35 } },
-    { id: 'eco9', group: 'eco', name: 'Ingenieursschule', desc: 'Spezialisierungen kosten 20 % weniger', cost: 3, req: 'eco8', eff: { specCost: -0.2 } },
-    { id: 'bo3', group: 'booster', name: 'Netzknoten',       desc: '−15 % Preis',           cost: 2, req: 'bo2', eff: { tower: 'booster', cost: -0.15 } },
-    { id: 'pu1', group: 'pulse', name: 'Stahlsohlen',        desc: '+15 % Schaden',         cost: 2, eff: { tower: 'pulse', mul: { damage: 0.15 } } },
-    { id: 'pu2', group: 'pulse', name: 'Bebenkern',          desc: '+15 % Wirkradius',      cost: 2, req: 'pu1', eff: { tower: 'pulse', mul: { range: 0.15 } } },
-    { id: 'pu3', group: 'pulse', name: 'Hydraulik-Turbo',    desc: '+20 % mehr Stampfer pro Sekunde', cost: 3, req: 'pu2', eff: { tower: 'pulse', mul: { fireRate: 0.2 } } },
-    { id: 'pl1', group: 'plasma', name: 'Heißere Ladung',    desc: '+15 % Schaden',         cost: 2, eff: { tower: 'plasma', mul: { damage: 0.15 } } },
-    { id: 'pl2', group: 'plasma', name: 'Napalm-Zusatz',     desc: '+40 % Brandschaden, brennt 1 s länger', cost: 2, req: 'pl1', eff: { tower: 'plasma', mul: { burn: 0.4 }, add: { burnTime: 1 } } },
-    { id: 'pl3', group: 'plasma', name: 'Magnetdüse',        desc: '+12 % Reichweite, +15 % Feuerrate', cost: 3, req: 'pl2', eff: { tower: 'plasma', mul: { range: 0.12, fireRate: 0.15 } } },
-    { id: 'fl1', group: 'flak', name: 'Annäherungszünder',   desc: '+15 % Schaden',         cost: 1, eff: { tower: 'flak', mul: { damage: 0.15 } } },
-    { id: 'fl2', group: 'flak', name: 'Weitbereichsradar',   desc: '+15 % Reichweite',      cost: 2, req: 'fl1', eff: { tower: 'flak', mul: { range: 0.15 } } },
-    { id: 'fl3', group: 'flak', name: 'Gurtzuführung',       desc: '+20 % Feuerrate',       cost: 2, req: 'fl2', eff: { tower: 'flak', mul: { fireRate: 0.2 } } },
-    { id: 'sp1', group: 'special', name: 'Schnellladung',    desc: 'Alle Spezialwaffen laden 15 % schneller', cost: 2, eff: { special: '*', mul: { cooldown: -0.15 } } },
-    { id: 'sp2', group: 'special', name: 'Rüstungsdeal',     desc: 'Alle Spezialwaffen kosten 15 % weniger', cost: 3, req: 'sp1', eff: { special: '*', mul: { cost: -0.15 } } },
-    { id: 'nu1', group: 'special', name: 'Größerer Sprengkopf', desc: 'Atombombe: +25 % Schaden', cost: 2, eff: { special: 'nuke', mul: { damage: 0.25 } } },
-    { id: 'nu2', group: 'special', name: 'Druckwelle',       desc: 'Atombombe: +15 % Radius', cost: 3, req: 'nu1', eff: { special: 'nuke', mul: { radius: 0.15 } } },
-    { id: 'em1', group: 'special', name: 'Überladener Puls', desc: 'EMP: lähmt 1 s länger, +15 % Radius', cost: 2, eff: { special: 'emp', add: { stun: 1 }, mul: { radius: 0.15 } } },
-    { id: 'ai1', group: 'special', name: 'Zweite Staffel',   desc: 'Luftschlag: +3 Bomben, +20 % Schaden', cost: 2, eff: { special: 'air', add: { bombs: 3, length: 2 }, mul: { damage: 0.2 } } },
-    { id: 'or1', group: 'special', name: 'Fokuslinse',       desc: 'Orbitallaser: +1 s länger, +20 % Schaden', cost: 3, eff: { special: 'orbital', add: { time: 1 }, mul: { damage: 0.2 } } },
+    { id: 'eco8', group: 'eco', name: 'Schnellbau-Kran',  desc: 'Verbesserungen bauen 35 % schneller', cost: 2, eff: { upTime: -0.35 } },
+    { id: 'eco9', group: 'eco', name: 'Ingenieursschule', desc: 'Spezialisierungen kosten 20 % weniger', cost: 3, req: 'eco8', eff: { specCost: -0.2 } },
+    { id: 'bo3', group: 'booster', name: 'Netzknoten',       desc: '−15 % Preis',           cost: 2, req: 'bo2', eff: { tower: 'booster', cost: -0.15 } },
+    { id: 'pu1', group: 'pulse', name: 'Stahlsohlen',        desc: '+15 % Schaden',         cost: 2, eff: { tower: 'pulse', mul: { damage: 0.15 } } },
+    { id: 'pu2', group: 'pulse', name: 'Bebenkern',          desc: '+15 % Wirkradius',      cost: 2, req: 'pu1', eff: { tower: 'pulse', mul: { range: 0.15 } } },
+    { id: 'pu3', group: 'pulse', name: 'Hydraulik-Turbo',    desc: '+20 % mehr Stampfer pro Sekunde', cost: 3, req: 'pu2', eff: { tower: 'pulse', mul: { fireRate: 0.2 } } },
+    { id: 'pl1', group: 'plasma', name: 'Heißere Ladung',    desc: '+15 % Schaden',         cost: 2, eff: { tower: 'plasma', mul: { damage: 0.15 } } },
+    { id: 'pl2', group: 'plasma', name: 'Napalm-Zusatz',     desc: '+40 % Brandschaden, brennt 1 s länger', cost: 2, req: 'pl1', eff: { tower: 'plasma', mul: { burn: 0.4 }, add: { burnTime: 1 } } },
+    { id: 'pl3', group: 'plasma', name: 'Magnetdüse',        desc: '+12 % Reichweite, +15 % Feuerrate', cost: 3, req: 'pl2', eff: { tower: 'plasma', mul: { range: 0.12, fireRate: 0.15 } } },
+    { id: 'fl1', group: 'flak', name: 'Annäherungszünder',   desc: '+15 % Schaden',         cost: 1, eff: { tower: 'flak', mul: { damage: 0.15 } } },
+    { id: 'fl2', group: 'flak', name: 'Weitbereichsradar',   desc: '+15 % Reichweite',      cost: 2, req: 'fl1', eff: { tower: 'flak', mul: { range: 0.15 } } },
+    { id: 'fl3', group: 'flak', name: 'Gurtzuführung',       desc: '+20 % Feuerrate',       cost: 2, req: 'fl2', eff: { tower: 'flak', mul: { fireRate: 0.2 } } },
+    { id: 'sp1', group: 'special', name: 'Schnellladung',    desc: 'Alle Spezialwaffen laden 15 % schneller', cost: 2, eff: { special: '*', mul: { cooldown: -0.15 } } },
+    { id: 'sp2', group: 'special', name: 'Rüstungsdeal',     desc: 'Alle Spezialwaffen kosten 15 % weniger', cost: 3, req: 'sp1', eff: { special: '*', mul: { cost: -0.15 } } },
+    { id: 'nu1', group: 'special', name: 'Größerer Sprengkopf', desc: 'Atombombe: +25 % Schaden', cost: 2, eff: { special: 'nuke', mul: { damage: 0.25 } } },
+    { id: 'nu2', group: 'special', name: 'Druckwelle',       desc: 'Atombombe: +15 % Radius', cost: 3, req: 'nu1', eff: { special: 'nuke', mul: { radius: 0.15 } } },
+    { id: 'em1', group: 'special', name: 'Überladener Puls', desc: 'EMP: lähmt 1 s länger, +15 % Radius', cost: 2, eff: { special: 'emp', add: { stun: 1 }, mul: { radius: 0.15 } } },
+    { id: 'ai1', group: 'special', name: 'Zweite Staffel',   desc: 'Luftschlag: +3 Bomben, +20 % Schaden', cost: 2, eff: { special: 'air', add: { bombs: 3, length: 2 }, mul: { damage: 0.2 } } },
+    { id: 'or1', group: 'special', name: 'Fokuslinse',       desc: 'Orbitallaser: +1 s länger, +20 % Schaden', cost: 3, eff: { special: 'orbital', add: { time: 1 }, mul: { damage: 0.2 } } },
     { id: 'he1', group: 'hero', name: 'Veteran',             desc: 'Volt startet auf Stufe 2', cost: 2, eff: { heroLv: 1 } },
-    { id: 'he2', group: 'hero', name: 'Lernchip',            desc: '+30 % Erfahrung für Volt', cost: 2, req: 'he1', eff: { heroXp: 0.3 } },
-    { id: 'he3', group: 'hero', name: 'Schwere Armkanonen',  desc: '+20 % Schaden für Volt', cost: 3, req: 'he2', eff: { heroDmg: 0.2 } },
-    { id: 'he4', group: 'hero', name: 'Kühlrippen',          desc: 'Überladung lädt 25 % schneller', cost: 2, eff: { heroCd: -0.25 } },
+    { id: 'he2', group: 'hero', name: 'Lernchip',            desc: '+30 % Erfahrung für Volt', cost: 2, req: 'he1', eff: { heroXp: 0.3 } },
+    { id: 'he3', group: 'hero', name: 'Schwere Armkanonen',  desc: '+20 % Schaden für Volt', cost: 3, req: 'he2', eff: { heroDmg: 0.2 } },
+    { id: 'he4', group: 'hero', name: 'Kühlrippen',          desc: 'Überladung lädt 25 % schneller', cost: 2, eff: { heroCd: -0.25 } },
     { id: 'he5', group: 'hero', name: 'Elite-Ausbildung',    desc: 'Volt startet auf Stufe 4', cost: 4, req: 'he3', eff: { heroLv: 2 } },
     // ---- Zweite Ausbaustufe der Forschung: Meister-Knoten je Turm, Wirtschaft, Bautechnik, Taktik, Fallen ----
-    { id: 'eco10', group: 'eco', name: 'Kriegskasse',     desc: '+15 % Startgeld',                    cost: 5, req: 'eco2', eff: { money: 0.15 } },
-    { id: 'eco11', group: 'eco', name: 'Beuteeintreiber', desc: '+8 % Kopfgeld für Abschüsse',        cost: 5, req: 'eco3', eff: { reward: 0.08 } },
+    { id: 'eco10', group: 'eco', name: 'Kriegskasse',     desc: '+15 % Startgeld',                    cost: 5, req: 'eco2', eff: { money: 0.15 } },
+    { id: 'eco11', group: 'eco', name: 'Beuteeintreiber', desc: '+8 % Kopfgeld für Abschüsse',        cost: 5, req: 'eco3', eff: { reward: 0.08 } },
     { id: 'eco12', group: 'eco', name: 'Bunkerkern',      desc: '+5 Leben',                           cost: 5, req: 'eco6', eff: { lives: 5 } },
-    { id: 'pd1', group: 'build', name: 'Steinmetzgilde',  desc: 'Podium kostet 20 % weniger',         cost: 2, eff: { podCost: -0.2 } },
-    { id: 'pd2', group: 'build', name: 'Hochstand',       desc: 'Türme auf Podium: +10 % Reichweite', cost: 3, req: 'pd1', eff: { podRange: 0.1 } },
-    { id: 'pd3', group: 'build', name: 'Feuerleitstand',  desc: 'Türme auf Podium: +12 % Schaden',    cost: 4, req: 'pd2', eff: { podDmg: 0.12 } },
-    { id: 'ta1', group: 'tactic', name: 'Bossjäger',      desc: '+10 % Schaden gegen Bosse und Anführer', cost: 3, eff: { bossDmg: 0.1 } },
-    { id: 'ta2', group: 'tactic', name: 'Großwildjagd',   desc: 'Nochmal +10 % gegen Bosse und Anführer', cost: 5, req: 'ta1', eff: { bossDmg: 0.1 } },
-    { id: 'ta3', group: 'tactic', name: 'Kampferfahrung', desc: 'Veteranen-Ränge geben +5 % statt +3 % Schaden', cost: 3, eff: { vetDmg: 0.02 } },
-    { id: 'tr1', group: 'trap', name: 'Sprengladung',     desc: 'Mine: +30 % Schaden, +10 % Radius',  cost: 2, eff: { special: 'mine', mul: { damage: 0.3, radius: 0.1 } } },
+    { id: 'pd1', group: 'build', name: 'Steinmetzgilde',  desc: 'Podium kostet 20 % weniger',         cost: 2, eff: { podCost: -0.2 } },
+    { id: 'pd2', group: 'build', name: 'Hochstand',       desc: 'Türme auf Podium: +10 % Reichweite', cost: 3, req: 'pd1', eff: { podRange: 0.1 } },
+    { id: 'pd3', group: 'build', name: 'Feuerleitstand',  desc: 'Türme auf Podium: +12 % Schaden',    cost: 4, req: 'pd2', eff: { podDmg: 0.12 } },
+    { id: 'ta1', group: 'tactic', name: 'Bossjäger',      desc: '+10 % Schaden gegen Bosse und Anführer', cost: 3, eff: { bossDmg: 0.1 } },
+    { id: 'ta2', group: 'tactic', name: 'Großwildjagd',   desc: 'Nochmal +10 % gegen Bosse und Anführer', cost: 5, req: 'ta1', eff: { bossDmg: 0.1 } },
+    { id: 'ta3', group: 'tactic', name: 'Kampferfahrung', desc: 'Veteranen-Ränge geben +5 % statt +3 % Schaden', cost: 3, eff: { vetDmg: 0.02 } },
+    { id: 'tr1', group: 'trap', name: 'Sprengladung',     desc: 'Mine: +30 % Schaden, +10 % Radius',  cost: 2, eff: { special: 'mine', mul: { damage: 0.3, radius: 0.1 } } },
     { id: 'tr2', group: 'trap', name: 'Minenlager',       desc: 'Mine: 3 mehr gleichzeitig legbar',   cost: 3, req: 'tr1', eff: { special: 'mine', add: { max: 3 } } },
     { id: 'tr3', group: 'trap', name: 'Schweröl',         desc: 'Ölfleck: hält 20 s länger',          cost: 2, eff: { special: 'oil', add: { time: 20 } } },
-    { id: 'tr4', group: 'trap', name: 'Starkstrom',       desc: 'Elektrozaun: +40 % Schaden, hält 10 s länger', cost: 3, eff: { special: 'fence', mul: { damage: 0.4 }, add: { time: 10 } } },
-    { id: 'nu3', group: 'special', name: 'Schnellstart-Silo', desc: 'Atombombe lädt 25 % schneller', cost: 4, req: 'nu2', eff: { special: 'nuke', mul: { cooldown: -0.25 } } },
-    { id: 'em2', group: 'special', name: 'Kettenpuls',    desc: 'EMP: +20 % Radius, lädt 20 % schneller', cost: 3, req: 'em1', eff: { special: 'emp', mul: { radius: 0.2, cooldown: -0.2 } } },
-    { id: 'ai2', group: 'special', name: 'Brandbomben',   desc: 'Luftschlag: +25 % Schaden',          cost: 3, req: 'ai1', eff: { special: 'air', mul: { damage: 0.25 } } },
-    { id: 'or2', group: 'special', name: 'Breitfokus',    desc: 'Orbitallaser: +20 % Radius, +1 s länger', cost: 4, req: 'or1', eff: { special: 'orbital', mul: { radius: 0.2 }, add: { time: 1 } } },
-    { id: 'bl4', group: 'blaster', name: 'Wolframkerne',  desc: '+15 % Schaden, +10 % Feuerrate',     cost: 4, req: 'bl3', eff: { tower: 'blaster', mul: { damage: 0.15, fireRate: 0.1 } } },
-    { id: 'ca4', group: 'cannon', name: 'Schwerer Mörser', desc: '+20 % Schaden, +8 % Reichweite',    cost: 4, req: 'ca3', eff: { tower: 'cannon', mul: { damage: 0.2, range: 0.08 } } },
-    { id: 'fr4', group: 'frost', name: 'Permafrost',      desc: '+5 % mehr Verlangsamung, +10 % Reichweite', cost: 4, req: 'fr3', eff: { tower: 'frost', add: { slow: 0.05 }, mul: { range: 0.1 } } },
-    { id: 'la4', group: 'laser', name: 'Strahlbündelung', desc: '+20 % Schaden',                      cost: 4, req: 'la3', eff: { tower: 'laser', mul: { damage: 0.2 } } },
-    { id: 'te4', group: 'tesla', name: 'Kugelblitz',      desc: '+15 % Schaden, +8 % Reichweite',     cost: 4, req: 'te3', eff: { tower: 'tesla', mul: { damage: 0.15, range: 0.08 } } },
-    { id: 'ro4', group: 'rocket', name: 'Tandemsprengkopf', desc: '+20 % Schaden',                    cost: 4, req: 'ro3', eff: { tower: 'rocket', mul: { damage: 0.2 } } },
-    { id: 'ra4', group: 'rail', name: 'Hohlladungskern',  desc: '+20 % Schaden, +8 % Reichweite',     cost: 4, req: 'ra3', eff: { tower: 'rail', mul: { damage: 0.2, range: 0.08 } } },
-    { id: 'bo4', group: 'booster', name: 'Resonanzfeld',  desc: '+5 % mehr Bonus-Schaden',            cost: 4, req: 'bo3', eff: { tower: 'booster', add: { dmg: 0.05 } } },
-    { id: 'pu4', group: 'pulse', name: 'Tiefenbeben',     desc: '+20 % Schaden',                      cost: 4, req: 'pu3', eff: { tower: 'pulse', mul: { damage: 0.2 } } },
-    { id: 'pl4', group: 'plasma', name: 'Weißglut',       desc: '+15 % Schaden, +30 % Brandschaden',  cost: 4, req: 'pl3', eff: { tower: 'plasma', mul: { damage: 0.15, burn: 0.3 } } },
-    { id: 'fl4', group: 'flak', name: 'Splitterwolke',    desc: '+20 % Schaden, +10 % Reichweite',    cost: 4, req: 'fl3', eff: { tower: 'flak', mul: { damage: 0.2, range: 0.1 } } },
+    { id: 'tr4', group: 'trap', name: 'Starkstrom',       desc: 'Elektrozaun: +40 % Schaden, hält 10 s länger', cost: 3, eff: { special: 'fence', mul: { damage: 0.4 }, add: { time: 10 } } },
+    { id: 'nu3', group: 'special', name: 'Schnellstart-Silo', desc: 'Atombombe lädt 25 % schneller', cost: 4, req: 'nu2', eff: { special: 'nuke', mul: { cooldown: -0.25 } } },
+    { id: 'em2', group: 'special', name: 'Kettenpuls',    desc: 'EMP: +20 % Radius, lädt 20 % schneller', cost: 3, req: 'em1', eff: { special: 'emp', mul: { radius: 0.2, cooldown: -0.2 } } },
+    { id: 'ai2', group: 'special', name: 'Brandbomben',   desc: 'Luftschlag: +25 % Schaden',          cost: 3, req: 'ai1', eff: { special: 'air', mul: { damage: 0.25 } } },
+    { id: 'or2', group: 'special', name: 'Breitfokus',    desc: 'Orbitallaser: +20 % Radius, +1 s länger', cost: 4, req: 'or1', eff: { special: 'orbital', mul: { radius: 0.2 }, add: { time: 1 } } },
+    { id: 'bl4', group: 'blaster', name: 'Wolframkerne',  desc: '+15 % Schaden, +10 % Feuerrate',     cost: 4, req: 'bl3', eff: { tower: 'blaster', mul: { damage: 0.15, fireRate: 0.1 } } },
+    { id: 'ca4', group: 'cannon', name: 'Schwerer Mörser', desc: '+20 % Schaden, +8 % Reichweite',    cost: 4, req: 'ca3', eff: { tower: 'cannon', mul: { damage: 0.2, range: 0.08 } } },
+    { id: 'fr4', group: 'frost', name: 'Permafrost',      desc: '+5 % mehr Verlangsamung, +10 % Reichweite', cost: 4, req: 'fr3', eff: { tower: 'frost', add: { slow: 0.05 }, mul: { range: 0.1 } } },
+    { id: 'la4', group: 'laser', name: 'Strahlbündelung', desc: '+20 % Schaden',                      cost: 4, req: 'la3', eff: { tower: 'laser', mul: { damage: 0.2 } } },
+    { id: 'te4', group: 'tesla', name: 'Kugelblitz',      desc: '+15 % Schaden, +8 % Reichweite',     cost: 4, req: 'te3', eff: { tower: 'tesla', mul: { damage: 0.15, range: 0.08 } } },
+    { id: 'ro4', group: 'rocket', name: 'Tandemsprengkopf', desc: '+20 % Schaden',                    cost: 4, req: 'ro3', eff: { tower: 'rocket', mul: { damage: 0.2 } } },
+    { id: 'ra4', group: 'rail', name: 'Hohlladungskern',  desc: '+20 % Schaden, +8 % Reichweite',     cost: 4, req: 'ra3', eff: { tower: 'rail', mul: { damage: 0.2, range: 0.08 } } },
+    { id: 'bo4', group: 'booster', name: 'Resonanzfeld',  desc: '+5 % mehr Bonus-Schaden',            cost: 4, req: 'bo3', eff: { tower: 'booster', add: { dmg: 0.05 } } },
+    { id: 'pu4', group: 'pulse', name: 'Tiefenbeben',     desc: '+20 % Schaden',                      cost: 4, req: 'pu3', eff: { tower: 'pulse', mul: { damage: 0.2 } } },
+    { id: 'pl4', group: 'plasma', name: 'Weißglut',       desc: '+15 % Schaden, +30 % Brandschaden',  cost: 4, req: 'pl3', eff: { tower: 'plasma', mul: { damage: 0.15, burn: 0.3 } } },
+    { id: 'fl4', group: 'flak', name: 'Splitterwolke',    desc: '+20 % Schaden, +10 % Reichweite',    cost: 4, req: 'fl3', eff: { tower: 'flak', mul: { damage: 0.2, range: 0.1 } } },
   ],
   /* Tagesmission: jeden Tag eine neue Karte mit zwei Erschwernissen (gleich für alle, aus dem Datum berechnet).
      Der erste Sieg des Tages bringt reward Sterne. Als Ausgleich für die Erschwernisse gibt es immer etwas mehr
@@ -7055,7 +7055,7 @@ const CONFIG = {
     mine:    { trap: true, icon: '💣', name: 'Mine', key: 'J', color: '#ff5a3a', role: 'Explodiert bei Kontakt', cost: 60, cooldown: 3, radius: 1.0, damage: 75, max: 6,
                desc: 'Auf den Weg legen: explodiert, sobald eine Bodenbestie darüberfährt, und trifft alle Bodenbestien im Umkreis. Hält nur einmal.' },
     oil:     { trap: true, icon: '🛢', name: 'Ölfleck', key: 'K', color: '#c9a64a', role: 'Bremst stark', cost: 70, cooldown: 3, radius: 0.8, slow: 0.55, time: 40, max: 4,
-               desc: 'Rutschiger Ölfleck auf dem Weg: Bodenbestien darauf sind 55 % langsamer (Bosse die Hälfte). Trocknet nach 40 s Kampf.' },
+               desc: 'Rutschiger Ölfleck auf dem Weg: Bodenbestien darauf sind 55 % langsamer (Bosse die Hälfte). Trocknet nach 40 s Kampf.' },
     fence:   { trap: true, icon: '🔌', name: 'Elektrozaun', key: 'G', color: '#7ad8ff', role: 'Strom + Lähmung', cost: 110, cooldown: 3, radius: 0.65, damage: 16, stun: 0.5, time: 30, max: 4,
                desc: 'Quer über den Weg: Stromschläge (Schaden pro Sekunde) für alle Bodenbestien darin und alle 1,5 s eine kurze Lähmung. Hält 30 s Kampf.' },
   },
@@ -7077,38 +7077,38 @@ const CONFIG = {
      Die Spezialisierung zählt wie Stufe 4 (Blaster: 1,7 / 3,5 / 6 s, Spezialisierung 7 s; Railgun: 3,5 / 7 / 11 s, Spez. 14 s). */
   upgradeTime: { base: 1, perLevel: 1.1, refCost: 60, max: 18 },
   specs: {
-    blaster: [{ id: 'a', icon: '⚙️', name: 'Gatling', desc: '+70 % Feuerrate', mul: { fireRate: 1.7 } },
-              { id: 'b', icon: '🎯', name: 'Scharfschütze', desc: '+80 % Schaden, +25 % Reichweite, etwas langsamer', mul: { damage: 1.8, range: 1.25, fireRate: 0.85 } }],
-    cannon:  [{ id: 'a', icon: '💥', name: 'Streumunition', desc: '+60 % Explosionsradius', mul: { splash: 1.6 } },
-              { id: 'b', icon: '🔩', name: 'Schwerkaliber', desc: '+60 % Schaden, durchschlägt Panzerung', mul: { damage: 1.6 }, set: { pierce: true } }],
-    frost:   [{ id: 'a', icon: '🧊', name: 'Tiefkühler', desc: 'Bremst auf 80 %, doppelter Kälteschaden', mul: { damage: 2 }, set: { slow: 0.8 } },
-              { id: 'b', icon: '❄️', name: 'Kältefeld', desc: '+35 % Wirkradius', mul: { range: 1.35 } }],
+    blaster: [{ id: 'a', icon: '⚙️', name: 'Gatling', desc: '+70 % Feuerrate', mul: { fireRate: 1.7 } },
+              { id: 'b', icon: '🎯', name: 'Scharfschütze', desc: '+80 % Schaden, +25 % Reichweite, etwas langsamer', mul: { damage: 1.8, range: 1.25, fireRate: 0.85 } }],
+    cannon:  [{ id: 'a', icon: '💥', name: 'Streumunition', desc: '+60 % Explosionsradius', mul: { splash: 1.6 } },
+              { id: 'b', icon: '🔩', name: 'Schwerkaliber', desc: '+60 % Schaden, durchschlägt Panzerung', mul: { damage: 1.6 }, set: { pierce: true } }],
+    frost:   [{ id: 'a', icon: '🧊', name: 'Tiefkühler', desc: 'Bremst auf 80 %, doppelter Kälteschaden', mul: { damage: 2 }, set: { slow: 0.8 } },
+              { id: 'b', icon: '❄️', name: 'Kältefeld', desc: '+35 % Wirkradius', mul: { range: 1.35 } }],
     laser:   [{ id: 'a', icon: '🔥', name: 'Fokuslinse', desc: 'Heizt doppelt so schnell auf', mul: { ramp: 2 } },
-              { id: 'b', icon: '🔭', name: 'Weitstrahl', desc: '+30 % Reichweite, +20 % Schaden', mul: { range: 1.3, damage: 1.2 } }],
+              { id: 'b', icon: '🔭', name: 'Weitstrahl', desc: '+30 % Reichweite, +20 % Schaden', mul: { range: 1.3, damage: 1.2 } }],
     tesla:   [{ id: 'a', icon: '⚡', name: 'Überladung', desc: '+2 Sprünge pro Blitz', add: { chains: 2 } },
-              { id: 'b', icon: '🌩️', name: 'Hochspannung', desc: '+60 % Schaden', mul: { damage: 1.6 } }],
+              { id: 'b', icon: '🌩️', name: 'Hochspannung', desc: '+60 % Schaden', mul: { damage: 1.6 } }],
     rocket:  [{ id: 'a', icon: '🚀', name: 'Schwarm', desc: '+2 Raketen pro Salve', add: { missiles: 2 } },
-              { id: 'b', icon: '🧨', name: 'Bunkerbrecher', desc: '+80 % Schaden, größere Explosion', mul: { damage: 1.8, splash: 1.2 } }],
-    rail:    [{ id: 'a', icon: '🔱', name: 'Durchschlag', desc: '+60 % Schaden', mul: { damage: 1.6 } },
-              { id: 'b', icon: '⏱️', name: 'Schnellladung', desc: 'Lädt 60 % schneller', mul: { fireRate: 1.6 } }],
-    booster: [{ id: 'a', icon: '📶', name: 'Kampfnetz', desc: '+15 % mehr Bonus-Schaden', add: { dmg: 0.15 } },
-              { id: 'b', icon: '📡', name: 'Antennenmast', desc: '+40 % Wirkradius, +8 % Bonus-Reichweite', mul: { range: 1.4 }, add: { rng: 0.08 } }],
+              { id: 'b', icon: '🧨', name: 'Bunkerbrecher', desc: '+80 % Schaden, größere Explosion', mul: { damage: 1.8, splash: 1.2 } }],
+    rail:    [{ id: 'a', icon: '🔱', name: 'Durchschlag', desc: '+60 % Schaden', mul: { damage: 1.6 } },
+              { id: 'b', icon: '⏱️', name: 'Schnellladung', desc: 'Lädt 60 % schneller', mul: { fireRate: 1.6 } }],
+    booster: [{ id: 'a', icon: '📶', name: 'Kampfnetz', desc: '+15 % mehr Bonus-Schaden', add: { dmg: 0.15 } },
+              { id: 'b', icon: '📡', name: 'Antennenmast', desc: '+40 % Wirkradius, +8 % Bonus-Reichweite', mul: { range: 1.4 }, add: { rng: 0.08 } }],
     flak:    [{ id: 'a', icon: '✈️', name: 'Luftsperre', desc: '4× statt 2,5× Schaden gegen Flieger', set: { airBonus: 4 } },
-              { id: 'b', icon: '🎆', name: 'Sperrfeuer', desc: '+60 % Feuerrate', mul: { fireRate: 1.6 } }],
+              { id: 'b', icon: '🎆', name: 'Sperrfeuer', desc: '+60 % Feuerrate', mul: { fireRate: 1.6 } }],
     plasma:  [{ id: 'a', icon: '🔥', name: 'Inferno', desc: 'Doppelter Brandschaden, brennt länger', mul: { burn: 2, burnTime: 1.5 } },
-              { id: 'b', icon: '🌀', name: 'Plasmasturm', desc: '+50 % Feuerrate', mul: { fireRate: 1.5 } }],
-    pulse:   [{ id: 'a', icon: '🌋', name: 'Erdbeben', desc: '+30 % Radius, Bestien stolpern länger', mul: { range: 1.3 }, set: { stun: 0.7 } },
-              { id: 'b', icon: '🔨', name: 'Hammer', desc: '+70 % Schaden', mul: { damage: 1.7 } }],
+              { id: 'b', icon: '🌀', name: 'Plasmasturm', desc: '+50 % Feuerrate', mul: { fireRate: 1.5 } }],
+    pulse:   [{ id: 'a', icon: '🌋', name: 'Erdbeben', desc: '+30 % Radius, Bestien stolpern länger', mul: { range: 1.3 }, set: { stun: 0.7 } },
+              { id: 'b', icon: '🔨', name: 'Hammer', desc: '+70 % Schaden', mul: { damage: 1.7 } }],
   },
   /* Wetter (Karten mit weather): tower = Faktoren je Turmtyp, all = Faktoren für alle Türme,
      groundSpeed / airSpeed = Tempo-Faktor für Boden- bzw. Flugbestien, notes = Hinweis in der Turmkarte */
   weather: {
-    rain: { icon: '🌧️', name: 'Gewitterregen', desc: 'Blitzspulen +25 % Schaden, Plasma brennt 30 % schwächer',
-      tower: { tesla: { damage: 1.25 }, plasma: { burn: 0.7 } }, notes: { tesla: 'Regen: +25 % Schaden', plasma: 'Regen: −30 % Brandschaden' } },
-    snow: { icon: '❄️', name: 'Schneetreiben', desc: 'Bodenbestien 12 % langsamer, Frostfeld +20 % Reichweite',
-      groundSpeed: 0.88, tower: { frost: { range: 1.2 } }, notes: { frost: 'Schnee: +20 % Reichweite' } },
-    sand: { icon: '🌪️', name: 'Sandsturm', desc: 'Alle Türme −10 % Reichweite, Flieger 20 % langsamer',
-      airSpeed: 0.8, all: { range: 0.9 }, notes: { all: 'Sandsturm: −10 % Reichweite' } },
+    rain: { icon: '🌧️', name: 'Gewitterregen', desc: 'Blitzspulen +25 % Schaden, Plasma brennt 30 % schwächer',
+      tower: { tesla: { damage: 1.25 }, plasma: { burn: 0.7 } }, notes: { tesla: 'Regen: +25 % Schaden', plasma: 'Regen: −30 % Brandschaden' } },
+    snow: { icon: '❄️', name: 'Schneetreiben', desc: 'Bodenbestien 12 % langsamer, Frostfeld +20 % Reichweite',
+      groundSpeed: 0.88, tower: { frost: { range: 1.2 } }, notes: { frost: 'Schnee: +20 % Reichweite' } },
+    sand: { icon: '🌪️', name: 'Sandsturm', desc: 'Alle Türme −10 % Reichweite, Flieger 20 % langsamer',
+      airSpeed: 0.8, all: { range: 0.9 }, notes: { all: 'Sandsturm: −10 % Reichweite' } },
   },
   /** Abschuss-Serien: Abschüsse kurz hintereinander (window Sekunden Spielzeit) – Bonusgeld je Stufe nur einmal pro Welle */
   /* Reliquien: nach jeder 5. Welle eine von drei wählen. cfg wirkt auf die Turmwerte (all = alle Türme, tower = einzelne, add = plus, up = Verbesserungen billiger) */
@@ -7133,21 +7133,21 @@ const CONFIG = {
   relics: {
     every: 5, hpPer: 0.05,
     list: [
-      { id: 'dmg',    icon: '🔥', name: 'Geweihte Munition', desc: '+10 % Schaden für alle Türme', w: 10, cfg: { all: { damage: 1.1 } } },
-      { id: 'rate',   icon: '⚙️', name: 'Schnellladeriten',  desc: '+8 % Feuerrate für alle Türme', w: 10, cfg: { all: { fireRate: 1.08, ramp: 1.08 } } },
-      { id: 'range',  icon: '🔭', name: 'Weitsicht-Linsen',   desc: '+8 % Reichweite für alle Türme', w: 8, cfg: { all: { range: 1.08 } } },
-      { id: 'bounty', icon: '💰', name: 'Kopfgeldliste',      desc: '+12 % Geld für jeden Abschuss', w: 8, reward: 0.12 },
+      { id: 'dmg',    icon: '🔥', name: 'Geweihte Munition', desc: '+10 % Schaden für alle Türme', w: 10, cfg: { all: { damage: 1.1 } } },
+      { id: 'rate',   icon: '⚙️', name: 'Schnellladeriten',  desc: '+8 % Feuerrate für alle Türme', w: 10, cfg: { all: { fireRate: 1.08, ramp: 1.08 } } },
+      { id: 'range',  icon: '🔭', name: 'Weitsicht-Linsen',   desc: '+8 % Reichweite für alle Türme', w: 8, cfg: { all: { range: 1.08 } } },
+      { id: 'bounty', icon: '💰', name: 'Kopfgeldliste',      desc: '+12 % Geld für jeden Abschuss', w: 8, reward: 0.12 },
       { id: 'lives',  icon: '❤️', name: 'Ewige Flamme',       desc: '+4 Leben sofort', w: 7, lives: 4 },
       { id: 'cash',   icon: '📦', name: 'Nachschubkiste',     desc: 'Sofort Geld – je später, desto mehr', w: 8, cash: true },
-      { id: 'cheap',  icon: '🔧', name: 'Feldwerkstatt',      desc: 'Alle Verbesserungen 12 % billiger', w: 7, cfg: { up: 0.12 } },
-      { id: 'bank',   icon: '🏦', name: 'Kriegskasse',        desc: 'Nach jeder Welle 6 % Zinsen auf dein Geld (höchstens 80)', w: 6, bank: 0.06, once: true },
-      { id: 'frost',  icon: '❄️', name: 'Kältebann',          desc: 'Frostfeld: +20 % Reichweite, +15 % Verlangsamung', w: 6, need: ['frost'], once: true, cfg: { tower: { frost: { range: 1.2, slow: 1.15 } } } },
-      { id: 'storm',  icon: '⚡', name: 'Gewitterseele',      desc: 'Blitzspule: +1 Sprung und +15 % Schaden', w: 6, need: ['tesla'], once: true, cfg: { tower: { tesla: { damage: 1.15 } }, add: { tesla: { chains: 1 } } } },
-      { id: 'blast',  icon: '💥', name: 'Splitterhülsen',     desc: 'Kanone, Raketen und Plasma: +20 % Explosionsradius', w: 6, need: ['cannon', 'rocket', 'plasma'], once: true, cfg: { tower: { cannon: { splash: 1.2 }, rocket: { splash: 1.2 }, plasma: { splash: 1.2 } } } },
-      { id: 'pierce', icon: '🎯', name: 'Durchschlagskern',   desc: 'Railgun und Laser: +18 % Schaden', w: 6, need: ['rail', 'laser'], once: true, cfg: { tower: { rail: { damage: 1.18 }, laser: { damage: 1.18 } } } },
-      { id: 'barrage', icon: '🌩️', name: 'Sperrfeuer',        desc: 'Blaster und Flak: +15 % Feuerrate', w: 6, need: ['blaster', 'flak'], once: true, cfg: { tower: { blaster: { fireRate: 1.15 }, flak: { fireRate: 1.15 } } } },
-      { id: 'quake',  icon: '🪨', name: 'Bebenherz',          desc: 'Stampfer: +20 % Schaden und +10 % Wirkradius', w: 6, need: ['pulse'], once: true, cfg: { tower: { pulse: { damage: 1.2, range: 1.1 } } } },
-      { id: 'hero',   icon: '⚔️', name: 'Heldenschwur',       desc: 'Held: +30 % Schaden', w: 5, hero: 0.3, once: true },
+      { id: 'cheap',  icon: '🔧', name: 'Feldwerkstatt',      desc: 'Alle Verbesserungen 12 % billiger', w: 7, cfg: { up: 0.12 } },
+      { id: 'bank',   icon: '🏦', name: 'Kriegskasse',        desc: 'Nach jeder Welle 6 % Zinsen auf dein Geld (höchstens 80)', w: 6, bank: 0.06, once: true },
+      { id: 'frost',  icon: '❄️', name: 'Kältebann',          desc: 'Frostfeld: +20 % Reichweite, +15 % Verlangsamung', w: 6, need: ['frost'], once: true, cfg: { tower: { frost: { range: 1.2, slow: 1.15 } } } },
+      { id: 'storm',  icon: '⚡', name: 'Gewitterseele',      desc: 'Blitzspule: +1 Sprung und +15 % Schaden', w: 6, need: ['tesla'], once: true, cfg: { tower: { tesla: { damage: 1.15 } }, add: { tesla: { chains: 1 } } } },
+      { id: 'blast',  icon: '💥', name: 'Splitterhülsen',     desc: 'Kanone, Raketen und Plasma: +20 % Explosionsradius', w: 6, need: ['cannon', 'rocket', 'plasma'], once: true, cfg: { tower: { cannon: { splash: 1.2 }, rocket: { splash: 1.2 }, plasma: { splash: 1.2 } } } },
+      { id: 'pierce', icon: '🎯', name: 'Durchschlagskern',   desc: 'Railgun und Laser: +18 % Schaden', w: 6, need: ['rail', 'laser'], once: true, cfg: { tower: { rail: { damage: 1.18 }, laser: { damage: 1.18 } } } },
+      { id: 'barrage', icon: '🌩️', name: 'Sperrfeuer',        desc: 'Blaster und Flak: +15 % Feuerrate', w: 6, need: ['blaster', 'flak'], once: true, cfg: { tower: { blaster: { fireRate: 1.15 }, flak: { fireRate: 1.15 } } } },
+      { id: 'quake',  icon: '🪨', name: 'Bebenherz',          desc: 'Stampfer: +20 % Schaden und +10 % Wirkradius', w: 6, need: ['pulse'], once: true, cfg: { tower: { pulse: { damage: 1.2, range: 1.1 } } } },
+      { id: 'hero',   icon: '⚔️', name: 'Heldenschwur',       desc: 'Held: +30 % Schaden', w: 5, hero: 0.3, once: true },
     ],
   },
   streaks: { window: 1.5, tiers: [[5, 'GEMETZEL', 2, '#ffc350'], [10, 'BLUTBAD', 4, '#ff8a3a'], [16, 'VERNICHTUNG', 8, '#ff4a3a'], [25, 'APOKALYPSE', 15, '#d05cff']] },
@@ -7158,14 +7158,14 @@ const CONFIG = {
   daily: {
     waves: 30, reward: 3, money: 1.2, kill: 1.1, hpMul: 0.92, bossMul: 0.75,
     modifiers: [
-      { id: 'poor',   name: 'Sparkurs',           desc: '−10 % Startgeld',                         money: -0.1 },
-      { id: 'fast',   name: 'Turbo-Brut',         desc: 'Bestien 6 % schneller',                   speed: 0.06 },
-      { id: 'tough',  name: 'Panzerschrott',      desc: 'Bestien +10 % Lebenspunkte',              hp: 0.1 },
+      { id: 'poor',   name: 'Sparkurs',           desc: '−10 % Startgeld',                         money: -0.1 },
+      { id: 'fast',   name: 'Turbo-Brut',         desc: 'Bestien 6 % schneller',                   speed: 0.06 },
+      { id: 'tough',  name: 'Panzerschrott',      desc: 'Bestien +10 % Lebenspunkte',              hp: 0.1 },
       { id: 'few',    name: 'Begrenztes Arsenal', desc: 'Nur 5 zufällige Turmtypen (plus Flak)',   towers: 5 },
       { id: 'shield', name: 'Schildwall',         desc: 'Schildbestien ab Welle 6',                 shield: 6 },
       { id: 'split',  name: 'Brutflut',          desc: 'Brutsäcke ab Welle 5',              splitter: 5 },
-      { id: 'glass',  name: 'Glaskanone',         desc: 'Nur 15 Leben, dafür +20 % Kopfgeld',      lives: -5, reward: 0.2 },
-      { id: 'rich',   name: 'Goldrausch',         desc: '+40 % Kopfgeld, Bestien +10 % Lebenspunkte', reward: 0.4, hp: 0.1 },
+      { id: 'glass',  name: 'Glaskanone',         desc: 'Nur 15 Leben, dafür +20 % Kopfgeld',      lives: -5, reward: 0.2 },
+      { id: 'rich',   name: 'Goldrausch',         desc: '+40 % Kopfgeld, Bestien +10 % Lebenspunkte', reward: 0.4, hp: 0.1 },
     ],
   },
   /* Wochenevent: jede Kalenderwoche (Montag bis Sonntag) eine eigene Karte mit einer besonderen Regel, für alle gleich
@@ -7176,11 +7176,11 @@ const CONFIG = {
     waves: 30, reward: 6, money: 1.2, kill: 1.1, hpMul: 1.0, bossMul: 0.8,
     events: [
       { id: 'air',     icon: '✈️', name: 'Luftschlag',    desc: 'Flieger schon ab Welle 3 und doppelt so viele', wave: { flyFrom: 3, airMul: 2 } },
-      { id: 'tanks',   icon: '🛡️', name: 'Panzerkolonne', desc: 'Panzerkäfer ab Welle 3 und doppelt so viele, +15 % Kopfgeld', wave: { tankFrom: 3, tankMul: 2 }, reward: 0.15 },
+      { id: 'tanks',   icon: '🛡️', name: 'Panzerkolonne', desc: 'Panzerkäfer ab Welle 3 und doppelt so viele, +15 % Kopfgeld', wave: { tankFrom: 3, tankMul: 2 }, reward: 0.15 },
       { id: 'titans',  icon: '👹', name: 'Kolosswoche',   desc: 'Alle 5 Wellen ein Schlundkoloss, dafür etwas schwächer', wave: { bossEvery: 5 }, bossMul: 0.6 },
-      { id: 'swarm',   icon: '🐝', name: 'Schwarmwoche',  desc: '70 % mehr Bestien, jede mit 40 % weniger Lebenspunkten', wave: { countMul: 1.7 }, hp: -0.4, reward: -0.3 },
+      { id: 'swarm',   icon: '🐝', name: 'Schwarmwoche',  desc: '70 % mehr Bestien, jede mit 40 % weniger Lebenspunkten', wave: { countMul: 1.7 }, hp: -0.4, reward: -0.3 },
       { id: 'phantom', icon: '👻', name: 'Phantomwoche',  desc: 'Schleicher ab Welle 6 jede zweite Welle, Heilquallen ab Welle 8', wave: { stealth: 6, stealthEvery: 2, healer: 8 } },
-      { id: 'budget',  icon: '🪙', name: 'Sparwoche',     desc: '30 % weniger Startgeld, dafür +35 % Kopfgeld', money: -0.3, reward: 0.35 },
+      { id: 'budget',  icon: '🪙', name: 'Sparwoche',     desc: '30 % weniger Startgeld, dafür +35 % Kopfgeld', money: -0.3, reward: 0.35 },
       { id: 'shields', icon: '🔰', name: 'Schildfront',   desc: 'Schildbestien ab Welle 5, Brutsäcke ab Welle 6', shield: 5, splitter: 6 },
     ],
   },
@@ -7226,7 +7226,7 @@ const CONFIG = {
      unlock = ab welchem Kampagnen-Level (Index) der Boss auftaucht – im ersten Level danach kommt er als Erster.
      hp/speed = Faktor auf den Schlundkoloss, armor = zusätzliche Panzerung, abil = Fähigkeiten (siehe bossAbil). */
   bosses: {
-    schlund:  { name: 'Schlundkoloss', art: 'Der', model: 'boss',          color: '#ff5a4a', unlock: 0, abil: ['rage'],             intro: 'Schwer gepanzert – unter 40 % Leben gerät er in Raserei.' },
+    schlund:  { name: 'Schlundkoloss', art: 'Der', model: 'boss',          color: '#ff5a4a', unlock: 0, abil: ['rage'],             intro: 'Schwer gepanzert – unter 40 % Leben gerät er in Raserei.' },
     brut:     { name: 'Brutmutter',    art: 'Die', model: 'boss_brut',     color: '#9dff5a', unlock: 1, hp: 0.85, abil: ['brood'],  brood: { every: 6, n: 3, death: 8 }, intro: 'Legt laufend Brütlinge und platzt beim Tod in einen ganzen Schwarm.' },
     eisen:    { name: 'Eisenwalze',    art: 'Die', model: 'boss_eisen', mech: true,    color: '#ffb347', unlock: 3, hp: 1.05, armor: 5, speed: 0.85, abil: ['shell'], intro: 'Rollende Festung: ihre Kanone schießt Türme kurz außer Gefecht.' },
     qualle:   { name: 'Seuchenqualle', art: 'Die', model: 'boss_qualle',   color: '#6dffb0', unlock: 4, hp: 0.9, abil: ['regen'],   intro: 'Heilt sich selbst und alle Bestien in ihrer Nähe – schnell und gebündelt angreifen!' },
@@ -7266,9 +7266,9 @@ const CONFIG = {
     { map: 'saegezahn',      waves: 28, hpMul: 1.45, money: 260, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 4, intro: 'Die Bestien werden zäher. Halte durch!' },
     { map: 'kernschmelze',   waves: 30, hpMul: 1.5,  money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 3, intro: 'Das Finale. Drei Kolosse und alles dazwischen.' },
     // Bonus-Kapitel Wetterfront
-    { map: 'regenwerk',      waves: 20, hpMul: 1.2,  money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 7, intro: 'Bonus-Kapitel Wetterfront! Gewitterregen: Blitzspulen machen +25 % Schaden, Plasma brennt schwächer.' },
+    { map: 'regenwerk',      waves: 20, hpMul: 1.2,  money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 7, intro: 'Bonus-Kapitel Wetterfront! Gewitterregen: Blitzspulen machen +25 % Schaden, Plasma brennt schwächer.' },
     { map: 'zwillingstor',  waves: 22, hpMul: 1.15,  money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 6, intro: 'Neu: Zwei Tore! Die Brut kommt oben und unten herein und vereint sich in der Mitte. Stell Türme an den Treffpunkt.' },
-    { map: 'duenenmeer',     waves: 24, hpMul: 1.22, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, intro: 'Sandsturm: Alle Türme sehen 10 % weniger weit, aber Flieger kämpfen gegen den Wind.' },
+    { map: 'duenenmeer',     waves: 24, hpMul: 1.22, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, intro: 'Sandsturm: Alle Türme sehen 10 % weniger weit, aber Flieger kämpfen gegen den Wind.' },
     { map: 'staudamm',              waves: 24, hpMul: 1.2, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 6, intro: 'Regen über dem Staudamm: Blitzspulen sind hier Gold wert.' },
     { map: 'gabelfront',            waves: 24, hpMul: 1.1, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 6, intro: 'Zwei Tore, zwei Kerne: beide Seiten brauchen eine eigene Abwehr. Was durchkommt, kostet Leben.' },
     { map: 'eisfeld',               waves: 24, hpMul: 1.1, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster', 'wall'], splitter: 4, shield: 6, intro: 'Offenes Eis: Baue mit Bollwerken ein Labyrinth zwischen den Felsriegeln.' },
@@ -11199,7 +11199,7 @@ class Game {
       const gr = c.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, t.upSpec ? '#b47cff' : '#3fb6ff'); gr.addColorStop(1, t.upSpec ? '#f0c8ff' : '#9cf0ff');
       c.fillStyle = gr; rr(c, x, y, Math.max(h, w * f), h, h / 2); c.fill();
       c.font = `900 ${Math.round(clamp(tp * 0.2, 10, 15))}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'bottom';
-      c.lineWidth = 3; c.strokeStyle = 'rgba(6,9,14,0.9)'; const lb = (t.upSpec ? '★ ' : '⬆ ') + Math.round(f * 100) + ' %';
+      c.lineWidth = 3; c.strokeStyle = 'rgba(6,9,14,0.9)'; const lb = (t.upSpec ? '★ ' : '⬆ ') + Math.round(f * 100) + ' %';
       c.strokeText(lb, p.x, y - 3); c.fillStyle = '#e8f6ff'; c.fillText(lb, p.x, y - 3);
     }
     // Lebensbalken über beschädigten Gegnern
@@ -17652,7 +17652,12 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     // Geschosse
     const bolts = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.028, 0.26, 4, 8), this.glowMat('#ffe7a8', 3.4), 400);
     bolts.frustumCulled = false; bolts.count = 0; this.scene.add(bolts);
-    const shells = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 12, 10), this.std('#2a332c', 0.7, 0.35), 120);
+    // Granaten statt Kugeln: Spitzgeschoss mit Führungsring und Bodenplatte, Achse entlang +Y (wird in Flugrichtung gedreht)
+    const shellGeo = THREE.mergeGeometries([new THREE.CylinderGeometry(0.058, 0.055, 0.15, 14).toNonIndexed(),
+      new THREE.CylinderGeometry(0.004, 0.058, 0.11, 14).translate(0, 0.13, 0).toNonIndexed(),
+      new THREE.CylinderGeometry(0.064, 0.064, 0.025, 14).translate(0, -0.045, 0).toNonIndexed(),
+      new THREE.CylinderGeometry(0.05, 0.05, 0.02, 14).translate(0, -0.083, 0).toNonIndexed()]).scale(0.65, 0.65, 0.65);
+    const shells = new THREE.InstancedMesh(shellGeo, this.std('#2f3530', 0.75, 0.32), 120);
     shells.castShadow = true; shells.frustumCulled = false; shells.count = 0; this.scene.add(shells);
     // Ausgeworfene Messinghülsen (Blaster, Kanone, Flak): fliegen seitlich aus dem Verschluss, springen am Boden und bleiben kurz liegen
     const casings = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.021, 0.021, 0.085, 10), this.std('#b8913f', 0.9, 0.3), 160);
@@ -18626,9 +18631,16 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
       } else if (p.splash > 0) {
         const prog = clamp(1 - Math.hypot(p.tx - p.x, p.ty - p.y) / p.dist0, 0, 1);
         const mo = mzOff(p, p.z ? p.z / T : 0.6), f = mo ? mzFade(p) : 0, hy = p.z ? p.z / T : 0.6 + Math.sin(prog * Math.PI) * 1.4 * Math.min(1, p.dist0 / (T * 3));
+        // Flugrichtung auf der Bogenbahn: waagrecht zum Ziel, Steigung aus der Ableitung der Flughöhe (steigt, kippt im Scheitel, stürzt)
+        const ca = Math.cos(p.angle), sa = Math.sin(p.angle), dw = Math.max(0.3, p.dist0 / T);
+        const slope = p.z ? 0 : Math.cos(prog * Math.PI) * Math.PI * 1.4 * Math.min(1, p.dist0 / (T * 3)) / dw;
+        d.set(ca, slope, sa).normalize();
         for (const m of mo || [[0, 0, 0]]) {
-          dummy.position.set(X(p.x) + m[0] * f, hy + m[1] * f, Z(p.y) + m[2] * f); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1 + p.size * 0.05);
+          dummy.position.set(X(p.x) + m[0] * f, hy + m[1] * f, Z(p.y) + m[2] * f); dummy.quaternion.setFromUnitVectors(up, d); dummy.scale.setScalar(1 + p.size * 0.05);
           dummy.updateMatrix(); if (ns < 120) fx.shells.setMatrixAt(ns++, dummy.matrix);
+          // Leuchtspur am Heck: glühender Treibsatz und kurzer Schweif
+          { const tx = dummy.position.x - d.x * 0.07, ty = dummy.position.y - d.y * 0.07, tz = dummy.position.z - d.z * 0.07;
+            this.addGlow(tx, ty, tz, 0.16, 1, 0.5, 0.15, 0.7); this.addLine(tx, ty, tz, tx - d.x * 0.5, ty - d.y * 0.5, tz - d.z * 0.5, 1, 0.5, 0.15, 0.7, 0); }
         }
       } else {
         const mo = mzOff(p, 0.4), f = mo ? mzFade(p) : 0;
@@ -19486,8 +19498,8 @@ function statRows(type, lvl, sv) {
     case 'missile': return [['Schaden', Math.round(s.damage)], ['Reichweite', s.range.toFixed(1)], ['Feuerrate', s.fireRate.toFixed(2) + '/s'], ['Raketen', s.missiles]];
     case 'rail': return [['Schaden', Math.round(s.damage)], ['Reichweite', s.range.toFixed(1)], ['Nachladen', (1 / s.fireRate).toFixed(1) + ' s']];
     case 'pulse': return [['Schaden', Math.round(s.damage)], ['Reichweite', s.range.toFixed(1)], ['Stampft alle', (1 / s.fireRate).toFixed(1) + ' s']];
-    case 'buff': return [['Bonus-Schaden', '+' + Math.round(s.dmg * 100) + ' %'], ['Bonus-Reichweite', '+' + Math.round(s.rng * 100) + ' %'], ['Wirkradius', s.range.toFixed(1)]];
-    case 'aura': return [['Schaden/s', Math.round(s.damage)], ['Reichweite', s.range.toFixed(1)], ['Verlangsamung', Math.round(s.slow * 100) + ' %']];
+    case 'buff': return [['Bonus-Schaden', '+' + Math.round(s.dmg * 100) + ' %'], ['Bonus-Reichweite', '+' + Math.round(s.rng * 100) + ' %'], ['Wirkradius', s.range.toFixed(1)]];
+    case 'aura': return [['Schaden/s', Math.round(s.damage)], ['Reichweite', s.range.toFixed(1)], ['Verlangsamung', Math.round(s.slow * 100) + ' %']];
     case 'beam': return [['Schaden/s', Math.round(s.damage)], ['Reichweite', s.range.toFixed(1)], ['Aufheizen', '+' + Math.round(s.ramp * 100) + '%/s']];
     case 'splash': return [['Schaden', Math.round(s.damage)], ['Reichweite', s.range.toFixed(1)], ['Feuerrate', s.fireRate.toFixed(1) + '/s'], ['Explosion', s.splash.toFixed(1)]];
     default: if (s.burn) return [['Schaden', Math.round(s.damage)], ['Brand', Math.round(s.burn) + '/s · ' + (Math.round(s.burnTime * 10) / 10) + ' s'], ['Reichweite', s.range.toFixed(1)], ['Feuerrate', s.fireRate.toFixed(2) + '/s']];
@@ -19505,15 +19517,15 @@ function towerNotesBase(type) {
   if (c.kind === 'wall') return ['Flieger fliegen einfach darüber', 'Den Weg ganz zu versperren ist nicht erlaubt'];
   if (c.kind === 'buff') return ['Stärkt alle Türme im Umkreis', 'Mehrere Verstärker zählen nicht doppelt', '🔗 Kombo: Laser im Umkreis schlagen Kettenblitze'];
   if (c.kind === 'chain') return ['Springt auf nahe Gegner über', 'Trifft auch Flieger', '🔗 Kombo Supraleiter: auf gebremsten Bestien schwächt sich der Blitz nicht ab'];
-  if (c.kind === 'missile') return ['Zielsuchend, kleine Explosion', '+50 % Schaden gegen Flieger'];
+  if (c.kind === 'missile') return ['Zielsuchend, kleine Explosion', '+50 % Schaden gegen Flieger'];
   if (c.kind === 'rail') return ['Durchschlägt alle Gegner in einer Linie', 'Ignoriert Panzerung', '🎯 Braucht freie Schusslinie: schießt nicht durch andere Türme (außer auf einem 🏛 Podium)'];
   if (type === 'flak') return ['Schießt nur auf Flieger', '2,5× Schaden gegen Flieger (Wert oben schon eingerechnet)'];
-  if (type === 'pulse') return ['Trifft alle Bestien im Umkreis gleichzeitig, auch Flieger', 'Erschütterung: zusätzlich 0,3 % der Lebenspunkte je Stampfer (Bosse 0,12 %) – bleibt in späten Wellen stark', 'Bodenbestien stolpern: 0,8 s lang halb so schnell', 'Am besten an Kurven und Kreuzungen, wo sich Bestien stauen'];
-  if (type === 'plasma') return ['Ignoriert Panzerung, setzt Bestien in Brand', 'Trifft keine Flieger', '🔗 Kombo Thermoschock: gebremste Bestien (Frostfeld, Stampfer) nehmen +60 % Schaden'];
+  if (type === 'pulse') return ['Trifft alle Bestien im Umkreis gleichzeitig, auch Flieger', 'Erschütterung: zusätzlich 0,3 % der Lebenspunkte je Stampfer (Bosse 0,12 %) – bleibt in späten Wellen stark', 'Bodenbestien stolpern: 0,8 s lang halb so schnell', 'Am besten an Kurven und Kreuzungen, wo sich Bestien stauen'];
+  if (type === 'plasma') return ['Ignoriert Panzerung, setzt Bestien in Brand', 'Trifft keine Flieger', '🔗 Kombo Thermoschock: gebremste Bestien (Frostfeld, Stampfer) nehmen +60 % Schaden'];
   if (!c.canHitFlying) n.push(c.kind === 'aura' ? 'Wirkt nicht auf Flieger' : 'Trifft keine Flieger');
   if (c.kind === 'beam' || c.kind === 'aura') n.push('Ignoriert Panzerung');
   if (type === 'frost') n.push('🔗 Kombo: Plasma und Blitzspule wirken auf gebremste Bestien stärker');
-  if (type === 'laser') { n.push('⚡ Durchschlag: Bestien in der Strahllinie bekommen 45 % des Schadens ab'); n.push('🔥 Brennt sich durch: zusätzlich ' + c.levels.map(l => String(+(l.pct * 100).toFixed(1)).replace('.', ',')).join(' / ') + ' % der Lebenspunkte des Ziels pro Sekunde (mal Hitze, je Stufe) – bleibt auch in hohen Wellen stark'); n.push('🔗 Kombo Kettenlaser: mit Verstärker springen Blitze auf Nachbarn über'); }
+  if (type === 'laser') { n.push('⚡ Durchschlag: Bestien in der Strahllinie bekommen 45 % des Schadens ab'); n.push('🔥 Brennt sich durch: zusätzlich ' + c.levels.map(l => String(+(l.pct * 100).toFixed(1)).replace('.', ',')).join(' / ') + ' % der Lebenspunkte des Ziels pro Sekunde (mal Hitze, je Stufe) – bleibt auch in hohen Wellen stark'); n.push('🔗 Kombo Kettenlaser: mit Verstärker springen Blitze auf Nachbarn über'); }
   if (type === 'laser' || type === 'blaster' || type === 'rail') n.push('🎯 Braucht freie Schusslinie: schießt nicht durch andere Türme (außer auf einem 🏛 Podium)');
   return n;
 }
@@ -19639,7 +19651,7 @@ const UI = {
   updMusic() {
     const v = Math.round(Settings.vol('vMusic') * 100), on = Music.on && v > 0;
     for (const id of ['musVol', 'musVol2']) if ($(id)) $(id).value = v;
-    for (const id of ['musPct', 'musPct2']) if ($(id)) $(id).textContent = on ? v + ' %' : 'aus';
+    for (const id of ['musPct', 'musPct2']) if ($(id)) $(id).textContent = on ? v + ' %' : 'aus';
     $('musBtn').classList.toggle('off', !on); $('musOnOff').textContent = Music.on ? 'Musik aus' : 'Musik an';
     $('musicBtn').textContent = Music.on ? '🎵 Musik an' : '🎵 Musik aus';
   },
@@ -19692,7 +19704,7 @@ const UI = {
   },
   /** Nach dem Laden der 3D-Modelle: Shop-Bilder neu rendern */
   /** Meisterschafts-Bonus als Text */
-  mstBonus(type, v) { return type === 'booster' ? '+' + v + ' % Verstärkung' : '+' + String(+(v * CONFIG.mastery.dmg * 100).toFixed(1)).replace('.', ',') + ' % Schaden'; },
+  mstBonus(type, v) { return type === 'booster' ? '+' + v + ' % Verstärkung' : '+' + String(+(v * CONFIG.mastery.dmg * 100).toFixed(1)).replace('.', ',') + ' % Schaden'; },
   /** Abzeichen (I–IV) auf den Bau-Karten */
   updateMastery() {
     const M = CONFIG.mastery;
@@ -20006,7 +20018,7 @@ const UI = {
         + row('Tiefenunschärfe', 'Hintergrund hinter dem Spielfeld leicht weich', onoff('dof', S.get('dof')));
     } else if (tab === 'acc') {
       h = row('Farbsehschwäche', 'Passt die Farben im Spiel an, Lebensbalken werden blau, gelb, rot', seg('cb', [[0, 'Aus'], [2, 'Rot-Grün (Deuteranopie)'], [1, 'Rot (Protanopie)'], [3, 'Blau-Gelb (Tritanopie)']], S.get('cb')))
-        + row('Textgröße', 'Seitenleiste, Menüs und Texte auf dem Spielfeld', seg('text', [[100, '100 %'], [115, '115 %'], [130, '130 %']], S.get('text')))
+        + row('Textgröße', 'Seitenleiste, Menüs und Texte auf dem Spielfeld', seg('text', [[100, '100 %'], [115, '115 %'], [130, '130 %']], S.get('text')))
         + row('Bildschirmwackeln', 'bei Explosionen und Treffern (auf dem Handy mit Vibration)', onoff('shake', S.get('shake')))
         + row('Blitze abschwächen', 'Gewitterblitze und rotes Aufblinken bei Lebensverlust', seg('flash', [[0, 'Abgeschwächt'], [1, 'Normal']], S.get('flash') ? 1 : 0))
         + row('Gegner-Hinweise', 'Karte beim ersten Auftauchen neuer Bestien', onoff('lex', Lexicon.hints))
@@ -20029,7 +20041,7 @@ const UI = {
   },
   onSettingInput(e) {
     const k = e.target.dataset.k; if (!k) return;
-    Settings.set(k, +e.target.value); const v = $('val_' + k); if (v) v.textContent = e.target.value + ' %';
+    Settings.set(k, +e.target.value); const v = $('val_' + k); if (v) v.textContent = e.target.value + ' %';
     if (k !== 'vMusic') SFX.play('click');
   },
   onSettingClick(e) {
@@ -20234,7 +20246,7 @@ const UI = {
     if (aim) {
       const k = game.aimNuke, N = SPC[k] || SPC.nuke, D = N.damage ? fmt(game.specialDamage(N.damage)) : '';
       const rows = k === 'mine' ? [['Schaden', D], ['Radius', N.radius.toFixed(1)], ['Trifft', 'Bodenbestien, einmal']]
-        : k === 'oil' ? [['Bremst', Math.round(N.slow * 100) + ' %'], ['Hält', N.time + ' s Kampf'], ['Trifft', 'Bodenbestien']]
+        : k === 'oil' ? [['Bremst', Math.round(N.slow * 100) + ' %'], ['Hält', N.time + ' s Kampf'], ['Trifft', 'Bodenbestien']]
         : k === 'fence' ? [['Schaden/s', D], ['Lähmung', String(N.stun).replace('.', ',') + ' s alle 1,5 s'], ['Hält', N.time + ' s Kampf']]
         : k === 'emp' ? [['Lähmung', N.stun + ' s'], ['Radius', N.radius.toFixed(1)], ['Schaden', D]]
         : k === 'air' ? [['Bomben', N.bombs + ' × ' + D], ['Länge', N.length + ' Felder'], ['Trifft', 'Bodenbestien']]
@@ -20267,7 +20279,7 @@ const UI = {
       };
       const rows = cur.map(([k, v], i) => `<tr><td>${k}</td><td class="v">${v}${bonus(k)}</td><td class="n">${next ? '→ ' + next[i][1] : ''}</td></tr>`).join('');
       const buffLine = isBuff ? `<div class="muted">Stärkt gerade <b id="tBuffN">0 Türme</b> · Bonus-Schaden erzeugt: <b class="bn" id="tBonus">+0</b></div>` :
-        `<div class="muted">Schaden gesamt: <b id="tDmg">0</b>${dm > 0 || t.bonusDealt >= 1 ? '<b class="bn" id="tBonus">+0</b>' : ''} · Abschüsse: <b id="tKills">0</b></div>${UI.vetLine(t)}${dm > 0 ? `<div class="note" style="color:#9dff5a">• Verstärkt: +${Math.round(dm * 100)} % Schaden${rm > 0 ? ', +' + Math.round(rm * 100) + ' % Reichweite' : ''}</div>` : ''}`;
+        `<div class="muted">Schaden gesamt: <b id="tDmg">0</b>${dm > 0 || t.bonusDealt >= 1 ? '<b class="bn" id="tBonus">+0</b>' : ''} · Abschüsse: <b id="tKills">0</b></div>${UI.vetLine(t)}${dm > 0 ? `<div class="note" style="color:#9dff5a">• Verstärkt: +${Math.round(dm * 100)} % Schaden${rm > 0 ? ', +' + Math.round(rm * 100) + ' % Reichweite' : ''}</div>` : ''}`;
       const modes = isBuff ? '' : c.kind === 'pulse' ? `<div class="muted">Stampft, sobald Bestien im Umkreis sind.</div>` : c.kind === 'aura' ? `<div class="muted">Wirkt auf alle Bodenbestien im Radius.</div>` :
         `<div class="muted">Zielmodus</div><div class="modes">${TARGET_MODES.map(m => `<button data-mode="${m.id}" class="${t.targetMode === m.id ? 'active' : ''}" title="${m.hint}">${m.label}</button>`).join('')}</div>`;
       const up = t.upgradeCost;
@@ -20282,7 +20294,7 @@ const UI = {
           <button data-action="upgrade" id="upBtn" class="primary">${t.upT > 0 ? '⏳ Ausbau <span id="upPct">0</span> %' : up === null ? '★ Max. Stufe' : '⬆ Ausbau 💰' + up}</button>
           ${game.noSell ? '<button class="danger" disabled title="Herausforderung: kein Verkaufen">🔒 Verkaufen</button>' : `<button data-action="sell" class="danger">Verkaufen +${t.sellValue}</button>`}
         </div>
-        ${t.podium ? `<div class="note pod">🏛 Steht auf einem Podium: schießt über andere Türme hinweg, +${game.podiumPct} % Reichweite${MODS.podDmg ? ', +' + Math.round(MODS.podDmg * 100) + ' % Schaden' : ''}</div>`
+        ${t.podium ? `<div class="note pod">🏛 Steht auf einem Podium: schießt über andere Türme hinweg, +${game.podiumPct} % Reichweite${MODS.podDmg ? ', +' + Math.round(MODS.podDmg * 100) + ' % Schaden' : ''}</div>`
           : t.canPodium ? `<div class="actions" style="grid-template-columns:1fr;margin-top:6px"><button data-action="podium" id="podBtn" class="pod" title="Hochpodest aus Stein: der Turm schießt über andere Türme hinweg und reicht ${game.podiumPct} % weiter">🏛 Auf Podium stellen 💰${game.podiumCost}</button></div>` : ''}`;
       this.refreshInfo();
       return;
@@ -20398,7 +20410,7 @@ const UI = {
         const hb = $('heroBtn'), h = game.hero, hon = on && !!h; hb.classList.toggle('on', hon); $('heroDiv').classList.toggle('on', hon);
         if (hon) {
           if (!hb._icon && R3D.ok) { hb._icon = true; try { R3D.heroIcon(hb.querySelector('canvas')); } catch (e) {} }
-          setText($('heroLvB'), String(h.level)); setText($('heroLvl'), 'Stufe ' + h.level + (h.level < h.maxLevel ? ' · ' + Math.floor(h.xpFrac * 100) + ' %' : ' · max'));
+          setText($('heroLvB'), String(h.level)); setText($('heroLvl'), 'Stufe ' + h.level + (h.level < h.maxLevel ? ' · ' + Math.floor(h.xpFrac * 100) + ' %' : ' · max'));
           setText($('heroAbInfo'), h.abCd > 0 ? '⏳ ' + Math.ceil(h.abCd) + ' s' : '⚡ bereit');
           hb.style.setProperty('--p', h.abCd > 0 ? (h.abCd / h.abMax).toFixed(3) : 0);
           hb.classList.toggle('aim', !!game.heroSel); hb.classList.toggle('ready', h.abCd <= 0 && !game.heroSel);
