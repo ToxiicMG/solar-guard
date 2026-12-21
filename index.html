@@ -14755,7 +14755,7 @@ const R3D = {
       else if (f.k === 'fire') { const p = 0.75 + 0.25 * Math.sin(t * 17 + f.x) * Math.sin(t * 7.3), k = f.small ? 0.5 : 1; this.addGlow(f.x, f.y, f.z, 0.75 * p * k, 1, 0.5, 0.12, 1); this.addGlow(f.x, f.y + 0.15 * k, f.z, 0.4 * k, 1, 0.8, 0.4, 0.9 * p); if (!f.small) this.light(f.x, f.y + 0.3, f.z, '#ff9a3a', 3.5 * p, 0); }
     }
   },
-  /** Kriegsspuren im Umland: Panzersperren aus gekreuzten Stahlträgern, ausgebrannte Kettenfahrzeuge mit Brandfleck */
+  /** Kriegsspuren im Umland: Betonhöcker und Stacheldrahtrollen, ausgebrannte Kettenfahrzeuge mit Brandfleck */
   buildWar(W3, { traps, wrecks }, rnd) {
     const M = this.M, b = this.builder();
     const steel = M.warSteel || (M.warSteel = this.std('#3a3632', 0.7, 0.6)), burnt = M.burnt || (M.burnt = this.std('#24201d', 0.45, 0.85));
@@ -16009,9 +16009,9 @@ const R3D = {
       // Schalthaus aus Ziegeln mit beleuchteten Fenstern
       { const x = -1.2, z = -hh - 2.7, w = 3.4, d = 2.0, h = 2.3;
         b.add(M.concreteDark, K.sbox(w + 0.3, 0.2, d + 0.3), x, 0.1, z); b.add(WM.brick, K.sbox(w, h, d), x, 0.2 + h / 2, z); b.add(K.slate, S.box, x, 0.2 + h + 0.08, z, 0, 0, 0, w + 0.3, 0.16, d + 0.3);
-        for (const e of [0.25, 1.1]) { const fz = z + d / 2; b.add(WM.glassR || (WM.glassR = this.glowMat('#e8955a', 0.5)), S.box, x + e, 1.45, fz + 0.01, 0, 0, 0, 0.55, 0.5, 0.02);   // Fenster mit Sturz, Sims und Sprossenkreuz
+        for (const e of [0.25, 1.1]) { const fz = z + d / 2; b.add(WM.glassR || (WM.glassR = this.glowMat('#e8955a', 0.5)), S.box, x + e, 1.45, fz + 0.01, 0, 0, 0, 0.55, 0.5, 0.02);   // Fenster mit Sturz, Sims und zwei senkrechten Sprossen (kein Fensterkreuz)
           b.add(K.stoneDark, S.box, x + e, 1.74, fz + 0.04, 0, 0, 0, 0.7, 0.09, 0.08); b.add(K.stoneDark, S.box, x + e, 1.17, fz + 0.06, 0, 0, 0, 0.68, 0.06, 0.12);
-          b.add(S.steel, S.box, x + e, 1.45, fz + 0.025, 0, 0, 0, 0.03, 0.5, 0.02); b.add(S.steel, S.box, x + e, 1.45, fz + 0.025, 0, 0, 0, 0.55, 0.03, 0.02); }
+          for (const m of [-0.09, 0.09]) b.add(S.steel, S.box, x + e + m, 1.45, fz + 0.025, 0, 0, 0, 0.03, 0.5, 0.02); }
         b.add(K.stoneDark, S.box, x - 0.45, 1.64, z + d / 2 + 0.04, 0, 0, 0, 0.74, 0.09, 0.08);
         b.add(M.dark, S.box, x - 0.45, 0.95, z + d / 2 + 0.01, 0, 0, 0, 0.6, 1.3, 0.02); b.add(S.hz, S.box, x - 0.45, 1.75, z + d / 2 + 0.02, 0, 0, 0, 0.3, 0.26, 0.01);
         b.add(S.lampW, S.box, x - 0.45, 2.0, z + d / 2 + 0.06, 0, 0, 0, 0.2, 0.08, 0.08); this.scFx.push({ k: 'lamp', x: x - 0.45, y: 1.95, z: z + d / 2 + 0.15, s: 0.4 }); this.lightPool(W3, x - 0.45, z + d / 2 + 0.9, 1.3, 0.03, 0.55); }
