@@ -1068,11 +1068,11 @@ button.big{letter-spacing:.12em}
   #startScreen.hero-on{justify-content:flex-start;align-items:flex-start;gap:1vw;padding-right:3vw}
   #startScreen.hero-on #menuHero{display:block;position:sticky;top:0;flex:0 0 32vw;max-width:600px;height:calc(100vh - 32px);pointer-events:none}
   #startScreen.hero-on .start-panel{flex:1 1 auto;max-width:min(1040px,64vw);margin:auto 0 auto auto}
-  #menuHero canvas{position:absolute;left:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;
+  #menuHero canvas{position:absolute;left:0;bottom:9vh;width:100%;height:calc(100% - 9vh);object-fit:contain;object-position:50% 100%;
     filter:drop-shadow(0 0 36px rgba(70,210,255,.16)) drop-shadow(0 28px 36px rgba(0,0,0,.85));animation:mhIn .9s ease-out both,mhBreathe 7s ease-in-out .9s infinite}
-  #menuHero::before{content:'';position:absolute;left:8%;right:8%;bottom:1%;height:14%;border-radius:50%;
+  #menuHero::before{content:'';position:absolute;left:8%;right:8%;bottom:calc(9vh - 6%);height:13%;border-radius:50%;
     background:radial-gradient(ellipse,rgba(70,210,255,.22),rgba(70,210,255,0) 70%);filter:blur(6px)}
-  #menuHero .mh-tag{position:absolute;left:10%;bottom:5vh;display:flex;flex-direction:column;gap:2px;padding:8px 14px 9px 12px;
+  #menuHero .mh-tag{position:absolute;left:10%;bottom:2.2vh;display:flex;flex-direction:column;gap:2px;padding:8px 14px 9px 12px;
     background:linear-gradient(90deg,rgba(10,12,14,.82),rgba(10,12,14,.2));border-left:3px solid var(--amber);clip-path:var(--cut-s)}
   #menuHero .mh-tag b{font-family:var(--serif);font-size:26px;letter-spacing:.24em;color:#fff;text-shadow:0 0 14px rgba(70,210,255,.45)}
   #menuHero .mh-tag span{font-family:var(--cond);font-weight:600;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber)}
@@ -7099,8 +7099,8 @@ const CONFIG = {
       { id: 'fast',   name: 'Turbo-Brut',         desc: 'Bestien 6 % schneller',                   speed: 0.06 },
       { id: 'tough',  name: 'Panzerschrott',      desc: 'Bestien +10 % Lebenspunkte',              hp: 0.1 },
       { id: 'few',    name: 'Begrenztes Arsenal', desc: 'Nur 5 zufällige Turmtypen (plus Flak)',   towers: 5 },
-      { id: 'shield', name: 'Schildwall',         desc: 'Schildbestien ab Welle 6',                 shield: 6 },
-      { id: 'split',  name: 'Brutflut',          desc: 'Brutsäcke ab Welle 5',              splitter: 5 },
+      { id: 'shield', name: 'Schildwall',         desc: 'Schildbestien ab Welle 6',                 shield: 6 },
+      { id: 'split',  name: 'Brutflut',          desc: 'Brutsäcke ab Welle 5',              splitter: 5 },
       { id: 'glass',  name: 'Glaskanone',         desc: 'Nur 15 Leben, dafür +20 % Kopfgeld',      lives: -5, reward: 0.2 },
       { id: 'rich',   name: 'Goldrausch',         desc: '+40 % Kopfgeld, Bestien +10 % Lebenspunkte', reward: 0.4, hp: 0.1 },
     ],
@@ -7112,13 +7112,13 @@ const CONFIG = {
   weekly: {
     waves: 30, reward: 6, money: 1.2, kill: 1.1, hpMul: 1.0, bossMul: 0.8,
     events: [
-      { id: 'air',     icon: '✈️', name: 'Luftschlag',    desc: 'Flieger schon ab Welle 3 und doppelt so viele', wave: { flyFrom: 3, airMul: 2 } },
-      { id: 'tanks',   icon: '🛡️', name: 'Panzerkolonne', desc: 'Panzerkäfer ab Welle 3 und doppelt so viele, +15 % Kopfgeld', wave: { tankFrom: 3, tankMul: 2 }, reward: 0.15 },
+      { id: 'air',     icon: '✈️', name: 'Luftschlag',    desc: 'Flieger schon ab Welle 3 und doppelt so viele', wave: { flyFrom: 3, airMul: 2 } },
+      { id: 'tanks',   icon: '🛡️', name: 'Panzerkolonne', desc: 'Panzerkäfer ab Welle 3 und doppelt so viele, +15 % Kopfgeld', wave: { tankFrom: 3, tankMul: 2 }, reward: 0.15 },
       { id: 'titans',  icon: '👹', name: 'Kolosswoche',   desc: 'Alle 5 Wellen ein Schlundkoloss, dafür etwas schwächer', wave: { bossEvery: 5 }, bossMul: 0.6 },
       { id: 'swarm',   icon: '🐝', name: 'Schwarmwoche',  desc: '70 % mehr Bestien, jede mit 40 % weniger Lebenspunkten', wave: { countMul: 1.7 }, hp: -0.4, reward: -0.3 },
-      { id: 'phantom', icon: '👻', name: 'Phantomwoche',  desc: 'Schleicher ab Welle 6 jede zweite Welle, Heilquallen ab Welle 8', wave: { stealth: 6, stealthEvery: 2, healer: 8 } },
+      { id: 'phantom', icon: '👻', name: 'Phantomwoche',  desc: 'Schleicher ab Welle 6 jede zweite Welle, Heilquallen ab Welle 8', wave: { stealth: 6, stealthEvery: 2, healer: 8 } },
       { id: 'budget',  icon: '🪙', name: 'Sparwoche',     desc: '30 % weniger Startgeld, dafür +35 % Kopfgeld', money: -0.3, reward: 0.35 },
-      { id: 'shields', icon: '🔰', name: 'Schildfront',   desc: 'Schildbestien ab Welle 5, Brutsäcke ab Welle 6', shield: 5, splitter: 6 },
+      { id: 'shields', icon: '🔰', name: 'Schildfront',   desc: 'Schildbestien ab Welle 5, Brutsäcke ab Welle 6', shield: 5, splitter: 6 },
     ],
   },
   /* Herausforderung: jedes gewonnene Kampagnen-Level lässt sich noch einmal mit einer harten Regel spielen (immer Normal).
