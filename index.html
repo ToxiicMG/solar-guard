@@ -17158,6 +17158,7 @@ const R3D = {
     // ---- Türme ----
     for (const t of game.towers) {
       const o = this.track(t, () => ({ obj: new THREE.Group(), kind: 'tower' }));
+      o.obj.visible = !(game.demo && !this.modelsReady);   // Menü-Hintergrund: keine bunten Ersatz-Türme zeigen, bis die echten Modelle geladen sind
       if (o.level !== t.level) {
         const upgraded = o.model && o.level >= 0 && t.level > o.level;
         if (upgraded) this.upgradeBurst(o, t, t.level === t.maxLevel ? '#ffd84a' : '#9fe6ff');
