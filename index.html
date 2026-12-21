@@ -9123,6 +9123,17 @@ class Tower {
         } else if (this.cooldown < 0) this.cooldown = 0;
       }
     }
+    // Leerlauf: Geschütztürme suchen mit langsamen Schwenks nach Zielen, statt starr stehen zu bleiben
+    const K = this.cfg.kind;
+    if (!this.target && K !== 'wall' && K !== 'buff' && K !== 'chain' && K !== 'aura' && K !== 'pulse') {
+      this.idleT = (this.idleT || 0) + dt;
+      if (this.idleT > 1.2) {
+        if (this.idleBase === undefined) this.idleBase = this.angle;
+        const want = this.idleBase + Math.sin((this.idleT - 1.2) * 0.42 + (this.col || 0) * 1.7 + (this.row || 0) * 0.9) * 0.75;
+        const diff = ((want - this.angle + Math.PI) % TAU + TAU) % TAU - Math.PI;
+        this.angle += clamp(diff, -1.1 * dt, 1.1 * dt);
+      }
+    } else { this.idleT = 0; this.idleBase = undefined; }
   }
   /** Blitzspule: Kettenblitz springt von Gegner zu Gegner */
   fireChain(first, game) {
