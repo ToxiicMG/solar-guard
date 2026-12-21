@@ -11093,6 +11093,14 @@ class Game {
     const lg = c.createLinearGradient(0, 0, SW, 0);
     lg.addColorStop(0, 'rgba(242,165,28,0)'); lg.addColorStop(0.5, b.boss ? 'rgba(255,70,40,0.95)' : 'rgba(242,165,28,0.95)'); lg.addColorStop(1, 'rgba(242,165,28,0)');
     c.fillStyle = lg; c.fillRect(0, SH / 2 - 56, SW, 2); c.fillRect(0, SH / 2 + 38, SW, 2);
+    // Holo-Anmutung: feine Abtastzeilen, kleine Rauten an den Linien und ein Lichtstreif, der beim Erscheinen einmal durchläuft
+    c.fillStyle = 'rgba(255,255,255,0.03)'; for (let y = SH / 2 - 52; y < SH / 2 + 36; y += 3) c.fillRect(SW * 0.15, y, SW * 0.7, 1);
+    c.fillStyle = b.boss ? '#ff5a3c' : '#f2a51c';
+    for (const [dx, yy] of [[-1, SH / 2 - 55], [1, SH / 2 - 55], [-1, SH / 2 + 39], [1, SH / 2 + 39]]) { const x = SW / 2 + dx * Math.min(260, SW * 0.3); c.save(); c.translate(x, yy); c.rotate(Math.PI / 4); c.fillRect(-3.5, -3.5, 7, 7); c.restore(); }
+    { const e = 1 - k, q = (e * b.max - 0.05) / 0.75;
+      if (q > 0 && q < 1) { const x = -SW * 0.15 + q * SW * 1.3, sg = c.createLinearGradient(x - 90, 0, x + 90, 0);
+        sg.addColorStop(0, 'rgba(255,214,140,0)'); sg.addColorStop(0.5, b.boss ? 'rgba(255,120,90,0.5)' : 'rgba(255,224,160,0.55)'); sg.addColorStop(1, 'rgba(255,214,140,0)');
+        const op = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter'; c.fillStyle = sg; c.fillRect(x - 90, SH / 2 - 56, 180, 96); c.globalCompositeOperation = op; } }
     // Schriftgröße so wählen, dass der Text auch auf schmalen Handys ganz hineinpasst
     const SERIF = '"SGHead", "SGCond", system-ui, sans-serif';
     const fit = (txt, size, min, fam) => { c.font = `700 ${size}px ${fam}`; const w = c.measureText(txt).width; return Math.max(min, Math.min(size, size * SW * 0.92 / Math.max(1, w))); };
