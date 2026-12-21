@@ -18249,7 +18249,7 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
         o.orb = o.model.getObjectByName('orb'); o.holder = t.cfg.kind === 'pulse' && !o.anim ? o.model.getObjectByName('holder') : null; o.radar = o.model.getObjectByName('radar');
       }
       if (o.goreU) {   // Grundblut wächst mit der Schlacht, dazu Blut je Abschuss dieses Turms
-        const tg = game.demo ? 0.3 : Math.min(1, Math.min(0.55, 0.15 + (game.waveNumber || 0) * 0.02) + Math.min(0.6, Math.sqrt(t.kills || 0) / 14));
+        const tg = game.demo ? 0.3 : Math.min(1, Math.min(0.55, 0.15 + (game.waveNumber || 0) * 0.02) + Math.min(0.6, Math.sqrt(t.kills || 0) / 14) + (o.splat || 0));
         o.goreU.value += (tg - o.goreU.value) * Math.min(1, dt * 0.6);
       }
       // Fallanimation beim Bauen; beim Upgrade federt der Turm (Stauchen und Strecken, klingt aus)
@@ -18516,6 +18516,9 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
         o.dieHold = k.boss ? 3.2 : nCorpse < 10 ? 1.6 + Math.random() * 0.8 : nCorpse < 22 ? 0.5 : 0;
         o.dieSink = 0.2 + (k.radius / T) * 1.4; nCorpse++;
         if (o.dieOrg) for (const mt of o.mats || []) if (mt.userData.uWound) mt.userData.uWound.value = 1;   // Wunden voll aufreißen
+        // Türme direkt neben der Bestie bekommen ihr Blut ab: Frontlinien-Türme werden schneller rot als die hinten
+        if (o.dieOrg && !game.selftest) for (const tw of game.towers) { const d = Math.hypot(tw.x - k.x, tw.y - k.y) / T; if (d > 1.4) continue;
+          const ot = this.objects.get(tw); if (ot && ot.goreU) ot.splat = Math.min(0.45, (ot.splat || 0) + 0.045 * (1 - d / 1.4) * (k.boss ? 4 : k.type === 'tank' ? 2 : 1)); }
       }
       if (o.dieT) {
         if (!game.paused) o.dieT += dt;
@@ -18754,6 +18757,16 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
     let nfl = 0; const mzD = this._mzD || (this._mzD = new THREE.Vector3()), mzX = this._mzX || (this._mzX = new THREE.Vector3(1, 0, 0)), mzQ = this._mzQ || (this._mzQ = new THREE.Quaternion()), mzR = this._mzR || (this._mzR = new THREE.Quaternion());
     for (const t of game.towers) {
       const o0 = this.objects.get(t), shot = o0 && t.flash > (o0.pfl || 0) + 1e-4; if (o0) o0.pfl = t.flash;
+      // Rohrhitze: Dauerfeuer bringt die Mündungen zum Glühen, heiße Rohre qualmen leicht und kühlen in einigen Sekunden ab
+      if (o0 && this.CAS_SIZE[t.type] && !game.paused) {
+        if (shot) o0.heatV = Math.min(1, (o0.heatV || 0) + (t.type === 'cannon' ? 0.25 : t.type === 'flak' ? 0.12 : 0.09));
+        else if (o0.heatV) o0.heatV = Math.max(0, o0.heatV - dt * 0.12);
+        if (o0.heatV > 0.15 && o0.muzzles && o0.muzzles[0] && o0.yaw) {
+          const h = (o0.heatV - 0.15) / 0.85; o0.model.updateMatrixWorld(true);
+          for (const m of o0.muzzles) { a.copy(m); a.x -= 0.03; o0.yaw.localToWorld(a); this.addGlow(a.x, a.y, a.z, 0.07 + 0.07 * h, 1, 0.26, 0.05, h * h * 1.2); }
+          if (Math.random() < dt * h * 3) { a.copy(o0.muzzles[0]); o0.yaw.localToWorld(a); game.particles.smoke((a.x + COLS / 2) * T, (a.z + ROWS / 2) * T, 2.5, 0.12 + 0.1 * h, a.y * T, '#4a4c50', 0.6); }
+        }
+      }
       if (t.flash <= 0 || t.cfg.kind === 'beam' || t.cfg.kind === 'aura' || t.cfg.kind === 'buff' || t.cfg.kind === 'chain') continue;
       const o = o0; if (!o || !o.muzzles) continue;
       if (t.cfg.kind === 'pulse') { this.light(o.obj.position.x, 0.35, o.obj.position.z, t.cfg.color, t.flash / 0.35 * 7, 0); continue; }
