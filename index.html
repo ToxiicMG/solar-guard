@@ -18480,22 +18480,37 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
       else if (e.slow > 0) { p.emissive.setRGB(0.3, 0.75, 1); p.emissiveIntensity = 0.45; }
       else p.emissiveIntensity = 0;
     }
-    // ---- Sterbende Bestien: kippen um, sacken zusammen und verglühen (nur Optik, ca. 0,9 s) ----
+    // ---- Sterbende Bestien: kippen um und sacken zusammen; Fleisch blutet aus und bleibt kurz liegen, Maschinen verglühen,
+    //      Flieger stürzen zu Boden. Danach versinkt der Kadaver im Boden (nur Optik; bei vielen Toten kürzer, spart Zeichenaufrufe) ----
+    let nCorpse = 0; for (const [, o] of this.objects) if (o.dieT) nCorpse++;
     for (const [k, o] of this.objects) {
       if (o.kind !== 'enemy' || !o.glb) continue;
       if (!o.seen && !o.dieT && k.hp <= 0 && !game.demo && !k.chief) {
-        o.dieT = 1e-4; o.dieS = Math.random() < 0.5 ? -1 : 1; o.dieY = o.obj.position.y;
+        o.dieT = 1e-4; o.dieS = Math.random() < 0.5 ? -1 : 1; o.dieY = o.obj.position.y; o.dieOrg = k.organic; o.dieFly = !!k.flying;
         o.dieC = (o.mats || []).map(mt => mt.color ? mt.color.clone() : null);
+        o.dieHold = k.boss ? 3.2 : nCorpse < 10 ? 1.6 + Math.random() * 0.8 : nCorpse < 22 ? 0.5 : 0;
+        o.dieSink = 0.2 + (k.radius / T) * 1.4; nCorpse++;
+        if (o.dieOrg) for (const mt of o.mats || []) if (mt.userData.uWound) mt.userData.uWound.value = 1;   // Wunden voll aufreißen
       }
       if (o.dieT) {
         if (!game.paused) o.dieT += dt;
-        const q = Math.min(1, o.dieT / 0.9), e2 = q * q * (3 - 2 * q);
-        if (q < 1) {
+        const q = Math.min(1, o.dieT / 0.9), e2 = q * q * (3 - 2 * q), qs = clamp((o.dieT - 0.9 - o.dieHold) / 0.9, 0, 1);
+        if (qs < 1) {
           o.seen = true;
           o.body.rotation.z = o.dieS * e2 * 1.15; o.body.rotation.x = e2 * 0.25;
-          o.obj.scale.y = 1 - 0.55 * q * q; o.obj.position.y = o.dieY - 0.12 * q * q;
-          const ch = this.cCh || (this.cCh = new THREE.Color('#140d09'));
-          (o.mats || []).forEach((mt, i) => { if (o.dieC[i]) mt.color.copy(o.dieC[i]).lerp(ch, Math.min(1, q * 1.4)); if (mt.emissive) { mt.emissive.setRGB(0.85, 0.24, 0.04); mt.emissiveIntensity = (1 - q) * (1 - q) * 0.32; } });
+          o.obj.scale.y = 1 - 0.55 * q * q;
+          // Flieger fallen mit Schwerkraft auf den Boden, Bodenbestien sacken leicht ein; danach langsames Versinken
+          const yd = o.dieFly ? o.dieY - (o.dieY - 0.04) * q * q : o.dieY - 0.12 * q * q;
+          o.obj.position.y = yd - o.dieSink * qs * qs;
+          if (o.dieFly && q >= 1 && !o.dieThud) { o.dieThud = 1; game.particles.smoke(k.x, k.y, 6, 0.45, 2); if (o.dieOrg && !game.selftest) game.addBlood(k.x, k.y, k.radius * 0.95, 45); }   // Aufprall: Staub, Blutlache
+          if (o.dieOrg) {   // Fleisch: dunkelt zu geronnenem Blutrot nach, glänzt nass, kein Glühen
+            const ch = this.cBl || (this.cBl = new THREE.Color('#2a0605'));
+            (o.mats || []).forEach((mt, i) => { if (o.dieC[i]) mt.color.copy(o.dieC[i]).lerp(ch, Math.min(0.62, q * 0.75)); if (mt.emissive) mt.emissiveIntensity = 0; });
+          } else {
+            const ch = this.cCh || (this.cCh = new THREE.Color('#140d09'));
+            (o.mats || []).forEach((mt, i) => { if (o.dieC[i]) mt.color.copy(o.dieC[i]).lerp(ch, Math.min(1, q * 1.4)); if (mt.emissive) { mt.emissive.setRGB(0.85, 0.24, 0.04); mt.emissiveIntensity = (1 - q) * (1 - q) * 0.32 + (1 - qs) * 0.05 * (0.6 + 0.4 * Math.sin(this.time * 9 + o.dieS)); } });
+            if (q >= 1 && qs < 0.6 && Math.random() < dt * 3) game.particles.smoke(k.x, k.y, 4, 0.35, 3);   // Wrack qualmt nach
+          }
         } else o.seen = false;
       }
     }
