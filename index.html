@@ -17669,6 +17669,12 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       g.computeVertexNormals(); return g; })();
     const gibs = new THREE.InstancedMesh(gibGeo, this.std('#ffffff', 0.0, 0.3), 220); gibs.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(220 * 3), 3);
     gibs.frustumCulled = false; gibs.count = 0; gibs.castShadow = true; this.scene.add(gibs); const gib = [];
+    // Schrottteile zerstörter Maschinen: verbogene Blechstücke und Splitter (metallisch, Farbe je Teil: Stahl, Rost, Tarnlack)
+    const scrGeo = (() => { const g0 = new THREE.BoxGeometry(0.1, 0.018, 0.065, 3, 1, 2), pa = g0.attributes.position, rr = seededRandom(733);
+      for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i); pa.setY(i, pa.getY(i) + Math.sin(x * 40) * 0.008 + z * 0.12 * x * 10); pa.setX(i, x * (0.8 + 0.4 * rr())); }
+      g0.computeVertexNormals(); return g0; })();
+    const scraps = new THREE.InstancedMesh(scrGeo, this.std('#ffffff', 0.75, 0.48), 160); scraps.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(160 * 3), 3);
+    scraps.frustumCulled = false; scraps.count = 0; scraps.castShadow = true; this.scene.add(scraps); const scr = [];
     // Laserstrahlen
     const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true); beamGeo.translate(0, 0.5, 0);
     const beamVS = 'varying vec2 vUv; varying float vF; void main(){ vUv = uv; vec4 mv = modelViewMatrix * instanceMatrix * vec4(position,1.0); vec3 n = normalize(normalMatrix * mat3(instanceMatrix) * normal); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }';
@@ -17740,8 +17746,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     const pGeo = new THREE.SphereGeometry(1, 28, 20), plasmaA = new THREE.InstancedMesh(pGeo, plasmaMat, 40), plasmaB = new THREE.InstancedMesh(pGeo, plasmaMat, 40);
     for (const m of [plasmaA, plasmaB]) { m.setColorAt(0, new THREE.Color()); m.frustumCulled = false; m.count = 0; m.renderOrder = 13; this.scene.add(m); }
     this.fx = {
-      glow, smoke, lines, debris, rings, bolts, shells, beams, cores, zaps, missiles, bubbles, plasmaA, plasmaB, flames, casings, cas, gibs, gib,
-      reset() { debris.count = 0; flames.count = 0; casings.count = 0; cas.length = 0; gibs.count = 0; gib.length = 0; bolts.count = 0; shells.count = 0; beams.count = 0; cores.count = 0; zaps.count = 0; bubbles.count = 0; plasmaA.count = 0; plasmaB.count = 0; for (const m of missiles) m.count = 0; for (const r of rings) r.visible = false; },
+      glow, smoke, lines, debris, rings, bolts, shells, beams, cores, zaps, missiles, bubbles, plasmaA, plasmaB, flames, casings, cas, gibs, gib, scraps, scr,
+      reset() { debris.count = 0; flames.count = 0; casings.count = 0; cas.length = 0; gibs.count = 0; gib.length = 0; scraps.count = 0; scr.length = 0; bolts.count = 0; shells.count = 0; beams.count = 0; cores.count = 0; zaps.count = 0; bubbles.count = 0; plasmaA.count = 0; plasmaB.count = 0; for (const m of missiles) m.count = 0; for (const r of rings) r.visible = false; },
     };
   },
 
@@ -18523,6 +18529,18 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
         o.dieHold = k.boss ? 3.2 : nCorpse < 10 ? 1.6 + Math.random() * 0.8 : nCorpse < 22 ? 0.5 : 0;
         o.dieSink = 0.2 + (k.radius / T) * 1.4; nCorpse++;
         if (o.dieOrg) for (const mt of o.mats || []) if (mt.userData.uWound) mt.userData.uWound.value = 1;   // Wunden voll aufreißen
+        if (!o.dieOrg && this.fx && this.fx.scr && !game.selftest) {   // Maschinen: Blechteile und Splitter fliegen aus der Explosion
+          const G = this.fx.scr, n = Math.round((k.boss ? 12 : k.type === 'panzer' || k.type === 'tank' ? 8 : 5) * (nCorpse > 16 ? 0.5 : 1)), sc = clamp(k.radius / T / 0.3, 0.6, 2.2);
+          const cx = o.obj.position.x, cy = o.obj.position.y + 0.12 * sc, cz = o.obj.position.z;
+          for (let i = 0; i < n; i++) { const c = G.length < 160 ? {} : G.shift(), an = Math.random() * TAU, sp = (1 + Math.random() * 2) * (0.8 + 0.2 * sc);
+            c.p = (c.p || new THREE.Vector3()).set(cx + Math.cos(an) * 0.08 * sc, cy, cz + Math.sin(an) * 0.08 * sc);
+            c.v = (c.v || new THREE.Vector3()).set(Math.cos(an) * sp, 2 + Math.random() * 2.2, Math.sin(an) * sp);
+            c.q = (c.q || new THREE.Quaternion()).setFromEuler((this._casE || (this._casE = new THREE.Euler())).set(Math.random() * 3, Math.random() * 3, Math.random() * 3, 'XYZ'));
+            c.w = (c.w || new THREE.Vector3()).set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(); c.ws = 10 + Math.random() * 14;
+            c.s = (0.5 + Math.random() * 0.8) * (0.75 + 0.25 * sc); c.sx = 0.6 + Math.random() * 0.8; c.t = 0; c.rest = 0; c.bounced = 0;
+            const u = Math.random(); c.col = (c.col || new THREE.Color()).setRGB(...(u < 0.35 ? [0.3, 0.3, 0.32] : u < 0.7 ? [0.32, 0.15, 0.07] : [0.2, 0.22, 0.14]));   // Stahl, Rost, Tarnlack
+            G.push(c); }
+        }
         if (o.dieOrg && this.fx && this.fx.gib) {   // Fleischbrocken fliegen (Kolosse und Panzerbestien mehr, bei vielen Toten weniger)
           const G = this.fx.gib, n = Math.round((k.boss ? 14 : k.type === 'tank' ? 8 : k.type === 'mini' ? 2 : 4) * (nCorpse > 16 ? 0.5 : 1)), sc = clamp(k.radius / T / 0.3, 0.6, 2.2);
           const cx = o.obj.position.x, cy = o.obj.position.y + 0.12 * sc, cz = o.obj.position.z;
@@ -18531,7 +18549,7 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
             c.v = (c.v || new THREE.Vector3()).set(Math.cos(an) * sp, 1.4 + Math.random() * 1.8, Math.sin(an) * sp);
             c.q = (c.q || new THREE.Quaternion()).setFromEuler((this._casE || (this._casE = new THREE.Euler())).set(Math.random() * 3, Math.random() * 3, Math.random() * 3, 'XYZ'));
             c.w = (c.w || new THREE.Vector3()).set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(); c.ws = 6 + Math.random() * 10;
-            c.s = (0.4 + Math.random() * 0.65) * (0.75 + 0.25 * sc); c.sx = 0.7 + Math.random() * 0.6; c.t = 0; c.rest = 0; c.gib = 1;
+            c.s = (0.4 + Math.random() * 0.65) * (0.75 + 0.25 * sc); c.sx = 0.7 + Math.random() * 0.6; c.t = 0; c.rest = 0; c.gib = 1; c.bounced = 0;
             const u = Math.random(); c.col = (c.col || new THREE.Color()).setRGB(...(u < 0.06 ? [0.25, 0.19, 0.15] : u < 0.45 ? [0.09, 0.013, 0.01] : [0.17, 0.012, 0.008]));   // Fleisch, dunkles Gewebe, selten Knochen/Fett
             G.push(c); }
         }
@@ -18834,23 +18852,30 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
       for (const c of C) { const age = c.rest ? c.t - c.rest : 0, k = age > 3 ? 1 - (age - 3) / 0.6 : 1;
         dummy.position.copy(c.p); if (age > 3) dummy.position.y -= (1 - k) * 0.04 * c.s; dummy.quaternion.copy(c.q); dummy.scale.setScalar(c.s * Math.max(0.05, k)); dummy.updateMatrix(); fx.casings.setMatrixAt(nc++, dummy.matrix); }
       fx.casings.count = nc; fx.casings.instanceMatrix.needsUpdate = true; }
-    // Fleischbrocken: schwerer und träger als Hülsen, klatschen auf (kaum Rücksprung, kleine Blutspur beim Aufprall), liegen 4 s, versinken
-    { const C = fx.gib, qd = this._casQ || (this._casQ = new THREE.Quaternion()), dtc = game.paused ? 0 : Math.min(dt, 0.05); let ng = 0;
+    // Brocken: Fleisch ist schwer und träge (klatscht auf, kaum Rücksprung, kleine Blutspur), Schrott scheppert (springt zweimal, Funken beim
+    // ersten Aufschlag). Beide liegen 4 s und versinken dann.
+    for (const [C, mesh, metal] of [[fx.gib, fx.gibs, 0], [fx.scr, fx.scraps, 1]]) {
+      const qd = this._casQ || (this._casQ = new THREE.Quaternion()), dtc = game.paused ? 0 : Math.min(dt, 0.05); let ng = 0;
       for (let i = C.length - 1; i >= 0; i--) { const c = C[i]; c.t += dtc;
         if (!c.rest) {
           c.v.y -= 10 * dtc; c.p.addScaledVector(c.v, dtc); qd.setFromAxisAngle(c.w, c.ws * dtc); c.q.premultiply(qd);
-          const gy = 0.015 + 0.03 * c.s;
+          const gy = metal ? 0.012 + 0.012 * c.s : 0.015 + 0.03 * c.s;
           if (c.p.y < gy) { c.p.y = gy;
-            if (c.v.y < -1.6 && !c.bounced) { c.bounced = 1; c.v.y *= -0.18; c.v.x *= 0.35; c.v.z *= 0.35; c.ws *= 0.3; }
-            else { c.rest = c.t; c.v.set(0, 0, 0); if (c.s > 0.7 && game.addBlood && !game.selftest && Math.random() < 0.5) game.addBlood((c.p.x + COLS / 2) * T, (c.p.z + ROWS / 2) * T, T * 0.12 * c.s, 45); }
+            if (c.v.y < (metal ? -0.9 : -1.6) && (c.bounced || 0) < (metal ? 2 : 1)) {
+              if (metal && !c.bounced && !game.selftest) game.particles.burst((c.p.x + COLS / 2) * T, (c.p.z + ROWS / 2) * T, { count: 3, colors: ['#ffd27a', '#ff9a3a'], speed: 70, life: 0.25, size: 1.6, type: 'spark', z: 2 });
+              c.bounced = (c.bounced || 0) + 1; c.v.y *= metal ? -0.38 : -0.18; c.v.x *= metal ? 0.6 : 0.35; c.v.z *= metal ? 0.6 : 0.35; c.ws *= metal ? 0.6 : 0.3; }
+            else { c.rest = c.t; c.v.set(0, 0, 0);
+              if (metal) { const yaw = Math.random() * TAU; c.q.setFromEuler((this._casE || (this._casE = new THREE.Euler())).set((Math.random() - 0.5) * 0.3, yaw, (Math.random() - 0.5) * 0.3, 'YXZ')); }   // Blechstück liegt flach
+              else if (c.s > 0.7 && game.addBlood && !game.selftest && Math.random() < 0.5) game.addBlood((c.p.x + COLS / 2) * T, (c.p.z + ROWS / 2) * T, T * 0.12 * c.s, 45); }
           }
         }
         const age = c.rest ? c.t - c.rest : 0;
         if (age > 4.6 || c.t > 9) { c.bounced = 0; C.splice(i, 1); continue; }
       }
-      for (const c of C) { const age = c.rest ? c.t - c.rest : 0, k = age > 4 ? 1 - (age - 4) / 0.6 : 1;
-        dummy.position.copy(c.p); if (age > 4) dummy.position.y -= (1 - k) * 0.05 * c.s; dummy.quaternion.copy(c.q); dummy.scale.set(c.s * c.sx * Math.max(0.05, k), c.s * Math.max(0.05, k), c.s * Math.max(0.05, k) / c.sx); dummy.updateMatrix(); fx.gibs.setColorAt(ng, c.col); fx.gibs.setMatrixAt(ng++, dummy.matrix); }
-      fx.gibs.count = ng; fx.gibs.instanceMatrix.needsUpdate = true; if (ng) fx.gibs.instanceColor.needsUpdate = true; }
+      for (const c of C) { const age = c.rest ? c.t - c.rest : 0, k = age > 4 ? 1 - (age - 4) / 0.6 : 1, kk = Math.max(0.05, k);
+        dummy.position.copy(c.p); if (age > 4) dummy.position.y -= (1 - k) * 0.05 * c.s; dummy.quaternion.copy(c.q); dummy.scale.set(c.s * c.sx * kk, c.s * kk, c.s * kk / c.sx); dummy.updateMatrix(); mesh.setColorAt(ng, c.col); mesh.setMatrixAt(ng++, dummy.matrix); }
+      mesh.count = ng; mesh.instanceMatrix.needsUpdate = true; if (ng) mesh.instanceColor.needsUpdate = true;
+    }
     // Atombombe im Fall
     if (!this.bomb) {
       const g = new THREE.Group(), M = this.M;
