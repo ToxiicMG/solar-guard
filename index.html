@@ -13175,6 +13175,7 @@ const R3D = {
   /** Turm-Texturen haben eingebackene, fast weiße Kantenlinien an jeder Platte (wirkt gezeichnet, „Kreide auf Schwarz“).
       Helle, graue Texel werden zusammengestaucht, farbige Leuchtteile bleiben; dunkle Platten werden etwas angehoben. */
   towerTame(mat) {
+    mat.userData.tame = true;
     const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
     mat.onBeforeCompile = (sh, r) => {
       if (prev) prev(sh, r);
@@ -13196,7 +13197,7 @@ const R3D = {
 #endif
   // Kampfspuren statt frischem Lack (im Modellraum, wandern also mit dem Turm): Ruß und Schmauch (unten und in Flecken), abgeplatzte Farbe
   // mit blankem Metall darunter, Einschusslöcher mit aufgeworfenem Rand, eingetrocknete Blutspritzer unten am Sockel
-  vec3 twWear = vec3(0.0);
+  vec3 twWear = vec3(0.0); float twBl = 0.0;
   if (uWear > 0.0) { vec3 p = vTwP * 3.0;
     float soot = smoothstep(0.5, 0.8, twF(p * 1.3)) * 0.5 + smoothstep(0.1, -0.9, vTwP.y) * 0.25;
     float chip = smoothstep(0.66, 0.72, twF(p * 11.0 + 11.0)) * smoothstep(0.5, 0.68, twN(p * 1.3 + 5.0));
@@ -13205,19 +13206,22 @@ const R3D = {
     float dd = length(qf - (vec3(twH(qi + 1.3), twH(qi + 2.7), twH(qi + 5.1)) * 0.6 + 0.2)), on = step(0.93, hh);
     float hole = on * (1.0 - smoothstep(0.075, 0.1, dd)), rim = on * smoothstep(0.075, 0.105, dd) * (1.0 - smoothstep(0.105, 0.18, dd));
     // Blut: Spritzerfelder (unten mehr), Rinnsale, die vom Spritzer nach unten laufen, feine Sprenkel; wächst mit der Schlacht (uGore), frisch glänzend rot, alt braun
-    float gM = smoothstep(0.62 - 0.14 * uGore, 0.72 - 0.1 * uGore, twF(p * 2.1 + 31.0));
-    float bl = gM * smoothstep(0.2 + 0.3 * uGore, -0.7, vTwP.y);
-    float drip = smoothstep(0.62, 0.7, twN(vec3(p.x * 16.0, p.y * 1.1, p.z * 16.0) + 41.0)) * smoothstep(0.5 - 0.2 * uGore, 0.62 - 0.2 * uGore, twF(p * 1.4 + 55.0)) * smoothstep(0.55, -0.2, vTwP.y) * uGore;
-    float spk = step(0.985 - 0.025 * uGore, twH(floor(p * 22.0) + 9.0)) * smoothstep(0.4, 0.55, twF(p * 1.8 + 21.0)) * uGore;
-    float blood = clamp(max(bl, max(drip * 0.9, spk)), 0.0, 1.0), fresh = smoothstep(0.4, 0.7, twN(p * 3.0 + 77.0));
+    float gM = smoothstep(0.6 - 0.15 * uGore, 0.645 - 0.15 * uGore, twF(p * 2.1 + 31.0));
+    float bl = gM * smoothstep(0.25 + 0.35 * uGore, -0.6, vTwP.y);
+    // runde Tropfen rund um die Spritzer, lange senkrechte Rinnsale
+    vec3 dq = p * 7.0, di = floor(dq), df = fract(dq); float dh = twH(di + 19.0);
+    float dr = length(df - (vec3(twH(di + 3.3), twH(di + 6.1), twH(di + 8.7)) * 0.5 + 0.25));
+    float drop = step(0.8 - 0.25 * uGore, dh) * (1.0 - smoothstep(0.06 + 0.1 * dh, 0.09 + 0.1 * dh, dr)) * smoothstep(0.35, 0.5, twF(p * 1.7 + 21.0)) * uGore;
+    float drip = smoothstep(0.6, 0.66, twN(vec3(p.x * 14.0, p.y * 0.9, p.z * 14.0) + 41.0)) * smoothstep(0.46 - 0.2 * uGore, 0.56 - 0.2 * uGore, twF(vec3(p.x, p.y * 0.35, p.z) * 1.6 + 55.0)) * smoothstep(0.6, -0.3, vTwP.y) * uGore;
+    float blood = clamp(max(bl, max(drip, drop)), 0.0, 1.0), fresh = smoothstep(0.35, 0.65, twN(p * 2.5 + 77.0));
     vec3 col = diffuseColor.rgb;
     col = mix(col, col * vec3(0.55, 0.5, 0.46), soot);
     col = mix(col, vec3(0.36, 0.18, 0.08) * (0.7 + 0.6 * twN(p * 9.0)), rust * 0.55);
     col = mix(col, vec3(0.4, 0.38, 0.36), chip * 0.7);
-    col = mix(col, mix(vec3(0.15, 0.028, 0.02), vec3(0.32, 0.02, 0.018), fresh), blood * 0.85);
+    col = mix(col, mix(vec3(0.07, 0.01, 0.008), vec3(0.36, 0.012, 0.01), fresh), blood * 0.93);   // altes Blut fast schwarz, frisches tiefrot
     col = mix(col, vec3(0.46, 0.44, 0.41), rim * 0.55);
     col = mix(col, vec3(0.012, 0.01, 0.009), hole);
-    diffuseColor.rgb = mix(diffuseColor.rgb, col, uWear); twWear = vec3(soot + rust * 0.6, chip + rim * 0.6, max(hole, blood * fresh)) * uWear; }`)
+    diffuseColor.rgb = mix(diffuseColor.rgb, col, uWear); twWear = vec3(soot + rust * 0.6, chip + rim * 0.6, max(hole, blood * (0.4 + 0.6 * fresh))) * uWear; twBl = blood * uWear; }`)
         .replace('#include <common>', `#include <common>
 varying vec3 vTwP; uniform float uWear; uniform float uGore;
 float twH(vec3 p) { p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -13226,12 +13230,12 @@ float twN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
              mix(mix(twH(i + vec3(0, 0, 1)), twH(i + vec3(1, 0, 1)), f.x), mix(twH(i + vec3(0, 1, 1)), twH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 float twF(vec3 p) { return twN(p) * 0.55 + twN(p * 2.03 + 3.1) * 0.3 + twN(p * 4.1 + 7.7) * 0.15; }`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-  roughnessFactor = clamp(roughnessFactor * (1.1 + twWear.x * 0.35) - twWear.y * 0.22 - twWear.z * 0.3, 0.06, 1.0);`)
+  roughnessFactor = clamp(roughnessFactor * (1.1 + twWear.x * 0.35) - twWear.y * 0.22 - twWear.z * 0.55, 0.06, 1.0);`)
         .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-  metalnessFactor = mix(metalnessFactor, 0.85, twWear.y * 0.7);`);
+  metalnessFactor = mix(mix(metalnessFactor, 0.85, twWear.y * 0.7), 0.0, twBl);`);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTwP;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTwP = position;');
     };
-    mat.customProgramCacheKey = () => pk + '+tm7'; mat.needsUpdate = true;
+    mat.customProgramCacheKey = () => pk + '+tm8'; mat.needsUpdate = true;
   },
   /** Eigene Umgebungs-Spiegelung (sonst gilt nur die schwache Szenen-Stärke und Metall wirkt schwarz) */
   envOn(mt, k) {
@@ -18181,6 +18185,19 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
     if (o.iceR !== R) { o.iceR = R; if (o.shards) o.obj.remove(o.shards); o.shards = this.iceShards(R, t.col * 31 + t.row * 7 + 1); o.obj.add(o.shards); }
     o.shards.scale.set(0.2 + 0.8 * k, k, 0.2 + 0.8 * k);
   },
+  /** Eigene Materialkopien je Turm (gleiches Shader-Programm), damit jeder Turm sein eigenes Blut trägt: wer viel tötet, wird blutiger */
+  ownGore(o) {
+    const U = o.goreU || (o.goreU = { value: this.uGore ? this.uGore.value : 0.3 }), cache = new Map();
+    if (o.goreMats) for (const m of o.goreMats) m.dispose();
+    o.goreMats = [];
+    o.model.traverse(c => {
+      if (!c.isMesh || !c.material || Array.isArray(c.material) || !c.material.userData.tame) return;
+      let m = cache.get(c.material);
+      if (!m) { const src = c.material, ob = src.onBeforeCompile; m = src.clone(); m.userData = Object.assign({}, src.userData);
+        m.onBeforeCompile = (sh, r) => { ob(sh, r); sh.uniforms.uGore = U; }; m.customProgramCacheKey = src.customProgramCacheKey; cache.set(src, m); o.goreMats.push(m); }
+      c.material = m;
+    });
+  },
   /** Länge der Mündungsflamme je Turmtyp in Feldern (0 = keine, z. B. Plasma mit eigenem Kugelblitz) */
   MZ_LEN: { blaster: 0.42, cannon: 0.95, rocket: 0.4, rail: 0.7, flak: 0.5 },
   /** Rohrneigung je Turmtyp (Kanone: Mörser mit steil gestellten Rohren) */
@@ -18207,6 +18224,7 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
         if (upgraded) this.upgradeBurst(o, t, t.level === t.maxLevel ? '#ffd84a' : '#9fe6ff');
         if (o.model) o.obj.remove(o.model);
         o.model = this.towerModel(t.type, t.level); o.s0 = o.model.scale.x; o.obj.add(o.model); o.level = t.level;
+        this.ownGore(o);
         o.yaw = o.model.getObjectByName('yaw'); o.recoil = o.model.getObjectByName('recoil');
         o.crystal = o.model.getObjectByName('crystal'); o.rings = o.model.getObjectByName('rings');
         o.muzzles = o.model.userData.muzzles;
@@ -18214,6 +18232,10 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
         if ((t.cfg.kind === 'aura' || t.cfg.kind === 'buff') && !o.aura) { o.aura = new THREE.Mesh(this.discGeo, t.cfg.kind === 'buff' ? this.buffAuraMat : this.auraMat); o.aura.renderOrder = 3; o.aura.position.y = 0.03; o.obj.add(o.aura); }
         o.anim = o.model.userData.skinned ? this.stompRig(o.model) : null;
         o.orb = o.model.getObjectByName('orb'); o.holder = t.cfg.kind === 'pulse' && !o.anim ? o.model.getObjectByName('holder') : null; o.radar = o.model.getObjectByName('radar');
+      }
+      if (o.goreU) {   // Grundblut wächst mit der Schlacht, dazu Blut je Abschuss dieses Turms
+        const tg = game.demo ? 0.3 : Math.min(1, Math.min(0.55, 0.15 + (game.waveNumber || 0) * 0.02) + Math.min(0.6, Math.sqrt(t.kills || 0) / 14));
+        o.goreU.value += (tg - o.goreU.value) * Math.min(1, dt * 0.6);
       }
       // Fallanimation beim Bauen; beim Upgrade federt der Turm (Stauchen und Strecken, klingt aus)
       const drop = t.dropAnim > 0 ? Math.pow(t.dropAnim, 2) * 4 : 0;
