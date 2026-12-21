@@ -10833,10 +10833,10 @@ class Game {
   renderOverlay3D(c, realDt) {
     if (this.shake > 0) this.shake = Math.max(0, this.shake - realDt * 25);
     const SW = view.sw, SH = view.sh, tp = (R3D.tilePx || 48) * R3D.zoom, ks = clamp(tp / 48, 0.75, 1.6);
-    // Rangabzeichen: pro Upgrade-Stufe ein Winkel vor dem Turm, auf Max-Stufe gold mit Stern
+    // Rangabzeichen: pro Upgrade-Stufe ein Winkel vor dem Turm in Turmfarbe, auf Max-Stufe mit Stern
     for (const t of this.towers) {
       if (t.level <= 0 || t.dropAnim > 0 || t.type === 'wall') continue;
-      const p = R3D.project(t.x, t.y + T * 0.46, 2), max = t.level >= t.maxLevel, col = max ? '#ffd24a' : t.cfg.color;
+      const p = R3D.project(t.x, t.y + T * 0.46, 2), max = t.level >= t.maxLevel, col = t.cfg.color;   // Winkel immer in der Turmfarbe (vorher auf Max-Stufe alle gelb), Max-Stufe zeigt zusätzlich den Stern
       const w = clamp(tp * 0.2, 8, 17), h = w * 0.42, gap = h * 0.95, n = t.level;
       c.lineJoin = 'round'; c.lineCap = 'round';
       for (let i = 0; i < n; i++) {
@@ -12073,8 +12073,8 @@ const R3D = {
     m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true;
       // eigene Materialkopie pro Turmtyp: etwas dunkler und metallischer (düster), ab Stufe 2 leichter Glanz
       let mt = mats.get(o.material); if (!mt) { mt = o.material.clone(); this.envOn(mt, 1.0 + lvl * 0.1); if (mt.color) mt.color.multiplyScalar(cfg.bright || 0.9);
-        // ab Stufe 1 leuchtende Kanten in Turmfarbe (stärker je Stufe), auf Max-Stufe Goldton
-        if (lvl >= 3 && mt.color) { mt.color.lerp(new THREE.Color('#ffcf6a'), own ? 0.42 : 0.32); if (mt.metalness !== undefined) mt.metalness = Math.min(1, mt.metalness + 0.25); if (mt.roughness !== undefined) mt.roughness *= 0.7; }
+        // ab Stufe 1 leuchtende Kanten in Turmfarbe (stärker je Stufe), auf Max-Stufe polierter (kein Goldüberzug mehr: alle Türme sahen sonst gleich gelb aus)
+        if (lvl >= 3 && mt.color) { if (mt.metalness !== undefined) mt.metalness = Math.min(1, mt.metalness + 0.25); if (mt.roughness !== undefined) mt.roughness *= 0.7; }
         // Lackierung (Erfolge): neue Farbe und Oberfläche, eigene Leuchtkanten
         if (sk.tint) {
           this.towerSkin(mt, sk);
@@ -12083,7 +12083,7 @@ const R3D = {
           if (sk.env) this.envOn(mt, sk.env * 0.85 + lvl * 0.1);
         }
         const rimS = ([0, 0.35, 0.7, 1.1][lvl] * (sk.rimK || 1) + (sk.rim0 || 0)) * (cfg.skinned ? 0.45 : own ? 0.5 : 1);
-        if (rimS > 0) this.towerRim(mt, sk.rim || (own && lvl >= 3 ? '#ffc65a' : CONFIG.towers[type].color), rimS);
+        if (rimS > 0) this.towerRim(mt, sk.rim || CONFIG.towers[type].color, rimS);
         mats.set(o.material, mt); } o.material = mt; } });
     const yaw = new THREE.Group(); yaw.name = 'yaw'; root.add(yaw);
     const recoil = new THREE.Group(); recoil.name = 'recoil'; yaw.add(recoil);
@@ -12184,15 +12184,18 @@ const R3D = {
       {glb: "sg_t4_pulse_4", c: [0, 0], y0: -0.4905, w: 0.864, h: 0.98, still: true, yaw: 0}],
   },
   /** Leuchten aus der Textur: kräftig gefärbte, helle Stellen (Energieleitungen, Spulen, Linsen) glühen; stark auf der Max-Stufe */
-  towerGlow(mat, k) {
-    const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
+  /** Leuchtteile (gesättigte Texturstellen) glühen in der Farbe des Turmtyps statt in ihrem eigenen Orange-Gelb – so bleiben die Typen
+      auch auf Max-Stufe unterscheidbar (vorher leuchteten dort alle Türme gleich gelb) */
+  towerGlow(mat, k, col) {
+    const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '', c = new THREE.Color(col || '#ffffff');
     mat.onBeforeCompile = (sh, r) => {
       if (prev) prev(sh, r);
-      sh.uniforms.uTGl = { value: k };
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTGl;')
+      sh.uniforms.uTGl = { value: k }; sh.uniforms.uTGc = { value: c }; sh.uniforms.uTGm = { value: col ? 0.82 : 0 };
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTGl, uTGm; uniform vec3 uTGc;')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { vec3 dc = diffuseColor.rgb; float mxc = max(max(dc.r, dc.g), dc.b), mnc = min(min(dc.r, dc.g), dc.b);
-          totalEmissiveRadiance += dc * smoothstep(0.35, 0.7, (mxc - mnc) / (mxc + 0.001)) * smoothstep(0.18, 0.5, mxc) * uTGl; }`);
+          vec3 gc = mix(dc, uTGc * (0.3 + 0.9 * mxc), uTGm);
+          totalEmissiveRadiance += gc * smoothstep(0.35, 0.7, (mxc - mnc) / (mxc + 0.001)) * smoothstep(0.18, 0.5, mxc) * uTGl; }`);
     };
     mat.customProgramCacheKey = () => pk + '+tGl';
     mat.needsUpdate = true;
@@ -12225,7 +12228,7 @@ const R3D = {
         }
         const rimS = ([0, 0.14, 0.26, 0.4][lvl] * (sk.rimK || 1) + (sk.rim0 || 0)) * 0.6;
         if (rimS > 0) this.towerRim(mt, rimC, rimS);
-        this.towerGlow(mt, [0.5, 0.6, 0.8, cfg.glow || 2.0][lvl]);
+        this.towerGlow(mt, [0.5, 0.6, 0.8, (cfg.glow || 2.0) * 0.65][lvl], sk.rim || CONFIG.towers[type].color);
         mats.set(o.material, mt); }
       o.material = mt; });
     const yaw = new THREE.Group(); yaw.name = 'yaw'; root.add(yaw);
@@ -13611,7 +13614,7 @@ const R3D = {
       lb.add(GK.stoneDark, GK.sbox(0.19, 0.34, 0.19), x, 0.23, z);
       lb.add(GK.stoneDark, GK.sbox(0.24, 0.04, 0.24), x, 0.41, z);
       lb.add(GK.iron, this.g('gkBowl', () => new THREE.CylinderGeometry(0.13, 0.06, 0.09, 10)), x, 0.475, z);
-      lb.add(GK.fire, this.g('gkCoal', () => new THREE.CylinderGeometry(0.11, 0.11, 0.02, 10)), x, 0.515, z);
+      lb.add(GK.fire, this.g('gkCoalD', () => new THREE.SphereGeometry(1, 12, 5, 0, TAU, 0, Math.PI / 2)), x, 0.5, z, 0, (x * 7.3 + z * 3.1) % TAU, 0, 0.112, 0.045, 0.112);
       glowList.push([x, z]); this.lampHeads.push([x, z, 0.53, 1]);
     }
     if (map.lamps.length) W3.add(lb.build('lamps'));
@@ -14998,7 +15001,11 @@ const R3D = {
       stone: this.std('#ffffff', 0, 0.9, { map: stoneTex }), stoneDark: this.std('#a89c90', 0, 0.92, { map: stoneTex }),
       slate: this.std('#3a3838', 0.3, 0.6), iron: this.std('#2c2824', 0.8, 0.48), voidM: this.std('#0b0908', 0, 1),
       brass: this.std('#b38a46', 0.92, 0.32, { envMapIntensity: 1.8 }),
-      win: new THREE.MeshStandardMaterial({ color: '#000000', emissive: '#ff8a3a', emissiveIntensity: 1.9, emissiveMap: leadTex, roughness: 0.4 }), fire: this.glowMat('#ff5a14', 3),
+      win: new THREE.MeshStandardMaterial({ color: '#000000', emissive: '#ff8a3a', emissiveIntensity: 1.9, emissiveMap: leadTex, roughness: 0.4 }), fire: (() => {   // Glutbett: dunkle Kohlestücke, dazwischen hell glühende Spalten (statt einer einheitlich weißglühenden Scheibe)
+        const cr = seededRandom(4242), em = this.canvasTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w * 0.7); gr.addColorStop(0, '#ffd27a'); gr.addColorStop(0.5, '#ff8a2a'); gr.addColorStop(1, '#c8380c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 46; i++) { const cx = cr() * w, cy = cr() * h, r = 6 + cr() * 11, n = 5 + Math.floor(cr() * 3), v = cr(); g.fillStyle = v < 0.55 ? '#140904' : v < 0.85 ? '#3a1507' : '#7a2a0a'; g.beginPath();
+            for (let k = 0; k < n; k++) { const a = k / n * TAU + cr() * 0.5, rr = r * (0.7 + cr() * 0.4); g[k ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.closePath(); g.fill(); } }, true, true);
+        return new THREE.MeshStandardMaterial({ color: '#120c0a', emissive: '#ffffff', emissiveMap: em, emissiveIntensity: 2.4, roughness: 0.85 }); })(),
       rose: new THREE.MeshBasicMaterial({ map: roseTex, transparent: true, color: new THREE.Color(1.5, 1.2, 0.95), toneMapped: false }),
       bannerMat, sbox, scyl, arch, pyr,
       bannerGeo: (() => { const p = new THREE.PlaneGeometry(0.55, 1.1, 1, 10); p.translate(0, -0.55, 0); return p; })(),
@@ -16747,6 +16754,39 @@ const R3D = {
     this.routeMesh.frustumCulled = false; this.routeMesh.renderOrder = 4; this.routeMesh.count = 0; W3.add(this.routeMesh);
     this.routeVer = -1;
   },
+  /** Laufrichtung der Bestien: vor der ersten Welle und zu Beginn jeder Welle wandern leuchtende Pfeilspitzen den Weg entlang
+      vom Tor zum Kern; beim Wellenstart läuft zusätzlich eine helle Front voraus, danach blenden die Pfeile aus */
+  updateFlow(game) {
+    const map = game.map, FM = this.flowMesh;
+    if (map.open || game.demo || !this.world) { if (FM) FM.visible = false; return; }
+    if (!FM || FM.parent !== this.world || this.flowMap !== map) {
+      if (FM && FM.parent) FM.parent.remove(FM);
+      const sh = new THREE.Shape(); sh.moveTo(0.2, 0); sh.lineTo(-0.05, 0.22); sh.lineTo(-0.17, 0.22); sh.lineTo(0.07, 0); sh.lineTo(-0.17, -0.22); sh.lineTo(-0.05, -0.22); sh.closePath();
+      const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2);
+      const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), 400);
+      m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(400 * 3), 3);
+      m.frustumCulled = false; m.renderOrder = 5; m.count = 0; this.world.add(m); this.flowMesh = m; this.flowMap = map;
+      const pts = map.waypoints.map(p => [this.X(p.x), this.Z(p.y)]), seg = []; let L = 0;
+      for (let i = 1; i < pts.length; i++) { const dx = pts[i][0] - pts[i - 1][0], dz = pts[i][1] - pts[i - 1][1], l = Math.hypot(dx, dz); if (l < 1e-3) continue; seg.push({ x: pts[i - 1][0], z: pts[i - 1][1], dx: dx / l, dz: dz / l, l, s0: L }); L += l; }
+      this.flowPath = { seg, L }; this.flowWave = game.waveNumber; this.flowT = this.time;
+    }
+    const F = this.flowPath, M = this.flowMesh, now = this.time;
+    if (game.waveNumber !== this.flowWave) { this.flowT = now - (this.flowWave === 0 ? 0.3 : 0); this.flowWave = game.waveNumber; }
+    const pre = game.waveNumber === 0 && game.state === 'playing', age = now - this.flowT, hold = Math.max(3, F.L / 12);
+    const A = pre ? 1 : Math.min(1, age / 0.3) * clamp(1 - (age - hold) / 1.2, 0, 1);
+    if (A <= 0.001 || !F.seg.length) { M.count = 0; M.visible = false; return; }
+    M.visible = true;
+    const sp = 0.62, off = (now * 1.8) % sp, d = this._flD || (this._flD = new THREE.Object3D()), col = this._flC || (this._flC = new THREE.Color()), front = pre ? -99 : age * 12;
+    let n = 0, si = 0;
+    for (let s = off; s < F.L && n < 400; s += sp) {
+      while (si < F.seg.length - 1 && s > F.seg[si].s0 + F.seg[si].l) si++;
+      const q = F.seg[si], u = s - q.s0, head = Math.max(0, 1 - Math.abs(front - s) / 1.6);
+      const pulse = 0.5 + 0.5 * Math.sin(s * 2.4 - now * 7), k = A * Math.min(1, s / 0.9, (F.L - s) / 0.9) * (0.35 + 0.45 * pulse + head * 1.3);
+      d.position.set(q.x + q.dx * u, 0.1, q.z + q.dz * u); d.rotation.set(0, -Math.atan2(q.dz, q.dx), 0); d.scale.setScalar(0.85 + head * 0.35); d.updateMatrix();
+      M.setMatrixAt(n, d.matrix); M.setColorAt(n, col.setRGB(1.7 * k, 0.6 * k, 0.2 * k)); n++;
+    }
+    M.count = n; M.instanceMatrix.needsUpdate = true; M.instanceColor.needsUpdate = true;
+  },
   updateRoute(map) {
     if (!this.routeMesh) return;
     if (this.routeVer !== map.flowVersion) { this.routeVer = map.flowVersion; this.routeCells = map.route(); }
@@ -18355,6 +18395,7 @@ const R3D = {
   },
   syncUI(game) {
     if (game.map.open) this.updateRoute(game.map);
+    this.updateFlow(game);
     // Reichweite (Bauvorschau / Auswahl / Hover)
     let rng = null;
     if (game.placingType) {
