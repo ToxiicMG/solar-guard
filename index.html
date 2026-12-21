@@ -8574,6 +8574,8 @@ class Enemy {
     this.slow = 0; this.slowTimer = 0; this.hitFlash = 0;
     this.maxShield = cfg.shield ? Math.round(this.maxHp * cfg.shield) : 0; this.shield = this.maxShield; this.shieldT = 0;
     this.alive = true; this.wave = null; this.phase = Math.random() * TAU;
+    // Rotte statt Gänsemarsch: jede Bestie hält ihre eigene Spur quer zum Weg (kleine weiter außen, große mittig)
+    this.lane = (Math.random() * 2 - 1) * Math.min(0.22, Math.max(0, 0.47 - cfg.radius)) * T;
     this.jamCd = cfg.jam ? cfg.jam.first + Math.random() * 1.5 : 0; this.jamCharge = 0; this.jamFx = 0;
   }
   /** Tarnpanzer: nur anvisierbar, wenn aufgedeckt (Endboss mit Tarnfeld: nur während er getarnt ist) */
@@ -8705,11 +8707,13 @@ class Enemy {
     let move = this.stunT > 0 ? 0 : this.speed * (1 - this.slow) * dt * (this.dashT > 0 ? 6 : 1);
     if (this.stunT > 0) this.stunT -= dt;
     if (this.map.open && !this.flying) { this.moveOpen(move, dt, game); this.smokeIfDamaged(dt, game); return; }
-    const wp = this.wp || this.map.waypoints;
+    const wp = this.wp || this.map.waypoints, L = this.boss || this.chief || this.bdef ? 0 : this.lane || 0;
     while (move > 0 && this.seg < wp.length - 1) {
-      const tg = wp[this.seg + 1], dx = tg.x - this.x, dy = tg.y - this.y, d = Math.hypot(dx, dy);
+      const t0 = wp[this.seg + 1]; let tx = t0.x, ty = t0.y;
+      if (L) { const p0 = wp[this.seg], sx = t0.x - p0.x, sy = t0.y - p0.y, sl = Math.hypot(sx, sy) || 1; tx -= sy / sl * L; ty += sx / sl * L; }
+      const dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy);
       if (d > 0.001) { const a = Math.atan2(dy, dx); let df = ((a - this.angle + Math.PI) % TAU + TAU) % TAU - Math.PI; this.angle += clamp(df, -10 * dt, 10 * dt); }
-      if (d <= move) { this.x = tg.x; this.y = tg.y; move -= d; this.traveled += d; this.seg++; }
+      if (d <= move) { this.x = tx; this.y = ty; move -= d; this.traveled += d; this.seg++; }
       else { this.x += dx / d * move; this.y += dy / d * move; this.traveled += move; move = 0; }
     }
     if (this.map.open) this.traveled = 1e5 - Math.hypot(this.map.goal.x - this.x, this.map.goal.y - this.y);
@@ -8721,7 +8725,7 @@ class Enemy {
     const m = this.map;
     if (!this.tgt) this.tgt = { c: m.gate.c, r: m.gate.r };
     while (move > 0 && this.alive) {
-      const tx = (this.tgt.c + 0.5) * T, ty = (this.tgt.r + 0.5) * T, dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy);
+      const L = this.boss || this.chief || this.bdef ? 0 : this.lane || 0, tx = (this.tgt.c + 0.5) * T - (this.pdr || 0) * L, ty = (this.tgt.r + 0.5) * T + (this.pdc || 0) * L, dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy);
       if (d > 0.001) { const a = Math.atan2(dy, dx); let df = ((a - this.angle + Math.PI) % TAU + TAU) % TAU - Math.PI; this.angle += clamp(df, -10 * dt, 10 * dt); }
       if (d <= move) {
         this.x = tx; this.y = ty; move -= d; this.traveled += d;
@@ -13278,16 +13282,19 @@ float twF(vec3 p) { return twN(p) * 0.55 + twN(p * 2.03 + 3.1) * 0.3 + twN(p * 4
     const mode = cfg.mon === 'fly' ? 'FLY' : cfg.mon === 'jelly' ? 'JELLY' : 'WALK';
     const U = { uGait: { value: 0 }, uAmp: { value: cfg.amp || 0.12 }, uGlow: { value: cfg.glow || 1.5 },
       uUp: { value: new THREE.Vector3().fromArray(g.u) }, uFwd: { value: new THREE.Vector3().fromArray(g.f) }, uLat: { value: new THREE.Vector3().fromArray(g.l) },
-      uMn: { value: new THREE.Vector3().fromArray(g.mn) }, uMx: { value: new THREE.Vector3().fromArray(g.mx) } };
+      uMn: { value: new THREE.Vector3().fromArray(g.mn) }, uMx: { value: new THREE.Vector3().fromArray(g.mx) },
+      uWound: { value: 0 }, uWSeed: { value: Math.random() * 40 } };
+    mat.userData.uWound = U.uWound;
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = '#define MON_' + mode + '\n' + sh.vertexShader.replace('#include <common>', `#include <common>
-        uniform float uGait, uAmp; uniform vec3 uUp, uFwd, uLat, uMn, uMx;`).replace('#include <begin_vertex>', `#include <begin_vertex>
+        uniform float uGait, uAmp; uniform vec3 uUp, uFwd, uLat, uMn, uMx; varying vec3 vMonN;`).replace('#include <begin_vertex>', `#include <begin_vertex>
         {
           vec3 rg = max(uMx - uMn, vec3(1e-4));           // Ausdehnung: x = oben, y = vorne, z = seitlich
           float hU = (dot(transformed, uUp) - uMn.x) / rg.x; // 0 = Boden, 1 = Scheitel
           float fF = (dot(transformed, uFwd) - uMn.y) / rg.y * 2.0 - 1.0;
           float lL = (dot(transformed, uLat) - uMn.z) / rg.z * 2.0 - 1.0;
+          vMonN = vec3(hU, fF, lL);                         // Körperkoordinaten für Wunden (unabhängig von Modellgröße)
         #ifdef MON_WALK
           float leg = 1.0 - smoothstep(0.0, 0.42, hU);
           float side = clamp(lL * 6.0, -1.0, 1.0);
@@ -13314,9 +13321,29 @@ float twF(vec3 p) { return twN(p) * 0.55 + twN(p * 2.03 + 3.1) * 0.3 + twN(p * 4
           transformed += hz * dome * sin(uGait * 1.6) * 0.05;
         #endif
         }`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uGlow;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+uniform float uGlow, uWound, uWSeed; varying vec3 vMonN; float mnWet = 0.0;
+float mnH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float mnN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(mnH(i), mnH(i + vec3(1, 0, 0)), f.x), mix(mnH(i + vec3(0, 1, 0)), mnH(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(mnH(i + vec3(0, 0, 1)), mnH(i + vec3(1, 0, 1)), f.x), mix(mnH(i + vec3(0, 1, 1)), mnH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.3 + 7.7) * 0.15; }`)
         .replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.22)) * 1.05;`)
+        diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.22)) * 1.05;
+        if (uWound > 0.01) {
+          // Wunden: je weniger Leben, desto mehr aufgerissene, nass glänzende Stellen; darunter herablaufendes Blut und Spritzer
+          vec3 q = vMonN * vec3(6.0, 4.2, 4.2) + uWSeed;
+          float n = mnF(q), th = 0.8 - 0.34 * uWound;
+          float wm = smoothstep(th, th + 0.045, n), core = smoothstep(th + 0.06, th + 0.15, n);
+          float run = smoothstep(th - 0.1, th, mnF(q + vec3(0.32, 0.0, 0.0))) * smoothstep(0.62, 0.7, mnN(vec3(vMonN.x * 2.0, vMonN.y * 26.0, vMonN.z * 26.0) + uWSeed)) * uWound;
+          float spk = step(0.975 - 0.05 * uWound, mnH(floor(vMonN * 40.0) + uWSeed)) * smoothstep(0.35, 0.6, uWound);
+          float bl = clamp(max(wm, max(run * 0.85, spk)), 0.0, 1.0);
+          vec3 flesh = mix(vec3(0.11, 0.008, 0.006), vec3(0.34, 0.02, 0.015), core) * (1.0 - 0.45 * (wm - core));
+          diffuseColor.rgb = mix(diffuseColor.rgb, flesh, bl * 0.94);
+          mnWet = bl;
+        }`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor, 0.2, mnWet);`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         {
           vec3 dc = diffuseColor.rgb; float mxc = max(max(dc.r, dc.g), dc.b), mnc = min(min(dc.r, dc.g), dc.b);
@@ -18302,6 +18329,7 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
           }
           else if (!game.paused) o.gait += dt * o.cfg.gait * (e.stunT > 0 ? 0.12 : 1 - Math.min(0.8, (e.slow || 0) * 0.8));
           for (const u of o.monU) u.value = o.gait;
+          { const wv = clamp(1 - e.hpShown / e.maxHp, 0, 1); for (const mt of o.mats) if (mt.userData.uWound) mt.userData.uWound.value = wv; }   // Wunden wachsen mit dem Schaden
           const g = o.gait, sz = o.cfg.size;
           if (o.cfg.mon === 'fly') { y += Math.sin(g + 1.2) * 0.05; rz = Math.sin(ph * 0.33) * 0.06; }
           else if (o.cfg.mon === 'jelly') { y += Math.sin(g * 0.8) * 0.06; rx = Math.sin(g * 0.5) * 0.05; }
