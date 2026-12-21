@@ -192,6 +192,9 @@
   .shop-item.selected{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 22px rgba(226,172,78,.3)}
   .shop-item.cant{opacity:.45;filter:grayscale(.6)}
   .shop-item canvas{width:50px;height:50px;flex:none;border-radius:10px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c) 34%,#463d31),#15120e 80%)}
+  .shop-item .sh-ic{position:relative;flex:none;line-height:0}
+  .shop-item .sh-em{position:absolute;right:-5px;bottom:-4px;width:21px;height:21px;border-radius:50%;background:#15120e;border:2px solid var(--c);display:grid;place-items:center;box-shadow:0 0 7px color-mix(in srgb,var(--c) 55%,transparent);line-height:0}
+  .shop-item .sh-em .gi{width:13px;height:13px;vertical-align:0}
   .shop-item .txt{display:flex;flex-direction:column;min-width:0}
   .shop-item .nm{font-weight:900;font-size:15px;letter-spacing:.02em}
   .shop-item .role{font-size:11px;color:var(--muted);font-weight:600}
@@ -447,7 +450,8 @@
   .level-info .li-t b{font-size:17px}
   .level-info .li-t p{color:#dacfba;font-size:13px;margin-top:2px}
   .tw{display:flex;gap:5px;flex-wrap:wrap}
-  .tw img{width:42px;height:42px;border-radius:9px;background:radial-gradient(circle at 40% 35%,#3a5a3a,#1d2e1f)}
+  .tw img,.tw .ti-ph{width:42px;height:42px;border-radius:9px;background:radial-gradient(circle at 40% 35%,#3a5a3a,#1d2e1f)} .ti-ph{display:inline-block;vertical-align:middle}
+  .rgroup h4 .ti-ph{width:34px;height:34px;border-radius:8px;background:radial-gradient(circle at 40% 35%,#3a5a3a,#1d2e1f)}
   .daily{display:flex;gap:14px;align-items:center;padding:9px;border-radius:16px;border:2px solid rgba(90,190,255,.35);width:100%;text-align:left;margin-bottom:12px;
     background:linear-gradient(90deg,rgba(131,107,80,.32),rgba(40,33,24,.45))}
   .daily.selected{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 24px rgba(226,172,78,.25)}
@@ -824,7 +828,7 @@
     .level-info{margin-top:8px;padding:8px 10px;gap:8px}
     .level-info .li-t{min-width:0}
     .level-info .li-t b{font-size:15px}
-    .tw img{width:32px;height:32px}
+    .tw img,.tw .ti-ph{width:32px;height:32px}
     .maps{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
     .map-card .nm{font-size:14px}
     .research-grid,.ach-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
@@ -6901,6 +6905,16 @@ const CONFIG = {
       path: [[-1, 1], [3, 1], [3, 10], [6, 10], [6, 1], [9, 1], [9, 10], [12, 10], [12, 1], [15, 1], [15, 10], [18, 10], [18, 5]] },
     { id: 'sonnenkern', name: 'Sonnenkern', desc: 'Das letzte Gefecht um das Herz der Sonnenwacht.', look: 'night', biome: 'ash',
       path: [[-1, 6], [3, 6], [3, 1], [8, 1], [8, 10], [13, 10], [13, 1], [18, 1], [18, 10], [16, 10], [16, 4], [11, 4]] },
+    // mehrere Tore (paths: weitere Wege vom linken Rand; die Bestien verteilen sich reihum auf die Tore)
+    { id: 'zwillingstor', name: 'Zwillingstor', desc: 'Zwei Tore, ein Kern: zwei Ströme treffen sich in der Mitte.', look: 'dusk', scene: 'bastion',
+      path: [[-1, 2], [5, 2], [5, 5], [11, 5], [11, 8], [16, 8], [16, 5], [19, 5]],
+      paths: [[[-1, 10], [7, 10], [7, 8], [11, 8], [16, 8], [16, 5], [19, 5]]] },
+    { id: 'gabelfront', name: 'Gabelfront', desc: 'Zwei Tore, zwei Kerne: jede Seite braucht ihre eigene Abwehr.', look: 'night', scene: 'bastion',
+      path: [[-1, 2], [6, 2], [6, 4], [12, 4], [12, 2], [19, 2]],
+      paths: [[[-1, 9], [4, 9], [4, 7], [10, 7], [10, 10], [15, 10], [15, 8], [19, 8]]] },
+    { id: 'dreizack', name: 'Dreizack', desc: 'Drei Tore, ein Kern: die Brut kommt von überall zugleich.', look: 'golden', biome: 'autumn', scene: 'bastion',
+      path: [[-1, 1], [9, 1], [9, 5], [14, 5], [14, 6], [19, 6]],
+      paths: [[[-1, 6], [5, 6], [5, 4], [9, 4], [9, 5], [14, 5], [14, 6], [19, 6]], [[-1, 10], [11, 10], [11, 8], [14, 8], [14, 6], [19, 6]]] },
   ],
 
   /* ---------------- STERNE, FORSCHUNG, TAGESMISSION ----------------
@@ -7182,13 +7196,13 @@ const CONFIG = {
     { map: 'kernschmelze',   waves: 30, hpMul: 1.5,  money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 2, shield: 3, intro: 'Das Finale. Drei Kolosse und alles dazwischen.' },
     // Bonus-Kapitel Wetterfront
     { map: 'regenwerk',      waves: 20, hpMul: 1.2,  money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 7, intro: 'Bonus-Kapitel Wetterfront! Gewitterregen: Blitzspulen machen +25 % Schaden, Plasma brennt schwächer.' },
-    { map: 'gletscherpass',  waves: 22, hpMul: 1.3,  money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 6, intro: 'Schneetreiben: Bodenbestien kommen langsamer voran und das Frostfeld reicht weiter.' },
+    { map: 'zwillingstor',  waves: 22, hpMul: 1.15,  money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 6, intro: 'Neu: Zwei Tore! Die Brut kommt oben und unten herein und vereint sich in der Mitte. Stell Türme an den Treffpunkt.' },
     { map: 'duenenmeer',     waves: 24, hpMul: 1.22, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, intro: 'Sandsturm: Alle Türme sehen 10 % weniger weit, aber Flieger kämpfen gegen den Wind.' },
     { map: 'staudamm',              waves: 24, hpMul: 1.2, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 6, intro: 'Regen über dem Staudamm: Blitzspulen sind hier Gold wert.' },
-    { map: 'flussdelta',            waves: 24, hpMul: 1.25, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 6, intro: 'Viele Kehren – Türme in den Ecken treffen zweimal.' },
+    { map: 'gabelfront',            waves: 24, hpMul: 1.1, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 6, intro: 'Zwei Tore, zwei Kerne: beide Seiten brauchen eine eigene Abwehr. Was durchkommt, kostet Leben.' },
     { map: 'eisfeld',               waves: 24, hpMul: 1.1, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster', 'wall'], splitter: 4, shield: 6, intro: 'Offenes Eis: Baue mit Bollwerken ein Labyrinth zwischen den Felsriegeln.' },
     { map: 'oase',                  waves: 25, hpMul: 1.25, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 6, intro: 'Sandsturm an der Oase – stell die Türme näher an den Weg.' },
-    { map: 'sonnental_sturm',       waves: 26, hpMul: 1.45, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 5, intro: 'Das alte Sonnental, diesmal im Sturm. Die Bestien sind viel zäher geworden.' },
+    { map: 'dreizack',       waves: 26, hpMul: 1.25, money: 280, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 4, shield: 5, intro: 'Drei Tore, ein Kern: die Brut kommt von überall zugleich. Baue am Zusammenfluss.' },
     { map: 'wendeltreppe',          waves: 26, hpMul: 1.4, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, intro: 'Ein langer Wendelpfad im Schnee. Frostfelder reichen hier weiter.' },
     { map: 'blitzschlag',           waves: 26, hpMul: 1.45, money: 300, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, intro: 'Kapitel-Finale: kurzer Weg, schweres Gewitter. Jeder Turm zählt!' },
     { map: 'kraterrand',            waves: 26, hpMul: 1.45, money: 290, towers: ['blaster', 'cannon', 'frost', 'laser', 'flak', 'tesla', 'rocket', 'pulse', 'plasma', 'rail', 'booster'], splitter: 3, shield: 5, healer: 9, stealth: 12, jammer: 14, intro: 'Kapitel 3 – Schrottwüste. Heilquallen und Schleicher kommen früher, und neu sind Kristallstörer: Sie legen Türme kurz lahm.' },
@@ -8183,9 +8197,10 @@ class GameMap {
     this.def = def;
     this.cells = Array.from({ length: ROWS }, () => Array(COLS).fill('grass'));
     if (def.open) { this.initOpen(def); return; }
-    const p = def.path;
-    for (let i = 0; i < p.length - 1; i++) {
-      let [c, r] = p[i]; const [c2, r2] = p[i + 1];
+    // mehrere Wege (paths): weitere Tore am linken Rand, die Wege dürfen sich vereinen oder zu eigenen Kernen führen
+    const P = [def.path].concat(def.paths || []), p = def.path;
+    for (const pp of P) for (let i = 0; i < pp.length - 1; i++) {
+      let [c, r] = pp[i]; const [c2, r2] = pp[i + 1];
       const dc = Math.sign(c2 - c), dr = Math.sign(r2 - r);
       for (;;) {
         if (c >= 0 && c < COLS && r >= 0 && r < ROWS) this.cells[r][c] = 'path';
@@ -8202,9 +8217,12 @@ class GameMap {
       }
       if (near) this.cells[r][c] = 'build';
     }
-    this.waypoints = p.map(([c, r]) => ({ x: (c + 0.5) * T, y: (r + 0.5) * T }));
+    this.routes = P.map(pp => pp.map(([c, r]) => ({ x: (c + 0.5) * T, y: (r + 0.5) * T })));
+    this.waypoints = this.routes[0];
     this.goal = this.waypoints[this.waypoints.length - 1];
     this.entry = { x: 0, y: this.waypoints[0].y };
+    this.entries = this.routes.map(w => ({ x: 0, y: w[0].y })); this.entryRows = P.map(pp => pp[0][1]);
+    this.goals = []; for (const w of this.routes) { const g = w[w.length - 1]; if (!this.goals.some(q => q.x === g.x && q.y === g.y)) this.goals.push(g); }
     const rnd = seededRandom(hashStr(def.id));
     this.decor = [];
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
@@ -8218,13 +8236,13 @@ class GameMap {
     // Straßenlaternen: an den Außenseiten der Kurven und regelmäßig entlang langer Geraden
     this.lamps = [];
     const addLamp = (x, y) => { if (x > 8 && x < W - 8 && y > 8 && y < H - 8 && !this.lamps.some(l => dist2(l.x, l.y, x, y) < (T * 2.2) ** 2)) this.lamps.push({ x, y }); };
-    for (let i = 1; i < p.length - 1; i++) {
+    for (const p of P) for (let i = 1; i < p.length - 1; i++) {
       const [a, b, n] = [p[i - 1], p[i], p[i + 1]];
       const d1 = [Math.sign(b[0] - a[0]), Math.sign(b[1] - a[1])], d2 = [Math.sign(n[0] - b[0]), Math.sign(n[1] - b[1])];
       const ox = d1[0] - d2[0], oy = d1[1] - d2[1];  // nach außen
       addLamp((b[0] + 0.5) * T + ox * T * 0.52, (b[1] + 0.5) * T + oy * T * 0.52);
     }
-    for (let i = 0; i < p.length - 1; i++) {
+    for (const p of P) for (let i = 0; i < p.length - 1; i++) {
       const [a, b] = [p[i], p[i + 1]], len = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]);
       const dx = Math.sign(b[0] - a[0]), dy = Math.sign(b[1] - a[1]);
       for (let k = 3; k < len - 1; k += 4) {
@@ -8245,6 +8263,7 @@ class GameMap {
     for (const [c1, r1, c2, r2] of def.rocks || []) for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) { this.cells[r][c] = 'rock'; this.rocks.push({ c, r }); }
     this.waypoints = [{ x: -0.5 * T, y: (er + 0.5) * T }, { x: (gc + 0.5) * T, y: (gr + 0.5) * T }];
     this.goal = this.waypoints[1]; this.entry = { x: 0, y: this.waypoints[0].y };
+    this.routes = [this.waypoints]; this.entries = [this.entry]; this.goals = [this.goal]; this.entryRows = [er];
     this.decor = []; this.lamps = [];
     this.blocked = new Uint8Array(COLS * ROWS);
     for (const k of this.rocks) this.blocked[k.r * COLS + k.c] = 1;
@@ -8363,7 +8382,7 @@ function renderBackground(c, map) {
   }
   // 2) Straße mit Bordstein (eingelassen, mit Innenschatten)
   const wp = map.waypoints;
-  const line = ctx2 => { ctx2.beginPath(); ctx2.moveTo(wp[0].x - T, wp[0].y); for (const p of wp) ctx2.lineTo(p.x, p.y); };
+  const line = ctx2 => { ctx2.beginPath(); for (const w of map.routes || [wp]) { ctx2.moveTo(w[0].x - T, w[0].y); for (const p of w) ctx2.lineTo(p.x, p.y); } };
   c.lineJoin = 'round'; c.lineCap = 'butt';
   c.save(); c.translate(4, 6); line(c); c.strokeStyle = 'rgba(10,25,8,0.35)'; c.lineWidth = T * 1.02; c.stroke(); c.restore();
   line(c); c.strokeStyle = '#b4b7af'; c.lineWidth = T * 0.98; c.stroke();
@@ -8471,7 +8490,9 @@ class Enemy {
     this.reward = Math.max(1, Math.round(cfg.reward * (1 + wcfg.rewardGrowth * (waveNum - 1)) * d.rewardMul * (game.rewardMul || 1)));
     this.radius = cfg.radius * T;
     this.flying = !!cfg.flying; this.boss = !!cfg.boss;
-    const wp = this.map.waypoints;
+    // mehrere Tore: reihum auf die Wege verteilen
+    const RT = this.map.routes; this.ri = RT && RT.length > 1 && game.nextRoute ? game.nextRoute() : 0;
+    const wp = this.wp = RT ? RT[this.ri] : this.map.waypoints;
     this.x = wp[0].x; this.y = wp[0].y; this.seg = 0; this.traveled = 0; this.angle = 0;
     this.slow = 0; this.slowTimer = 0; this.hitFlash = 0;
     this.maxShield = cfg.shield ? Math.round(this.maxHp * cfg.shield) : 0; this.shield = this.maxShield; this.shieldT = 0;
@@ -8548,7 +8569,7 @@ class Enemy {
     let move = this.stunT > 0 ? 0 : this.speed * (1 - this.slow) * dt;
     if (this.stunT > 0) this.stunT -= dt;
     if (this.map.open && !this.flying) { this.moveOpen(move, dt, game); this.smokeIfDamaged(dt, game); return; }
-    const wp = this.map.waypoints;
+    const wp = this.wp || this.map.waypoints;
     while (move > 0 && this.seg < wp.length - 1) {
       const tg = wp[this.seg + 1], dx = tg.x - this.x, dy = tg.y - this.y, d = Math.hypot(dx, dy);
       if (d > 0.001) { const a = Math.atan2(dy, dx); let df = ((a - this.angle + Math.PI) % TAU + TAU) % TAU - Math.PI; this.angle += clamp(df, -10 * dt, 10 * dt); }
@@ -10069,6 +10090,7 @@ class Game {
     this.waveLog = {}; this.dmgSrc = null; this.soldTowers = [];   // Statistik: pro Welle Schaden/Abschüsse je Quelle
   }
 
+  nextRoute() { this._rr = ((this._rr || 0) + 1) % this.map.routes.length; return this._rr; }
   sfx(name, x) { if (!this.demo) { SFX.panX = typeof x === 'number' && isFinite(x) ? Math.max(-1, Math.min(1, x / (COLS * T) * 2 - 1)) * 0.5 : 0; SFX.play(name); SFX.panX = 0; Haptics.fx(name); } }
   spawnHero() { this.hero = new Hero(this); return this.hero; }
   shakeIt(a) {
@@ -10446,7 +10468,7 @@ class Game {
       // Brutsack zerfällt in kleine, schnelle Teile an derselben Stelle des Weges
       for (let i = 0; i < nSplit; i++) {
         const m = new Enemy('mini', e.wave ? e.wave.number : this.waveNumber, this);
-        Object.assign(m, { x: e.x + (Math.random() - 0.5) * T * 0.3, y: e.y + (Math.random() - 0.5) * T * 0.3, seg: e.seg, traveled: e.traveled - i * 4, angle: e.angle, tgt: e.tgt ? { ...e.tgt } : null, pdc: e.pdc, pdr: e.pdr, wave: e.wave });
+        Object.assign(m, { x: e.x + (Math.random() - 0.5) * T * 0.3, y: e.y + (Math.random() - 0.5) * T * 0.3, seg: e.seg, traveled: e.traveled - i * 4, angle: e.angle, wp: e.wp, ri: e.ri, tgt: e.tgt ? { ...e.tgt } : null, pdc: e.pdc, pdr: e.pdr, wave: e.wave });
         m.speed *= 0.9 + i * 0.08;
         if (e.wave) e.wave.alive++;
         this.enemies.push(m);
@@ -10608,7 +10630,7 @@ class Game {
     this.floatText(e.x - 30, e.y - 24, '-' + lost + ' ❤', '#ff6b6b', 16);
     // der Sonnenkern zuckt getroffen zusammen: roter Schlag und Druckring am Kern
     this.coreHit = Math.min(1.5, (this.coreHit || 0) + 0.8 + Math.min(0.6, lost * 0.1));
-    if (this.map && this.map.goal) { const G = this.map.goal; this.particles.ring(G.x, G.y, T * 1.5, '#ff3a2a', 0.55); this.particles.flash(G.x, G.y, T * 1.4, '#ff5a3a', 0.25); }
+    if (this.map && this.map.goal) { const G = e.wp ? e.wp[e.wp.length - 1] : this.map.goal; this.particles.ring(G.x, G.y, T * 1.5, '#ff3a2a', 0.55); this.particles.flash(G.x, G.y, T * 1.4, '#ff5a3a', 0.25); }
     if (e.gold) this.floatText(e.x - 40, e.y - 44, 'Beute entkommen', '#e0b050', 14);
     if (e.chief && !this.demo) this.banner = { text: '⚠ ' + e.chief.name.toUpperCase() + ' IST DURCHGEBROCHEN', sub: '−' + lost + ' Leben', life: 2.6, max: 2.6, boss: true };
     this.shakeIt(5);
@@ -12816,8 +12838,10 @@ const R3D = {
       try { this.glb.flak_aa = this.makeFlakModel(); } catch (e) { console.warn('Flak-Modell', e); }
       this.modelsReady = true;
       if (this.world && this.map) {
-        if (this.glb.sg_portal && this.portal && !this.portal.glb) { this.world.remove(this.portal.g); this.buildPortal(this.world, this.map); }
-        if (this.glb.sg_kern && this.core && !this.core.glb) { this.world.remove(this.core.g); this.buildCore(this.world, this.map); }
+        if ((this.glb.sg_portal && this.portal && !this.portal.glb) || (this.glb.sg_kern && this.core && !this.core.glb)) {
+          for (const q of (this.portals || []).concat(this.cores || [])) this.world.remove(q.g);
+          this.buildGates(this.world, this.map);
+        }
       }
       // vorhandene Gegner neu aufbauen, Vorschaubilder neu rendern
       this.enemyTemplates = {}; this.enemyIcons = null; this.towerTemplates = {}; this.ghostKey = null; this.warmGrp = null;
@@ -12829,7 +12853,20 @@ const R3D = {
       this.menuHero();
       for (const [t, c] of Object.entries(this.ENEMY_MODELS)) if (this.glb[c.glb]) { const tp = this.enemyModel(t); ENEMY_Z[t] = c.y + (tp.userData.height || 0.4) * 0.62; }
       if (typeof UI !== 'undefined' && game && !game.selectedTower && !game.placingType) UI.renderInfo();
+      this.warmIcons();
     });
+  },
+  /** Bestien-Bilder für die Legende nach und nach im Leerlauf rendern (wärmt dabei auch die Bestien-Shader vor):
+      der Klick auf „Level starten“ muss das dann nicht mehr alles auf einmal erledigen */
+  warmIcons() {
+    const todo = Object.keys(CONFIG.enemies).filter(k => !CONFIG.enemies[k].hidden);
+    const step = () => {
+      const k = todo.shift(); if (!k) return;
+      this.enemyIcons = this.enemyIcons || {};
+      if (!this.enemyIcons[k]) { try { const c = document.createElement('canvas'); c.width = c.height = 136; this.enemyIcon(k, c); this.enemyIcons[k] = c; } catch (e) {} }
+      const ri = window.requestIdleCallback; if (ri) ri(step, { timeout: 600 }); else setTimeout(step, 90);
+    };
+    setTimeout(step, 400);
   },
   /** Lackierung: Farbe der Textur durch den Lack ersetzen, Helligkeit (Details, Schmutz, Kanten) bleibt erhalten */
   towerSkin(mat, sk) {
@@ -13533,7 +13570,7 @@ const R3D = {
     const W3 = this.world = new THREE.Group(); this.scene.add(W3);
     this.routeMesh = null;
     const rnd = seededRandom(hashStr(map.def.id) + 11), hw = COLS / 2, hh = ROWS / 2;
-    const isPath = (c, r) => map.isPath(c, r) || (r === map.def.path[0][1] && c < 0);
+    const isPath = (c, r) => map.isPath(c, r) || (c < 0 && (map.entryRows || [map.def.path[0][1]]).includes(r));
     const p0 = map.def.path[0];
 
     // ---- Gelände: großes Feld mit Hügeln außerhalb des Spielbretts ----
@@ -13545,7 +13582,7 @@ const R3D = {
     const hBase = (x, z) => {
       const dx = Math.max(0, Math.abs(x) - hw - 9), dz = Math.max(0, Math.abs(z) - hh - 7.5);
       let d = Math.hypot(dx, dz);
-      if (Math.abs(z - (p0[1] + 0.5 - hh)) < 1.6 && x < 0) d = Math.min(d, Math.max(0, Math.abs(z - (p0[1] + 0.5 - hh)) - 0.8));
+      { const ed = this.entryDZ(map, z); if (ed < 1.6 && x < 0) d = Math.min(d, Math.max(0, ed - 0.8)); }
       if (d <= 0) return 0;
       // Grate: scharfe Kämme (1 − |welle|), wachsen erst mit Abstand zum Brett
       const ra = Math.sin(x * 0.43 + Math.sin(z * 0.29) * 1.8) * Math.cos(z * 0.39 + Math.sin(x * 0.23) * 1.4), ridge = 1 - Math.sqrt(ra * ra + 0.035);   // weich gerundeter Grat (keine Treppchen-Kante im Gitter)
@@ -13556,7 +13593,7 @@ const R3D = {
       const x = pos.getX(i), z = pos.getZ(i);
       const dx = Math.max(0, Math.abs(x) - hw - 9), dz = Math.max(0, Math.abs(z) - hh - 7.5);
       let d = Math.hypot(dx, dz);
-      if (Math.abs(z - (p0[1] + 0.5 - hh)) < 1.6 && x < 0) d = Math.min(d, Math.max(0, Math.abs(z - (p0[1] + 0.5 - hh)) - 0.8)); // Zufahrt flach halten
+      { const ed = this.entryDZ(map, z); if (ed < 1.6 && x < 0) d = Math.min(d, Math.max(0, ed - 0.8)); } // Zufahrt flach halten
       pos.setY(i, hAt(x, z));
       const n = 0.5 + 0.5 * noise(x * 1.7, z * 1.9), far = Math.min(1, d * 0.06);
       cols[i * 3] = 0.86 + n * 0.18 - far * 0.12; cols[i * 3 + 1] = 0.9 + n * 0.12 - far * 0.05; cols[i * 3 + 2] = 0.8 + n * 0.1 - far * 0.08;
@@ -13645,7 +13682,7 @@ const R3D = {
     }
     // Umgebung außerhalb des Bretts: Waldrand, Felsen und große Solarfelder
     const outside = (x, z, m) => Math.abs(x) > hw + m || Math.abs(z) > hh + m;
-    const nearEntry = (x, z) => x < -hw + 0.5 && Math.abs(z - (p0[1] + 0.5 - hh)) < 2.2;
+    const nearEntry = (x, z) => x < -hw + 0.5 && this.entryDZ(map, z) < 2.2;
     for (let i = 0; i < (SC === 'gewoelbe' ? 0 : 900); i++) {
       const x = (rnd() - 0.5) * 70, z = (rnd() - 0.5) * 48;
       if (!outside(x, z, 0.7) || nearEntry(x, z) || this.lmBlocked(map, x, z, 0.4)) continue;
@@ -13750,9 +13787,8 @@ const R3D = {
       this.scorchMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(96 * 3), 3);
       W3.add(this.scorchMesh);
     }
-    // ---- Eingang (Schrott-Portal) und Ziel (Solarkern) ----
-    this.buildPortal(W3, map);
-    this.buildCore(W3, map);
+    // ---- Eingang (Schrott-Portal) und Ziel (Solarkern) – bei mehreren Wegen je Tor ein Portal und je Ziel ein Kern ----
+    this.buildGates(W3, map);
 
     if (map.open) this.buildOpenFloor(W3, map);
     // ---- Interface-Elemente in der Welt ----
@@ -13887,7 +13923,7 @@ const R3D = {
     this.puddles = null;
     const freeOut = (x, z, m = 0.7) => {
       if (!(Math.abs(x) > hw + m || Math.abs(z) > hh + m) || this.lmBlocked(map, x, z, 0.3)) return false;
-      if (x < -hw + 0.5 && Math.abs(z - (p0[1] + 0.5 - hh)) < 2.4) return false;
+      if (x < -hw + 0.5 && this.entryDZ(map, z) < 2.4) return false;
       if (this.inKeep(x, z, 0.2)) return false;
       return true;
     };
@@ -14944,7 +14980,7 @@ const R3D = {
   /** Umgebung: gotische Kulisse (Wehrmauer, Bastionen, Dom-Manufaktur, Ruinen) und Schrotthaufen am Portal */
   buildProps(W3, map, rnd) {
     const M = this.M, hw = COLS / 2, hh = ROWS / 2, d = new THREE.Object3D(), p0 = map.def.path[0], last = map.def.path[map.def.path.length - 1];
-    const isP = (c, r) => map.isPath(c, r) || (r === p0[1] && c < 0);
+    const isP = (c, r) => map.isPath(c, r) || (c < 0 && (map.entryRows || [p0[1]]).includes(r));
     const nearPath = (x, z, m) => { const c0 = Math.floor(x + hw), r0 = Math.floor(z + hh); for (let dc = -2; dc <= 2; dc++) for (let dr = -2; dr <= 2; dr++) { const c = c0 + dc, r = r0 + dr; if (isP(c, r) && Math.abs(c + 0.5 - hw - x) < 0.5 + m && Math.abs(r + 0.5 - hh - z) < 0.5 + m) return true; } return false; };
     const coreX = last[0] + 0.5 - hw, coreZ = last[1] + 0.5 - hh;
     this.buildScene(W3, map, rnd, { nearPath, coreX, coreZ, p0 });
@@ -15173,7 +15209,7 @@ const R3D = {
       this.gothicBanner(W3, b, x + dx * (r * 1.09 + 0.02), h - 0.42, z + dz * (r * 1.09 + 0.02), Math.atan2(dx, dz), 1.25);
     };
     for (const [x, z] of [[-13.6, -hh - 1.0], [13.6, -hh - 1.0], [-13.6, hh + 2.6], [13.6, hh + 2.6]]) {
-      if (nearPath(x, z, 1.4) || (x < 0 && Math.abs(z - entryZ) < 2.6) || Math.hypot(x - coreX, z - coreZ) < 3) continue;
+      if (nearPath(x, z, 1.4) || (x < 0 && this.entryDZ(map, z) < 2.6) || Math.hypot(x - coreX, z - coreZ) < 3) continue;
       tower(x, z);
     }
     // ---- Dom-Manufaktur hinter dem Sonnenfeld ----
@@ -15238,7 +15274,7 @@ const R3D = {
       if (Math.abs(x) < hw + 1.3 && Math.abs(z) < hh + 1.3) continue;
       if (z < -hh - 1.4 && Math.abs(x) < 15.5) continue;
       if (x > hw + 1.3 && x < hw + 6.2 && Math.abs(z) < 5.6) continue;
-      if (x < -hw + 0.5 && Math.abs(z - entryZ) < 2.6) continue;
+      if (x < -hw + 0.5 && this.entryDZ(map, z) < 2.6) continue;
       if (Math.hypot(x - coreX, z - coreZ) < 2.6 || towers.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 2.2)) continue;
       nR++;
       const k = R2(), ry = R2() * TAU, cs = Math.cos(ry), sn = -Math.sin(ry);
@@ -16830,9 +16866,13 @@ const R3D = {
       const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), 400);
       m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(400 * 3), 3);
       m.frustumCulled = false; m.renderOrder = 5; m.count = 0; this.world.add(m); this.flowMesh = m; this.flowMap = map;
-      const pts = map.waypoints.map(p => [this.X(p.x), this.Z(p.y)]), seg = []; let L = 0;
-      for (let i = 1; i < pts.length; i++) { const dx = pts[i][0] - pts[i - 1][0], dz = pts[i][1] - pts[i - 1][1], l = Math.hypot(dx, dz); if (l < 1e-3) continue; seg.push({ x: pts[i - 1][0], z: pts[i - 1][1], dx: dx / l, dz: dz / l, l, s0: L }); L += l; }
-      this.flowPath = { seg, L }; this.flowWave = game.waveNumber; this.flowT = this.time;
+      // je Weg eine eigene Pfeilspur (mehrere Tore)
+      this.flowPaths = (map.routes || [map.waypoints]).map(R => {
+        const pts = R.map(p => [this.X(p.x), this.Z(p.y)]), seg = []; let L = 0;
+        for (let i = 1; i < pts.length; i++) { const dx = pts[i][0] - pts[i - 1][0], dz = pts[i][1] - pts[i - 1][1], l = Math.hypot(dx, dz); if (l < 1e-3) continue; seg.push({ x: pts[i - 1][0], z: pts[i - 1][1], dx: dx / l, dz: dz / l, l, s0: L }); L += l; }
+        return { seg, L };
+      });
+      this.flowPath = { seg: this.flowPaths[0].seg, L: Math.max(...this.flowPaths.map(q => q.L)) }; this.flowWave = game.waveNumber; this.flowT = this.time;
     }
     const F = this.flowPath, M = this.flowMesh, now = this.time;
     if (game.waveNumber !== this.flowWave) { this.flowT = now - (this.flowWave === 0 ? 0.3 : 0); this.flowWave = game.waveNumber; }
@@ -16841,14 +16881,17 @@ const R3D = {
     if (A <= 0.001 || !F.seg.length) { M.count = 0; M.visible = false; return; }
     M.visible = true;
     const sp = 0.62, off = (now * 1.8) % sp, d = this._flD || (this._flD = new THREE.Object3D()), col = this._flC || (this._flC = new THREE.Color()), front = pre ? -99 : age * 12;
-    let n = 0, si = 0;
-    for (let s = off; s < F.L && n < 400; s += sp) {
-      while (si < F.seg.length - 1 && s > F.seg[si].s0 + F.seg[si].l) si++;
-      const q = F.seg[si], u = s - q.s0, head = Math.max(0, 1 - Math.abs(front - s) / 1.6);
-      const pulse = 0.5 + 0.5 * Math.sin(s * 2.4 - now * 7), k = A * Math.min(1, s / 0.9, (F.L - s) / 0.9) * (0.35 + 0.45 * pulse + head * 1.3);
+    let n = 0; const usedC = new Set();   // gemeinsame Wegstücke nur einmal bepfeilen
+    for (const FP of this.flowPaths || [F]) { let si = 0; const mine = new Set();
+    for (let s = off; s < FP.L && n < 400; s += sp) {
+      while (si < FP.seg.length - 1 && s > FP.seg[si].s0 + FP.seg[si].l) si++;
+      const q = FP.seg[si], u = s - q.s0, head = Math.max(0, 1 - Math.abs(front - s) / 1.6);
+      { const ck = Math.floor(q.x + q.dx * u + 50) + ',' + Math.floor(q.z + q.dz * u + 50); if (usedC.has(ck)) continue; mine.add(ck); }
+      const pulse = 0.5 + 0.5 * Math.sin(s * 2.4 - now * 7), k = A * Math.min(1, s / 0.9, (FP.L - s) / 0.9) * (0.35 + 0.45 * pulse + head * 1.3);
       d.position.set(q.x + q.dx * u, 0.1, q.z + q.dz * u); d.rotation.set(0, -Math.atan2(q.dz, q.dx), 0); d.scale.setScalar(0.85 + head * 0.35); d.updateMatrix();
       M.setMatrixAt(n, d.matrix); M.setColorAt(n, col.setRGB(0.95 * k, 0.36 * k, 0.07 * k)); n++;   // unter der Sättigung bleiben, sonst bleichen die Pfeile zu Weiß aus
     }
+    for (const k of mine) usedC.add(k); }
     M.count = n; M.instanceMatrix.needsUpdate = true; M.instanceColor.needsUpdate = true;
   },
   updateRoute(map) {
@@ -16911,6 +16954,17 @@ const R3D = {
     const pl = new THREE.PointLight('#ff6a2a', 6, 5, 1.6); pl.position.set(rx + 0.7, cy, 0); g.add(pl);
     this.portal = { g, pl, glb: true, cy, rx, swirl };
   },
+  /** alle Tore und Kerne der Karte (Wege mit mehreren Eingängen/Zielen); this.portal/this.core bleiben das erste */
+  buildGates(W3, map) {
+    const e0 = map.entry, g0 = map.goal; this.portals = []; this.cores = [];
+    try {
+      for (const e of map.entries || [e0]) { map.entry = e; this.buildPortal(W3, map); this.portals.push(this.portal); }
+      for (const g of map.goals || [g0]) { map.goal = g; this.buildCore(W3, map); this.cores.push(this.core); }
+    } finally { map.entry = e0; map.goal = g0; }
+    this.portal = this.portals[0]; this.core = this.cores[0];
+  },
+  /** Abstand (z) zum nächsten Tor-Zugang am linken Rand */
+  entryDZ(map, z) { const hh = ROWS / 2; let d = 1e9; for (const r of map.entryRows || [map.def.path[0][1]]) d = Math.min(d, Math.abs(z - (r + 0.5 - hh))); return d; },
   buildPortal(W3, map) {
     if (this.glb && this.glb.sg_portal) return this.buildPortalGLB(W3, map);
     const M = this.M, x = -COLS / 2 - 0.15, z = map.entry.y / T - ROWS / 2;
@@ -18319,23 +18373,23 @@ const R3D = {
         for (let k = 0; k < 6; k++) { const a = tt * 2.2 + k * 1.05; this.addSmoke(x + Math.cos(a) * 0.55, y0 + 0.12, z + Math.sin(a) * 0.45, 1.1, dc, 0.2 * env); }
       }
     }
-    // Kern-Puls
-    if (this.core) {
+    // Kern-Puls (alle Kerne)
+    for (const CO of this.cores || (this.core ? [this.core] : [])) {
       const pu = 0.5 + 0.5 * Math.sin(this.time * 2.5);
-      const cg = this.core.glb;
+      const cg = CO.glb;
       // Schlussmoment: bei Sieg flammt der Kern auf, bei Niederlage schrumpft er und erlischt
       const F = game.finale && game.state === 'over' ? game.finale : null;
       const dim = F && !F.win ? Math.max(0.04, 1 - Math.max(0, F.t - 0.25) / 1.1) : 1, fl = F && F.win ? Math.max(0, 1 - F.t / 1.8) : 0;
-      const ou = this.core.orb.material.uniforms; if (ou && ou.uDim) ou.uDim.value = dim;   // Modell-Kern: dunkelt ab statt zu schrumpfen (sonst käme die weiße Modellkugel durch)
-      this.core.orb.scale.setScalar((this.core.orb.userData.base || 1) * (1 + pu * (cg ? 0.025 : 0.06)) * (ou && ou.uDim ? 1 : 0.3 + 0.7 * dim) * (1 + fl * 0.2)); this.core.spin.rotation.y = this.time * 0.5;
-      const ch = game.coreHit || 0; if (ch > 0) game.coreHit = Math.max(0, ch - dt * 1.6);
-      this.core.pl.intensity = (6 + pu * 3) * dim * (1 - Math.min(0.6, ch * 0.45) * (0.6 + 0.4 * Math.sin(this.time * 47))) + fl * 16;
-      if (ch > 0.02) this.addGlow(this.core.g.position.x, this.core.orb.position.y, this.core.g.position.z, 0.9 + ch * 0.5, 1, 0.12, 0.06, ch * 1.1);
-      if (this.core.beam) { const bw = dim * (1 + fl * 1.6); this.core.beam.scale.set(bw, 1, bw); this.core.beam.visible = dim > 0.06; }
-      const g = this.core.g.position; this.addGlow(g.x, this.core.orb.position.y, g.z, (cg ? 0.62 + pu * 0.08 : 0.8 + pu * 0.12) * (1 + fl * 1.4), 1, 0.65, 0.2, (cg ? 0.22 : 0.45) * dim + fl * 0.6);
+      const ou = CO.orb.material.uniforms; if (ou && ou.uDim) ou.uDim.value = dim;   // Modell-Kern: dunkelt ab statt zu schrumpfen (sonst käme die weiße Modellkugel durch)
+      CO.orb.scale.setScalar((CO.orb.userData.base || 1) * (1 + pu * (cg ? 0.025 : 0.06)) * (ou && ou.uDim ? 1 : 0.3 + 0.7 * dim) * (1 + fl * 0.2)); CO.spin.rotation.y = this.time * 0.5;
+      const ch = game.coreHit || 0; if (ch > 0 && CO === this.core) game.coreHit = Math.max(0, ch - dt * 1.6);
+      CO.pl.intensity = (6 + pu * 3) * dim * (1 - Math.min(0.6, ch * 0.45) * (0.6 + 0.4 * Math.sin(this.time * 47))) + fl * 16;
+      if (ch > 0.02) this.addGlow(CO.g.position.x, CO.orb.position.y, CO.g.position.z, 0.9 + ch * 0.5, 1, 0.12, 0.06, ch * 1.1);
+      if (CO.beam) { const bw = dim * (1 + fl * 1.6); CO.beam.scale.set(bw, 1, bw); CO.beam.visible = dim > 0.06; }
+      const g = CO.g.position; this.addGlow(g.x, CO.orb.position.y, g.z, (cg ? 0.62 + pu * 0.08 : 0.8 + pu * 0.12) * (1 + fl * 1.4), 1, 0.65, 0.2, (cg ? 0.22 : 0.45) * dim + fl * 0.6);
     }
-    if (this.portal) {
-      const pk = this.portalKick || 0, P = this.portal; this.portalKick = Math.max(0, pk - dt * 2.2);
+    const pk = this.portalKick || 0; this.portalKick = Math.max(0, pk - dt * 2.2);
+    for (const P of this.portals || (this.portal ? [this.portal] : [])) {
       P.pl.intensity = 5 + Math.sin(this.time * 3) * 1.5 + pk * 10;
       if (P.swirl) P.swirl.material.uniforms.uKick.value = pk;
       // Funkenregen aus der Öffnung beim Durchtritt
@@ -18579,6 +18633,14 @@ const R3D = {
     this.grade.uniforms.uRed.value = (Math.max(0, game.flash) + lowL) * (Settings.get('flash') ? 1.6 : 0.45); this.grade.uniforms.uTime.value = this.time;
     this.updateDof(game);
     this.renderer.setClearColor(0x000000, 1);
+    // Ladezeit: beim allerersten Bild (Menü-Hintergrund) die Shader parallel übersetzen lassen statt die Seite dabei einzufrieren –
+    // das Menü ist sofort bedienbar, der Hintergrund blendet ein, sobald alles fertig ist (spätestens nach 6 s wird trotzdem gezeichnet)
+    if (game.demo && !this._warm0 && this.renderer.compileAsync && this.renderer.extensions.has('KHR_parallel_shader_compile')) {
+      this._warm0 = true; this.holdDraw = true; const r = this.renderer, prt = r.getRenderTarget(), done = () => { this.holdDraw = false; };
+      try { r.setRenderTarget(this.composer.readBuffer); Promise.resolve(r.compileAsync(this.scene, this.camera)).then(done, done); } catch (e) { done(); } finally { r.setRenderTarget(prt); }
+      setTimeout(done, 6000);
+    }
+    if (this.holdDraw) return;
     this.composer.render(realDt);
     // Automatische Qualitätsanpassung: läuft es zu langsam, erst AO aus, dann Auflösung senken
     if (realDt > 0) { this._ft = (this._ft || 1 / 60) * 0.97 + Math.min(realDt, 0.1) * 0.03; this._fc = (this._fc || 0) + 1; }   // Sofort-Bild nach Größenänderung (dt 0) nicht mitzählen
@@ -18771,14 +18833,17 @@ function towerNotesBase(type) {
 }
 
 const UI = {
+  /** Erkennungszeichen je Turmart (kleines Abzeichen in Turmfarbe am Shop-Bild) */
+  TOWER_GLYPH: { blaster: 'target', cannon: 'burst', frost: 'snow', wall: 'wall', tesla: 'bolt', rocket: 'rocket', rail: 'scope', booster: 'up', pulse: 'hammer', plasma: 'flame', flak: 'plane', laser: 'spark' },
   init() {
     const shop = $('shop');
     Keys.applyConfig();
     for (const [type, cfg] of Object.entries(CONFIG.towers).sort((a, b) => (a[1].key0 || a[1].key).localeCompare(b[1].key0 || b[1].key))) {
       const b = document.createElement('button');
       b.className = 'shop-item'; b.dataset.type = type; b.style.setProperty('--c', cfg.color);
-      b.innerHTML = `<canvas width="100" height="100"></canvas><span class="txt"><span class="nm">${cfg.name}</span><span class="role">${cfg.role || ''}</span><span class="cost">💰 ${cfg.levels[0].cost}</span></span><span class="key">${cfg.key}</span><span class="mst"></span>`;
-      if (R3D.ok) R3D.towerIcon(type, b.querySelector('canvas'));
+      b.innerHTML = `<span class="sh-ic"><canvas width="100" height="100"></canvas><span class="sh-em"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><use href="#gi-${UI.TOWER_GLYPH[type] || 'target'}"/></svg></span></span><span class="txt"><span class="nm">${cfg.name}</span><span class="role">${cfg.role || ''}</span><span class="cost">💰 ${cfg.levels[0].cost}</span></span><span class="key">${cfg.key}</span><span class="mst"></span>`;
+      // Ladezeit: die Shop-Bilder erst rendern, wenn die echten Modelle da sind (refreshTowerIcons) – vorher wären es Wegwerf-Bilder
+      if (R3D.ok) { if (R3D.modelsReady || !THREE.GLTFLoader) R3D.towerIcon(type, b.querySelector('canvas')); }
       else { const ic = b.querySelector('canvas').getContext('2d'); ic.scale(2, 2); drawTowerShape(ic, type, 25, 24, -Math.PI / 4, 0, 0, 52 / T); }
       b.addEventListener('click', () => this.selectShop(type));
       b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') this.showTooltip(type, b); });
@@ -18983,6 +19048,8 @@ const UI = {
   },
   towerImg(type) {
     this._ti = this._ti || {};
+    // Ladezeit: vor den echten Modellen nur ein Platzhalter (refreshTowerIcons baut das Startmenü danach mit den richtigen Bildern neu)
+    if (!this._ti[type] && R3D.ok && !R3D.modelsReady && THREE.GLTFLoader) return `<span class="ti-ph" title="${CONFIG.towers[type].name}"></span>`;
     if (!this._ti[type]) {
       const c = document.createElement('canvas'); c.width = c.height = 100;
       if (R3D.ok) R3D.towerIcon(type, c); else { const ic = c.getContext('2d'); ic.scale(2, 2); drawTowerShape(ic, type, 25, 24, -Math.PI / 4, 0, 0, 52 / T); }
@@ -19450,6 +19517,8 @@ const UI = {
   renderInfo() {
     const info = $('info');
     if (!game) { info.innerHTML = ''; document.body.classList.remove('sel'); return; }
+    // Hauptmenü: die Seitenleiste ist verdeckt – die Bestien-Bilder entstehen im Leerlauf (R3D.warmIcons) statt beim Start
+    if (game.demo && R3D.ok && !$('startScreen').classList.contains('hidden')) { info.innerHTML = ''; return; }
     const t = game.selectedTower;
     const aim = !t && !game.placingType && game.aimNuke;
     if (t || game.placingType || aim || !game.hero) game.heroSel = false;
