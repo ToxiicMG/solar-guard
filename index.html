@@ -357,6 +357,7 @@
   .pause-info .pi-st{margin-top:4px;display:flex;align-items:center;justify-content:center;gap:3px;flex-wrap:wrap;font-weight:700;color:#cfd8e0}
   .pause-info .pi-st i{font-style:normal;font-size:17px;color:rgba(255,255,255,.16)} .pause-info .pi-st i.on{color:#ffc350;text-shadow:0 0 8px rgba(255,195,80,.5)}
   .pause-info .pi-st small{flex-basis:100%;font-size:11.5px;color:var(--muted,#9fb0bf);font-weight:600}
+  @media (max-height:500px){.pause-info{display:flex;flex-wrap:wrap;justify-content:center;gap:0 8px;margin:-4px 0 0}.pause-info .pi-st{margin-top:0}.pause-info .pi-st small{display:none}}
   .toggle-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
   .toggle-row button{flex:1 1 40%;margin-top:0}
   .overlay{animation:ovIn .22s ease-out}
@@ -369,7 +370,7 @@
   .set-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
   .set-tabs button{flex:1 1 auto;padding:9px 10px;font-size:13px;border:2px solid transparent}
   .set-tabs button.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
-  #setBody{margin-top:14px;display:flex;flex-direction:column;gap:12px;height:min(500px,calc(100vh - 250px));min-height:240px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+  #setBody{margin-top:14px;display:flex;flex-direction:column;gap:12px;height:min(500px,calc(100vh - 250px));min-height:130px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;padding-bottom:14px;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 22px),transparent)}
   #setBody>*{flex-shrink:0}   /* feste Höhe: Fenster springt beim Reiterwechsel nicht */
   .set-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
   .set-row > label{flex:1 1 170px;font-weight:800;font-size:14px}
@@ -17394,8 +17395,18 @@ const R3D = {
     {
       if (!this.orbBeam) {
         const g = new THREE.Group(), geo = new THREE.CylinderGeometry(1, 1, 1, 24, 1, true);
-        const outer = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 0.55, 1.9), transparent: true, opacity: 0.38, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-        const core = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.0, 2.6), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+        // Energiesäule statt glatter Röhre: weicher Rand (Fresnel), heller Kern, nach unten rasende Energiebänder, feine Längsschlieren, oben im Himmel auslaufend
+        const beamM = (col, a, side) => new THREE.ShaderMaterial({ uniforms: { uTime: this.uTime, uCol: { value: col }, uA: { value: a } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side,
+          vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying float vY; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vY = w.y; vN = normalize(mat3(modelMatrix) * normal); vV = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+          fragmentShader: `uniform float uTime; uniform vec3 uCol; uniform float uA; varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying float vY;
+            void main(){ float f = abs(dot(normalize(vN), normalize(vV))), core = pow(f, 3.0);
+              float bands = 0.72 + 0.28 * sin(vY * 7.0 + uTime * 34.0) * sin(vY * 2.3 + uTime * 11.0);
+              float streak = 0.82 + 0.18 * sin(vUv.x * 6.2832 * 6.0 + uTime * 2.5 + sin(vY * 0.8) * 2.0);
+              float top = 1.0 - smoothstep(0.45, 1.0, vUv.y), foot = 1.0 + 0.8 * (1.0 - smoothstep(0.0, 0.06, vUv.y));
+              vec3 c = mix(uCol, vec3(1.0, 0.96, 1.0), core * 0.85) * (0.25 + 1.5 * core) * bands * streak * top * foot;
+              gl_FragColor = vec4(c * uA, 1.0); }` });
+        const outer = new THREE.Mesh(geo, beamM(new THREE.Color(0.95, 0.42, 1.4), 0.7, THREE.FrontSide));
+        const core = new THREE.Mesh(geo, beamM(new THREE.Color(1.5, 1.25, 1.7), 1.0, THREE.FrontSide));
         outer.name = 'o'; core.name = 'c'; g.add(outer, core); g.visible = false; g.renderOrder = 11; this.scene.add(g); this.orbBeam = g;
         // Bomber: spitzer Rumpf, Deltaflügel, Doppelleitwerk, zwei Triebwerke (Glühen und Kondensstreifen kommen pro Bild dazu)
         const pl = new THREE.Group(), M = this.M, hull = new THREE.Group(); pl.add(hull);
