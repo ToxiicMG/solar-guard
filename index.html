@@ -9378,9 +9378,18 @@ class Projectile {
         if (this.burn && e.alive) { e.burn = Math.max(e.burn || 0, this.burn); e.burnT = Math.max(e.burnT || 0, this.burnTime); e.burnSrc = this.source; }
       }
     } else if (this.target && this.target.alive) {
-      this.target.takeDamage(this.damage * (this.target.flying ? (this.airBonus || 1) : (this.groundMul || 1)), false, this.source, game);
-      game.particles.burst(this.x, this.y, { count: 5, colors: ['#fff36b', '#ffffff', '#ffb02e'], speed: 110, life: 0.22, size: 1.6, type: 'spark', z: enemyZ(this.target) });
-      game.particles.flash(this.x, this.y, 10, '#fff36b', 0.12);
+      const tg = this.target;
+      tg.takeDamage(this.damage * (tg.flying ? (this.airBonus || 1) : (this.groundMul || 1)), false, this.source, game);
+      if (this.source && this.source.type === 'flak') {
+        // Flak: Annäherungszünder – kurzer Feuerball neben dem Ziel, Splitterfunken und ein dunkles Rauchwölkchen in der Luft
+        const P = game.particles, z = enemyZ(tg), ox = (Math.random() - 0.5) * T * 0.4, oy = (Math.random() - 0.5) * T * 0.4;
+        P.flash(this.x + ox, this.y + oy, T * 0.3, '#ffb347', 0.07);
+        P.burst(this.x + ox, this.y + oy, { count: 6, colors: ['#fff3b0', '#ffb347', '#ff7a2a'], speed: 170, life: 0.18, size: 1.5, type: 'spark', z });
+        if (P.list.length < 650) P.smoke(this.x + ox, this.y + oy, 4, 0.5, z);
+      } else {
+        game.particles.burst(this.x, this.y, { count: 5, colors: ['#fff36b', '#ffffff', '#ffb02e'], speed: 110, life: 0.22, size: 1.6, type: 'spark', z: enemyZ(tg) });
+        game.particles.flash(this.x, this.y, 10, '#fff36b', 0.12);
+      }
     } else {
       game.particles.burst(this.x, this.y, { count: 2, colors: ['#fff36b'], speed: 30, life: 0.2, size: 2, type: 'glow' });
     }
