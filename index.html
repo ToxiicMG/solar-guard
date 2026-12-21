@@ -18400,7 +18400,9 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
         else if (e.type === 'mini') { y += Math.abs(Math.sin(ph * 1.6)) * 0.035; rx = Math.sin(ph * 1.6) * 0.08; }
         else { y += Math.abs(Math.sin(ph * 3.1)) * 0.008; rz = Math.sin(ph * 0.7) * 0.015; }
         // leicht versetzte Laufspur je Bestie: kein Gänsemarsch im Gleichschritt, sondern ein Rudel
-        if (o.lane === undefined) o.lane = e.boss || e.chief ? 0 : (Math.random() - 0.5) * (e.type === 'tank' ? 0.2 : 0.34);
+        o.lane = 0;   // die Spur hält jetzt die Spiellogik selbst (Enemy.lane), Geschosse treffen dort, wo das Tier zu sehen ist
+        // Trefferwirkung: kurz zurückzucken (Kopf hoch, Körper nach hinten), schwere Tiere weniger
+        if (e.hitFlash > 0 && !e.boss && !e.chief) { const hk = Math.min(1, e.hitFlash / 0.08) * (e.type === 'tank' ? 0.5 : 1); rz += 0.16 * hk; y += 0.015 * hk; }
         const ox = this.X(e.x) - Math.sin(e.angle) * o.lane, oz = this.Z(e.y) + Math.cos(e.angle) * o.lane;
         e.lx = -Math.sin(e.angle) * o.lane * T; e.ly = Math.cos(e.angle) * o.lane * T;   // für Lebensbalken
         o.obj.position.set(ox, y, oz);
