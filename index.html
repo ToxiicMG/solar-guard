@@ -13291,7 +13291,7 @@ const R3D = {
     // Gewitter: Doppel-Blitz, Donner mit Verzögerung
     if (wx.kind === 'rain') {
       wx.nextBolt -= dt;
-      if (wx.nextBolt <= 0) { wx.nextBolt = 8 + Math.random() * 12; wx.bolts = [0, 0.11, 0.27].map(x => x + Math.random() * 0.05); wx.bt = 0; if (game && !game.demo) SFX.play('thunder'); }
+      if (wx.nextBolt <= 0) { wx.nextBolt = 8 + Math.random() * 12; wx.bolts = [0, 0.11, 0.27].map(x => x + Math.random() * 0.05); wx.bt = 0; if (game && !game.demo) SFX.play('thunder'); if (Math.random() < 0.7) this.makeStrike(); }
       if (wx.bolts.length) { wx.bt += dt; while (wx.bolts.length && wx.bt >= wx.bolts[0]) { wx.bolts.shift(); wx.flash = 0.7 + Math.random() * 0.5; } }
       if (wx.flash > 0) {
         wx.flash = Math.max(0, wx.flash - dt * 6);
@@ -13300,7 +13300,43 @@ const R3D = {
       }
     }
   },
+  /** Sichtbarer Blitzeinschlag beim Gewitter: zackiger Kanal von hoch oben bis zum Boden außerhalb des Spielfelds, mit Verästelungen
+      (nur wo die Kamera ihn auch sieht); leuchtet im Takt der Doppelblitze */
+  makeStrike() {
+    const hw = COLS / 2, hh = ROWS / 2, v = this._stV || (this._stV = new THREE.Vector3()), R = Math.random;
+    this.camera.updateMatrixWorld();
+    for (let tries = 0; tries < 12; tries++) {
+      const back = R() < 0.6, x = back ? (R() - 0.5) * (COLS + 6) : (R() < 0.5 ? -1 : 1) * (hw + 1.4 + R() * 3), z = back ? -hh - 1.6 - R() * 4 : (R() - 0.5) * ROWS;
+      const y0 = this.groundH ? this.groundH(x, z) : 0;
+      v.set(x, y0, z).project(this.camera); if (Math.abs(v.x) > 0.85 || v.y < -0.55 || v.y > 0.88 || v.z > 1) continue;
+      const tx = x + (R() - 0.5) * 3, ty = y0 + 13, tz = z - 2 - R() * 2, pts = [], N = 18;
+      for (let i = 0; i <= N; i++) { const t = i / N, j = i === 0 || i === N ? 0 : 0.6 * Math.sin(t * Math.PI) + 0.12;
+        pts.push([tx + (x - tx) * t + (R() - 0.5) * j, ty + (y0 - ty) * t, tz + (z - tz) * t + (R() - 0.5) * j * 0.6]); }
+      const br = [];
+      for (let k = 0; k < 3; k++) { const p = pts[3 + Math.floor(R() * 10)], b = [p.slice()], dx = (R() - 0.5) * 2.6, L = 2.5 + R() * 4;
+        for (let i = 1; i <= 6; i++) { const q = b[i - 1]; b.push([q[0] + dx / 6 + (R() - 0.5) * 0.3, q[1] - L / 6, q[2] + (R() - 0.5) * 0.25]); }
+        br.push(b); }
+      this.strike = { pts, br, x, y: y0, z, fade: 0 }; return;
+    }
+  },
+  /** Blitzeinschlag zeichnen (aus syncFX; zap = dicker leuchtender Strahl) */
+  drawStrike(zap, dt) {
+    const S = this.strike, wx = this.wx;
+    if (!S || !wx || !wx.bolts) { this.strike = null; return; }
+    // nach dem letzten Blitz: Rauchfahne am Einschlag verzieht sich langsam
+    const sc = this._strSmk || (this._strSmk = new THREE.Color('#c8ccd8'));
+    if (!wx.bolts.length && wx.flash <= 0.02) { S.fade = (S.fade || 0) + dt; if (S.fade > 2) { this.strike = null; return; } }
+    { const f = S.fade ? 1 - S.fade / 2 : 1, rr = S.pts[S.pts.length - 2];
+      for (let i = 0; i < 4; i++) this.addSmoke(S.x + (rr[0] - S.x) * 0.1 * i + Math.sin(i * 2.1) * 0.2, S.y + 0.25 + i * 0.32 + (S.fade || 0) * 0.3, S.z + Math.cos(i * 1.7) * 0.2, 0.5 + i * 0.18 + (S.fade || 0) * 0.3, sc, 0.22 * f); }
+    const k = Math.min(1, wx.flash) * (Settings.get('flash') ? 1 : 0.5); if (k <= 0.02) return;
+    const line = (P, w, f) => { for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1];
+      zap(a[0], a[1], a[2], b[0], b[1], b[2], w * 3.2, 0.35 * k * f, 0.45 * k * f, 1.25 * k * f); zap(a[0], a[1], a[2], b[0], b[1], b[2], w, 1.9 * k * f, 2.0 * k * f, 2.4 * k * f); } };
+    line(S.pts, 0.038, 1); for (const b of S.br) line(b, 0.018, 0.6);
+    this.addGlow(S.x, S.y + 0.25, S.z, 2.6, 0.65, 0.75, 1, 0.9 * k); this.addGlow(S.x, S.y + 0.1, S.z, 1.0, 1, 1, 1, k);
+    this.light(S.x, S.y + 1.2, S.z, '#b8ccff', 45 * k, 0);
+  },
   clearWorld() {
+    this.strike = null;
     if (this.world) { this.scene.remove(this.world); this.world.traverse(o => { if (o.isMesh || o.isInstancedMesh) { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); } }); }
     for (const [, o] of this.objects) this.scene.remove(o.obj);
     this.objects.clear();
@@ -17569,6 +17605,7 @@ const R3D = {
       dummy.position.copy(a); dummy.quaternion.setFromUnitVectors(up, d); dummy.scale.set(w, len, w); dummy.updateMatrix();
       fx.zaps.setMatrixAt(nz, dummy.matrix); fx.zaps.setColorAt(nz, col.setRGB(r, g, b)); nz++;
     };
+    if (this.strike) this.drawStrike(zap, dt);
     for (const zp of game.zaps) {
       const k = clamp(zp.life / zp.max, 0, 1);
       if (zp.kind === 'chain') {
