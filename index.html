@@ -6615,9 +6615,10 @@ const CONFIG = {
   sellRefund: 0.7,       // 70 % des investierten Geldes beim Verkauf
 
   difficulties: {
-    easy:   { label: 'Leicht', hint: 'Entspannt, viel Geld',      startMoney: 320, hpMul: 0.85, speedMul: 0.95, rewardMul: 1.1,  scoreMul: 0.75 },
-    normal: { label: 'Normal', hint: 'Fordernd, Plan nötig',              startMoney: 240, hpMul: 1.15, speedMul: 1.0,  rewardMul: 0.95, scoreMul: 1.0  },
-    hard:   { label: 'Schwer', hint: 'Zähe, schnelle Brut',                startMoney: 200, hpMul: 1.45, speedMul: 1.1,  rewardMul: 0.85, scoreMul: 1.5  },
+    // countMul: mehr Bestien pro Welle (Rückmeldung: „zu wenig Viecher, auf Schwer wird es nicht schwer“); rewardMul gleicht das Kopfgeld aus
+    easy:   { label: 'Leicht', hint: 'Entspannt, viel Geld',      startMoney: 320, hpMul: 0.85, speedMul: 0.95, rewardMul: 1.1,  scoreMul: 0.75, countMul: 0.9, brood: 1 },
+    normal: { label: 'Normal', hint: 'Fordernd, Plan nötig',              startMoney: 240, hpMul: 1.15, speedMul: 1.0,  rewardMul: 0.92, scoreMul: 1.0,  countMul: 1.1, brood: 2 },
+    hard:   { label: 'Schwer', hint: 'Große, zähe, schnelle Horden',       startMoney: 200, hpMul: 1.6,  speedMul: 1.12, rewardMul: 0.74, scoreMul: 1.5,  countMul: 1.35, brood: 4 },
   },
 
   waves: {
@@ -6823,7 +6824,7 @@ const CONFIG = {
   /* Gegner-Lexikon: erscheint beim ersten Treffen mit einer Bestie (Stärken, Schwächen, Tipp) */
   lexicon: {
     fast:     { good: 'Sehr schnell und kommt in Gruppen.', bad: 'Wenig Leben, keine Panzerung.', tip: 'Frostfeld bremst sie aus, die Blitzspule trifft mehrere auf einmal.' },
-    tank:     { good: 'Panzerung schluckt bei jedem Treffer 4 Schaden, kleine Schüsse prallen fast ab.', bad: 'Langsam.', tip: 'Laser, Railgun und Plasma ignorieren Panzerung.' },
+    tank:     { good: 'Panzerung schluckt bei jedem Treffer 4 Schaden, kleine Schüsse prallen fast ab. Ab Welle 8 trägt er Brut im Bauch: beim Abschuss krabbeln mehrere Brütlinge heraus (auf Schwer mehr).', bad: 'Langsam.', tip: 'Laser, Railgun und Plasma ignorieren Panzerung.' },
     flyer:    { good: 'Fliegt über alles. Frostfeld, Kanone und Plasma erreichen ihn nicht.', bad: 'Wenig Leben.', tip: 'Flak macht 2,5-fachen Schaden gegen Flieger. Auch Raketen und Blitzspule helfen.' },
     splitter: { good: 'Platzt beim Abschuss in 3 flinke Brütlinge.', bad: 'Die Brütlinge sind schwach und kommen dicht zusammen.', tip: 'Flächenschaden (Kanone, Stampfer) erwischt alle Brütlinge auf einmal.' },
     shield:   { good: 'Kristallschild lädt sich nach 2 s ohne Treffer wieder auf.', bad: 'Unter dem Schild nur normal stark.', tip: 'Dauerfeuer von Blaster oder Laser hält den Schild unten.' },
@@ -7134,7 +7135,7 @@ const CONFIG = {
   /* Turm-Lackierungen: gelten für alle Türme, werden durch Erfolge (ach) freigeschaltet.
      tint/mix = neue Lackfarbe (Textur-Helligkeit bleibt), metal/rough/env = Oberfläche, rim/rim0/rimK = Leuchtkanten */
   skins: [
-    { id: 'std',    name: 'Werkslack',     icon: '🔧', desc: 'Der Standard aus der Fabrik' },
+    { id: 'std',    name: 'Werkslack',     icon: '🔧', desc: 'Der Standard aus der Fabrik: dunkler Stahl', tint: '#687079', mix: 0.62 },
     { id: 'night',  name: 'Nachtschatten', icon: '🌑', ach: 'camp6',   tint: '#2b3442', mix: 0.78, metal: 0.4, rough: 0.55, rim: '#6fa8ff', rim0: 0.3 },
     { id: 'arctic', name: 'Polarweiß',     icon: '❄️', ach: 'daily3',  tint: '#f1f6fa', mix: 0.72, metal: 0.15, rough: 0.7, rim: '#bff4ff', rim0: 0.12 },
     { id: 'lava',   name: 'Glutkern',      icon: '🌋', ach: 'weekly1', tint: '#3a1a12', mix: 0.8, metal: 0.35, rough: 0.5, rim: '#ff5a12', rim0: 0.7, rimK: 1.4 },
@@ -7216,6 +7217,9 @@ Object.assign(CONFIG.specials.nuke, { cost: CONFIG.nuke.cost, cooldown: CONFIG.n
    steigen die Lebenspunkte der Bestien schrittweise. [ab Level (0-basiert), Faktor auf hpMul] */
 CONFIG.campaignHarden = [[1, 1.1], [2, 1.18], [3, 1.25], [4, 1.28], [5, 1.3], [32, 1.32]];
 CONFIG.campaign.forEach((L, i) => { let f = 1; for (const [from, k] of CONFIG.campaignHarden) if (i >= from) f = k; L.hpMul = +(L.hpMul * f).toFixed(3); });
+/* Mehr Wellen pro Karte (Rückmeldung: „mehr Runden“): ab Level 3 ein Viertel mehr (höchstens 40). Die Lebenspunkte-Kurve wird
+   dafür etwas gestreckt (hpN), sonst wäre die letzte Welle mit dem exponentiellen Zuwachs nicht mehr zu halten */
+CONFIG.campaign.forEach((L, i) => { if (i < 2) return; const w0 = L.waves; L.waves = Math.min(40, Math.round(w0 * 1.25 + 1)); L.hpN = +Math.sqrt((w0 - 1) / (L.waves - 1)).toFixed(3); });
 // Karten-Varianten für die Kampagne: gleicher Weg, anderes Licht und Wetter (nicht im freien Spiel / in der Tagesmission)
 for (const [base, id, name, extra] of [
   ['sonnental', 'sonnental_sturm', 'Sonnental im Sturm', { look: 'storm', biome: 'wet', weather: 'rain' }],
@@ -7990,7 +7994,7 @@ const Music = {
 };
 
 /* Lautstärken der echten Geräusche */
-const SFXV = { flak: 0.13, plasma: 0.2, blaster: 0.07, cannon: 0.4, explode: 0.4, big: 0.7, stomp: 0.38, emp: 0.25, jet: 0.19, orb: 0.15, nuke: 0.9, hero: 0.05, zap: 0.03, tesla: 0.17, rocket: 0.11, rail: 0.17, kill: 0.05, leak: 0.18, build: 0.15, up: 0.075, sell: 0.095, wave: 0.25, boss: 0.22, ui: 0.085, err: 0.21, click: 0.07 };
+const SFXV = { flak: 0.13, plasma: 0.2, blaster: 0.07, cannon: 0.4, explode: 0.4, big: 0.7, stomp: 0.38, emp: 0.25, jet: 0.19, orb: 0.15, nuke: 0.9, hero: 0.05, zap: 0.05, tesla: 0.17, rocket: 0.075, rhit: 0.1, beam: 0.055, rail: 0.17, kill: 0.05, leak: 0.18, build: 0.15, up: 0.075, sell: 0.095, wave: 0.25, boss: 0.22, ui: 0.085, err: 0.21, click: 0.07 };
 const SFXG = { cannon: 0.71, explode: 0.71, plasma: 0.8, stomp: 0.8, victory: 1.15, defeat: 1.1, wavedone: 2, upgrade: 1.8, build: 1.9, sell: 1.5, bonus: 1.7, boss: 1.6 };
 const SFX = {
   ctx: null, master: null, noise: null, last: {},
@@ -8041,6 +8045,22 @@ const SFX = {
     src.start(c.currentTime + delay, b.off);
   },
   pick(...a) { return a[Math.floor(Math.random() * a.length)]; },
+  /** Laserstrahl-Brummen: ein Dauerton (zwei verstimmte Sägezähne durch ein flatterndes Bandpassfilter, dazu Zischen), lauter mit mehr feuernden Lasern */
+  beam(n) {
+    const c = this.ctx; if (!c || c.state !== 'running') return;
+    if (!this.bm) {
+      if (!n) return;
+      const g = c.createGain(); g.gain.value = 0;
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = 0.9;
+      const os = [[110, 'sawtooth', 1], [165.6, 'sawtooth', 0.7], [55, 'sine', 0]].map(([fr, ty, toF]) => { const o = c.createOscillator(); o.type = ty; o.frequency.value = fr; if (toF) o.connect(f); else { const g0 = c.createGain(); g0.gain.value = 0.6; o.connect(g0); g0.connect(g); } o.start(); return o; });
+      const lfo = c.createOscillator(); lfo.frequency.value = 8.5; const lg = c.createGain(); lg.gain.value = 320; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
+      f.connect(g);
+      if (this.noise) { const ns = c.createBufferSource(); ns.buffer = this.noise; ns.loop = true; const nf = c.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 3400; nf.Q.value = 1.2; const ng = c.createGain(); ng.gain.value = 0.35; ns.connect(nf); nf.connect(ng); ng.connect(g); ns.start(); }
+      g.connect(this.bus || this.master); this.bm = { g, os, lfo };
+    }
+    const v = n ? SFXV.beam * Math.min(1.6, 0.8 + 0.2 * n) : 0;
+    if (v !== this.bmV) { this.bmV = v; this.bm.g.gain.setTargetAtTime(v, c.currentTime, n ? 0.05 : 0.09); }
+  },
   playS(name) {
     const S = (n, v, r, d) => this.s(n, v, r, d), P = (...a) => this.pick(...a), ok = k => !!this.smp[k];
     switch (name) {
@@ -8058,7 +8078,8 @@ const SFX = {
       case 'herozap': if (!ok('laserS3')) return false; if (this.gate(name, 110)) { const f = this.fat(name, 2.5); S(P('laserS3', 'laserS0'), SFXV.hero * f, 0.62, 0, 1700); this.tone('triangle', 520, 250, 0.06, 0.012 * f); } return true;
       case 'zap': if (!ok('phaser2')) return false; if (this.gate(name, 200)) S('phaser2', SFXV.zap * this.fat(name), 0.9, 0, 2600); return true;
       case 'tesla': if (!ok('glitch1')) return false; if (this.gate(name, 110)) { const f = this.fat(name); S(P('glitch1', 'glitch2', 'glitch3', 'glitch4'), SFXV.tesla * f, 0.85, 0, 4200); S(P('glitch1', 'glitch2', 'glitch3', 'glitch4'), SFXV.tesla * 0.55 * f, 0.7, 0.04, 3000); this.burst(0.14, 0.05 * f, 3200, 900, 'bandpass'); this.tone('sine', 110, 70, 0.12, 0.05 * f); } return true;
-      case 'rocket': if (!ok('thrust0')) return false; if (this.gate(name, 110)) { const f = this.fat(name); S('thrust0', SFXV.rocket * f, 1.05, 0, 3500); this.burst(0.3, 0.05 * f, 400, 1500, 'bandpass'); } return true;
+      case 'rocket': if (!ok('thrust0')) return false; if (this.gate(name, 110)) { const f = this.fat(name); S('thrust0', SFXV.rocket * f, 1.3, 0, 2600); this.burst(0.22, 0.035 * f, 600, 2400, 'bandpass'); } return true;
+      case 'rockethit': if (!ok('crunch0')) return false; if (this.gate(name, 80)) { const f = this.fat(name); S(P('crunch0', 'crunch2'), SFXV.rhit * f, 1.45, 0, 1500); this.tone('sine', 130, 42, 0.16, 0.05 * f); } return true;
       case 'rail': if (!ok('laserL0')) return false; if (this.gate(name, 150)) { const f = this.fat(name); S(P('laserL0', 'laserL2', 'laserL4'), SFXV.rail * f, 0.9, 0, 4500); S('metal4', SFXV.rail * 0.45 * f, 1.6, 0.05); this.tone('sine', 120, 40, 0.35, 0.1 * f); } return true;
       case 'kill': if (!ok('crunch1')) return false; if (this.gate(name, 60)) { const f = this.fat(name, 2); S(P('crunch1', 'crunch2', 'crunch3'), SFXV.kill * f, 1.3 + Math.random() * 0.3, 0, 3200); if (Math.random() < 0.35) S('metal4', SFXV.kill * 0.4 * f, 1.6 + Math.random() * 0.4); } return true;
       case 'leak': if (!ok('err6')) return false; S('err6', SFXV.leak, 0.8); S('force3', SFXV.leak * 0.7, 0.6); return true;
@@ -8443,7 +8464,7 @@ class Enemy {
     // offene Karten: Ausgleich für lange Labyrinth-Wege wächst erst mit (am Anfang steht noch kein Labyrinth)
     const mh = game.mapDef.hpMul || 1, mapMul = game.mapDef.open ? 0.8 + (mh - 0.8) * Math.min(1, (waveNum - 1) / 11) : mh;
     const bossMul = !cfg.boss ? 1 : game.level && game.level.bossMul ? game.level.bossMul : game.daily && game.daily.bossMul ? game.daily.bossMul : 1;
-    this.maxHp = Math.round(cfg.hp * Game.hpMultiplier(waveNum) * d.hpMul * mapMul * (game.levelHpMul || 1) * (game.relicHp || 1) * bossMul);
+    this.maxHp = Math.round(cfg.hp * Game.hpMultiplier(1 + (waveNum - 1) * (game.hpN || 1)) * d.hpMul * mapMul * (game.levelHpMul || 1) * (game.relicHp || 1) * bossMul);
     this.hp = this.maxHp; this.hpShown = this.maxHp;
     this.speed = cfg.speed * T * d.speedMul * (game.speedMul || 1) * (game.weather ? (cfg.flying ? game.weather.airSpeed || 1 : game.weather.groundSpeed || 1) : 1);
     this.armor = cfg.armor > 0 ? cfg.armor + Math.floor(waveNum / wcfg.armorEvery) : 0;
@@ -9294,6 +9315,7 @@ class Projectile {
   hit(game) {
     if (this.splash > 0) {
       game.explosion(this.x, this.y, this.splash, false);
+      if (this.missile) game.sfx('rockethit', this.x);
       if (this.plasma) {
         const P = game.particles;
         P.flash(this.x, this.y, this.splash * 1.5, '#7dfcff', 0.35); P.ring(this.x, this.y, this.splash * 1.25, '#3ff2ff'); P.ring(this.x, this.y, this.splash * 0.7, '#ffffff', 0.3);
@@ -10018,11 +10040,12 @@ class Game {
     this.diffKey = diffKey; this.diff = CONFIG.difficulties[diffKey];
     const L = this.level;
     this.totalWaves = this.endless ? Infinity : L ? L.waves : DY ? DY.waves : CONFIG.waves.total;
-    this.levelHpMul = (L ? L.hpMul : 1) * (DY ? DY.hpMul : 1);
+    this.levelHpMul = (L ? L.hpMul : 1) * (DY ? DY.hpMul : 1); this.hpN = L && L.hpN ? L.hpN : 1;
     this.speedMul = DY ? DY.speedMul : 1;
     this.rewardMul = (1 + (mods.reward || 0)) * (DY ? DY.rewardMul : 1);
     this.allowed = L ? new Set(L.towers) : DY && DY.towers ? new Set(DY.towers) : new Set(Object.keys(CONFIG.towers).filter(k => !CONFIG.towers[k].openOnly || this.map.open));
     this.waveOpts = L ? { splitter: L.splitter, shield: L.shield, healer: L.healer, stealth: L.stealth, jammer: L.jammer } : DY ? Object.assign({ splitter: DY.splitter, shield: DY.shield, jammer: 15 }, DY.wave || {}) : { splitter: 12, shield: 16, jammer: 18 };
+    if (this.diff.countMul && !DY) this.waveOpts.countMul = (this.waveOpts.countMul || 1) * this.diff.countMul;
     this.zaps = []; this.best = { chain: 0, rail: 0, route: 0 }; this.newAch = [];
     this.money = Math.round((L ? L.money * this.diff.startMoney / 240 : this.diff.startMoney) * (1 + (mods.money || 0)) * (DY ? DY.moneyMul : 1));
     this.lives = Math.max(1, CONFIG.startLives + (mods.lives || 0) + (DY ? DY.lives : 0)); this.startLives = this.lives; this.score = 0;
@@ -10187,7 +10210,7 @@ class Game {
 
   /* ---------- Atombombe ---------- */
   /** Schaden in der Mitte: wächst mit der Welle wie die Lebenspunkte der Bestien */
-  specialDamage(base) { return base * Game.hpMultiplier(Math.max(1, this.waveNumber)) * this.diff.hpMul * (this.levelHpMul || 1) * (this.relicHp || 1) * (this.mapDef.hpMul || 1); }
+  specialDamage(base) { return base * Game.hpMultiplier(1 + (Math.max(1, this.waveNumber) - 1) * (this.hpN || 1)) * this.diff.hpMul * (this.levelHpMul || 1) * (this.relicHp || 1) * (this.mapDef.hpMul || 1); }
   nukeDamage() { return this.specialDamage(SPC.nuke.damage); }
   specialReady(k) { return !(this.spCd[k] > 0) && !(k === 'nuke' && this.nukes.length) && !this.strikes.some(x => x.k === k); }
   nukeReady() { return this.specialReady('nuke'); }
@@ -10416,9 +10439,12 @@ class Game {
     if (!e.alive) return;
     e.alive = false;
     if (e.wave) e.wave.alive--;
-    if (e.cfg.splits) {
+    // Panzerkäfer ab Welle 8: Brut im Bauch – beim Abschuss krabbeln Brütlinge heraus (Überraschung, auf Schwer mehr)
+    const nSplit = e.cfg.splits || (e.type === 'tank' && !e.chief && (e.wave ? e.wave.number : this.waveNumber) >= 8 ? (this.diff.brood || 0) : 0);
+    if (nSplit && !e.cfg.splits && !this.demo) { this.floatText(e.x, e.y - 20, 'Brut!', '#9dff5a', 13); this.particles.burst(e.x, e.y, { count: 14, colors: ['#9dff5a', '#4cc96a', '#2a3a1e'], speed: 130, life: 0.6, size: 3, type: 'debris', gravity: 260, drag: 1.5 }); }
+    if (nSplit) {
       // Brutsack zerfällt in kleine, schnelle Teile an derselben Stelle des Weges
-      for (let i = 0; i < e.cfg.splits; i++) {
+      for (let i = 0; i < nSplit; i++) {
         const m = new Enemy('mini', e.wave ? e.wave.number : this.waveNumber, this);
         Object.assign(m, { x: e.x + (Math.random() - 0.5) * T * 0.3, y: e.y + (Math.random() - 0.5) * T * 0.3, seg: e.seg, traveled: e.traveled - i * 4, angle: e.angle, tgt: e.tgt ? { ...e.tgt } : null, pdc: e.pdc, pdr: e.pdr, wave: e.wave });
         m.speed *= 0.9 + i * 0.08;
@@ -12074,7 +12100,7 @@ const R3D = {
       // eigene Materialkopie pro Turmtyp: etwas dunkler und metallischer (düster), ab Stufe 2 leichter Glanz
       let mt = mats.get(o.material); if (!mt) { mt = o.material.clone(); this.envOn(mt, 1.0 + lvl * 0.1); if (mt.color) mt.color.multiplyScalar(cfg.bright || 0.9);
         // ab Stufe 1 leuchtende Kanten in Turmfarbe (stärker je Stufe), auf Max-Stufe polierter (kein Goldüberzug mehr: alle Türme sahen sonst gleich gelb aus)
-        if (lvl >= 3 && mt.color) { if (mt.metalness !== undefined) mt.metalness = Math.min(1, mt.metalness + 0.25); if (mt.roughness !== undefined) mt.roughness *= 0.7; }
+        if (lvl >= 3 && mt.color) { if (mt.metalness !== undefined) mt.metalness = Math.min(1, mt.metalness + 0.1); if (mt.roughness !== undefined) mt.roughness *= 0.9; }
         // Lackierung (Erfolge): neue Farbe und Oberfläche, eigene Leuchtkanten
         if (sk.tint) {
           this.towerSkin(mt, sk);
@@ -12219,7 +12245,10 @@ const R3D = {
     const mats = new Map(), rimC = sk.rim || CONFIG.towers[type].color;
     m.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true;
       let mt = mats.get(o.material);
-      if (!mt) { mt = o.material.clone(); this.envOn(mt, 1.0 + lvl * 0.08); if (mt.metalnessMap) mt.metalness = 0.85; if (mt.color) mt.color.multiplyScalar(cfg.bright || 1.08);
+      if (!mt) { mt = o.material.clone();
+        // weniger Chrom: bei 85 % Metall spiegelten die Flächen nur den dunklen Boden und die Normal-Map-Kanten den hellen Himmel (Türme wirkten wie Kreide auf Schwarz)
+        this.envOn(mt, 0.55 + lvl * 0.05); if (mt.metalnessMap) mt.metalness = 0.55; if (mt.roughnessMap) mt.roughness = 1.2; if (mt.normalScale) mt.normalScale.multiplyScalar(0.6);
+        if (mt.color) mt.color.multiplyScalar(cfg.bright || 1.08);
         if (sk.tint) {
           this.towerSkin(mt, sk);
           if (sk.metal !== undefined && mt.metalness !== undefined) mt.metalness = Math.min(1, sk.metal + (lvl >= 3 ? 0.15 : 0));
@@ -12581,7 +12610,7 @@ const R3D = {
       cyanfarbene Texturstellen (Nähte, Blitz-Embleme, Visier) leuchten in der Farbe der Heldenstufe */
   HERO_WALKER: { glb: 'held_walker', yaw: 0, c: [0, 0.003], y0: -0.951, h: 1.893, hip: 0.56, quad: 0, zc: 0, size: 1.05,
     legX: 0.19, armK: 1, armTop: 0.78, lat: 0.14, fwd: 0.1,
-    mz: [[-0.15, 0.925, 0.095], [0.15, 0.925, 0.095]], spire: [0.255, 0.45, 0.06], visor: [0, 0.95, 0.075] },
+    mz: [[-0.255, 0.42, 0.01], [0.255, 0.42, 0.01]], spire: [0.255, 0.45, 0.06], visor: [0, 0.95, 0.075] },
   walkerParts() {
     if (this._wkParts) return this._wkParts;
     const cfg = this.HERO_WALKER, src = this.glb[cfg.glb]; if (!src) return null;
@@ -12597,24 +12626,46 @@ const R3D = {
       parts.push({ g, mat: o.material }); });
     return (this._wkParts = parts);
   },
-  WALK_VS: `{ float ax = abs(transformed.x), oa = smoothstep(uLegX, uLegX + 0.015, ax);
-      float leg = (1.0 - smoothstep(0.0, uHip, transformed.y)) * (1.0 - oa);
-      float arm = oa * uArmK * (1.0 - smoothstep(uArmTop - 0.08, uArmTop, transformed.y));
-      float side = clamp(transformed.x * 12.0, -1.0, 1.0), fb = clamp((transformed.z - uZc) * 12.0, -1.0, 1.0) * uQuad;
-      float ph = uGait + side * 1.5708 + fb * 1.5708, sw = sin(ph), lift = max(0.0, cos(ph));
-      transformed.z += sw * uAmp * 0.15 * leg;
-      transformed.y += lift * lift * uAmp * 0.085 * leg;
-      transformed.z -= sw * uAmp * 0.3 * arm * max(0.0, uArmTop - transformed.y);
-      float body = smoothstep(uHip * 0.8, uHip * 1.3, transformed.y);
-      transformed.y += (0.5 - 0.5 * cos(uGait * 2.0)) * 0.02 * uAmp * body;
-      transformed.x += sin(uGait) * 0.012 * uAmp * body; }`,
+  /* Volt-Gelenke im Vertex-Shader (das Modell ist ein einziges Netz ohne Skelett): Sprunggelenk, Knie und Hüfte drehen die Beine
+     als starre Glieder um ihre Gelenkpunkte (statt sie wie Gummi zu scheren), Ellbogen und Schulter heben die Arme zum Zielen,
+     der Rumpf wiegt und dreht sich beim Gehen mit. Maße in Modell-Einheiten (Höhe 1, x seitlich, z nach vorn). */
+  WALK_GLSL: `uniform float uGait, uAmp, uHip, uLegX, uAimL, uAimR, uKickL, uKickR, uTurn;
+    mat3 wkRx(float a) { float c = cos(a), s = sin(a); return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c); }
+    mat3 wkRy(float a) { float c = cos(a), s = sin(a); return mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); }
+    mat3 wkRz(float a) { float c = cos(a), s = sin(a); return mat3(c, s, 0.0, -s, c, 0.0, 0.0, 0.0, 1.0); }
+    void wkDef(inout vec3 p, inout vec3 n) {
+      vec3 p0 = p; float ax = abs(p0.x), sd = p0.x < 0.0 ? -1.0 : 1.0;
+      float arm = smoothstep(uLegX - 0.004, uLegX + 0.018, ax) * smoothstep(0.37, 0.41, p0.y);
+      // Beine: Schwungbein beugt das Knie (Fuß hebt ab), Standbein bleibt gestreckt, der Fuß bleibt waagrecht
+      float leg = (1.0 - smoothstep(uHip - 0.05, uHip + 0.02, p0.y)) * (1.0 - arm);
+      float ph = uGait + (sd > 0.0 ? 3.14159265 : 0.0), sw = sin(ph), cs = cos(ph);
+      float hA = -sw * 0.34 * uAmp, kA = max(0.0, cs) * 0.72 * uAmp;
+      float fw = (1.0 - smoothstep(0.06, 0.1, p0.y)) * leg, kw = (1.0 - smoothstep(0.34, 0.4, p0.y)) * leg;
+      vec3 c = vec3(0.0, 0.08, -0.01); mat3 R = wkRx(-(hA + kA) * 0.85 * fw); p = c + R * (p - c); n = R * n;
+      c = vec3(0.0, 0.37, 0.0); R = wkRx(kA * kw); p = c + R * (p - c); n = R * n;
+      c = vec3(0.0, uHip, 0.02); R = wkRx(hA * leg); p = c + R * (p - c); n = R * n;
+      // Arme: beim Gehen gegengleich pendeln, beim Zielen nach vorn heben (Unterarm waagrecht), Rückstoß knickt den Ellbogen kurz ein
+      float aim = sd < 0.0 ? uAimL : uAimR, kick = sd < 0.0 ? uKickL : uKickR;
+      float sh = arm * (1.0 - smoothstep(0.75, 0.8, p0.y)), ew = arm * (1.0 - smoothstep(0.64, 0.69, p0.y));
+      float swA = sin(uGait + (sd > 0.0 ? 3.14159265 : 0.0)) * 0.3 * uAmp * (1.0 - aim);
+      c = vec3(sd * 0.25, 0.665, -0.02); R = wkRx((-0.18 - 0.5 * aim + kick * 0.3) * ew); p = c + R * (p - c); n = R * n;
+      c = vec3(sd * 0.245, 0.8, -0.02); R = wkRz(sd * 0.1 * aim * sh) * wkRx((swA - 1.05 * aim + kick * 0.1) * sh); p = c + R * (p - c); n = R * n;
+      // Rumpf: Gewicht über das Standbein, leichte Gegendrehung der Schultern, zum Ziel eindrehen
+      float tw = max(smoothstep(uHip - 0.06, uHip + 0.06, p0.y), arm);
+      c = vec3(0.0, uHip, 0.0); R = wkRy((-sin(uGait) * 0.07 * uAmp + uTurn) * tw) * wkRz(sin(uGait) * 0.03 * uAmp * tw); p = c + R * (p - c); n = R * n;
+      // Becken senkt sich, wenn beide Beine gespreizt sind (Standfuß bleibt am Boden)
+      p.y -= uHip * (1.0 - cos(0.34 * uAmp * sin(uGait))) - (0.5 - 0.5 * cos(uGait * 2.0)) * 0.006 * uAmp * tw;
+    }`,
   walkerShader(mat, U) {
-    const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '', VS = this.WALK_VS;
+    const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '', GL = this.WALK_GLSL;
     mat.onBeforeCompile = (sh, r) => {
       if (prev) prev(sh, r);
       Object.assign(sh.uniforms, U);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uGait, uAmp, uHip, uZc, uQuad, uLegX, uArmK, uArmTop;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VS);
+      let vs = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GL);
+      if (vs.includes('#include <beginnormal_vertex>')) vs = vs.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  { vec3 wkP = position; wkDef(wkP, objectNormal); }')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  { vec3 wkN = vec3(0.0, 1.0, 0.0); wkDef(transformed, wkN); }');
+      else vs = vs.replace('#include <begin_vertex>', '#include <begin_vertex>\n  { vec3 wkN = vec3(0.0, 1.0, 0.0); wkDef(transformed, wkN); }');
+      sh.vertexShader = vs;
       if (!sh.fragmentShader.includes('#include <emissivemap_fragment>')) return;
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uHCol; uniform float uHK;')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -12622,20 +12673,31 @@ const R3D = {
           float cy = smoothstep(0.05, 0.2, min(dc.g, dc.b) - dc.r) * smoothstep(0.15, 0.45, mxc);
           totalEmissiveRadiance += uHCol * cy * uHK * (0.35 + mxc); }`);
     };
-    mat.customProgramCacheKey = () => pk + '+wk';
+    mat.customProgramCacheKey = () => pk + '+wk2';
     mat.needsUpdate = true;
+  },
+  /** Punkt am Arm (Modell-Einheiten) wie im Shader mitbewegen: für Mündungsfeuer und Spulenfaust */
+  wkArmPt(v, U, gait) {
+    const sd = v.x < 0 ? -1 : 1, aim = sd < 0 ? U.uAimL.value : U.uAimR.value, kick = sd < 0 ? U.uKickL.value : U.uKickR.value, amp = U.uAmp.value;
+    const rx = (a, cy, cz) => { const c = Math.cos(a), s = Math.sin(a), y = v.y - cy, z = v.z - cz; v.y = cy + y * c - z * s; v.z = cz + y * s + z * c; };
+    rx(-0.18 - 0.5 * aim + kick * 0.3, 0.665, -0.02);
+    const swA = Math.sin(gait + (sd > 0 ? Math.PI : 0)) * 0.3 * amp * (1 - aim); rx(swA - 1.05 * aim + kick * 0.1, 0.8, -0.02);
+    { const a = sd * 0.1 * aim, c = Math.cos(a), s = Math.sin(a), x = v.x - sd * 0.245, y = v.y - 0.8; v.x = sd * 0.245 + x * c - y * s; v.y = 0.8 + x * s + y * c; }
+    { const a = -Math.sin(gait) * 0.07 * amp + U.uTurn.value, c = Math.cos(a), s = Math.sin(a), x = v.x, z = v.z; v.x = x * c + z * s; v.z = -x * s + z * c; }
+    v.y -= 0.56 * (1 - Math.cos(0.34 * amp * Math.sin(gait)));
+    return v;
   },
   makeHeroWalker() {
     const parts = this.walkerParts(); if (!parts || !parts.length) return null;
     const cfg = this.HERO_WALKER;
-    const U = { uGait: { value: 0 }, uAmp: { value: 0 }, uHip: { value: cfg.hip }, uZc: { value: cfg.zc }, uQuad: { value: cfg.quad }, uLegX: { value: cfg.legX || 9 }, uArmK: { value: cfg.armK || 0 }, uArmTop: { value: cfg.armTop || 0.7 },
+    const U = { uGait: { value: 0 }, uAmp: { value: 0 }, uHip: { value: cfg.hip }, uLegX: { value: cfg.legX || 9 }, uAimL: { value: 0 }, uAimR: { value: 0 }, uKickL: { value: 0 }, uKickR: { value: 0 }, uTurn: { value: 0 },
       uHCol: { value: new THREE.Color('#4cf0ff') }, uHK: { value: 1.5 } };
     const holder = new THREE.Group(), turn = new THREE.Group(), body = new THREE.Group(); holder.add(turn); turn.add(body);
     const cache = new Map(), mats = [], rim = [];
     const dm = THREE.MeshDepthMaterial ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }) : null; if (dm) this.walkerShader(dm, U);
     for (const p of parts) {
       let m = cache.get(p.mat);
-      if (!m) { m = p.mat.clone(); this.envOn(m, 0.95); rim.push(this.towerRim(m, '#000000', 1)); this.walkerShader(m, U); cache.set(p.mat, m); mats.push(m); }
+      if (!m) { m = p.mat.clone(); this.envOn(m, 0.7); rim.push(this.towerRim(m, '#000000', 1)); this.walkerShader(m, U); cache.set(p.mat, m); mats.push(m); }
       const mesh = new THREE.Mesh(p.g, m); mesh.castShadow = true; mesh.frustumCulled = false; if (dm) mesh.customDepthMaterial = dm; body.add(mesh);
     }
     holder.scale.setScalar(cfg.size);
@@ -12651,11 +12713,12 @@ const R3D = {
     R.moveW += ((h.moving ? 1 : 0) - R.moveW) * ease(6);
     R.gait += dt * 7.5 * R.moveW;
     U.uGait.value = R.gait; U.uAmp.value = R.moveW;
-    // Rückstoß und Mündungsfeuer, abwechselnd links und rechts
-    if (h.shots !== R.fired) { R.fired = h.shots; R.kick = 1; R.mz = 0.09; R.mzI = (h.lastSide || 1) > 0 ? 0 : 1; }
-    R.kick = Math.max(0, R.kick - dt * 8);
-    R.body.position.set(0, Math.sin(time * 2.1) * 0.006 * (1 - R.moveW), -R.kick * R.kick * 0.06);
-    R.body.rotation.x = -R.kick * R.kick * 0.05;
+    // Arme zum Zielen heben; Rückstoß und Mündungsfeuer an den Armwaffen, abwechselnd links und rechts
+    const aimT = h.target ? 1 : 0; U.uAimL.value += (aimT - U.uAimL.value) * ease(aimT ? 7 : 3); U.uAimR.value += (aimT - U.uAimR.value) * ease(aimT ? 6 : 2.6);
+    if (h.shots !== R.fired) { R.fired = h.shots; R.kick = 1; R.mz = 0.09; R.mzI = (h.lastSide || 1) > 0 ? 0 : 1; if (R.mzI) U.uKickR.value = 1; else U.uKickL.value = 1; }
+    R.kick = Math.max(0, R.kick - dt * 8); U.uKickL.value = Math.max(0, U.uKickL.value - dt * 7); U.uKickR.value = Math.max(0, U.uKickR.value - dt * 7);
+    R.body.position.set(0, Math.sin(time * 2.1) * 0.006 * (1 - R.moveW), -R.kick * R.kick * 0.02);
+    R.body.rotation.x = -R.kick * R.kick * 0.015;
     R.holder.scale.setScalar(R.k * (1 + Math.sin(Math.min(1, h.lvlFx) * Math.PI) * 0.15));
     const tier = h.level >= 10 ? 2 : h.level >= 5 ? 1 : 0, gc = [[0.3, 0.9, 1], [0.65, 0.45, 1], [1, 0.78, 0.3]][tier];
     if (R.tier !== tier) {
@@ -12668,12 +12731,11 @@ const R3D = {
     this.addGlow(x, 0.04, z, 0.62, gc[0], gc[1], gc[2], 0.34 + 0.08 * Math.sin(time * 6) + (h.moving ? 0.12 : 0) + ab * 0.8);
     const v = this._wkV || (this._wkV = new THREE.Vector3());
     R.holder.updateMatrixWorld(true);
-    if (R.mz > 0) { R.mz -= dt; R.body.localToWorld(v.fromArray(cfg.mz[R.mzI])); this.addGlow(v.x, v.y, v.z, 0.17, gc[0], gc[1], gc[2], 1.4); }
+    if (R.mz > 0) { R.mz -= dt; R.body.localToWorld(this.wkArmPt(v.fromArray(cfg.mz[R.mzI]), U, R.gait)); this.addGlow(v.x, v.y, v.z, 0.17, gc[0], gc[1], gc[2], 1.4); this.addGlow(v.x, v.y, v.z, 0.07, 1, 1, 1, 1.2); }
     // Visier glimmt in der Stufenfarbe
     if (cfg.visor) { R.body.localToWorld(v.fromArray(cfg.visor)); this.addGlow(v.x, v.y, v.z, 0.05, gc[0], gc[1], gc[2], 0.3 + 0.1 * Math.sin(time * 3.1) + ab * 0.5); }
     // Spulenfaust: Glimmen, kleine Entladungen, bei der Überladung Blitze zum Boden (schwingt beim Gehen mit dem Arm mit)
-    v.fromArray(cfg.spire); if (cfg.armK) v.z -= Math.sin(R.gait + Math.PI / 2) * R.moveW * 0.3 * Math.max(0, cfg.armTop - cfg.spire[1]);
-    R.body.localToWorld(v);
+    this.wkArmPt(v.fromArray(cfg.spire), U, R.gait); R.body.localToWorld(v);
     this.addGlow(v.x, v.y, v.z, 0.07 + ab * 0.25, gc[0], gc[1], gc[2], 0.35 + 0.2 * Math.sin(time * 13) * Math.sin(time * 7.3) + ab);
     R.arcT -= dt;
     if (R.arcT <= 0 || ab > 0.2) {
@@ -12704,7 +12766,8 @@ const R3D = {
     const rimC = new THREE.DirectionalLight('#5fd8ff', 3.5); rimC.position.set(2.5, 2.5, -2.5); s.add(rimC);
     const rimA = new THREE.DirectionalLight('#ffa040', 2.6); rimA.position.set(-3, 1.2, -2); s.add(rimA);
     const cam = new THREE.PerspectiveCamera(26, canvas.width / canvas.height, 0.05, 50);
-    wk.turn.rotation.y = 0.6; wk.U.uHK.value = 1.7; s.add(wk.holder);
+    // keine Schaufensterpuppe: Dreiviertelansicht mitten im Schritt, vordere Armwaffe angelegt, die Spulenfaust halb gehoben
+    wk.turn.rotation.y = 1.1; wk.U.uHK.value = 1.7; wk.U.uAmp.value = 0.55; wk.U.uGait.value = 1.2; wk.U.uAimL.value = 0.9; wk.U.uAimR.value = 0.35; wk.U.uTurn.value = 0.1; s.add(wk.holder);
     this.frameCam(cam, wk.holder, new THREE.Vector3(0.75, 0.1, 1.2), 0.95, 0.02);
     this.snapshot(s, cam, canvas.width, canvas.height, { canvas, transparent: true, exp: 0.5 });
     s.remove(wk.holder); return true;
@@ -12843,8 +12906,9 @@ const R3D = {
           float side = clamp(lL * 6.0, -1.0, 1.0);
           float ph = uGait + side * 1.5708 + fF * 1.5708;      // Trab: diagonale Beinpaare gemeinsam
           float sw = sin(ph), lift = max(0.0, cos(ph));
-          transformed += uFwd * sw * uAmp * rg.y * 0.5 * leg;  // Schwungphase vor, Standphase zurück (Fuß bleibt am Boden)
-          transformed += uUp * lift * lift * uAmp * rg.x * 0.55 * leg;
+          float legD = clamp((0.46 - hU) / 0.46, 0.0, 1.0);    // Bein schwingt als starres Pendel um die Hüfte (linear statt S-Kurve: kein Gummiknie)
+          transformed += uFwd * sw * uAmp * rg.y * 0.5 * legD;  // Schwungphase vor, Standphase zurück (Fuß bleibt am Boden)
+          transformed += uUp * (lift * lift * uAmp * rg.x * 0.5 * leg - (1.0 - cos(sw * uAmp * 1.1)) * rg.x * 0.3 * legD);
           float body = smoothstep(0.35, 1.0, hU);
           transformed += uUp * (0.5 - 0.5 * cos(uGait * 2.0)) * rg.x * 0.02 * body;
           transformed += uLat * sin(uGait) * rg.z * 0.035 * smoothstep(0.2, 1.0, fF) * body;   // Kopf pendelt mit
@@ -16783,7 +16847,7 @@ const R3D = {
       const q = F.seg[si], u = s - q.s0, head = Math.max(0, 1 - Math.abs(front - s) / 1.6);
       const pulse = 0.5 + 0.5 * Math.sin(s * 2.4 - now * 7), k = A * Math.min(1, s / 0.9, (F.L - s) / 0.9) * (0.35 + 0.45 * pulse + head * 1.3);
       d.position.set(q.x + q.dx * u, 0.1, q.z + q.dz * u); d.rotation.set(0, -Math.atan2(q.dz, q.dx), 0); d.scale.setScalar(0.85 + head * 0.35); d.updateMatrix();
-      M.setMatrixAt(n, d.matrix); M.setColorAt(n, col.setRGB(1.7 * k, 0.6 * k, 0.2 * k)); n++;
+      M.setMatrixAt(n, d.matrix); M.setColorAt(n, col.setRGB(0.95 * k, 0.36 * k, 0.07 * k)); n++;   // unter der Sättigung bleiben, sonst bleichen die Pfeile zu Weiß aus
     }
     M.count = n; M.instanceMatrix.needsUpdate = true; M.instanceColor.needsUpdate = true;
   },
@@ -17118,11 +17182,14 @@ const R3D = {
     // Raketen: Körper + Spitze
     const mg = this.builder();
     // Gefechtskopf in Stahlgrau mit dunkelroter Spitze und gelbem Warnring (kein weiß-rotes Spielzeug)
-    mg.add(this.M.missileBody || (this.M.missileBody = this.std('#555a52', 0.6, 0.42)), new THREE.CylinderGeometry(0.035, 0.035, 0.2, 10), 0, 0, 0, 0, 0, Math.PI / 2);
-    mg.add(this.M.missileTip || (this.M.missileTip = this.std('#6a2318', 0.35, 0.5)), new THREE.ConeGeometry(0.035, 0.07, 10), 0.135, 0, 0, 0, 0, -Math.PI / 2);
-    mg.add(this.M.warnY || (this.M.warnY = this.std('#d8a420', 0.3, 0.5)), new THREE.CylinderGeometry(0.037, 0.037, 0.014, 10), 0.07, 0, 0, 0, 0, Math.PI / 2);
-    mg.add(this.M.dark, new THREE.BoxGeometry(0.05, 0.09, 0.012), -0.08, 0, 0);
-    mg.add(this.M.dark, new THREE.BoxGeometry(0.05, 0.012, 0.09), -0.08, 0, 0);
+    // schlanker Lenkflugkörper: Rumpf, spitzbogige Nase, Warnring, Düse und vier gepfeilte Leitwerksflossen über Kreuz (X-Stellung)
+    mg.add(this.M.missileBody || (this.M.missileBody = this.std('#555a52', 0.6, 0.42)), new THREE.CylinderGeometry(0.024, 0.024, 0.24, 10), 0, 0, 0, 0, 0, Math.PI / 2);
+    mg.add(this.M.missileTip || (this.M.missileTip = this.std('#6a2318', 0.35, 0.5)), this.g('msNose', () => new THREE.LatheGeometry([[0, 0.085], [0.008, 0.074], [0.016, 0.052], [0.022, 0.025], [0.024, 0]].map(([r, y]) => new THREE.Vector2(r, y)), 10)), 0.12, 0, 0, 0, 0, -Math.PI / 2);
+    mg.add(this.M.warnY || (this.M.warnY = this.std('#d8a420', 0.3, 0.5)), new THREE.CylinderGeometry(0.0255, 0.0255, 0.012, 10), 0.085, 0, 0, 0, 0, Math.PI / 2);
+    mg.add(this.M.dark, new THREE.CylinderGeometry(0.0255, 0.0255, 0.006, 10), -0.02, 0, 0, 0, 0, Math.PI / 2);
+    mg.add(this.M.dark, new THREE.CylinderGeometry(0.017, 0.022, 0.026, 10, 1, true), -0.132, 0, 0, 0, 0, Math.PI / 2);
+    { const fin = this.g('msFin', () => { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0.07, 0); sh.lineTo(0.055, 0.042); sh.lineTo(0.025, 0.042); sh.closePath(); const g = new THREE.ExtrudeGeometry(sh, { depth: 0.005, bevelEnabled: false }); g.translate(-0.07, 0.018, -0.0025); return g; });
+      for (let i = 0; i < 4; i++) mg.add(this.M.dark, fin, -0.05, 0, 0, Math.PI / 4 + i * Math.PI / 2, 0, 0); }
     const mParts = mg.build('missile'); const missiles = [];
     mParts.traverse(c => { if (c.isMesh) { const im = new THREE.InstancedMesh(c.geometry, c.material, 200); im.frustumCulled = false; im.count = 0; im.castShadow = true; this.scene.add(im); missiles.push(im); } });
     // Schildblasen (Fresnel, Stärke = Schildanteil)
@@ -17702,7 +17769,8 @@ const R3D = {
           const g = o.gait, sz = o.cfg.size;
           if (o.cfg.mon === 'fly') { y += Math.sin(g + 1.2) * 0.05; rz = Math.sin(ph * 0.33) * 0.06; }
           else if (o.cfg.mon === 'jelly') { y += Math.sin(g * 0.8) * 0.06; rx = Math.sin(g * 0.5) * 0.05; }
-          else { const hv = e.type === 'tank' || e.type === 'boss' ? 1.5 : 1; y += (0.5 - 0.5 * Math.cos(g * 2)) * 0.03 * sz * hv; rx = Math.sin(g * 2 + 0.6) * 0.03 * hv; rz = Math.sin(g) * 0.045 * hv - (e.type === 'fast' ? 0.04 : 0); }
+          else if (e.type === 'tank' || e.type === 'boss') { y += (0.5 - 0.5 * Math.cos(g * 2)) * 0.014 * sz; rz = -0.035 + Math.sin(g * 2 + 0.6) * 0.012; rx = Math.sin(g) * 0.03; }   // schwer: wenig Hüpfen, nach vorn gelehnt, Gewicht wandert von Seite zu Seite
+          else { y += (0.5 - 0.5 * Math.cos(g * 2)) * 0.03 * sz; rx = Math.sin(g * 2 + 0.6) * 0.03; rz = Math.sin(g) * 0.045 - (e.type === 'fast' ? 0.04 : 0); }
         }
         else if (e.flying) { y += Math.sin(ph * 0.5) * 0.06; rx = Math.sin(ph * 0.33) * 0.12; }
         else if (e.type === 'fast') { y += Math.sin(ph * 0.9) * 0.025; rz = -0.06; }
@@ -17852,8 +17920,10 @@ const R3D = {
         const mo = mzOff(p, (p.z || T * 0.55) / T), f = mo ? mzFade(p) : 0, ox = mo ? mo[0][0] * f : 0, oy = mo ? mo[0][1] * f : 0, oz = mo ? mo[0][2] * f : 0;
         dummy.position.set(X(p.x) + ox, h + oy, Z(p.y) + oz); dummy.rotation.set(0, -p.angle, pitch, 'YXZ'); dummy.scale.setScalar(1.15); dummy.updateMatrix();
         if (nm < 200) { for (const m of fx.missiles) m.setMatrixAt(nm, dummy.matrix); nm++; }
-        const bx = X(p.x) + ox - Math.cos(p.angle) * 0.14, bz = Z(p.y) + oz - Math.sin(p.angle) * 0.14;
-        this.addGlow(bx, h + oy, bz, 0.42, 1, 0.55, 0.15, 1.3); this.addGlow(bx, h + oy, bz, 0.16, 1, 0.95, 0.7, 1.5);
+        // Triebwerksflamme: heller Kern an der Düse, dahinter ein flackernder, schmaler werdender Feuerstrahl (statt eines großen Leuchtballs)
+        const cp = Math.cos(pitch), fx0 = -Math.cos(p.angle) * cp, fz0 = -Math.sin(p.angle) * cp, fy0 = -Math.sin(pitch), fl = 0.8 + 0.4 * Math.random();
+        for (let j = 0; j < 4; j++) { const d = 0.17 + j * 0.055 * fl, w = [0.12, 0.13, 0.11, 0.08][j];
+          this.addGlow(X(p.x) + ox + fx0 * d, h + oy + fy0 * d, Z(p.y) + oz + fz0 * d, w, 1, [0.9, 0.62, 0.42, 0.3][j], [0.6, 0.22, 0.08, 0.04][j], [1.7, 1.25, 0.9, 0.55][j]); }
       } else if (p.hero) {
         const hy = 0.42 + 0.36 * clamp(Math.hypot(p.tx - p.x, p.ty - p.y) / p.dist0, 0, 1);
         this.addGlow(X(p.x), hy, Z(p.y), 0.32, 0.25, 0.9, 1, 1.3); this.addGlow(X(p.x), hy, Z(p.y), 0.12, 0.85, 1, 1, 1.8);
@@ -20136,6 +20206,7 @@ function frame(now) {
       remaining -= step;
     }
   }
+  { let nb = 0; if (game && !game.demo && game.state === 'playing' && !game.paused && !document.hidden) for (const t of game.towers) if (t.target && t.cfg.kind === 'beam' && t.target.alive) nb++; SFX.beam(nb); }
   if (game) {
     ctx.setTransform(view.rs, 0, 0, view.rs, 0, 0);
     if (R3D.ok) {
