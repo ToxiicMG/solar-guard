@@ -14174,6 +14174,21 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       this.bloodMesh = new THREE.InstancedMesh(dq, bm, 90); this.bloodMesh.count = 0; this.bloodMesh.renderOrder = 2; this.bloodMesh.frustumCulled = false;
       this.bloodMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(90 * 3), 3);
       W3.add(this.bloodMesh);
+      // Narben früherer Schlachten im ganzen Feld: alte Einschlagkrater und eingetrocknetes Blut (flach, blockieren nichts)
+      {
+        const sr = seededRandom(hashStr(map.def.id) + 515), spots = [];
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (!isPath(c, r) && sr() < 0.13) spots.push([c + 0.2 + sr() * 0.6 - hw, r + 0.2 + sr() * 0.6 - hh]);
+        for (let i = 0; i < 10; i++) spots.push([(sr() - 0.5) * (COLS + 6), (sr() - 0.5) * (ROWS + 4)]);
+        const nS = spots.length, snow = map.def.biome === 'snow';
+        const oldS = new THREE.InstancedMesh(dq, sm, nS), oldB = new THREE.InstancedMesh(dq, bm, nS);
+        for (const m of [oldS, oldB]) { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(nS * 3), 3); m.renderOrder = 1; m.frustumCulled = false; m.count = 0; }
+        for (const [x, z] of spots) {
+          const blood = sr() < (snow ? 0.28 : 0.4), M2 = blood ? oldB : oldS, i = M2.count++, rr = blood ? 0.45 + sr() * 0.5 : 0.7 + sr() * 1.0;
+          dm.position.set(x, 0.019, z); dm.rotation.set(0, sr() * TAU, 0); dm.scale.set(rr * (0.8 + sr() * 0.4), 1, rr); dm.updateMatrix(); M2.setMatrixAt(i, dm.matrix);
+          M2.setColorAt(i, new THREE.Color().setScalar(blood ? 0.5 + sr() * 0.3 : 0.6 + sr() * 0.35));
+        }
+        for (const m of [oldS, oldB]) if (m.count) W3.add(m);
+      }
     }
     // ---- Eingang (Schrott-Portal) und Ziel (Solarkern) – bei mehreren Wegen je Tor ein Portal und je Ziel ein Kern ----
     this.buildGates(W3, map);
