@@ -14686,6 +14686,8 @@ const R3D = {
    *  Schräglage in der Kurve und ein huschender Schatten am Boden. Nur Optik; im unterirdischen Gewölbe gibt es keine. */
   buildBirds(W3, map) {
     this.birds = null;
+    // Staubteufel nur in der Wüste: zwei Wirbel, die abwechselnd übers Umland ziehen
+    this.devils = this.biome === this.BIOMES.desert && this.sceneKind !== 'gewoelbe' ? [{ t: 0, wait: 2 + Math.random() * 4, on: false }, { t: 0, wait: 9 + Math.random() * 6, on: false }] : null;
     if (this.sceneKind === 'gewoelbe') return;
     const R = seededRandom(hashStr(map.def.id) + 404), hw = COLS / 2, hh = ROWS / 2;
     const mat = this.M.crow || (this.M.crow = this.std('#161413', 0.05, 0.8));
@@ -17792,6 +17794,25 @@ const R3D = {
         if (!st.steam) this.addGlow(st.x, st.y - 0.2, st.z, 0.9, 1, 0.42, 0.12, 0.3 + 0.1 * Math.sin(tt * 3 + st.x));
         const col = st.steam ? (this._steamCol || (this._steamCol = new THREE.Color('#b9bcbd'))) : sc, ss = st.s || 1;
         for (let k = 0; k < 10; k++) { const ph = (tt * 0.05 * st.v + k / 10) % 1; this.addSmoke(st.x + ph * 2.6 + Math.sin(ph * 6 + k * 1.3) * 0.25 * ss, st.y + ph * 5.5, st.z - ph * 0.8, (0.8 + ph * 3.4) * ss, col, (st.steam ? 0.42 : 0.55) * Math.min(1, ph * 8) * (1 - ph)); }
+      }
+    }
+    // Staubteufel: kleine Wirbel aus Flugsand wandern übers Umland (trichterförmig, oben breiter und blasser, am Fuß ein Staubkranz)
+    if (this.devils) {
+      const hw = COLS / 2, hh = ROWS / 2, night = this.look === this.LOOKS.night, dc = this._dvC || (this._dvC = new THREE.Color());
+      dc.set(night ? '#4a4038' : '#c4a27a');
+      for (const dv of this.devils) {
+        dv.t += Math.min(dt, 0.1);
+        if (!dv.on) { if (dv.t < dv.wait) continue;
+          const band = Math.random(), sx = Math.random() < 0.5 ? -1 : 1;
+          if (band < 0.45) { dv.x = sx * (hw + 1.5); dv.z = -hh - 1.4 - Math.random() * 2.6; dv.vx = -sx * (0.5 + Math.random() * 0.4); dv.vz = (Math.random() - 0.5) * 0.15; }
+          else if (band < 0.8) { dv.x = sx * (hw + 1.5); dv.z = hh + 1.3 + Math.random() * 2.4; dv.vx = -sx * (0.5 + Math.random() * 0.4); dv.vz = (Math.random() - 0.5) * 0.15; }
+          else { dv.x = sx * (hw + 1.4 + Math.random() * 1.5); dv.z = -hh - 1; dv.vx = (Math.random() - 0.5) * 0.1; dv.vz = 0.45 + Math.random() * 0.3; }
+          dv.on = true; dv.t = 0; dv.life = 8 + Math.random() * 5; dv.H = 2.2 + Math.random() * 1.2; dv.ph = Math.random() * 6; }
+        if (dv.t > dv.life) { dv.on = false; dv.t = 0; dv.wait = 8 + Math.random() * 14; continue; }
+        const env = Math.min(1, dv.t / 1.6, (dv.life - dv.t) / 1.8), x = dv.x + dv.vx * dv.t + Math.sin(dv.t * 1.1 + dv.ph) * 0.35, z = dv.z + dv.vz * dv.t + Math.cos(dv.t * 0.9 + dv.ph) * 0.3, y0 = this.groundH ? this.groundH(x, z) : 0;
+        for (let k = 0; k < 20; k++) { const h = k / 20, a = tt * 7 - k * 0.75 + dv.ph, r = 0.12 + h * h * 0.85 + 0.05 * Math.sin(tt * 3 + k);
+          this.addSmoke(x + Math.cos(a) * r + h * 0.4, y0 + 0.1 + h * dv.H, z + Math.sin(a) * r * 0.8, 0.35 + h * 1.3, dc, 0.34 * env * (1 - h * 0.7)); }
+        for (let k = 0; k < 6; k++) { const a = tt * 2.2 + k * 1.05; this.addSmoke(x + Math.cos(a) * 0.55, y0 + 0.12, z + Math.sin(a) * 0.45, 1.1, dc, 0.2 * env); }
       }
     }
     // Kern-Puls
