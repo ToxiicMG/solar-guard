@@ -13639,6 +13639,7 @@ const R3D = {
     this.M.rock.color.set(B.rock); this.M.cliff.color.set(B.rock); this.M.rock2.color.set(B.rock); this.M.trunk.color.set(B.trunk); this.matRoad.color.set(B.road).multiplyScalar(this.ROADK);
   },
   setMap(map) {
+    this._mapT = performance.now(); this._fc = 0; this._wt = 0;   // Qualitätsmessung: die ersten Sekunden nach dem Laden (Shader, Texturen) nicht werten
     this.clearWorld();
     this.map = map;
     this.applyLook(map.def);
@@ -18755,24 +18756,34 @@ const R3D = {
     }
     if (this.holdDraw) return;
     this.composer.render(realDt);
-    // Automatische Qualitätsanpassung: läuft es zu langsam, erst AO aus, dann Auflösung senken
-    if (realDt > 0) { this._ft = (this._ft || 1 / 60) * 0.97 + Math.min(realDt, 0.1) * 0.03; this._fc = (this._fc || 0) + 1; }   // Sofort-Bild nach Größenänderung (dt 0) nicht mitzählen
-    // (Schwelle unter 27 Bilder/s: Geräte mit 30-Hz-Sparmodus sollen nicht unscharf werden)
-    if (this._fc > 240 && this._ft > 1 / 27 && !document.hidden) {
-      this._fc = 0;
-      if (this.ao && this.ao.enabled) this.ao.enabled = false;
-      else if (this.maxDpr > this.minDpr) { this.maxDpr = Math.max(this.minDpr, this.maxDpr - 0.25); resize(); }
-      else if (this.sun.shadow.mapSize.width > 1024) { this.sun.shadow.mapSize.set(1024, 1024); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } }
-      else if (!this._lowScnSh && this._scnRoot) { this._lowScnSh = true; this._scnRoot.traverse(o => { if (o.userData.scnSh) o.castShadow = false; }); }
-      // Notbremse: ruckelt es weiter deutlich (unter 20 Bilder/s), lieber etwas weicher als stockend
-      else if (this._ft > 1 / 20 && this.maxDpr > 1.25) { this.maxDpr = Math.max(1.25, this.maxDpr - 0.25); resize(); }
-      // nach jedem Absenken eine Weile nicht wieder hochschalten (Wartezeit verdoppelt sich, kein Pendeln)
-      this._upAt = performance.now() + (this._upWait = Math.min(240000, (this._upWait || 15000) * 2));
+    // Automatische Qualitätsanpassung: läuft es zu langsam, erst AO aus, dann Auflösung senken.
+    // Gemessen wird in Zeitfenstern (240 Bilder oder 2 s, je nachdem was zuerst kommt): bei sehr wenigen Bildern/s
+    // greift die Anpassung so nach Sekunden statt erst nach Minuten. Einzelne Hänger (> 1,2 s, z. B. Laden) zählen nicht.
+    const now = performance.now(), raw = this._lastNow ? now - this._lastNow : 0; this._lastNow = now;
+    if (realDt > 0 && raw > 0 && raw < 1200) { this._fc = (this._fc || 0) + 1; this._wt = (this._wt || 0) + raw; }   // Sofort-Bild nach Größenänderung (dt 0) nicht mitzählen
+    if (document.hidden || game.paused || now - (this._mapT || 0) < 4000) { this._fc = 0; this._wt = 0; }   // Pause-Menü und verdeckter Tab verfälschen die Messung
+    else if (this._fc >= 240 || (this._wt > 2000 && this._fc >= 8)) {
+      const fps = this._fc * 1000 / this._wt; this._fc = 0; this._wt = 0; this._ft = 1 / fps;
+      // (Schwelle unter 27 Bilder/s: Geräte mit 30-Hz-Sparmodus sollen nicht unscharf werden)
+      if (fps < 27) {
+        this._goodN = 0;
+        for (let k = fps < 12 ? 3 : 1; k > 0; k--) this.qualityDown(fps);   // sehr zäh: mehrere Stufen auf einmal
+        // nach jedem Absenken eine Weile nicht wieder hochschalten (Wartezeit verdoppelt sich, kein Pendeln)
+        this._upAt = now + (this._upWait = Math.min(240000, (this._upWait || 15000) * 2));
+      }
+      // Läuft es wieder flüssig (über 50 Bilder/s, zwei Fenster in Folge), Schärfe schrittweise zurückholen
+      else if (fps > 50) { if (++this._goodN >= 2 && this.maxDpr < this.gfxCap && now > (this._upAt || 0)) { this._goodN = 0; this.maxDpr = Math.min(this.gfxCap, this.maxDpr + 0.25); resize(); } }
+      else this._goodN = 0;
     }
-    // Läuft es wieder flüssig (über 50 Bilder/s), Schärfe schrittweise zurückholen
-    else if (this._fc > 600 && this._ft < 1 / 50 && this.maxDpr < this.gfxCap && performance.now() > (this._upAt || 0) && !document.hidden) {
-      this._fc = 0; this.maxDpr = Math.min(this.gfxCap, this.maxDpr + 0.25); resize();
-    }
+  },
+  /** eine Stufe weniger Grafiklast: AO aus → Auflösung bis zur Untergrenze → kleinere Schattenkarte → keine Landschaftsschatten → Notbremse */
+  qualityDown(fps) {
+    if (this.ao && this.ao.enabled) { this.ao.enabled = false; return; }
+    if (this.maxDpr > this.minDpr) { this.maxDpr = fps < 12 ? this.minDpr : Math.max(this.minDpr, this.maxDpr - 0.25); resize(); return; }
+    if (this.sun.shadow.mapSize.width > 1024) { this.sun.shadow.mapSize.set(1024, 1024); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } return; }
+    if (!this._lowScnSh && this._scnRoot) { this._lowScnSh = true; this._scnRoot.traverse(o => { if (o.userData.scnSh) o.castShadow = false; }); return; }
+    // Notbremse: ruckelt es weiter deutlich (unter 20 Bilder/s), lieber etwas weicher als stockend
+    if (fps < 20 && this.maxDpr > 1) { this.maxDpr = Math.max(fps < 12 ? 1 : 1.25, this.maxDpr - 0.25); resize(); }
   },
 
   /* ---------- Vorschaubilder (Shop, Legende, Kartenauswahl) ---------- */
