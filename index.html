@@ -11405,6 +11405,8 @@ class Game {
     const b = this.banner, k = b.life / b.max, inA = clamp((1 - k) * 7, 0, 1), outA = clamp(k * 4, 0, 1), a = Math.min(inA, outA);
     const slide = (1 - inA) * 60;
     c.globalAlpha = a;
+    // niedrige Bildschirme (Handy quer): ganzes Banner kleiner, damit es nicht das halbe Spielfeld verdeckt
+    const ks = clamp(SH / 720, 0.62, 1); c.save(); c.translate(SW / 2, SH / 2); c.scale(ks, ks); c.translate(-SW / 2, -SH / 2);
     const g = c.createLinearGradient(0, 0, SW, 0);
     const col = b.boss ? '110,12,6' : '13,16,20';
     g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(0.25, `rgba(${col},0.85)`); g.addColorStop(0.75, `rgba(${col},0.85)`); g.addColorStop(1, `rgba(${col},0)`);
@@ -11425,6 +11427,7 @@ class Game {
     const fit = (txt, size, min, fam) => { c.font = `700 ${size}px ${fam}`; const w = c.measureText(txt).width; return Math.max(min, Math.min(size, size * SW * 0.92 / Math.max(1, w))); };
     this.label(c, b.text, SW / 2 - slide, SH / 2 - 18, b.boss ? '#ff5a3c' : '#ffc350', fit(b.text, 40, 16, SERIF), SERIF);
     if (b.sub) this.label(c, b.sub, SW / 2 + slide, SH / 2 + 18, '#dbe3ea', fit(b.sub, 17, 10, '"SGCond", system-ui, sans-serif'), '"SGCond", system-ui, sans-serif');
+    c.restore();
     c.globalAlpha = 1;
   }
 }
@@ -13172,6 +13175,7 @@ const R3D = {
     mat.onBeforeCompile = (sh, r) => {
       if (prev) prev(sh, r);
       sh.uniforms.uWear = this.uWear || (this.uWear = { value: 1 });
+      sh.uniforms.uGore = this.uGore || (this.uGore = { value: 0.3 });
       // Kanten-Linien sind heller als ihre Umgebung: Texel mit seiner Nachbarschaft (4 Proben, 3 Texel entfernt) vergleichen und den Überstand
       // grauer Linien auf ein Drittel stauchen – Platten, Nieten und farbige Leuchtteile bleiben; ganz dunkle Platten werden leicht angehoben.
       // Gemessen am Texel selbst (vor Materialfarbe und Skin-Tönung)
@@ -13196,17 +13200,22 @@ const R3D = {
     vec3 q = p * 2.4, qi = floor(q), qf = fract(q); float hh = twH(qi + 4.0);
     float dd = length(qf - (vec3(twH(qi + 1.3), twH(qi + 2.7), twH(qi + 5.1)) * 0.6 + 0.2)), on = step(0.93, hh);
     float hole = on * (1.0 - smoothstep(0.075, 0.1, dd)), rim = on * smoothstep(0.075, 0.105, dd) * (1.0 - smoothstep(0.105, 0.18, dd));
-    float bl = smoothstep(0.7, 0.78, twF(p * 2.1 + 31.0)) * smoothstep(0.05, -0.7, vTwP.y);
+    // Blut: Spritzerfelder (unten mehr), Rinnsale, die vom Spritzer nach unten laufen, feine Sprenkel; wächst mit der Schlacht (uGore), frisch glänzend rot, alt braun
+    float gM = smoothstep(0.62 - 0.14 * uGore, 0.72 - 0.1 * uGore, twF(p * 2.1 + 31.0));
+    float bl = gM * smoothstep(0.2 + 0.3 * uGore, -0.7, vTwP.y);
+    float drip = smoothstep(0.62, 0.7, twN(vec3(p.x * 16.0, p.y * 1.1, p.z * 16.0) + 41.0)) * smoothstep(0.5 - 0.2 * uGore, 0.62 - 0.2 * uGore, twF(p * 1.4 + 55.0)) * smoothstep(0.55, -0.2, vTwP.y) * uGore;
+    float spk = step(0.985 - 0.025 * uGore, twH(floor(p * 22.0) + 9.0)) * smoothstep(0.4, 0.55, twF(p * 1.8 + 21.0)) * uGore;
+    float blood = clamp(max(bl, max(drip * 0.9, spk)), 0.0, 1.0), fresh = smoothstep(0.4, 0.7, twN(p * 3.0 + 77.0));
     vec3 col = diffuseColor.rgb;
     col = mix(col, col * vec3(0.55, 0.5, 0.46), soot);
     col = mix(col, vec3(0.36, 0.18, 0.08) * (0.7 + 0.6 * twN(p * 9.0)), rust * 0.55);
     col = mix(col, vec3(0.4, 0.38, 0.36), chip * 0.7);
-    col = mix(col, vec3(0.19, 0.03, 0.022), bl * 0.8);
+    col = mix(col, mix(vec3(0.15, 0.028, 0.02), vec3(0.32, 0.02, 0.018), fresh), blood * 0.85);
     col = mix(col, vec3(0.46, 0.44, 0.41), rim * 0.55);
     col = mix(col, vec3(0.012, 0.01, 0.009), hole);
-    diffuseColor.rgb = mix(diffuseColor.rgb, col, uWear); twWear = vec3(soot + rust * 0.6, chip + rim * 0.6, max(hole, bl)) * uWear; }`)
+    diffuseColor.rgb = mix(diffuseColor.rgb, col, uWear); twWear = vec3(soot + rust * 0.6, chip + rim * 0.6, max(hole, blood * fresh)) * uWear; }`)
         .replace('#include <common>', `#include <common>
-varying vec3 vTwP; uniform float uWear;
+varying vec3 vTwP; uniform float uWear; uniform float uGore;
 float twH(vec3 p) { p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float twN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(twH(i), twH(i + vec3(1, 0, 0)), f.x), mix(twH(i + vec3(0, 1, 0)), twH(i + vec3(1, 1, 0)), f.x), f.y),
@@ -13218,7 +13227,7 @@ float twF(vec3 p) { return twN(p) * 0.55 + twN(p * 2.03 + 3.1) * 0.3 + twN(p * 4
   metalnessFactor = mix(metalnessFactor, 0.85, twWear.y * 0.7);`);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTwP;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTwP = position;');
     };
-    mat.customProgramCacheKey = () => pk + '+tm6'; mat.needsUpdate = true;
+    mat.customProgramCacheKey = () => pk + '+tm7'; mat.needsUpdate = true;
   },
   /** Eigene Umgebungs-Spiegelung (sonst gilt nur die schwache Szenen-Stärke und Metall wirkt schwarz) */
   envOn(mt, k) {
@@ -18064,7 +18073,8 @@ float twF(vec3 p) { return twN(p) * 0.55 + twN(p * 2.03 + 3.1) * 0.3 + twN(p * 4
     return this._podT.clone();
   },
   /** Frostfeld: vereister Boden im Wirkradius (Reif mit Eiskristall-Adern, fleckig, ausgefranster Rand, Glitzern) und Eisspitzen, die aus dem Boden wachsen */
-  iceMat() {
+  /** Frostfeld des Kälteturms (eigener Name: iceMat ist das Seeeis der Gletscherkarte) */
+  frostFieldMat() {
     if (this._iceMat) return this._iceMat;
     const m = this._iceMat = new THREE.MeshStandardMaterial({ color: '#8cc6f2', roughness: 0.5, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
     m.onBeforeCompile = sh => {
@@ -18082,12 +18092,13 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
   float iCov = 1.0 - smoothstep(iEdge - 0.16, iEdge, iR);
   float iVein = max(icR(vIW * 5.0), icR(vIW * 11.0 + 3.0) * 0.7), iPatch = smoothstep(0.32, 0.62, icF(vIW * 2.6 + 3.0));
   vec2 iGc = floor(vIW * 90.0); float iG = step(0.995, icH(iGc)) * max(0.0, sin(uTime * 2.6 + icH(iGc + 7.0) * 40.0));
-  diffuseColor.rgb *= 0.7 + 0.5 * iVein + 0.1 * iPatch;
-  diffuseColor.a *= iCov * (0.12 + 0.17 * iPatch + 0.36 * iVein) * (1.0 - 0.25 * smoothstep(0.0, 0.35, -iR + 0.35));`)
+  float iRim = smoothstep(iEdge - 0.2, iEdge - 0.05, iR) * iCov, iFrost = smoothstep(0.45, 0.75, icF(vIW * 6.0 + 9.0));
+  diffuseColor.rgb = mix(diffuseColor.rgb * (0.75 + 0.5 * iVein + 0.1 * iPatch), vec3(0.88, 0.95, 1.0), clamp(iRim * 0.7 + iFrost * 0.35, 0.0, 1.0));
+  diffuseColor.a *= iCov * (0.26 + 0.17 * iPatch + 0.4 * iVein + 0.3 * iRim + 0.15 * iFrost) * (1.0 - 0.2 * smoothstep(0.0, 0.35, -iR + 0.35));`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(0.62, 0.3, clamp(iVein + iPatch * 0.3, 0.0, 1.0));')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vec3(0.07, 0.2, 0.4) * iCov * (0.4 + iVein * 0.9) + vec3(0.8, 0.92, 1.0) * iG * iCov * 0.9;');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vec3(0.08, 0.27, 0.62) * iCov * (0.55 + iVein * 1.1) + vec3(0.35, 0.55, 0.75) * iRim * 0.45 + vec3(0.8, 0.92, 1.0) * iG * iCov * 1.1;');
     };
-    m.customProgramCacheKey = () => 'iceField3';
+    m.customProgramCacheKey = () => 'iceField4';
     return m;
   },
   iceShards(R, seed) {
@@ -18105,7 +18116,7 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
   },
   syncIce(o, t, dt) {
     const R = t.range / T;
-    if (!o.ice) { o.ice = new THREE.Mesh(this.discGeo, this.iceMat()); o.ice.position.y = 0.022; o.ice.renderOrder = 2; o.ice.receiveShadow = true; o.obj.add(o.ice); o.iceK = 0; }
+    if (!o.ice) { o.ice = new THREE.Mesh(this.discGeo, this.frostFieldMat()); o.ice.position.y = 0.022; o.ice.renderOrder = 2; o.ice.receiveShadow = true; o.obj.add(o.ice); o.iceK = 0; }
     const on = t.dropAnim <= 0; o.ice.visible = on; if (o.shards) o.shards.visible = on; if (!on) return;
     if (o.iceK < 1) o.iceK = Math.min(1, o.iceK + Math.max(dt, 0.004) * 0.9);   // friert nach dem Bauen langsam zu
     const k = 1 - Math.pow(1 - o.iceK, 2), s = R * (0.2 + 0.8 * k); o.ice.scale.set(s, 1, s);
@@ -19114,6 +19125,7 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
     if (this._pw && realDt > 0 && --this._pw === 0) this.prewarm();   // ein paar Bilder später, nicht mitten im Klick auf „Start“
     const dt = game.paused ? 0 : realDt * game.speed * (game.slowmo > 0 ? 0.22 : 1);
     this.time += realDt; this.uTime.value = this.time;
+    if (this.uGore) { const tg = game.demo ? 0.3 : Math.min(1, 0.3 + (game.waveNumber || 0) * 0.035); this.uGore.value += (tg - this.uGore.value) * Math.min(1, realDt * 0.4); }   // Türme werden Welle für Welle blutiger
     if ((this.bigFx && this.bigFx.length) || this.nkFlash > 0) this.updBigFx(realDt);
     if (this.M && this.M.water) this.M.water.normalMap.offset.set(this.time * 0.012, this.time * 0.007); if (this.texShallow) this.texShallow.offset.set(Math.sin(this.time * 0.13) * 0.04, Math.sin(this.time * 0.7) * 0.035); if (this.uWT) this.uWT.value = this.time;
     if (this.lmFx) this.updLandmarkFx();
