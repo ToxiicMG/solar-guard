@@ -1054,7 +1054,12 @@ button.big{letter-spacing:.12em}
     background:linear-gradient(90deg,rgba(10,12,14,.82),rgba(10,12,14,.2));border-left:3px solid var(--amber);clip-path:var(--cut-s)}
   #menuHero .mh-tag b{font-family:var(--serif);font-size:26px;letter-spacing:.24em;color:#fff;text-shadow:0 0 14px rgba(70,210,255,.45)}
   #menuHero .mh-tag span{font-family:var(--cond);font-weight:600;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber)}
+  /* Platz für Volt ist von Anfang an reserviert (kein Springen der Menütafel); er blendet ein, sobald sein Modell gerendert ist */
+  #startScreen.hero-on:not(.hero-ready) #menuHero canvas,#startScreen.hero-on:not(.hero-ready) #menuHero .mh-tag{opacity:0;animation:none}
+  #startScreen.hero-on:not(.hero-ready) #menuHero::before{animation:mhWait 1.8s ease-in-out infinite}
+  #startScreen.hero-ready #menuHero .mh-tag{animation:mhIn .9s ease-out .35s both}
 }
+@keyframes mhWait{50%{opacity:.35}}
 @keyframes mhIn{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
 @keyframes mhBreathe{50%{transform:translateY(-6px)}}
 /* Hauptmenü am Desktop: Schwierigkeit und Start-Knopf bleiben unten sichtbar, man muss nicht an 40 Levelkarten vorbei scrollen */
@@ -12610,7 +12615,9 @@ const R3D = {
   menuHero() {
     const cv = document.getElementById('menuHeroCv'), ov = document.getElementById('startScreen');
     if (!cv || !ov || this._menuHero) return;
-    try { if (this.heroKeyArt(cv)) { this._menuHero = true; ov.classList.add('hero-on'); } } catch (e) { console.warn('Menübild', e); }
+    let ok = false;
+    try { if (this.heroKeyArt(cv)) { this._menuHero = ok = true; ov.classList.add('hero-on', 'hero-ready'); } } catch (e) { console.warn('Menübild', e); }
+    if (!ok) ov.classList.remove('hero-on');
     requestAnimationFrame(fitTitle);
   },
   heroIcon(canvas) {
@@ -12639,6 +12646,7 @@ const R3D = {
     // die Modelldaten stehen am Dateiende: das Menü erscheint, während der Browser sie noch einliest
     if (embLater('models', () => this.loadModels())) return;
     const EM = emb('models'); if (!EM) return;
+    { const ss = document.getElementById('startScreen'); if (ss && EM.held_walker) ss.classList.add('hero-on'); }   // Platz für Volt schon vorab freihalten
     const loader = new THREE.GLTFLoader();
     if (THREE.MeshoptDecoder) loader.setMeshoptDecoder(THREE.MeshoptDecoder);
     const buf = b64 => b64Bytes(b64).buffer;
@@ -17222,6 +17230,18 @@ const R3D = {
           const ch = this.cCh || (this.cCh = new THREE.Color('#140d09'));
           (o.mats || []).forEach((mt, i) => { if (o.dieC[i]) mt.color.copy(o.dieC[i]).lerp(ch, Math.min(1, q * 1.4)); if (mt.emissive) { mt.emissive.setRGB(0.85, 0.24, 0.04); mt.emissiveIntensity = (1 - q) * (1 - q) * 0.32; } });
         } else o.seen = false;
+      }
+    }
+    // Verkaufte Türme versinken kurz im Boden statt schlagartig zu verschwinden (goldener Rückbau-Schein am Fuß)
+    for (const [k, o] of this.objects) {
+      if (o.seen || o.kind !== 'tower' || !k.sold || game.demo) continue;
+      if (!o.sellT) { o.sellT = 1e-4; o.sellY = o.obj.position.y; }
+      if (!game.paused) o.sellT += dt;
+      const q = Math.min(1, o.sellT / 0.6);
+      if (q < 1) {
+        o.seen = true; const e = q * q;
+        o.obj.position.y = o.sellY - e * 1.1; o.obj.scale.set(1 + q * 0.05, 1 - e * 0.45, 1 + q * 0.05);
+        this.addGlow(o.obj.position.x, 0.06, o.obj.position.z, 0.75 * (1 - q * 0.5), 1, 0.78, 0.35, (1 - q) * 0.9);
       }
     }
     // ---- Aufräumen ----
