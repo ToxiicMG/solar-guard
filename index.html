@@ -8520,6 +8520,7 @@ class Enemy {
     if (this.slowTimer > 0) { this.slowTimer -= dt; if (this.slowTimer <= 0) this.slow = 0; }
     if (this.hitFlash > 0) this.hitFlash -= dt;
     if (this.flashCd > 0) this.flashCd -= dt;
+    if (this.pingCd > 0) this.pingCd -= dt;
     if (this.maxShield) { this.shieldT += dt; if (this.shieldT > 2 && this.shield < this.maxShield) this.shield = Math.min(this.maxShield, this.shield + this.maxShield * 0.3 * dt); }
     this.hpShown += (this.hp - this.hpShown) * Math.min(1, dt * 3);
     this.phase += dt * 6;
@@ -8573,7 +8574,11 @@ class Enemy {
     if (this.invulnT > 0) return 0;   // Endboss wechselt gerade die Phase
     if (this.cfg.stealth || this.cloaked) this.revealT = Math.max(this.revealT || 0, 1.2);   // getroffen = aufgedeckt
     let dmg = amount;
-    if (!ignoreArmor && this.armor > 0) dmg = Math.max(amount * 0.25, amount - this.armor);
+    if (!ignoreArmor && this.armor > 0) {
+      dmg = Math.max(amount * 0.25, amount - this.armor);
+      // Panzerung schluckt den Großteil: Querschläger-Funken zeigen, dass hier stärkere Waffen nötig sind
+      if (dmg < amount * 0.6 && !(this.pingCd > 0) && !game.demo) { this.pingCd = 0.18; game.particles.burst(this.x, this.y, { count: 4, colors: ['#ffffff', '#ffe6a8', '#bfe4ff'], speed: 150, life: 0.2, size: 1.5, type: 'spark', z: enemyZ(this) * 1.15 }); }
+    }
     if (this.shield > 0) {
       // Energieschild schluckt zuerst den Schaden und lädt sich nach 2 s ohne Treffer wieder auf
       const a = Math.min(this.shield, dmg); this.shield -= a; dmg -= a; this.shieldT = 0;
@@ -10252,6 +10257,8 @@ class Game {
           if (e.fenceT <= 0 && e.alive) {
             e.fenceT = 1.5; e.stunT = Math.max(e.stunT || 0, e.boss ? 0.15 : S.stun);
             this.particles.burst(e.x, e.y, { count: 5, colors: ['#bff0ff', '#7ad8ff', '#ffffff'], speed: 110, life: 0.25, size: 2, type: 'spark', z: enemyZ(e) });
+            // Blitzbogen vom Zaundraht zur Bestie
+            if (this.zaps && this.zaps.length < 40) { const j = (Math.random() - 0.5) * T * 0.8; this.zaps.push({ kind: 'chain', cy: 1, pts: [{ x: tr.x + (tr.horiz ? 0 : j), y: tr.y + (tr.horiz ? j : 0), z: T * 0.28 }, { x: e.x, y: e.y, z: enemyZ(e) }], life: 0.22, max: 0.22, seed: Math.random() * 1000 }); }
             if (Math.random() < 0.5) this.sfx('zap');
           }
         }
