@@ -17608,6 +17608,22 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       gr.addColorStop(0, 'rgb(0,0,0)'); gr.addColorStop(0.5, 'rgb(10,10,10)'); gr.addColorStop(0.8, 'rgb(80,80,80)'); gr.addColorStop(0.93, 'rgb(255,255,255)'); gr.addColorStop(0.985, 'rgb(40,40,40)'); gr.addColorStop(1, 'rgb(0,0,0)');
       g.fillStyle = gr; g.fillRect(0, 0, w, h); }, false);
     for (let i = 0; i < 20; i++) { const m = new THREE.Mesh(this.g('fxRing2', () => new THREE.PlaneGeometry(2, 2)), Object.assign(ringMat(), {})); m.material.map = shockTex; m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 9; this.scene.add(m); rings.push(m); }
+    // Mündungsflamme: zwei gekreuzte Flächen entlang des Rohrs mit gezackter Feuerzunge (statt nur einem runden Lichtpunkt)
+    const mzTex = this.canvasTex(256, 128, (g, w, h) => {
+      g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter'; const R = seededRandom(77), cy = h / 2;
+      for (let i = 0; i < 7; i++) {   // Zacken: schmale, nach vorn spitz zulaufende Flammenstrahlen
+        const a = (R() - 0.5) * 0.5, L = w * (0.45 + R() * 0.5), W = h * (0.05 + R() * 0.07);
+        g.save(); g.translate(4, cy); g.rotate(a); const gr = g.createLinearGradient(0, 0, L, 0); gr.addColorStop(0, 'rgba(255,240,200,0.9)'); gr.addColorStop(0.35, 'rgba(255,170,60,0.55)'); gr.addColorStop(1, 'rgba(120,30,0,0)');
+        g.fillStyle = gr; g.beginPath(); g.moveTo(0, -W); g.quadraticCurveTo(L * 0.4, -W * 0.7, L, 0); g.quadraticCurveTo(L * 0.4, W * 0.7, 0, W); g.closePath(); g.fill(); g.restore();
+      }
+      const core = g.createRadialGradient(10, cy, 0, 10, cy, h * 0.5); core.addColorStop(0, 'rgba(255,255,240,1)'); core.addColorStop(0.3, 'rgba(255,210,120,0.8)'); core.addColorStop(1, 'rgba(255,120,20,0)');
+      g.fillStyle = core; g.fillRect(0, 0, w * 0.4, h);
+      const body = g.createRadialGradient(w * 0.18, cy, 0, w * 0.18, cy, w * 0.3); body.addColorStop(0, 'rgba(255,200,110,0.55)'); body.addColorStop(1, 'rgba(255,90,10,0)');
+      g.save(); g.translate(w * 0.18, cy); g.scale(1, 0.45); g.translate(-w * 0.18, -cy); g.fillStyle = body; g.fillRect(0, 0, w, h); g.restore();
+    }, false);
+    const mzGeo = (() => { const a = new THREE.PlaneGeometry(1, 0.5); a.translate(0.5, 0, 0); const b2 = a.clone(); b2.rotateX(Math.PI / 2); return THREE.mergeGeometries([a, b2]); })();
+    const flames = new THREE.InstancedMesh(mzGeo, new THREE.MeshBasicMaterial({ map: mzTex, color: new THREE.Color(1.5, 1.25, 1.0), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }), 96);
+    flames.frustumCulled = false; flames.count = 0; flames.renderOrder = 12; this.scene.add(flames);
     // Geschosse
     const bolts = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.028, 0.26, 4, 8), this.glowMat('#ffe7a8', 3.4), 400);
     bolts.frustumCulled = false; bolts.count = 0; this.scene.add(bolts);
@@ -17684,8 +17700,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     const pGeo = new THREE.SphereGeometry(1, 28, 20), plasmaA = new THREE.InstancedMesh(pGeo, plasmaMat, 40), plasmaB = new THREE.InstancedMesh(pGeo, plasmaMat, 40);
     for (const m of [plasmaA, plasmaB]) { m.setColorAt(0, new THREE.Color()); m.frustumCulled = false; m.count = 0; m.renderOrder = 13; this.scene.add(m); }
     this.fx = {
-      glow, smoke, lines, debris, rings, bolts, shells, beams, cores, zaps, missiles, bubbles, plasmaA, plasmaB,
-      reset() { debris.count = 0; bolts.count = 0; shells.count = 0; beams.count = 0; cores.count = 0; zaps.count = 0; bubbles.count = 0; plasmaA.count = 0; plasmaB.count = 0; for (const m of missiles) m.count = 0; for (const r of rings) r.visible = false; },
+      glow, smoke, lines, debris, rings, bolts, shells, beams, cores, zaps, missiles, bubbles, plasmaA, plasmaB, flames,
+      reset() { debris.count = 0; flames.count = 0; bolts.count = 0; shells.count = 0; beams.count = 0; cores.count = 0; zaps.count = 0; bubbles.count = 0; plasmaA.count = 0; plasmaB.count = 0; for (const m of missiles) m.count = 0; for (const r of rings) r.visible = false; },
     };
   },
 
@@ -18150,6 +18166,10 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
     if (o.iceR !== R) { o.iceR = R; if (o.shards) o.obj.remove(o.shards); o.shards = this.iceShards(R, t.col * 31 + t.row * 7 + 1); o.obj.add(o.shards); }
     o.shards.scale.set(0.2 + 0.8 * k, k, 0.2 + 0.8 * k);
   },
+  /** Länge der Mündungsflamme je Turmtyp in Feldern (0 = keine, z. B. Plasma mit eigenem Kugelblitz) */
+  MZ_LEN: { blaster: 0.42, cannon: 0.95, rocket: 0.4, rail: 0.7, flak: 0.5 },
+  /** Rohrneigung je Turmtyp (Kanone: Mörser mit steil gestellten Rohren) */
+  MZ_PITCH: { cannon: 0.8, flak: 0.5 },
   /** Upgrade fertig: Lichtsäule, Lichtblitz und kurzes Funkeln */
   upgradeBurst(o, t, col) {
     if (o.pillar) o.obj.remove(o.pillar);
@@ -18645,15 +18665,24 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
     }
     fx.beams.count = fx.cores.count = nbeam; fx.beams.instanceMatrix.needsUpdate = true; fx.cores.instanceMatrix.needsUpdate = true;
     // Mündungsfeuer
+    let nfl = 0; const mzD = this._mzD || (this._mzD = new THREE.Vector3()), mzX = this._mzX || (this._mzX = new THREE.Vector3(1, 0, 0)), mzQ = this._mzQ || (this._mzQ = new THREE.Quaternion()), mzR = this._mzR || (this._mzR = new THREE.Quaternion());
     for (const t of game.towers) {
       if (t.flash <= 0 || t.cfg.kind === 'beam' || t.cfg.kind === 'aura' || t.cfg.kind === 'buff' || t.cfg.kind === 'chain') continue;
       const o = this.objects.get(t); if (!o || !o.muzzles) continue;
       if (t.cfg.kind === 'pulse') { this.light(o.obj.position.x, 0.35, o.obj.position.z, t.cfg.color, t.flash / 0.35 * 7, 0); continue; }
       o.model.updateMatrixWorld(true);
       const fast = t.stats.fireRate > 2;   // Schnellfeuer: kleinere Blitze, sonst liegt dauernd ein Schleier über dem Turm
-      for (const m of o.muzzles) { a.copy(m); a.x += 0.05; o.yaw.localToWorld(a); this.addGlow(a.x, a.y, a.z, t.type === 'cannon' ? 0.75 : fast ? 0.28 : 0.38, 1, 0.8, 0.45, t.flash * (fast ? 6 : 9)); }
+      const FL = this.MZ_LEN[t.type] || 0, kf = Math.min(1, t.flash / 0.08);
+      if (FL) { const pt = this.MZ_PITCH[t.type] || 0; mzD.set(Math.cos(pt), Math.sin(pt), 0).transformDirection(o.yaw.matrixWorld); mzQ.setFromUnitVectors(mzX, mzD); }
+      for (const m of o.muzzles) { a.copy(m); a.x += 0.05; o.yaw.localToWorld(a); this.addGlow(a.x, a.y, a.z, t.type === 'cannon' ? 0.75 : fast ? 0.28 : 0.38, 1, 0.8, 0.45, t.flash * (fast ? 6 : 9));
+        if (FL && nfl < 96) {   // Feuerzunge in Rohrrichtung, jedes Bild anders gedreht und leicht anders lang (flackert wie echtes Mündungsfeuer)
+          const L = FL * (fast ? 0.7 : 1) * (0.55 + 0.45 * kf) * (0.85 + Math.random() * 0.3);
+          dummy.position.copy(a); dummy.quaternion.copy(mzQ).multiply(mzR.setFromAxisAngle(mzX, Math.random() * Math.PI)); dummy.scale.set(L, L * (0.8 + 0.3 * kf), L); dummy.updateMatrix();
+          fx.flames.setMatrixAt(nfl++, dummy.matrix); }
+      }
       this.light(o.obj.position.x, 0.8, o.obj.position.z, '#ffd890', t.flash * (fast ? 5 : 10), 0);
     }
+    fx.flames.count = nfl; fx.flames.instanceMatrix.needsUpdate = true;
     // Atombombe im Fall
     if (!this.bomb) {
       const g = new THREE.Group(), M = this.M;
@@ -20297,9 +20326,11 @@ const UI = {
     const t = key[0] === 'T' ? g.towers.find(x => x.uid === key) || g.soldTowers.find(x => x.uid === key) : null;
     if (t) {
       const ik = t.type + t.level;
-      if (!this._sIcons[ik] && R3D.ok) { try { const c = document.createElement('canvas'); c.width = c.height = 112; R3D.towerIcon(t.type, c, t.level); this._sIcons[ik] = c.toDataURL(); } catch (e) { this._sIcons[ik] = ''; } }
+      // Turmbild nicht mitten im Spiel synchron rendern (kostete am Wellenende spürbare Ruckler): erst das Shop-Bild der Grundstufe zeigen,
+      // das genaue Bild der Ausbaustufe später in einer ruhigen Lücke nachzeichnen und austauschen
+      if (this._sIcons[ik] === undefined && R3D.ok) this.queueIcon(ik, t.type, t.level);
       const sp = t.specDef;
-      return { name: t.cfg.name, sub: (t.sold ? 'verkauft' : t.level ? '⬆ ' + t.level + '/' + t.maxLevel : 'Grundstufe') + (sp ? ' · ' + sp.icon : '') + (t.cfg.kind === 'buff' ? ' · Verstärkung' : ''), img: this._sIcons[ik], color: t.cfg.color };
+      return { name: t.cfg.name, sub: (t.sold ? 'verkauft' : t.level ? '⬆ ' + t.level + '/' + t.maxLevel : 'Grundstufe') + (sp ? ' · ' + sp.icon : '') + (t.cfg.kind === 'buff' ? ' · Verstärkung' : ''), img: this._sIcons[ik] || this.shopIcon(t.type), ik, color: t.cfg.color };
     }
     if (key === 'hero') {
       if (this._sIcons.hero === undefined && R3D.ok) { try { const c = document.createElement('canvas'); c.width = c.height = 112; R3D.heroIcon(c); this._sIcons.hero = c.toDataURL(); } catch (e) { this._sIcons.hero = ''; } }
@@ -20309,9 +20340,29 @@ const UI = {
     if (S) return { name: S.name, sub: S.trap ? 'Falle' : 'Spezialwaffe', em: S.icon, color: S.color };
     return { name: 'Sonstiges', sub: '', em: '✨', color: '#9fb0c2' };
   },
+  /** Grundstufen-Bild aus dem Shop (schon gezeichnet, nur Kopie aus einer 2D-Leinwand) */
+  shopIcon(type) {
+    const k = 'shop:' + type; if (this._sIcons[k] !== undefined) return this._sIcons[k];
+    const c = document.querySelector(`#shop .shop-item[data-type="${type}"] canvas`);
+    try { this._sIcons[k] = c && c.width ? c.toDataURL() : ''; } catch (e) { this._sIcons[k] = ''; }
+    return this._sIcons[k];
+  },
+  /** Turmbilder einzeln und mit Abstand im Hintergrund zeichnen; fertige Bilder ersetzen die Platzhalter in offenen Listen */
+  queueIcon(ik, type, level) {
+    const Q = this._iconQ || (this._iconQ = []); if (Q.some(q => q.ik === ik)) return;
+    Q.push({ ik, type, level });
+    if (this._iconT) return;
+    const run = () => {
+      this._iconT = 0; const q = Q.shift(); if (!q) return;
+      if (this._sIcons[q.ik] === undefined) { try { const c = document.createElement('canvas'); c.width = c.height = 112; R3D.towerIcon(q.type, c, q.level); this._sIcons[q.ik] = c.toDataURL(); } catch (e) { this._sIcons[q.ik] = ''; }
+        if (this._sIcons[q.ik]) document.querySelectorAll(`img[data-ik="${q.ik}"]`).forEach(im => { im.src = this._sIcons[q.ik]; }); }
+      if (Q.length) this._iconT = setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(run, { timeout: 1500 }) : run()), 350);
+    };
+    this._iconT = setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(run, { timeout: 1500 }) : run()), 600);
+  },
   srcRow(g, o, max, cls = '') {
     const I = this.srcInfo(g, o.key), w = max > 0 ? Math.max(2, Math.round(o.dmg / max * 100)) : 0;
-    return `<div class="srow ${cls}">${I.img ? `<img src="${I.img}" alt="">` : `<span class="em">${I.em || '•'}</span>`}<div style="min-width:0"><div class="nm">${I.name}<small>${I.sub}</small></div>`
+    return `<div class="srow ${cls}">${I.img ? `<img src="${I.img}"${I.ik ? ` data-ik="${I.ik}"` : ''} alt="">` : `<span class="em">${I.em || '•'}</span>`}<div style="min-width:0"><div class="nm">${I.name}<small>${I.sub}</small></div>`
       + `<div class="bar"><i style="width:${w}%;background:${I.color}"></i></div></div><div class="v">${fmt(o.dmg)}<small>${o.kills} ${o.kills === 1 ? 'Abschuss' : 'Abschüsse'}</small></div></div>`;
   },
   showWaveReport(g, n) {
