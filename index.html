@@ -17662,6 +17662,13 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     // Ausgeworfene Messinghülsen (Blaster, Kanone, Flak): fliegen seitlich aus dem Verschluss, springen am Boden und bleiben kurz liegen
     const casings = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.021, 0.021, 0.085, 10), this.std('#b8913f', 0.9, 0.3), 160);
     casings.frustumCulled = false; casings.count = 0; this.scene.add(casings); const cas = [];
+    // Fleischbrocken: zerrissene Bestien schleudern blutige Stücke, die aufschlagen, kurz liegen bleiben und versinken
+    const gibGeo = (() => { const g0 = new THREE.IcosahedronGeometry(0.06, 1); g0.deleteAttribute('normal'); g0.deleteAttribute('uv'); const g = THREE.mergeVertices(g0), pa = g.attributes.position, rr = seededRandom(919);
+      const key = (x, y, z) => Math.round(x * 1e4) + ',' + Math.round(y * 1e4) + ',' + Math.round(z * 1e4), off = new Map();
+      for (let i = 0; i < pa.count; i++) { const k = key(pa.getX(i), pa.getY(i), pa.getZ(i)); if (!off.has(k)) off.set(k, 0.62 + rr() * 0.7); const f = off.get(k); pa.setXYZ(i, pa.getX(i) * f, pa.getY(i) * f * 0.75, pa.getZ(i) * f); }
+      g.computeVertexNormals(); return g; })();
+    const gibs = new THREE.InstancedMesh(gibGeo, this.std('#ffffff', 0.0, 0.3), 220); gibs.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(220 * 3), 3);
+    gibs.frustumCulled = false; gibs.count = 0; gibs.castShadow = true; this.scene.add(gibs); const gib = [];
     // Laserstrahlen
     const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true); beamGeo.translate(0, 0.5, 0);
     const beamVS = 'varying vec2 vUv; varying float vF; void main(){ vUv = uv; vec4 mv = modelViewMatrix * instanceMatrix * vec4(position,1.0); vec3 n = normalize(normalMatrix * mat3(instanceMatrix) * normal); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }';
@@ -17733,8 +17740,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     const pGeo = new THREE.SphereGeometry(1, 28, 20), plasmaA = new THREE.InstancedMesh(pGeo, plasmaMat, 40), plasmaB = new THREE.InstancedMesh(pGeo, plasmaMat, 40);
     for (const m of [plasmaA, plasmaB]) { m.setColorAt(0, new THREE.Color()); m.frustumCulled = false; m.count = 0; m.renderOrder = 13; this.scene.add(m); }
     this.fx = {
-      glow, smoke, lines, debris, rings, bolts, shells, beams, cores, zaps, missiles, bubbles, plasmaA, plasmaB, flames, casings, cas,
-      reset() { debris.count = 0; flames.count = 0; casings.count = 0; cas.length = 0; bolts.count = 0; shells.count = 0; beams.count = 0; cores.count = 0; zaps.count = 0; bubbles.count = 0; plasmaA.count = 0; plasmaB.count = 0; for (const m of missiles) m.count = 0; for (const r of rings) r.visible = false; },
+      glow, smoke, lines, debris, rings, bolts, shells, beams, cores, zaps, missiles, bubbles, plasmaA, plasmaB, flames, casings, cas, gibs, gib,
+      reset() { debris.count = 0; flames.count = 0; casings.count = 0; cas.length = 0; gibs.count = 0; gib.length = 0; bolts.count = 0; shells.count = 0; beams.count = 0; cores.count = 0; zaps.count = 0; bubbles.count = 0; plasmaA.count = 0; plasmaB.count = 0; for (const m of missiles) m.count = 0; for (const r of rings) r.visible = false; },
     };
   },
 
@@ -18516,6 +18523,18 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
         o.dieHold = k.boss ? 3.2 : nCorpse < 10 ? 1.6 + Math.random() * 0.8 : nCorpse < 22 ? 0.5 : 0;
         o.dieSink = 0.2 + (k.radius / T) * 1.4; nCorpse++;
         if (o.dieOrg) for (const mt of o.mats || []) if (mt.userData.uWound) mt.userData.uWound.value = 1;   // Wunden voll aufreißen
+        if (o.dieOrg && this.fx && this.fx.gib) {   // Fleischbrocken fliegen (Kolosse und Panzerbestien mehr, bei vielen Toten weniger)
+          const G = this.fx.gib, n = Math.round((k.boss ? 14 : k.type === 'tank' ? 8 : k.type === 'mini' ? 2 : 4) * (nCorpse > 16 ? 0.5 : 1)), sc = clamp(k.radius / T / 0.3, 0.6, 2.2);
+          const cx = o.obj.position.x, cy = o.obj.position.y + 0.12 * sc, cz = o.obj.position.z;
+          for (let i = 0; i < n; i++) { const c = G.length < 220 ? {} : G.shift(), an = Math.random() * TAU, sp = (0.7 + Math.random() * 1.6) * (0.8 + 0.2 * sc);
+            c.p = (c.p || new THREE.Vector3()).set(cx + Math.cos(an) * 0.08 * sc, cy, cz + Math.sin(an) * 0.08 * sc);
+            c.v = (c.v || new THREE.Vector3()).set(Math.cos(an) * sp, 1.4 + Math.random() * 1.8, Math.sin(an) * sp);
+            c.q = (c.q || new THREE.Quaternion()).setFromEuler((this._casE || (this._casE = new THREE.Euler())).set(Math.random() * 3, Math.random() * 3, Math.random() * 3, 'XYZ'));
+            c.w = (c.w || new THREE.Vector3()).set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(); c.ws = 6 + Math.random() * 10;
+            c.s = (0.4 + Math.random() * 0.65) * (0.75 + 0.25 * sc); c.sx = 0.7 + Math.random() * 0.6; c.t = 0; c.rest = 0; c.gib = 1;
+            const u = Math.random(); c.col = (c.col || new THREE.Color()).setRGB(...(u < 0.06 ? [0.25, 0.19, 0.15] : u < 0.45 ? [0.09, 0.013, 0.01] : [0.17, 0.012, 0.008]));   // Fleisch, dunkles Gewebe, selten Knochen/Fett
+            G.push(c); }
+        }
         // Türme direkt neben der Bestie bekommen ihr Blut ab: Frontlinien-Türme werden schneller rot als die hinten
         if (o.dieOrg && !game.selftest) for (const tw of game.towers) { const d = Math.hypot(tw.x - k.x, tw.y - k.y) / T; if (d > 1.4) continue;
           const ot = this.objects.get(tw); if (ot && ot.goreU) ot.splat = Math.min(0.45, (ot.splat || 0) + 0.045 * (1 - d / 1.4) * (k.boss ? 4 : k.type === 'tank' ? 2 : 1)); }
@@ -18815,6 +18834,23 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
       for (const c of C) { const age = c.rest ? c.t - c.rest : 0, k = age > 3 ? 1 - (age - 3) / 0.6 : 1;
         dummy.position.copy(c.p); if (age > 3) dummy.position.y -= (1 - k) * 0.04 * c.s; dummy.quaternion.copy(c.q); dummy.scale.setScalar(c.s * Math.max(0.05, k)); dummy.updateMatrix(); fx.casings.setMatrixAt(nc++, dummy.matrix); }
       fx.casings.count = nc; fx.casings.instanceMatrix.needsUpdate = true; }
+    // Fleischbrocken: schwerer und träger als Hülsen, klatschen auf (kaum Rücksprung, kleine Blutspur beim Aufprall), liegen 4 s, versinken
+    { const C = fx.gib, qd = this._casQ || (this._casQ = new THREE.Quaternion()), dtc = game.paused ? 0 : Math.min(dt, 0.05); let ng = 0;
+      for (let i = C.length - 1; i >= 0; i--) { const c = C[i]; c.t += dtc;
+        if (!c.rest) {
+          c.v.y -= 10 * dtc; c.p.addScaledVector(c.v, dtc); qd.setFromAxisAngle(c.w, c.ws * dtc); c.q.premultiply(qd);
+          const gy = 0.015 + 0.03 * c.s;
+          if (c.p.y < gy) { c.p.y = gy;
+            if (c.v.y < -1.6 && !c.bounced) { c.bounced = 1; c.v.y *= -0.18; c.v.x *= 0.35; c.v.z *= 0.35; c.ws *= 0.3; }
+            else { c.rest = c.t; c.v.set(0, 0, 0); if (c.s > 0.7 && game.addBlood && !game.selftest && Math.random() < 0.5) game.addBlood((c.p.x + COLS / 2) * T, (c.p.z + ROWS / 2) * T, T * 0.12 * c.s, 45); }
+          }
+        }
+        const age = c.rest ? c.t - c.rest : 0;
+        if (age > 4.6 || c.t > 9) { c.bounced = 0; C.splice(i, 1); continue; }
+      }
+      for (const c of C) { const age = c.rest ? c.t - c.rest : 0, k = age > 4 ? 1 - (age - 4) / 0.6 : 1;
+        dummy.position.copy(c.p); if (age > 4) dummy.position.y -= (1 - k) * 0.05 * c.s; dummy.quaternion.copy(c.q); dummy.scale.set(c.s * c.sx * Math.max(0.05, k), c.s * Math.max(0.05, k), c.s * Math.max(0.05, k) / c.sx); dummy.updateMatrix(); fx.gibs.setColorAt(ng, c.col); fx.gibs.setMatrixAt(ng++, dummy.matrix); }
+      fx.gibs.count = ng; fx.gibs.instanceMatrix.needsUpdate = true; if (ng) fx.gibs.instanceColor.needsUpdate = true; }
     // Atombombe im Fall
     if (!this.bomb) {
       const g = new THREE.Group(), M = this.M;
