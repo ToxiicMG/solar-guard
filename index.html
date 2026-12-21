@@ -428,6 +428,18 @@
   .lvl-card.locked img{filter:grayscale(1) brightness(.4)}
   .lvl-card.locked .lock{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);font-size:28px}
   .lvl-card.locked .nm,.lvl-card.locked .stars{opacity:.5}
+  /* frisch freigeschaltetes Level: Schloss springt ab, Lichtstreif fährt über die Karte, kurzer Schriftzug */
+  .lvl-card.just-open .lock{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);font-size:28px;z-index:3;pointer-events:none;animation:lockOff 1s cubic-bezier(.5,-.4,.7,1) .5s both}
+  .lvl-card.just-open::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;
+    background:linear-gradient(105deg,transparent 30%,rgba(255,226,150,.55) 48%,rgba(255,255,255,.75) 50%,rgba(255,226,150,.55) 52%,transparent 70%) no-repeat;background-size:250% 100%;
+    box-shadow:inset 0 0 0 2px rgba(255,205,110,.9),inset 0 0 26px rgba(255,170,60,.45);animation:lvSweep 1.8s ease-out .7s both}
+  .lvl-card .unl-tag{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;white-space:nowrap;
+    font-family:var(--cond);font-weight:700;font-size:12px;letter-spacing:.2em;color:#ffe3a0;background:rgba(14,10,6,.78);padding:3px 9px;
+    border:1px solid rgba(255,200,100,.7);text-shadow:0 0 10px rgba(255,190,80,.8);animation:unlTag 2.6s ease-out 1s both}
+  @keyframes lockOff{0%{opacity:1;transform:translate(-50%,-50%)}35%{transform:translate(-50%,-60%) scale(1.25) rotate(-8deg)}100%{opacity:0;transform:translate(-50%,-160%) scale(.6) rotate(24deg)}}
+  @keyframes lvSweep{0%{background-position:120% 0;opacity:1}70%{opacity:1}100%{background-position:-20% 0;opacity:0}}
+  @keyframes unlTag{0%{opacity:0;transform:translate(-50%,-30%) scale(.85)}18%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
+  @media (prefers-reduced-motion:reduce){.lvl-card.just-open::after,.lvl-card.just-open .lock,.lvl-card .unl-tag{animation:none;display:none}}
   .level-info{margin-top:12px;padding:12px 16px;border-radius:14px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;
     background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid var(--line)}
   .level-info:empty{display:none}
@@ -18348,14 +18360,20 @@ const UI = {
     clearInterval(this._wkT); this._wkT = setInterval(() => { const el = $('wkLeft'); if (!el || !el.isConnected) return clearInterval(this._wkT); el.textContent = Meta.weekLeft(); }, 30000);
     const ll = $('levelList'); ll.innerHTML = '';
     const CHAP = { 0: 'Kapitel 1 · Die Sonnenwacht', 12: 'Kapitel 2 · Wetterfront', 22: 'Kapitel 3 · Schrottwüste', 32: 'Kapitel 4 · Der Kern' };
+    // frisch freigeschaltete Level einmal feiern – nur wenn das Hauptmenü gerade wirklich zu sehen ist
+    const PR = Meta.load(); let maxOpen = 0; CONFIG.campaign.forEach((L, i) => { if (Meta.unlocked(i)) maxOpen = i; });
+    const menuVis = !$('startScreen').classList.contains('hidden') && !(game && game.state === 'playing' && !game.demo);
+    if (PR.seenOpen === undefined) { PR.seenOpen = maxOpen; Meta.save(); }
+    const seenOpen = PR.seenOpen, celebrate = menuVis && maxOpen > seenOpen;
     CONFIG.campaign.forEach((L, i) => {
       if (CHAP[i]) { const h = document.createElement('div'); h.className = 'chap'; h.textContent = CHAP[i]; ll.appendChild(h); }
       const m = CONFIG.maps.find(x => x.id === L.map), c = Meta.load().camp[i], open = Meta.unlocked(i);
       const nw = L.towers.filter(t => i === 0 || !CONFIG.campaign[i - 1].towers.includes(t));
       const b = document.createElement('button');
       if (CONFIG.chiefs[i]) b.dataset.chief = '1';
-      b.className = 'lvl-card' + (open ? '' : ' locked') + (sel.sub !== 'daily' && sel.sub !== 'weekly' && sel.level === i ? ' selected' : '');
-      b.innerHTML = `<img data-thumb="${m.thumb || m.id}" alt=""><span class="num">${i + 1}</span>${CONFIG.chiefs[i] ? '<span class="chief" title="Endboss: ' + CONFIG.chiefs[i].name + '">⚔</span>' : ''}${open ? '' : '<span class="lock">🔒</span>'}
+      const fresh = celebrate && open && i > seenOpen;
+      b.className = 'lvl-card' + (open ? '' : ' locked') + (fresh ? ' just-open' : '') + (sel.sub !== 'daily' && sel.sub !== 'weekly' && sel.level === i ? ' selected' : '');
+      b.innerHTML = `<img data-thumb="${m.thumb || m.id}" alt=""><span class="num">${i + 1}</span>${CONFIG.chiefs[i] ? '<span class="chief" title="Endboss: ' + CONFIG.chiefs[i].name + '">⚔</span>' : ''}${open && !fresh ? '' : '<span class="lock">🔒</span>'}${fresh ? '<span class="unl-tag">FREIGESCHALTET</span>' : ''}
         <span class="nm">${m.name}</span><span class="stars">${this.starHTML(c ? c.stars : 0, 3, c && c.master)}${c && c.won ? `<span class="chs${c.ch ? ' on' : ''}" title="Herausforderung${c.ch ? ' geschafft' : ''}">🔥</span>` : ''}</span>
         <span class="new">${nw.length && i > 0 ? 'Neu: ' + nw.map(t => CONFIG.towers[t].name).join(', ') : i === 0 ? 'Einstieg' : m.weather ? CONFIG.weather[m.weather].icon + ' ' + CONFIG.weather[m.weather].name : '&nbsp;'}</span>`;
       b.onclick = () => {
@@ -18364,7 +18382,9 @@ const UI = {
         sel.sub = 'level'; sel.level = i; SFX.init(); SFX.play('click'); this.showTab('camp');
       };
       ll.appendChild(b);
+      if (fresh && !this._unlSnd) { this._unlSnd = true; setTimeout(() => { this._unlSnd = false; SFX.play('levelup'); }, 650); setTimeout(() => { try { b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 200); }
     });
+    if (celebrate) { PR.seenOpen = maxOpen; Meta.save(); }
     // Infozeile zum gewählten Level bzw. zur Tagesmission
     const li = $('levelInfo');
     if (sel.sub === 'daily') {
