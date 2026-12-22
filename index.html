@@ -17858,6 +17858,9 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
   updateCamera(game, dt) {
     const cam = this.camera, P = this.camPose;
     let pos = this.V.copy(P.pos), tgt = this.V2.copy(P.target);
+    // Hochformat (Handy/iPad hochkant): Brett um 90° drehen, damit seine lange Seite die Bildhöhe nutzt – Bestien kommen von oben.
+    // Gilt, bis der Spieler selbst dreht; „Ansicht zurücksetzen“ schaltet es wieder ein
+    if (!game.demo && this.introT >= 1 && !this.userYaw) { const py = this.h > this.w * 1.1 ? Math.PI / 2 : 0, ty = py + Math.round((this.yawT - py) / TAU) * TAU; if (Math.abs(this.yawT - ty) > 1e-3) this.yawT = ty; }
     if (!game.demo) { this.stepYaw(dt); this.yawPose(pos, tgt); }
     this.applyZoomPan(pos, tgt);
     if (game.demo) {
@@ -17953,11 +17956,11 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     this.panX -= (b.x - a.x) / T; this.panZ -= (b.y - a.y) / T;
     this.clampPan();
   },
-  resetView() { this.zoom = 1; this.panX = 0; this.panZ = 0; this.yawT = Math.round(this.yawT / TAU) * TAU; },
+  resetView() { this.zoom = 1; this.panX = 0; this.panZ = 0; this.yawT = Math.round(this.yawT / TAU) * TAU; this.userYaw = false; },
   /** Kamera um das Spielfeld drehen. snap: in 45°-Schritten (Tasten, Knöpfe), sonst stufenlos (Maus, Finger) */
   rotateBy(d, snap) {
     if (!this.ok || !game || game.demo) return;
-    this.introT = 1;
+    this.introT = 1; this.userYaw = true;
     if (snap) { const S = Math.PI / 4; this.yawT = Math.round((this.yawT + d) / S) * S; }
     else { this.yawT += d; this.yaw = this.yawT; }
   },
@@ -17994,7 +17997,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     const fitD = tz => { let lo = 2, hi = 150; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; place(m, tz); if (fits()) hi = m; else lo = m; } return hi; };
     let best = { D: 1e9, tz: 0 };
     for (let tz = -3; tz <= 3.01; tz += 0.25) { const D = fitD(tz); if (D < best.D) best = { D, tz }; }
-    const yc = this.h > this.w * 1.15 ? 0.3 : -0.07;
+    const yc = this.h > this.w * 1.15 ? (Math.abs(Math.sin(yaw)) > 0.7 ? 0.1 : 0.3) : -0.07;   // hochkant und gedreht: Brett mittig zwischen Kopfleiste und Turmleiste
     const midY = tz => { place(best.D, tz); let lo = 9, hi = -9; for (const [x, z] of corners) { v.set(x, 0, z).project(cam); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); } return (lo + hi) / 2; };
     let ta = -6, tb = 6;
     for (let i = 0; i < 26; i++) { const m = (ta + tb) / 2; if (midY(m) > yc) tb = m; else ta = m; }
