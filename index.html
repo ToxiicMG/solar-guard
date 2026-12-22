@@ -8754,9 +8754,14 @@ class Enemy {
   get organic() { return !(this.cfg.mech || (this.bdef && this.bdef.mech) || (this.chief && this.chief.mech)); }
   /** Treffer an Fleisch: Blutspritzer (gedrosselt), ab und zu ein Tropfen am Boden */
   bleed(dmg, game) {
-    if (this.bloodCd > 0 || game.demo || game.selftest || !this.organic) return;
+    if (this.bloodCd > 0 || game.demo || game.selftest) return;
     const big = dmg > this.maxHp * 0.08; this.bloodCd = big ? 0.08 : 0.16;
     const z = enemyZ(this) * (0.8 + Math.random() * 0.4);
+    if (!this.organic) {   // Panzerung: Treffer schlagen Funken und Querschläger, schwere Treffer reißen kurz Qualm aus dem Blech
+      game.particles.burst(this.x, this.y, { count: big ? 7 : 4, colors: ['#fff3c4', '#ffd27a', '#ff9a3a'], speed: big ? 170 : 120, life: 0.28, size: big ? 1.9 : 1.5, type: 'spark', z });
+      if (big && Math.random() < 0.4) game.particles.smoke(this.x, this.y, 3.5, 0.28, z, '#3e4044');
+      return;
+    }
     game.particles.burst(this.x, this.y, { count: big ? 7 : 3, colors: ['#7a0a06', '#9c140c', '#4e0503'], speed: big ? 120 : 80, life: 0.55, size: big ? 2.6 : 2, type: 'debris', gravity: 340, drag: 1.2, z });
     if (!this.flying && Math.random() < (big ? 0.35 : 0.1)) game.addBlood(this.x + (Math.random() - 0.5) * this.radius, this.y + (Math.random() - 0.5) * this.radius, this.radius * (0.35 + Math.random() * 0.3), 25);
   }
