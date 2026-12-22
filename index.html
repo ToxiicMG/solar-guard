@@ -13249,7 +13249,8 @@ const R3D = {
     float dd = length(qf - (vec3(twH(qi + 1.3), twH(qi + 2.7), twH(qi + 5.1)) * 0.6 + 0.2)), on = step(0.93, hh) * kHole;
     float hole = on * (1.0 - smoothstep(0.075, 0.1, dd)), rim = on * smoothstep(0.075, 0.105, dd) * (1.0 - smoothstep(0.105, 0.18, dd));
     // Blut: Spritzerfelder (unten mehr), Rinnsale, die vom Spritzer nach unten laufen, feine Sprenkel; wächst mit der Schlacht (uGore), frisch glänzend rot, alt braun
-    float gM = smoothstep(0.6 - 0.22 * uGore, 0.645 - 0.22 * uGore, twF(p * 2.1 + 31.0));
+    // Flächen ausgefranst (zweites, feineres Rauschen), damit es wie gespritzt aussieht statt wie rot lackiert; wächst langsamer als früher
+    float gM = smoothstep(0.6 - 0.14 * uGore, 0.645 - 0.14 * uGore, twF(p * 2.1 + 31.0)) * mix(1.0, smoothstep(0.38, 0.62, twF(p * 7.3 + 13.0)), kDrop);
     float bl = gM * smoothstep(0.25 + 0.35 * uGore, -0.6, vTwP.y);
     // runde Tropfen rund um die Spritzer, lange senkrechte Rinnsale
     vec3 dq = p * 7.0, di = floor(dq), df = fract(dq); float dh = twH(di + 19.0);
@@ -13258,12 +13259,12 @@ const R3D = {
     float drip = smoothstep(0.6, 0.66, twN(vec3(p.x * 14.0, p.y * 0.9, p.z * 14.0) + 41.0)) * smoothstep(0.46 - 0.2 * uGore, 0.56 - 0.2 * uGore, twF(vec3(p.x, p.y * 0.35, p.z) * 1.6 + 55.0)) * smoothstep(0.6, -0.3, vTwP.y) * uGore;
     // aus der Ferne: statt einzelner Tropfen und Rinnsale ein dunkler Blutschleier unten am Turm (gleiche Menge, kein Pixelrauschen)
     float stain = 0.3 * uGore * smoothstep(0.5, -0.4, vTwP.y) * smoothstep(0.3, 0.6, twF(p * 1.1 + 63.0));
-    float blood = clamp(max(bl, max(mix(stain, drip, kDrip), mix(stain, drop, kDrop))), 0.0, 1.0), fresh = smoothstep(0.35, 0.65, twN(p * 2.5 + 77.0));
+    float blood = clamp(max(bl, max(mix(stain, drip, kDrip), mix(stain, drop, kDrop))), 0.0, 1.0), fresh = smoothstep(0.5, 0.78, twN(p * 2.5 + 77.0));   // nur ein Teil frisch und glänzend, der Rest eingetrocknet
     vec3 col = diffuseColor.rgb;
     col = mix(col, col * vec3(0.55, 0.5, 0.46), soot);
     col = mix(col, vec3(0.22, 0.11, 0.055) * (0.7 + 0.6 * twN(p * 9.0)), rust * 0.35);
     col = mix(col, vec3(0.4, 0.38, 0.36), chip * 0.7);
-    col = mix(col, mix(vec3(0.06, 0.008, 0.008), vec3(0.21, 0.008, 0.013), fresh), blood * 0.93);   // altes Blut fast schwarz, frisches tiefrot
+    col = mix(col, mix(vec3(0.05, 0.012, 0.008), vec3(0.19, 0.006, 0.01), fresh), blood * 0.93);   // altes Blut fast schwarz-braun, frisches tiefrot
     col = mix(col, vec3(0.46, 0.44, 0.41), rim * 0.55);
     col = mix(col, vec3(0.012, 0.01, 0.009), hole);
     diffuseColor.rgb = mix(diffuseColor.rgb, col, uWear); twWear = vec3(soot + rust * 0.6, chip + rim * 0.6, max(hole, blood * (0.12 + 0.6 * fresh))) * uWear; twBl = blood * uWear; }`)
@@ -13316,8 +13317,9 @@ float twF(vec3 p) { return twN(p) * 0.55 + twN(p * 2.03 + 3.1) * 0.3 + twN(p * 4
       sh.uniforms.uTRim = { value: c }; sh.uniforms.uTRimK = this.uTRimK || (this.uTRimK = { value: 1 });
       // Kantenlicht nur an der Silhouette (Geometrie-Normale statt Normal-Map: sonst wirken die Türme nah wie mit Kreide bemalt), nah rangezoomt schwächer
       // steile Kurve: nur echte Umrisse leuchten; schräge Dachflächen (von oben gesehen fast alle) bekommen keinen milchigen Farbschleier mehr
+      // noch steiler und schwächer: farbiges Kantenlicht auf jeder schrägen Platte ließ Türme wie rotes/grünes Glas wirken
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTRim; uniform float uTRimK;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += uTRim * uTRimK * pow(1.0 - clamp(dot(nonPerturbedNormal, normalize(vViewPosition)), 0.0, 1.0), 4.5) * 1.6;');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += uTRim * uTRimK * pow(1.0 - clamp(dot(nonPerturbedNormal, normalize(vViewPosition)), 0.0, 1.0), 6.0) * 0.9;');
     };
     const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
     mat.customProgramCacheKey = () => pk + '+tRim2';
