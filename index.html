@@ -62,7 +62,7 @@
   .stat .val{font-weight:900;font-size:18px;font-variant-numeric:tabular-nums;line-height:1.05}
   .stat .val{white-space:nowrap}   /* „10 / 30“ nie umbrechen */
   /* Sieg/Niederlage: Knöpfe bleiben unten sichtbar, auch wenn die Werte auf dem Handy gescrollt werden müssen */
-  #endScreen .panel > .start-row{position:sticky;bottom:-2px;z-index:3;margin-top:10px;padding:12px 0 6px;background:linear-gradient(180deg,rgba(9,13,19,0),rgba(9,13,19,.95) 32%)}
+  #endScreen .panel > .start-row,#statsScreen .panel > .start-row{position:sticky;bottom:-2px;z-index:3;margin-top:10px;padding:12px 0 6px;background:linear-gradient(180deg,rgba(9,13,19,0),rgba(9,13,19,.95) 32%)}
   @media (max-width:380px) and (orientation:portrait){ .stat .val{font-size:13.5px!important;letter-spacing:0!important} .stat{padding-right:6px!important;gap:4px!important} }
   .stat small{display:block;font-size:9.5px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.1em}
   .stat.has-st,#topbar .stat.has-st{padding-right:46px}
