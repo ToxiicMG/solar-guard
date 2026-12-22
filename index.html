@@ -21139,6 +21139,23 @@ window.SGBack = {
   },
 };
 window.addEventListener('popstate', () => { if (SGBack.on && SGBack.handle()) SGBack.arm(); });
+/* ---------- Bildschirm bleibt an, solange gespielt wird (Handy/Tablet dimmt sonst mitten in einer langen Welle ab) ---------- */
+const ScreenOn = {
+  s: null, busy: false, fail: -1e9,
+  want() { return !!(game && game.state === 'playing' && !game.demo && !game.paused && !document.hidden); },
+  async sync() {
+    if (!navigator.wakeLock || this.busy) return;
+    if (!this.want()) { if (this.s) { const s = this.s; this.s = null; s.release().catch(() => {}); } return; }
+    if (this.s || performance.now() - this.fail < 30000) return;
+    this.busy = true;
+    try { const s = await navigator.wakeLock.request('screen'); if (this.want()) { this.s = s; s.addEventListener('release', () => { if (this.s === s) this.s = null; }); } else s.release().catch(() => {}); }
+    catch (e) { this.fail = performance.now(); /* nicht erlaubt (z. B. im eingebetteten Fenster): später nochmal versuchen */ }
+    this.busy = false;
+  },
+};
+setInterval(() => ScreenOn.sync(), 2500);
+window.addEventListener('pointerdown', () => ScreenOn.sync());
+document.addEventListener('visibilitychange', () => ScreenOn.sync());
 new ResizeObserver(resize).observe($('stage'));
 window.addEventListener('resize', resize);
 
