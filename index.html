@@ -20768,6 +20768,7 @@ function startGame(mapIndex, diffKey, levelIndex = null, opts = {}, resuming = f
   if (!resuming) SaveGame.clear();
   game = new Game(mapIndex, diffKey, levelIndex, Object.assign({ meta: true }, opts, { meta: true }));
   window.game = game; // zum Debuggen in der Konsole
+  if (window.SGBack) SGBack.arm();
   UI.updateMastery();
   game.spawnHero();
   if (!$('startScreen').classList.contains('hidden') || !$('endScreen').classList.contains('hidden')) UI.fadeIn();
@@ -21120,6 +21121,24 @@ window.addEventListener('keydown', e => {
   if ((Keys.is(e, 'sell') || e.key === 'Backspace') && game.selectedTower) { game.sellTower(game.selectedTower); UI.renderInfo(); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && game && game.state === 'playing' && !game.demo && !game.paused) { game.paused = true; game.autoPaused = true; } });
+/* ---------- Zurück-Taste (Android) und Zurück-Wischgeste (iPhone/iPad): im Spiel Menü öffnen statt die App zu schließen ---------- */
+window.SGBack = {
+  on: matchMedia('(pointer: coarse)').matches,
+  arm() { if (!this.on) return; try { if (!(history.state && history.state.sgBack)) history.pushState({ sgBack: 1 }, ''); } catch (e) { this.on = false; } },
+  /** wie Esc: offenes Fenster schließen, Auswahl aufheben, sonst Spielmenü öffnen; false = nichts zu tun (dann darf die App zurück/schließen) */
+  handle() {
+    if (Story.open || !$('settingsScreen').classList.contains('hidden') && (UI.closeSettings(), true)) return true;
+    if (!$('statsScreen').classList.contains('hidden')) { UI.closeStats(); return true; }
+    if (!game || game.demo || game.state !== 'playing' || !$('startScreen').classList.contains('hidden')) return false;
+    if (game.relicOffer && !$('relicScreen').classList.contains('hidden')) return true;   // Relikt-Wahl bleibt offen
+    if (BuildPop.cell) BuildPop.close();
+    else if (!$('menuScreen').classList.contains('hidden')) UI.closeMenu();
+    else if (game.placingType || game.selectedTower || game.aimNuke || game.heroSel) { game.placingType = null; game.pendingCell = null; game.selectedTower = null; game.aimNuke = false; game.nukeTarget = null; game.heroSel = false; UI.renderInfo(); }
+    else UI.openMenu();
+    return true;
+  },
+};
+window.addEventListener('popstate', () => { if (SGBack.on && SGBack.handle()) SGBack.arm(); });
 new ResizeObserver(resize).observe($('stage'));
 window.addEventListener('resize', resize);
 
