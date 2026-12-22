@@ -203,7 +203,8 @@
   #info{border-radius:14px;padding:12px;font-size:13px;line-height:1.45;min-height:150px;
     background:linear-gradient(180deg,#352b21,#251e16);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
   #info .title{font-size:17px;font-weight:900;display:flex;align-items:center;gap:6px;margin-bottom:4px;letter-spacing:.02em}
-  #info .lvl{margin-left:auto;font-size:11px;background:rgba(0,0,0,.35);border:1px solid rgba(226,172,78,.3);border-radius:7px;padding:2px 7px;color:var(--gold)}
+  #info .title .tn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* langer Turmname: kürzen statt unter das Stufen-Schild zu laufen */
+  #info .lvl{flex:none;white-space:nowrap;margin-left:auto;font-size:11px;background:rgba(0,0,0,.35);border:1px solid rgba(226,172,78,.3);border-radius:7px;padding:2px 7px;color:var(--gold)}
   #info p{color:#dacfba;margin-bottom:6px}
   #info table{width:100%;border-collapse:collapse;margin:6px 0}
   #info td{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)}
@@ -727,7 +728,7 @@
     .actions{margin-top:4px;gap:4px}
     .actions button{padding:6px 3px;font-size:11.5px;white-space:nowrap;border-radius:10px}
     #info{padding:7px 9px;font-size:11px}
-    #info .title{font-size:13.5px;margin-bottom:1px}
+    #info .title{font-size:12.5px;margin-bottom:1px;letter-spacing:0}
     #info .lvl{font-size:10px;padding:1px 5px}
     #info table{margin:3px 0}
     #info .specs{gap:4px;margin:3px 0 1px} #info .specs button{padding:4px 6px} #info .specs button small{font-size:9.5px}
@@ -782,7 +783,7 @@
     .actions{margin-top:4px;gap:4px}
     .actions button{padding:6px 3px;font-size:11.5px;white-space:nowrap;border-radius:10px}
     #info{padding:7px 9px;font-size:11px}
-    #info .title{font-size:13.5px;margin-bottom:1px}
+    #info .title{font-size:12.5px;margin-bottom:1px;letter-spacing:0}
     #info .lvl{font-size:10px;padding:1px 5px}
     #info table{margin:3px 0}
     #info .specs{gap:4px;margin:3px 0 1px} #info .specs button{padding:4px 6px} #info .specs button small{font-size:9.5px}
@@ -20311,7 +20312,7 @@ const UI = {
     if (hs) {
       const h = game.hero, HC = CONFIG.hero, s = h.stats, A = HC.ability;
       this._heroLv = h.level;
-      info.innerHTML = `<div class="title" style="color:${HC.color}">${HC.icon} ${HC.name}<span class="lvl">Stufe ${h.level}/${h.maxLevel}</span>${X}</div>
+      info.innerHTML = `<div class="title" style="color:${HC.color}"><span class="tn">${HC.icon} ${HC.name}</span><span class="lvl">Stufe ${h.level}/${h.maxLevel}</span>${X}</div>
         <div class="xpbar"><i id="hXp" style="width:${Math.round(h.xpFrac * 100)}%"></i><span id="hXpT"></span></div>
         <table><tr><td>Schaden</td><td class="v">${fmt(s.damage)}</td></tr><tr><td>Schüsse/s</td><td class="v">${s.fireRate.toFixed(1).replace('.', ',')}</td></tr>
         <tr><td>Reichweite</td><td class="v">${s.range.toFixed(1).replace('.', ',')}</td></tr><tr><td>Trifft</td><td class="v">Boden + Flieger</td></tr>
@@ -20364,7 +20365,7 @@ const UI = {
       const modes = isBuff ? '' : c.kind === 'pulse' ? `<div class="muted">Stampft, sobald Bestien im Umkreis sind.</div>` : c.kind === 'aura' ? `<div class="muted">Wirkt auf alle Bodenbestien im Radius.</div>` :
         `<div class="muted">Zielmodus</div><div class="modes">${TARGET_MODES.map(m => `<button data-mode="${m.id}" class="${t.targetMode === m.id ? 'active' : ''}" title="${m.hint}">${m.label}</button>`).join('')}</div>`;
       const up = t.upgradeCost;
-      info.innerHTML = `<div class="title" style="color:${c.color}">${c.name}<span class="lvl">Stufe ${t.level}/${t.maxLevel}</span>${X}</div>
+      info.innerHTML = `<div class="title" style="color:${c.color}"><span class="tn">${c.name}</span><span class="lvl">Stufe ${t.level}/${t.maxLevel}</span>${X}</div>
         <table>${rows}</table>
         ${specHTML}
         ${towerNotes(t.type).filter(n => !(t.podium && n.includes('Schusslinie'))).map(n => n.startsWith('🔗') ? `<div class="note combo">${n}</div>` : `<div class="note">• ${n}</div>`).join('')}
@@ -20382,7 +20383,7 @@ const UI = {
     }
     if (game.placingType) {
       const { c, rows, notes } = this.towerDescHTML(game.placingType);
-      info.innerHTML = `<div class="title" style="color:${c.color}">${c.name}<span class="lvl">💰 ${c.levels[0].cost}</span>${X}</div>
+      info.innerHTML = `<div class="title" style="color:${c.color}"><span class="tn">${c.name}</span><span class="lvl">💰 ${c.levels[0].cost}</span>${X}</div>
         <p class="desc">${c.description}</p><table>${rows}</table>${notes}${towerNotes(game.placingType).slice(0, 2).map(n => `<div class="note pn" style="display:none">• ${n}</div>`).join('')}
         <p class="muted hint" style="margin-top:6px">Auf ein Feld neben dem Weg klicken. Touch: Feld antippen, dann nochmal tippen zum Bauen.</p>
         <p class="muted thint">${c.short || c.role}</p>
