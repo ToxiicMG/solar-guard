@@ -12555,7 +12555,7 @@ const R3D = {
       {glb: "sg_t4_pulse_1", c: [0, 0], y0: -0.4759, w: 0.98, h: 0.952, still: true, yaw: -1.5708},
       {glb: "sg_t4_pulse_2", c: [0, 0], y0: -0.4904, w: 0.976, h: 0.981, still: true, yaw: 0},
       {glb: "sg_t4_pulse_3", c: [0, 0], y0: -0.4905, w: 0.891, h: 0.981, still: true, yaw: -1.5708},
-      {glb: "sg_t4_pulse_4", c: [0, 0], y0: -0.4905, w: 0.864, h: 0.98, still: true, yaw: 0, glow: 0.8, bright: 0.5}],
+      {glb: "sg_t4_pulse_4", c: [0, 0], y0: -0.4905, w: 0.864, h: 0.98, still: true, yaw: 0, glow: 0.8, bright: 0.72, env: 0.3}],
   },
   /** Leuchten aus der Textur: kräftig gefärbte, helle Stellen (Energieleitungen, Spulen, Linsen) glühen; stark auf der Max-Stufe */
   /** Leuchtteile (gesättigte Texturstellen) glühen in der Farbe des Turmtyps statt in ihrem eigenen Orange-Gelb – so bleiben die Typen
@@ -12596,7 +12596,7 @@ const R3D = {
       if (!mt) { mt = o.material.clone();
         // weniger Chrom: bei 85 % Metall spiegelten die Flächen nur den dunklen Boden und die Normal-Map-Kanten den hellen Himmel (Türme wirkten wie Kreide auf Schwarz)
         // matter Metallglanz + heller Himmel legte einen milchigen Wachsschleier über Lack und Blut: weniger Umgebungslicht, etwas weniger Metall
-        this.envOn(mt, 0.38 + lvl * 0.035); if (mt.metalnessMap) mt.metalness = 0.4; if (mt.roughnessMap) mt.roughness = 1.2; if (mt.normalScale) mt.normalScale.multiplyScalar(0.6);
+        this.envOn(mt, (0.38 + lvl * 0.035) * (cfg.env ?? 1)); if (mt.metalnessMap) mt.metalness = 0.4; if (mt.roughnessMap) mt.roughness = 1.2; if (mt.normalScale) mt.normalScale.multiplyScalar(0.6);
         if (mt.color) mt.color.multiplyScalar((cfg.bright || 1.08) * 1.1);
         if (sk.tint) {
           this.towerSkin(mt, sk);
