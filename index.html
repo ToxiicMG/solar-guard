@@ -11549,6 +11549,7 @@ const R3D = {
           c.rgb = mix(vec3(l), c.rgb, uSat);                                   // entsättigen (düster)
           c.rgb = clamp((c.rgb - 0.42) * uCon + 0.42, 0.0, 8.0);              // Kontrast, Schatten absenken
           vec3 tint = mix(uShadow, uHigh, smoothstep(0.02, 0.75, l));          // kühle Schatten, warme Lichter …
+          tint = mix(tint, vec3(1.0), smoothstep(0.04, 0.2, c.b - max(c.r, c.g * 0.92)) * 0.85);   // … kalte Effekte (Frost, Plasma, Schilde, EMP) bleiben blau statt beige
           c.rgb *= mix(tint, vec3(1.0), smoothstep(0.78, 0.98, l));            // … aber grelle Leuchteffekte behalten ihre Farbe (Plasma bleibt blau)
           c.rgb *= mix(1.0 - uVig, 1.0, v);
           c.rgb += (fract(sin(dot(vUv * 913.7 + fract(uTime * 7.3), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * uGrain;  // Filmkorn
@@ -18246,10 +18247,10 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
   diffuseColor.rgb = mix(diffuseColor.rgb * (0.1 + 0.1 * iVein + 0.04 * iPatch), vec3(0.16, 0.2, 0.25), clamp(iRim * 0.6 + iFrost * 0.3, 0.0, 1.0));   // gedämpft: warmes Kartenlicht färbt das Eis nicht gelb
   diffuseColor.a *= iCov * (0.26 + 0.17 * iPatch + 0.4 * iVein + 0.3 * iRim + 0.15 * iFrost) * (1.0 - 0.2 * smoothstep(0.0, 0.35, -iR + 0.35));`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(0.92, 0.7, clamp(iVein + iPatch * 0.3, 0.0, 1.0));')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vec3(0.1, 0.29, 0.62) * iCov * (0.65 + iVein * 0.85) + vec3(0.34, 0.5, 0.72) * (iRim * 0.55 + iFrost * 0.32) * iCov + vec3(0.8, 0.92, 1.0) * iG * iCov * 1.1;');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vec3(0.06, 0.19, 0.44) * iCov * (0.6 + iVein * 0.8) + vec3(0.24, 0.37, 0.55) * (iRim * 0.5 + iFrost * 0.26) * iCov + vec3(0.8, 0.92, 1.0) * iG * iCov * 1.1;');
     };
     m.envMapIntensity = 0.3;   // Umgebungsspiegelung gedämpft: sonst färbt warmer Himmel das Eis beige
-    m.customProgramCacheKey = () => 'iceField9';
+    m.customProgramCacheKey = () => 'iceField10';
     return m;
   },
   iceShards(R, seed) {
