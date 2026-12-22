@@ -371,6 +371,16 @@
   @media (max-height:500px){.pause-info{display:flex;flex-wrap:wrap;justify-content:center;gap:0 8px;margin:-4px 0 0}.pause-info .pi-st{margin-top:0}.pause-info .pi-st small{display:none}}
   .toggle-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
   .toggle-row button{flex:1 1 40%;margin-top:0}
+  /* Handy quer: Pausemenü als kompaktes Raster statt hoher Knopfsäule (Hauptmenü-Knopf lag sonst unter dem Bildrand) */
+  @media (max-height:520px) and (orientation:landscape){
+    .menu-panel{max-width:min(660px,calc(100vw - 24px));display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding-top:12px!important;padding-bottom:12px!important}
+    .menu-panel > *{grid-column:1/-1;order:-1}
+    .menu-panel h1{font-size:24px;margin:0}
+    .menu-panel button{margin-top:0;padding:9px 6px;font-size:13px}
+    #statsBtn,#setBtn,#restartBtn,#mainMenuBtn{grid-column:auto;order:0}
+    .menu-panel .toggle-row,.menu-panel .mus-row{order:2;margin:0}
+    .menu-panel .toggle-row{gap:6px} .menu-panel .toggle-row button{flex:1 1 22%;padding:7px 4px;font-size:12px}
+  }
   .overlay{animation:ovIn .22s ease-out}
   @keyframes ovIn{from{opacity:0}}
   #fader{position:fixed;inset:0;background:#090706;z-index:60;pointer-events:none;opacity:0}
