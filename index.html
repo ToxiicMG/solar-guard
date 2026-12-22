@@ -13032,7 +13032,7 @@ const R3D = {
     const dm = THREE.MeshDepthMaterial ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }) : null; if (dm) this.walkerShader(dm, U);
     for (const p of parts) {
       let m = cache.get(p.mat);
-      if (!m) { m = p.mat.clone(); this.envOn(m, 0.7); rim.push(this.towerRim(m, '#000000', 1)); this.walkerShader(m, U); cache.set(p.mat, m); mats.push(m); }
+      if (!m) { m = p.mat.clone(); this.envOn(m, 0.44); if (m.metalnessMap) m.metalness = 0.6; rim.push(this.towerRim(m, '#000000', 1)); this.walkerShader(m, U); cache.set(p.mat, m); mats.push(m); }   // weniger Chrom-Spiegelung: wirkte sonst wie ein Hologramm mit Kreidekanten
       const mesh = new THREE.Mesh(p.g, m); mesh.castShadow = true; mesh.frustumCulled = false; if (dm) mesh.customDepthMaterial = dm; body.add(mesh);
     }
     holder.scale.setScalar(cfg.size);
@@ -13059,7 +13059,7 @@ const R3D = {
     if (R.tier !== tier) {
       R.tier = tier; const c = ['#4cf0ff', '#b48cff', '#ffc94a'][tier];
       U.uHCol.value.set(c);
-      const rc = new THREE.Color(c).multiplyScalar([0.3, 0.5, 0.75][tier]); for (const u of R.rim) u.copy(rc);
+      const rc = new THREE.Color(c).multiplyScalar([0.12, 0.22, 0.34][tier]); for (const u of R.rim) u.copy(rc);
     }
     const ab = h.abFx || 0;
     U.uHK.value = 0.85 + Math.sin(time * 5) * 0.15 + ab * 3 + h.lvlFx * 2.5 + (h.abCd <= 0 ? 0.3 : 0);
