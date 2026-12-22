@@ -9707,10 +9707,10 @@ class ParticleSystem {
     }
     if (this.list.length > this.max) this.list.splice(0, this.list.length - this.max);
   }
-  smoke(x, y, size = 5, alpha = 0.6, z = 4, color = '#5a5e63', vz = 1) {
+  smoke(x, y, size = 5, alpha = 0.6, z = 4, color = '#5a5e63', vz = 1, lifeMul = 1) {
     const nl = this.list.length; if (nl > 450 && Math.random() < (nl > 650 ? 0.7 : 0.4)) return;   // Rauch ist groß und durchsichtig: teuerster Teilchentyp
-    const l = 0.8 + Math.random() * 0.6;
-    this.list.push({ x, y, z, vz: (14 + Math.random() * 14) * vz, vx: (Math.random() - 0.5) * 12, vy: (Math.random() - 0.5) * 10, life: l, max: l, size, color, gravity: 0, type: 'smoke', drag: 1, grow: size * 1.6, alpha, rot: 0, vr: 0 });
+    const l = (0.8 + Math.random() * 0.6) * lifeMul;
+    this.list.push({ x, y, z, vz: (14 + Math.random() * 14) * vz, vx: (Math.random() - 0.5) * 12, vy: (Math.random() - 0.5) * 10, life: l, max: l, size, color, gravity: 0, type: 'smoke', drag: 1, grow: size * 1.6 / Math.sqrt(lifeMul), alpha, rot: 0, vr: 0, slow: lifeMul > 1.2 });
   }
   /** Feuerball (nur 3D): Flammenbausch, der rasch von Weißgelb über Orange zu dunklem Rauch abkühlt und dabei aufsteigt */
   fire(x, y, r, n = 5, z = 8) {
@@ -10638,10 +10638,12 @@ class Game {
     this.addScorch(x, y, radius * (big ? 0.6 : 0.42), big ? 0.6 : 0.32, big ? 40 : 20);
     p.flash(x, y, radius * (big ? 2.5 : 1.6), '#ffb347', big ? 0.4 : 0.2);
     p.flash(x, y, radius * 0.8, '#ffffff', 0.1);
-    p.burst(x, y, { count: big ? 20 : 7, colors: ['#ffd04a', '#ff8a2a', '#ff5a2a', '#fff3b0'], speed: big ? 220 : 140, life: big ? 0.6 : 0.4, size: big ? 5 : 3.5, type: 'glow' });
+    p.burst(x, y, { count: big ? 13 : 6, colors: ['#ffd04a', '#ff8a2a', '#ff5a2a', '#ff7a1a'], speed: big ? 220 : 140, life: big ? 0.55 : 0.4, size: big ? 4.2 : 3.2, type: 'glow' });
     p.burst(x, y, { count: big ? 30 : 12, colors: ['#fff3b0', '#ffb347'], speed: big ? 320 : 220, life: 0.35, size: 2, type: 'spark' });
     p.burst(x, y, { count: big ? 18 : 6, colors: ['#4a4f57', '#6b5a48', '#2e3238', '#8a6a48'], speed: big ? 220 : 140, life: 0.9, size: big ? 6 : 4, type: 'debris', gravity: 260, drag: 1.5 });
-    for (let i = 0; i < (big ? 8 : 3); i++) p.smoke(x + (Math.random() - 0.5) * radius * 0.8, y + (Math.random() - 0.5) * radius * 0.8, big ? 12 : 7, 0.7);
+    // Rußpilz: dunkler, dichter Qualm steigt langsam auf und steht noch Sekunden über der Einschlagstelle; dazu heller Staub am Boden
+    for (let i = 0; i < (big ? 8 : 3); i++) p.smoke(x + (Math.random() - 0.5) * radius * 0.7, y + (Math.random() - 0.5) * radius * 0.7, big ? 13 : 7.5, big ? 0.95 : 0.75, (big ? 10 : 6) + Math.random() * 10, '#2e2926', 0.55, big ? 2.4 : 1.8);
+    for (let i = 0; i < (big ? 5 : 2); i++) { const a = Math.random() * TAU, d = radius * (0.35 + Math.random() * 0.4); p.smoke(x + Math.cos(a) * d, y + Math.sin(a) * d, big ? 10 : 6, 0.34, 2, '#7d6e5c', 0.25, 1.5); }
     p.fire(x, y, radius, big ? 10 : 6);
     p.ring(x, y, radius * 1.1, '#ffb347');
     this.shakeIt(big ? 10 : 3);
@@ -18965,7 +18967,7 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
     for (const p of P.list) {
       const k = clamp(p.life / p.max, 0, 1), x = X(p.x), z = Z(p.y), y = (p.z || 0) / T + 0.05;
       col.set(p.color);
-      if (p.type === 'smoke') this.addSmoke(x, y, z, p.size / T * 2.2, col, (p.alpha || 0.6) * k * 0.75);
+      if (p.type === 'smoke') this.addSmoke(x, y, z, p.size / T * 2.2, col, (p.alpha || 0.6) * (p.slow ? Math.sqrt(k) * Math.min(1, (1 - k) * 8 + 0.3) : k) * 0.75);   // langer Qualm: blendet erst spät aus
       else if (p.type === 'glow') this.addGlow(x, y, z, p.size / T * 2.4, col.r, col.g, col.b, k * 1.0);
       else if (p.type === 'spark') {
         this.addLine(x, y, z, x - p.vx / T * 0.045, y - (p.vz || 0) / T * 0.045, z - p.vy / T * 0.045, col.r * 2, col.g * 2, col.b * 2, k);
@@ -18974,12 +18976,12 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
       else if (p.type === 'fire') {
         // Feuerball: heißer Kern → orange Flammen → Glut → dunkler Rauch (HDR-Farben, damit der Kern im Bloom glüht)
         const a = 1 - k;
-        if (a < 0.12) col.setRGB(2.7, 1.75, 0.6);
-        else if (a < 0.34) { const t = (a - 0.12) / 0.22; col.setRGB(2.7 - 0.4 * t, 1.75 - 1.0 * t, 0.6 - 0.46 * t); }
+        if (a < 0.12) col.setRGB(2.3, 1.35, 0.42);
+        else if (a < 0.34) { const t = (a - 0.12) / 0.22; col.setRGB(2.3 - 0.1 * t, 1.35 - 0.65 * t, 0.42 - 0.3 * t); }
         else if (a < 0.56) { const t = (a - 0.34) / 0.22; col.setRGB(2.3 - 2.06 * t, 0.75 - 0.62 * t, 0.14 - 0.06 * t); }
         else { const t = Math.min(1, (a - 0.56) / 0.44); col.setRGB(0.24 - 0.06 * t, 0.13 + 0.04 * t, 0.08 + 0.08 * t); }
         this.addSmoke(x, y, z, p.size / T * 2.2, col, a < 0.56 ? 0.95 : 0.85 * (1 - a) / 0.44);
-        if (a < 0.3) this.addGlow(x, y, z, p.size / T * 2.6, 1, 0.45, 0.12, (0.3 - a) * 2.4);
+        if (a < 0.3) this.addGlow(x, y, z, p.size / T * 2.4, 1, 0.42, 0.1, (0.3 - a) * 1.7);
       }
     }
     for (const f of P.flashes) {
