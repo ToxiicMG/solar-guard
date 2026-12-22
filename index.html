@@ -598,6 +598,7 @@
   .shop-item{padding:5px 6px 5px 5px;gap:7px;border-radius:12px}
   .shop-item canvas{width:40px;height:40px;border-radius:8px}
   .shop-item .nm{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .shop-item .nm.long{font-size:11.3px;letter-spacing:-.01em}
   .shop-item .role{display:none}
   .shop-item .cost{font-size:12px}
   .shop-item .key{position:absolute;top:3px;right:4px;font-size:9.5px;padding:0 4px;margin:0;border-radius:5px}
@@ -18190,12 +18191,13 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
   float iVein = max(icR(vIW * 5.0), icR(vIW * 11.0 + 3.0) * 0.7), iPatch = smoothstep(0.32, 0.62, icF(vIW * 2.6 + 3.0));
   vec2 iGc = floor(vIW * 90.0); float iG = step(0.995, icH(iGc)) * max(0.0, sin(uTime * 2.6 + icH(iGc + 7.0) * 40.0));
   float iRim = smoothstep(iEdge - 0.2, iEdge - 0.05, iR) * iCov, iFrost = smoothstep(0.45, 0.75, icF(vIW * 6.0 + 9.0));
-  diffuseColor.rgb = mix(diffuseColor.rgb * (0.75 + 0.5 * iVein + 0.1 * iPatch), vec3(0.88, 0.95, 1.0), clamp(iRim * 0.7 + iFrost * 0.35, 0.0, 1.0));
+  diffuseColor.rgb = mix(diffuseColor.rgb * (0.1 + 0.1 * iVein + 0.04 * iPatch), vec3(0.16, 0.2, 0.25), clamp(iRim * 0.6 + iFrost * 0.3, 0.0, 1.0));   // gedämpft: warmes Kartenlicht färbt das Eis nicht gelb
   diffuseColor.a *= iCov * (0.26 + 0.17 * iPatch + 0.4 * iVein + 0.3 * iRim + 0.15 * iFrost) * (1.0 - 0.2 * smoothstep(0.0, 0.35, -iR + 0.35));`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(0.62, 0.3, clamp(iVein + iPatch * 0.3, 0.0, 1.0));')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vec3(0.08, 0.27, 0.62) * iCov * (0.55 + iVein * 1.1) + vec3(0.35, 0.55, 0.75) * iRim * 0.45 + vec3(0.8, 0.92, 1.0) * iG * iCov * 1.1;');
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(0.92, 0.7, clamp(iVein + iPatch * 0.3, 0.0, 1.0));')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vec3(0.1, 0.29, 0.62) * iCov * (0.65 + iVein * 0.85) + vec3(0.34, 0.5, 0.72) * (iRim * 0.55 + iFrost * 0.32) * iCov + vec3(0.8, 0.92, 1.0) * iG * iCov * 1.1;');
     };
-    m.customProgramCacheKey = () => 'iceField4';
+    m.envMapIntensity = 0.3;   // Umgebungsspiegelung gedämpft: sonst färbt warmer Himmel das Eis beige
+    m.customProgramCacheKey = () => 'iceField9';
     return m;
   },
   iceShards(R, seed) {
@@ -18531,10 +18533,10 @@ float icR(vec2 p) { float v = 1.0 - abs(icF(p) * 2.0 - 1.0); return v * v * v * 
     let nCorpse = 0; for (const [, o] of this.objects) if (o.dieT) nCorpse++;
     for (const [k, o] of this.objects) {
       if (o.kind !== 'enemy' || !o.glb) continue;
-      if (!o.seen && !o.dieT && k.hp <= 0 && !game.demo && !k.chief) {
+      if (!o.seen && !o.dieT && k.hp <= 0 && !game.demo) {
         o.dieT = 1e-4; o.dieS = Math.random() < 0.5 ? -1 : 1; o.dieY = o.obj.position.y; o.dieOrg = k.organic; o.dieFly = !!k.flying;
         o.dieC = (o.mats || []).map(mt => mt.color ? mt.color.clone() : null);
-        o.dieHold = k.boss ? 3.2 : nCorpse < 10 ? 1.6 + Math.random() * 0.8 : nCorpse < 22 ? 0.5 : 0;
+        o.dieHold = k.chief ? 4.5 : k.boss ? 3.2 : nCorpse < 10 ? 1.6 + Math.random() * 0.8 : nCorpse < 22 ? 0.5 : 0;
         o.dieSink = 0.2 + (k.radius / T) * 1.4; nCorpse++;
         if (o.dieOrg) for (const mt of o.mats || []) if (mt.userData.uWound) mt.userData.uWound.value = 1;   // Wunden voll aufreißen
         if (!o.dieOrg && this.fx && this.fx.scr && !game.selftest) {   // Maschinen: Blechteile und Splitter fliegen aus der Explosion
@@ -19621,7 +19623,7 @@ const UI = {
     for (const [type, cfg] of Object.entries(CONFIG.towers).sort((a, b) => (a[1].key0 || a[1].key).localeCompare(b[1].key0 || b[1].key))) {
       const b = document.createElement('button');
       b.className = 'shop-item'; b.dataset.type = type; b.style.setProperty('--c', cfg.color);
-      b.innerHTML = `<span class="sh-ic"><canvas width="100" height="100"></canvas><span class="sh-em"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><use href="#gi-${UI.TOWER_GLYPH[type] || 'target'}"/></svg></span></span><span class="txt"><span class="nm">${cfg.name}</span><span class="role">${cfg.role || ''}</span><span class="cost">💰 ${cfg.levels[0].cost}</span></span><span class="key">${cfg.key}</span><span class="mst"></span>`;
+      b.innerHTML = `<span class="sh-ic"><canvas width="100" height="100"></canvas><span class="sh-em"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><use href="#gi-${UI.TOWER_GLYPH[type] || 'target'}"/></svg></span></span><span class="txt"><span class="nm${cfg.name.length > 12 ? ' long' : ''}">${cfg.name}</span><span class="role">${cfg.role || ''}</span><span class="cost">💰 ${cfg.levels[0].cost}</span></span><span class="key">${cfg.key}</span><span class="mst"></span>`;
       // Ladezeit: die Shop-Bilder erst rendern, wenn die echten Modelle da sind (refreshTowerIcons) – vorher wären es Wegwerf-Bilder
       if (R3D.ok) { if (R3D.modelsReady || !THREE.GLTFLoader) R3D.towerIcon(type, b.querySelector('canvas')); }
       else { const ic = b.querySelector('canvas').getContext('2d'); ic.scale(2, 2); drawTowerShape(ic, type, 25, 24, -Math.PI / 4, 0, 0, 52 / T); }
