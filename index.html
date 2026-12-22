@@ -466,7 +466,7 @@
   .level-info{margin-top:12px;padding:12px 16px;border-radius:14px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;
     background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid var(--line)}
   .level-info:empty{display:none}
-  .levels > .level-info.inlist{grid-column:1/-1;margin:0 0 4px}
+  .levels > .level-info.inlist{grid-column:1/-1;margin:0 0 4px;scroll-margin-bottom:130px}
   .level-info .li-t{flex:1;min-width:260px}
   .level-info .li-t b{font-size:17px}
   .level-info .li-t p{color:#dacfba;font-size:13px;margin-top:2px}
@@ -20000,6 +20000,7 @@ const UI = {
         if (!open) { SFX.init(); SFX.play('error'); return; }
         if (sel.level !== i) sel.chal = false;
         sel.sub = 'level'; sel.level = i; SFX.init(); SFX.play('click'); this.showTab('camp');
+        requestAnimationFrame(() => { try { $('levelInfo').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} });   // aufgeklappte Infos ins Bild holen
       };
       ll.appendChild(b);
       if (fresh && !this._unlSnd) { this._unlSnd = true; setTimeout(() => { this._unlSnd = false; SFX.play('levelup'); }, 650); setTimeout(() => { try { b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 200); }
