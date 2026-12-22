@@ -703,7 +703,7 @@
     .shop-item .cost{font-size:11px}
     #sidebar #infoSec,#infoSec{overscroll-behavior:contain}
     #infoSec{position:fixed;z-index:6;left:calc(env(safe-area-inset-left) + 6px);bottom:6px;width:232px;max-height:calc(100% - 52px);overflow:auto;display:none;border-radius:14px;
-      box-shadow:0 12px 34px rgba(0,0,0,.6)}
+      box-shadow:0 12px 34px rgba(0,0,0,.6);background:linear-gradient(180deg,rgba(24,27,32,.95),rgba(10,12,15,.96));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}   /* schwebende Turmkarte: deckend, sonst war sie über hellem Frost/Schnee kaum lesbar */
     body.sel #infoSec{display:flex}
     /* Bauen im Querformat: kleine Karte oben in der Leiste statt über dem Spielfeld */
     body.placing #infoSec{position:static;order:-1;width:auto;max-height:none;box-shadow:none;margin:0 0 5px;border-radius:10px}
@@ -769,7 +769,7 @@
     .shop-item .txt{align-items:center}
     .shop-item .nm,.shop-item .key{display:none}
     .shop-item .cost{font-size:11.5px}
-    #infoSec{position:fixed;z-index:6;left:6px;right:6px;bottom:calc(84px + env(safe-area-inset-bottom));max-height:46%;overflow:auto;display:none;border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.6)}
+    #infoSec{position:fixed;z-index:6;left:6px;right:6px;bottom:calc(84px + env(safe-area-inset-bottom));max-height:46%;overflow:auto;display:none;border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.6);background:linear-gradient(180deg,rgba(24,27,32,.95),rgba(10,12,15,.96));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
     body.sel #infoSec{display:flex}
     #info{min-height:0;padding:10px 12px;font-size:12.5px;line-height:1.35}
     #info .title{font-size:15px}
