@@ -13220,7 +13220,7 @@ const R3D = {
     float dd = length(qf - (vec3(twH(qi + 1.3), twH(qi + 2.7), twH(qi + 5.1)) * 0.6 + 0.2)), on = step(0.93, hh) * kHole;
     float hole = on * (1.0 - smoothstep(0.075, 0.1, dd)), rim = on * smoothstep(0.075, 0.105, dd) * (1.0 - smoothstep(0.105, 0.18, dd));
     // Blut: Spritzerfelder (unten mehr), Rinnsale, die vom Spritzer nach unten laufen, feine Sprenkel; wächst mit der Schlacht (uGore), frisch glänzend rot, alt braun
-    float gM = smoothstep(0.6 - 0.15 * uGore, 0.645 - 0.15 * uGore, twF(p * 2.1 + 31.0));
+    float gM = smoothstep(0.6 - 0.22 * uGore, 0.645 - 0.22 * uGore, twF(p * 2.1 + 31.0));
     float bl = gM * smoothstep(0.25 + 0.35 * uGore, -0.6, vTwP.y);
     // runde Tropfen rund um die Spritzer, lange senkrechte Rinnsale
     vec3 dq = p * 7.0, di = floor(dq), df = fract(dq); float dh = twH(di + 19.0);
@@ -13228,13 +13228,13 @@ const R3D = {
     float drop = step(0.8 - 0.25 * uGore, dh) * (1.0 - smoothstep(0.06 + 0.1 * dh, 0.09 + 0.1 * dh, dr)) * smoothstep(0.35, 0.5, twF(p * 1.7 + 21.0)) * uGore;
     float drip = smoothstep(0.6, 0.66, twN(vec3(p.x * 14.0, p.y * 0.9, p.z * 14.0) + 41.0)) * smoothstep(0.46 - 0.2 * uGore, 0.56 - 0.2 * uGore, twF(vec3(p.x, p.y * 0.35, p.z) * 1.6 + 55.0)) * smoothstep(0.6, -0.3, vTwP.y) * uGore;
     // aus der Ferne: statt einzelner Tropfen und Rinnsale ein dunkler Blutschleier unten am Turm (gleiche Menge, kein Pixelrauschen)
-    float stain = 0.16 * uGore * smoothstep(0.5, -0.4, vTwP.y) * smoothstep(0.3, 0.6, twF(p * 1.1 + 63.0));
+    float stain = 0.3 * uGore * smoothstep(0.5, -0.4, vTwP.y) * smoothstep(0.3, 0.6, twF(p * 1.1 + 63.0));
     float blood = clamp(max(bl, max(mix(stain, drip, kDrip), mix(stain, drop, kDrop))), 0.0, 1.0), fresh = smoothstep(0.35, 0.65, twN(p * 2.5 + 77.0));
     vec3 col = diffuseColor.rgb;
     col = mix(col, col * vec3(0.55, 0.5, 0.46), soot);
     col = mix(col, vec3(0.36, 0.18, 0.08) * (0.7 + 0.6 * twN(p * 9.0)), rust * 0.55);
     col = mix(col, vec3(0.4, 0.38, 0.36), chip * 0.7);
-    col = mix(col, mix(vec3(0.06, 0.009, 0.007), vec3(0.27, 0.014, 0.01), fresh), blood * 0.93);   // altes Blut fast schwarz, frisches tiefrot
+    col = mix(col, mix(vec3(0.075, 0.01, 0.008), vec3(0.3, 0.016, 0.011), fresh), blood * 0.93);   // altes Blut fast schwarz, frisches tiefrot
     col = mix(col, vec3(0.46, 0.44, 0.41), rim * 0.55);
     col = mix(col, vec3(0.012, 0.01, 0.009), hole);
     diffuseColor.rgb = mix(diffuseColor.rgb, col, uWear); twWear = vec3(soot + rust * 0.6, chip + rim * 0.6, max(hole, blood * (0.12 + 0.6 * fresh))) * uWear; twBl = blood * uWear; }`)
@@ -13251,7 +13251,7 @@ float twF(vec3 p) { return twN(p) * 0.55 + twN(p * 2.03 + 3.1) * 0.3 + twN(p * 4
   metalnessFactor = mix(mix(metalnessFactor, 0.85, twWear.y * 0.7), 0.0, twBl);`);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTwP;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTwP = position;');
     };
-    mat.customProgramCacheKey = () => pk + '+tm9'; mat.needsUpdate = true;
+    mat.customProgramCacheKey = () => pk + '+tm10'; mat.needsUpdate = true;
   },
   /** Eigene Umgebungs-Spiegelung (sonst gilt nur die schwache Szenen-Stärke und Metall wirkt schwarz) */
   envOn(mt, k) {
