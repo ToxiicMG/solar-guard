@@ -12579,8 +12579,9 @@ const R3D = {
       let mt = mats.get(o.material);
       if (!mt) { mt = o.material.clone();
         // weniger Chrom: bei 85 % Metall spiegelten die Flächen nur den dunklen Boden und die Normal-Map-Kanten den hellen Himmel (Türme wirkten wie Kreide auf Schwarz)
-        this.envOn(mt, 0.55 + lvl * 0.05); if (mt.metalnessMap) mt.metalness = 0.55; if (mt.roughnessMap) mt.roughness = 1.2; if (mt.normalScale) mt.normalScale.multiplyScalar(0.6);
-        if (mt.color) mt.color.multiplyScalar(cfg.bright || 1.08);
+        // matter Metallglanz + heller Himmel legte einen milchigen Wachsschleier über Lack und Blut: weniger Umgebungslicht, etwas weniger Metall
+        this.envOn(mt, 0.38 + lvl * 0.035); if (mt.metalnessMap) mt.metalness = 0.4; if (mt.roughnessMap) mt.roughness = 1.2; if (mt.normalScale) mt.normalScale.multiplyScalar(0.6);
+        if (mt.color) mt.color.multiplyScalar((cfg.bright || 1.08) * 1.1);
         if (sk.tint) {
           this.towerSkin(mt, sk);
           if (sk.metal !== undefined && mt.metalness !== undefined) mt.metalness = Math.min(1, sk.metal + (lvl >= 3 ? 0.15 : 0));
