@@ -806,6 +806,7 @@
     #wavePrev{left:8px;bottom:50px;padding:3px 6px;font-size:10px;gap:3px;max-width:75%}
     #wavePrev .ch img{width:19px;height:19px}
     #wavePrev .ch b{font-size:11px}
+    @media (orientation: portrait){ #wavePrev{max-width:calc(100% - 16px);gap:2px} #wavePrev .ch{padding:1px 4px 1px 1px} }   /* hochkant: Vorschau in einer Zeile statt zweizeiligem Block über dem Spielfeld */
     .resume{flex-wrap:wrap;gap:8px;padding:8px 10px;margin-top:8px}
     .resume #resumeBtn{order:3;flex:1 1 100%;font-size:16px;padding:10px}
     .overlay{padding:6px;padding-left:max(6px,env(safe-area-inset-left));padding-right:max(6px,env(safe-area-inset-right));align-items:flex-start}
