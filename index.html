@@ -14546,6 +14546,24 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       // Ödland: giftig schimmernde Tümpel im Umland
       const quad = this.g('bioQuad', () => { const q = new THREE.PlaneGeometry(2.2, 2.2); q.rotateX(-Math.PI / 2); return q; }), pt = ptexF();
       const tm = M.toxic2 || (M.toxic2 = poolMat('#0a1006', 0.08, 0.9, '#3c7a12', 0.1)); tm.alphaMap = pt; tm.metalness = 0.15; tm.needsUpdate = true;
+      // trübe Brühe statt grüner Farbscheibe: Himmel spiegelt sich (Fresnel), treibende Algenhaut, ab und zu steigt eine Gasblase auf
+      if (!tm.userData.tox) { tm.userData.tox = true; tm.customProgramCacheKey = () => 'toxicPool';
+        const uSkyW = this.uSkyW || (this.uSkyW = { value: new THREE.Color(0.2, 0.22, 0.24) }); if (this.look) uSkyW.value.set(this.look.sky).multiplyScalar(this.look === this.LOOKS.night ? 0.16 : 0.3);
+        tm.onBeforeCompile = sh => { sh.uniforms.uCloud = { value: this.texCloud }; sh.uniforms.uTime = this.uTime; sh.uniforms.uSkyW = uSkyW;
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPw = (modelMatrix * vec4(position, 1.0)).xyz;');
+          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPw; uniform sampler2D uCloud; uniform float uTime; uniform vec3 uSkyW; float tScum;\nfloat tH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }')
+            .replace('#include <color_fragment>', `#include <color_fragment>
+              { float a = texture2D(uCloud, vPw.xz * 0.6 + vec2(uTime * 0.007, uTime * 0.004)).r, b = texture2D(uCloud, vPw.xz * 1.9 - vec2(uTime * 0.011, 0.0)).r;
+                tScum = smoothstep(0.62, 0.86, a * 0.68 + b * 0.45);
+                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.034, 0.046, 0.011), tScum * 0.9); }`)
+            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.8, tScum);')
+            .replace('#include <opaque_fragment>', `{ float cl = texture2D(uCloud, vPw.xz * 0.09 + vec2(uTime * 0.012, uTime * 0.005)).r;
+              float ndv = clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), fr = 0.45 + 0.55 * pow(1.0 - ndv, 2.0);
+              outgoingLight += uSkyW * vec3(0.8, 0.95, 0.75) * fr * (0.04 + 0.1 * smoothstep(0.25, 0.8, cl)) * (1.0 - tScum * 0.85);
+              vec2 cc = floor(vPw.xz * 3.0), cf = fract(vPw.xz * 3.0) - 0.5; float h = tH(cc), ph = fract(uTime * (0.12 + h * 0.1) + h * 7.0);
+              float ring = smoothstep(0.03, 0.0, abs(length(cf - (vec2(tH(cc + 3.1), tH(cc + 5.7)) - 0.5) * 0.5) - ph * 0.32)) * step(0.62, h) * (1.0 - ph) * (1.0 - tScum);
+              outgoingLight += vec3(0.16, 0.3, 0.08) * ring; }
+            #include <opaque_fragment>`); }; }
       const cr = M.toxCrust || (M.toxCrust = poolMat('#3a3628', 0.95, 0.32)); cr.alphaMap = pt; cr.metalness = 0; cr.needsUpdate = true;
       // giftiger Tümpel mit etwas größerem, blassem Rand aus Ablagerungen (gleiche Form, gleiche Drehung)
       const tl = spots(9, deco, 0.9);
