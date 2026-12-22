@@ -11418,29 +11418,31 @@ class Game {
   drawBanner(c, SW = W, SH = H) {
     const b = this.banner, k = b.life / b.max, inA = clamp((1 - k) * 7, 0, 1), outA = clamp(k * 4, 0, 1), a = Math.min(inA, outA);
     const slide = (1 - inA) * 60;
+    // im oberen Drittel statt mittig: die Mitte des Spielfelds (wo gekämpft wird) bleibt frei
+    const cy = Math.round(SH * 0.3);
     c.globalAlpha = a;
     // niedrige Bildschirme (Handy quer): ganzes Banner kleiner, damit es nicht das halbe Spielfeld verdeckt
-    const ks = clamp(SH / 720, 0.62, 1); c.save(); c.translate(SW / 2, SH / 2); c.scale(ks, ks); c.translate(-SW / 2, -SH / 2);
+    const ks = clamp(SH / 720, 0.62, 1); c.save(); c.translate(SW / 2, cy); c.scale(ks, ks); c.translate(-SW / 2, -cy);
     const g = c.createLinearGradient(0, 0, SW, 0);
     const col = b.boss ? '110,12,6' : '13,16,20';
     g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(0.25, `rgba(${col},0.85)`); g.addColorStop(0.75, `rgba(${col},0.85)`); g.addColorStop(1, `rgba(${col},0)`);
-    c.fillStyle = g; c.fillRect(0, SH / 2 - 56, SW, 96);
+    c.fillStyle = g; c.fillRect(0, cy - 56, SW, 96);
     const lg = c.createLinearGradient(0, 0, SW, 0);
     lg.addColorStop(0, 'rgba(242,165,28,0)'); lg.addColorStop(0.5, b.boss ? 'rgba(255,70,40,0.95)' : 'rgba(242,165,28,0.95)'); lg.addColorStop(1, 'rgba(242,165,28,0)');
-    c.fillStyle = lg; c.fillRect(0, SH / 2 - 56, SW, 2); c.fillRect(0, SH / 2 + 38, SW, 2);
+    c.fillStyle = lg; c.fillRect(0, cy - 56, SW, 2); c.fillRect(0, cy + 38, SW, 2);
     // Holo-Anmutung: feine Abtastzeilen, kleine Rauten an den Linien und ein Lichtstreif, der beim Erscheinen einmal durchläuft
-    c.fillStyle = 'rgba(255,255,255,0.03)'; for (let y = SH / 2 - 52; y < SH / 2 + 36; y += 3) c.fillRect(SW * 0.15, y, SW * 0.7, 1);
+    c.fillStyle = 'rgba(255,255,255,0.03)'; for (let y = cy - 52; y < cy + 36; y += 3) c.fillRect(SW * 0.15, y, SW * 0.7, 1);
     c.fillStyle = b.boss ? '#ff5a3c' : '#f2a51c';
-    for (const [dx, yy] of [[-1, SH / 2 - 55], [1, SH / 2 - 55], [-1, SH / 2 + 39], [1, SH / 2 + 39]]) { const x = SW / 2 + dx * Math.min(260, SW * 0.3); c.save(); c.translate(x, yy); c.rotate(Math.PI / 4); c.fillRect(-3.5, -3.5, 7, 7); c.restore(); }
+    for (const [dx, yy] of [[-1, cy - 55], [1, cy - 55], [-1, cy + 39], [1, cy + 39]]) { const x = SW / 2 + dx * Math.min(260, SW * 0.3); c.save(); c.translate(x, yy); c.rotate(Math.PI / 4); c.fillRect(-3.5, -3.5, 7, 7); c.restore(); }
     { const e = 1 - k, q = (e * b.max - 0.05) / 0.75;
       if (q > 0 && q < 1) { const x = -SW * 0.15 + q * SW * 1.3, sg = c.createLinearGradient(x - 90, 0, x + 90, 0);
         sg.addColorStop(0, 'rgba(255,214,140,0)'); sg.addColorStop(0.5, b.boss ? 'rgba(255,120,90,0.5)' : 'rgba(255,224,160,0.55)'); sg.addColorStop(1, 'rgba(255,214,140,0)');
-        const op = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter'; c.fillStyle = sg; c.fillRect(x - 90, SH / 2 - 56, 180, 96); c.globalCompositeOperation = op; } }
+        const op = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter'; c.fillStyle = sg; c.fillRect(x - 90, cy - 56, 180, 96); c.globalCompositeOperation = op; } }
     // Schriftgröße so wählen, dass der Text auch auf schmalen Handys ganz hineinpasst
     const SERIF = '"SGHead", "SGCond", system-ui, sans-serif';
     const fit = (txt, size, min, fam) => { c.font = `700 ${size}px ${fam}`; const w = c.measureText(txt).width; return Math.max(min, Math.min(size, size * SW * 0.92 / Math.max(1, w))); };
-    this.label(c, b.text, SW / 2 - slide, SH / 2 - 18, b.boss ? '#ff5a3c' : '#ffc350', fit(b.text, 40, 16, SERIF), SERIF);
-    if (b.sub) this.label(c, b.sub, SW / 2 + slide, SH / 2 + 18, '#dbe3ea', fit(b.sub, 17, 10, '"SGCond", system-ui, sans-serif'), '"SGCond", system-ui, sans-serif');
+    this.label(c, b.text, SW / 2 - slide, cy - 18, b.boss ? '#ff5a3c' : '#ffc350', fit(b.text, 40, 16, SERIF), SERIF);
+    if (b.sub) this.label(c, b.sub, SW / 2 + slide, cy + 18, '#dbe3ea', fit(b.sub, 17, 10, '"SGCond", system-ui, sans-serif'), '"SGCond", system-ui, sans-serif');
     c.restore();
     c.globalAlpha = 1;
   }
@@ -14214,6 +14216,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         const sr = seededRandom(hashStr(map.def.id) + 515), spots = [];
         for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (!isPath(c, r) && sr() < 0.13) spots.push([c + 0.2 + sr() * 0.6 - hw, r + 0.2 + sr() * 0.6 - hh]);
         for (let i = 0; i < 10; i++) spots.push([(sr() - 0.5) * (COLS + 6), (sr() - 0.5) * (ROWS + 4)]);
+        // nicht auf Teichen, Flüssen und Kulissen (Narben schwammen sonst auf dem Wasser) und nicht an Hängen (dort lägen sie unter dem Boden)
+        for (let i = spots.length - 1; i >= 0; i--) { const [x, z] = spots[i]; if (this.lmBlocked(map, x, z, 0.4) || this.groundH(x, z) > 0.05) spots.splice(i, 1); }
         const nS = spots.length, snow = map.def.biome === 'snow';
         const oldS = new THREE.InstancedMesh(dq, sm, nS), oldB = new THREE.InstancedMesh(dq, bm, nS);
         for (const m of [oldS, oldB]) { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(nS * 3), 3); m.renderOrder = 1; m.frustumCulled = false; m.count = 0; }
