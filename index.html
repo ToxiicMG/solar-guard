@@ -20531,7 +20531,9 @@ const UI = {
     const p = R3D.project(t.x, t.y, T * 0.5 + (t.liftPx || 0)), cr = $('gl').getBoundingClientRect(), x = cr.left + p.x, y = cr.top + p.y;
     const portrait = innerHeight > innerWidth, bar = $('topbar').getBoundingClientRect().bottom, side = $('sidebar').getBoundingClientRect();
     // hochkant: Karte unten über dem Shop, nur nach oben, wenn der Turm sonst darunter läge
-    const top = portrait ? y > side.top - 18 - sec.offsetHeight : y > (bar + side.bottom) / 2;
+    // Tutorial-Hinweis steht oben in der Mitte: Karte dann unten halten, sonst verdeckt sie den Text
+    const coach = body.classList.contains('tut-on') && $('coach').classList.contains('show') && $('coach').style.visibility !== 'hidden';
+    const top = !coach && (portrait ? y > side.top - 18 - sec.offsetHeight : y > (bar + side.bottom) / 2);
     const right = !portrait && x < cr.left + cr.width * 0.5;
     const want = (top ? 't' : 'b') + (right ? 'r' : 'l');
     if (sec.dataset.at === want) return;
