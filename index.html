@@ -7513,13 +7513,16 @@ const Lexicon = {
     s.push(k); try { localStorage.setItem(this.key, JSON.stringify(s)); } catch (e) {}
     const el = $('lexToast'); el.innerHTML = `<span class="ic">${icon}</span><span><b>${title}</b><small>${text}</small></span>`;
     el.classList.add('on'); clearTimeout(this._t); this._t = setTimeout(() => el.classList.remove('on'), 7000); el.onclick = ev => { ev.stopPropagation(); el.classList.remove('on'); };
+    this.quiet();
   },
+  /** Handy hochkant: der Dreh-Tipp steht an derselben Stelle – Hinweis hat Vorrang */
+  quiet() { const rh = $('rotateHint'); if (rh) rh.classList.add('gone'); },
   /** kleiner Hinweis am Rand, das Spiel läuft weiter; Antippen öffnet die Karte(n) */
   toast(type) {
     const el = $('lexToast');
     this.recent = (this.recent || []).filter(x => x !== type).concat(type).slice(-3);
     el.innerHTML = `<span class="ic">🆕</span><span><b>Neu: ${this.recent.map(k => CONFIG.enemies[k].name).join(', ')}</b><small>Antippen für Stärken & Schwächen</small></span>`;
-    el.classList.add('on'); clearTimeout(this._t); this._t = setTimeout(() => { el.classList.remove('on'); this.recent = []; }, 6000);
+    el.classList.add('on'); clearTimeout(this._t); this._t = setTimeout(() => { el.classList.remove('on'); this.recent = []; }, 6000); this.quiet();
     el.onclick = ev => { ev.stopPropagation(); el.classList.remove('on'); clearTimeout(this._t); this.queue = this.recent.slice(); this.recent = []; if (game && this.queue.length) this.show(game, true); };
   },
   show(g, fresh) {
