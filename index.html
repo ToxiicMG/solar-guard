@@ -12544,11 +12544,11 @@ const R3D = {
       sh.uniforms.uTGl = { value: k }; sh.uniforms.uTGc = { value: c }; sh.uniforms.uTGm = { value: col ? 0.82 : 0 };
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTGl, uTGm; uniform vec3 uTGc;')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        { vec3 dc = diffuseColor.rgb; float mxc = max(max(dc.r, dc.g), dc.b), mnc = min(min(dc.r, dc.g), dc.b);
+        { vec3 dc = twBase; float mxc = max(max(dc.r, dc.g), dc.b), mnc = min(min(dc.r, dc.g), dc.b);
           vec3 gc = mix(dc, uTGc * (0.3 + 0.9 * mxc), uTGm);
-          totalEmissiveRadiance += gc * smoothstep(0.35, 0.7, (mxc - mnc) / (mxc + 0.001)) * smoothstep(0.18, 0.5, mxc) * uTGl; }`);
+          totalEmissiveRadiance += gc * smoothstep(0.35, 0.7, (mxc - mnc) / (mxc + 0.001)) * smoothstep(0.18, 0.5, mxc) * uTGl * (1.0 - twBl); }`);
     };
-    mat.customProgramCacheKey = () => pk + '+tGl';
+    mat.customProgramCacheKey = () => pk + '+tGl2';
     mat.needsUpdate = true;
   },
   buildTowerT4(type, lvl, sk = CONFIG.skins[0]) {
@@ -13206,6 +13206,9 @@ const R3D = {
     diffuseColor.rgb *= mix(1.0, (la * 0.92 + over * 0.12) / max(l0, 0.001), k);
     diffuseColor.rgb *= 1.0 + 0.2 * (1.0 - smoothstep(0.03, 0.14, l0)) * grey; }
 #endif
+`).replace('#include <color_fragment>', `#include <color_fragment>
+  // (nach der Lackierung: sonst bleichte der Lack Blut, Rost und Abplatzer zu grauem Matsch)
+  vec3 twBase = diffuseColor.rgb;
   // Kampfspuren statt frischem Lack (im Modellraum, wandern also mit dem Turm): Ruß und Schmauch (unten und in Flecken), abgeplatzte Farbe
   // mit blankem Metall darunter, Einschusslöcher mit aufgeworfenem Rand, eingetrocknete Blutspritzer unten am Sockel
   vec3 twWear = vec3(0.0); float twBl = 0.0;
@@ -13233,9 +13236,9 @@ const R3D = {
     float blood = clamp(max(bl, max(mix(stain, drip, kDrip), mix(stain, drop, kDrop))), 0.0, 1.0), fresh = smoothstep(0.35, 0.65, twN(p * 2.5 + 77.0));
     vec3 col = diffuseColor.rgb;
     col = mix(col, col * vec3(0.55, 0.5, 0.46), soot);
-    col = mix(col, vec3(0.36, 0.18, 0.08) * (0.7 + 0.6 * twN(p * 9.0)), rust * 0.55);
+    col = mix(col, vec3(0.22, 0.11, 0.055) * (0.7 + 0.6 * twN(p * 9.0)), rust * 0.35);
     col = mix(col, vec3(0.4, 0.38, 0.36), chip * 0.7);
-    col = mix(col, mix(vec3(0.075, 0.01, 0.008), vec3(0.3, 0.016, 0.011), fresh), blood * 0.93);   // altes Blut fast schwarz, frisches tiefrot
+    col = mix(col, mix(vec3(0.06, 0.008, 0.008), vec3(0.21, 0.008, 0.013), fresh), blood * 0.93);   // altes Blut fast schwarz, frisches tiefrot
     col = mix(col, vec3(0.46, 0.44, 0.41), rim * 0.55);
     col = mix(col, vec3(0.012, 0.01, 0.009), hole);
     diffuseColor.rgb = mix(diffuseColor.rgb, col, uWear); twWear = vec3(soot + rust * 0.6, chip + rim * 0.6, max(hole, blood * (0.12 + 0.6 * fresh))) * uWear; twBl = blood * uWear; }`)
@@ -13252,7 +13255,7 @@ float twF(vec3 p) { return twN(p) * 0.55 + twN(p * 2.03 + 3.1) * 0.3 + twN(p * 4
   metalnessFactor = mix(mix(metalnessFactor, 0.85, twWear.y * 0.7), 0.0, twBl);`);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTwP;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTwP = position;');
     };
-    mat.customProgramCacheKey = () => pk + '+tm10'; mat.needsUpdate = true;
+    mat.customProgramCacheKey = () => pk + '+tm11'; mat.needsUpdate = true;
   },
   /** Eigene Umgebungs-Spiegelung (sonst gilt nur die schwache Szenen-Stärke und Metall wirkt schwarz) */
   envOn(mt, k) {
@@ -13287,11 +13290,12 @@ float twF(vec3 p) { return twN(p) * 0.55 + twN(p * 2.03 + 3.1) * 0.3 + twN(p * 4
       if (prev) prev(sh, r);
       sh.uniforms.uTRim = { value: c }; sh.uniforms.uTRimK = this.uTRimK || (this.uTRimK = { value: 1 });
       // Kantenlicht nur an der Silhouette (Geometrie-Normale statt Normal-Map: sonst wirken die Türme nah wie mit Kreide bemalt), nah rangezoomt schwächer
+      // steile Kurve: nur echte Umrisse leuchten; schräge Dachflächen (von oben gesehen fast alle) bekommen keinen milchigen Farbschleier mehr
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTRim; uniform float uTRimK;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += uTRim * uTRimK * pow(1.0 - clamp(dot(nonPerturbedNormal, normalize(vViewPosition)), 0.0, 1.0), 2.6);');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += uTRim * uTRimK * pow(1.0 - clamp(dot(nonPerturbedNormal, normalize(vViewPosition)), 0.0, 1.0), 4.5) * 1.6;');
     };
     const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
-    mat.customProgramCacheKey = () => pk + '+tRim';
+    mat.customProgramCacheKey = () => pk + '+tRim2';
     mat.needsUpdate = true;
     return c;
   },
