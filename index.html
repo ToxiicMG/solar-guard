@@ -6675,6 +6675,7 @@ const CONFIG = {
   startLives: 20,
   losR: 0.52,            // Schusslinie: Breite (in Feldern) um andere Türme, die Direktfeuer blockiert
   podium: { cost: 600, h: 0.34, range: 0.15 },
+  beacon: { hp: 100, range: 1.15, dps: 3, heavy: 6, boss: 20, money: 40, perWave: 6 },   // Peilsender (Wellen-Ereignis): Leben, Angriffsradius (Felder), Schaden/s je Bestie (schwer, Boss), Belohnung
   weak: { first: 6, every: 10, jitter: 4, open: 3.2, dmg: 0.07, chief: 0.035, stun: 1.0 },   // Boss-Schwachstelle: erstes Mal nach first s, dann alle every…+jitter s für open s; Treffer = dmg·Leben (Endboss chief), Betäubung stun s   // Hochpodest: teuer, Turm darauf schießt über andere Türme hinweg, etwas mehr Reichweite
   sellRefund: 0.7,       // 70 % des investierten Geldes beim Verkauf
 
@@ -7240,6 +7241,7 @@ const CONFIG = {
       { id: 'meteor', icon: '☄️', name: 'Glutregen',    desc: 'Brennende Brocken stürzen vom Himmel: treffen Bestien, aber auch Türme (kurz lahm). +40 % Kopfgeld', meteor: true, reward: 1.4 },
       { id: 'ambush', icon: '🪨', name: 'Hinterhalt',   desc: 'Ein Teil der Bestien gräbt sich unter dem Weg durch und bricht mitten auf der Strecke hervor. +40 % Kopfgeld', ambush: 0.35, reward: 1.4, fixed: true },
       { id: 'swarm',  icon: '🐝', name: 'Schwarmflut',  desc: 'Fast doppelt so viele Bestien, dafür nur halb so zäh. Flächenschaden lohnt sich', swarm: true, hp: 0.55, reward: 0.8 },
+      { id: 'beacon', icon: '📡', name: 'Peilsender',   desc: 'Eine Peilkapsel landet am Weg. Bestien in ihrer Nähe zerlegen sie. Hält sie bis zum Ende der Welle, gibt es Nachschub: Geld und geladene Spezialwaffen.', beacon: true, fixed: true },
       { id: 'pods',   icon: '🥚', name: 'Brutkapseln',  desc: 'Kapseln stürzen vom Himmel und platzen mitten auf dem Weg auf: ein Teil der Welle landet weit vorne. +50 % Kopfgeld', pods: true, reward: 1.5, fixed: true },
       { id: 'frenzy', icon: '💢', name: 'Raserei',      desc: 'Angeschlagene Bestien drehen durch: unter halbem Leben 45 % schneller. Schwere Treffer lohnen sich. +35 % Kopfgeld', frenzy: 1.45, reward: 1.35 },
     ],
@@ -8355,6 +8357,7 @@ const SFX = {
         case 'ev_meteor': s2('rumble2', 0.26, 0.8); this.burst(1.3, 0.1, 3200, 250, 'bandpass', D); this.tone('sine', 160, 40, 1.4, 0.08, D + 0.2); break;   // heranrauschende Brocken
         case 'ev_ambush': s2('rumble0', 0.28, 0.6); this.tone('sine', 72, 38, 1.0, 0.13, D); this.burst(0.6, 0.12, 600, 80, 'lowpass', D + 0.25); break;   // Erde bebt
         case 'ev_swarm': this.tone('sawtooth', 140, 152, 1.3, 0.022, D); this.tone('sawtooth', 147, 139, 1.3, 0.022, D); this.burst(1.3, 0.05, 700, 1100, 'bandpass', D); break;   // Summen eines Schwarms
+        case 'ev_beacon': [0, 0.16, 0.32].forEach((d, i) => this.tone('square', 1180 - i * 120, 1180 - i * 120, 0.07, 0.025, D + d)); this.tone('sine', 220, 220, 0.6, 0.03, D + 0.5); break;   // Funkpiepen
         case 'ev_pods': this.tone('sine', 1900, 280, 1.15, 0.035, D); this.tone('sine', 1500, 230, 1.15, 0.02, D + 0.15); s2('boomLow1', 0.3, 0.8, 1.15); break;   // Pfeifen, dann Einschlag
         case 'ev_frenzy': this.burst(0.55, 0.12, 280, 900, 'bandpass', D); this.tone('sawtooth', 92, 68, 0.7, 0.06, D); s2('crunch3', 0.12, 0.6, 0.1); break;   // Fauchen
       }
@@ -10310,6 +10313,7 @@ const ACHIEVEMENTS = [
   { id: 'gold30',    icon: '💰', name: 'Schatzjäger',          desc: 'Erlege insgesamt 30 Goldträger.', stars: 2, prog: p => [Math.min(30, p.stats.goldKills || 0), 30] },
   { id: 'relic5',    icon: '🏺', name: 'Reliquienhüter',       desc: 'Sammle 5 Reliquien in einem einzigen Spiel.', test: (p, g) => !!g && (g.relics || []).length >= 5 },
   { id: 'legend',    icon: '🏺', name: 'Legendenfund',         desc: 'Wähle eine legendäre (violette) Reliquie.', test: (p, g) => !!g && (g.relics || []).some(id => { const r = CONFIG.relics.list.find(x => x.id === id); return r && r.w < 6; }) },
+  { id: 'beacon2',   icon: '📡', name: 'Funkdisziplin',        desc: 'Halte in einem Spiel zwei Peilsender bis zum Ende ihrer Welle.', test: (p, g) => !!g && (g.stats.beacons || 0) >= 2 },
   { id: 'weak3',     icon: '🎯', name: 'Präzisionsarbeit',     desc: 'Triff in einem Spiel dreimal die Schwachstelle eines Bosses.', test: (p, g) => !!g && (g.stats.weak || 0) >= 3 },
   { id: 'combos',    icon: '🔗', name: 'Kombinierer',          desc: 'Löse in einem Spiel vier verschiedene Turm-Kombos aus.', test: (p, g) => !!g && Object.keys(g.stats.cmb || {}).length >= 4 },
   { id: 'feast',     icon: '🥩', name: 'Schlachtfest',         desc: 'Erlege einen vollgefressenen Aasschlinger.', test: (p, g) => !!g && !!g.stats.fatKill },
@@ -10733,7 +10737,7 @@ class Game {
     this.selectedTower = null; this.placingType = null; this.hoverCell = null; this.pendingCell = null; this.hoverTower = null;
     this.speed = 1; this.paused = false; this.state = 'playing'; this.time = 0; this.flash = 0; this.banner = null; this.shake = 0;
     this.demo = false; this.coins = [];
-    this.hero = null; this.heroSel = false; this.goalW = null; this._goalVis = false; this.hardNext = false; this.curses = []; this.sw = 0; this.swT = -9; document.body.classList.remove('bossbar'); this.drops = []; this.dropAt = 0; this.pods = []; this.meteors = []; this.metT = 2;
+    this.hero = null; this.heroSel = false; this.goalW = null; this._goalVis = false; this.hardNext = false; this.curses = []; this.sw = 0; this.swT = -9;  document.body.classList.remove('bossbar'); this.beacon = null; this.drops = []; this.dropAt = 0; this.pods = []; this.meteors = []; this.metT = 2;
     if (opts.curses && opts.curses.length && levelIndex === null && !this.daily && !opts.demo) {   // Freies Spiel: freiwillige Flüche von Anfang an (mehr Punkte)
       this.curses = opts.curses.filter(id => CONFIG.curses.list.some(c => c.id === id)); for (const c of this.curses) Lexicon.mark('curse:' + c);
       const na = this.curseN('air'); if (na) this.waveOpts = Object.assign({}, this.waveOpts || {}, { airMul: ((this.waveOpts || {}).airMul || 1) * 1.5 ** na });
@@ -10941,6 +10945,43 @@ class Game {
     }
     if (M.some(m => m.hit)) this.meteors = M.filter(m => !m.hit);
   }
+  /** Peilsender: landet auf einem freien Feld direkt am Weg, etwa in der Mitte der Strecke */
+  spawnBeacon(w) {
+    const wp = this.map.waypoints, L = []; let tot = 0; for (let i = 1; i < wp.length; i++) { const d = Math.hypot(wp[i].x - wp[i - 1].x, wp[i].y - wp[i - 1].y); L.push(d); tot += d; }
+    const cand = [];
+    for (let f = 0.4; f <= 0.66; f += 0.02) { let s = f * tot, i = 0; while (i < L.length - 1 && s > L[i]) { s -= L[i]; i++; }
+      const k = Math.min(1, s / (L[i] || 1)), x = wp[i].x + (wp[i + 1].x - wp[i].x) * k, y = wp[i].y + (wp[i + 1].y - wp[i].y) * k, c0 = Math.floor(x / T), r0 = Math.floor(y / T);
+      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = c0 + dc, r = r0 + dr; if (this.canPlaceAt(c, r) && !cand.some(q => q[0] === c && q[1] === r)) cand.push([c, r]); } }
+    if (!cand.length) return;
+    const [c, r] = cand[Math.floor(Math.random() * cand.length)], B = CONFIG.beacon;
+    this.beacon = { c, r, x: (c + 0.5) * T, y: (r + 0.5) * T, t: 0, hp: B.hp, max: B.hp, w, ph: Math.random() * TAU, hitT: 0, up: 0 };
+  }
+  updateBeacon(dt) {
+    const b = this.beacon; if (!b) return;
+    if (b.gone) { b.up += dt; if (b.up > 1.8) this.beacon = null; return; }
+    if (b.t < 1) { b.t = Math.min(1, b.t + dt / 0.9); if (b.t >= 1) {   // Einschlag
+      this.particles.burst(b.x, b.y, { count: 22, colors: ['#8a7a68', '#5a4e42', '#7ad8ff'], speed: 170, life: 0.7, size: 3.5, type: 'debris', gravity: 260, drag: 1.4 });
+      this.particles.flash(b.x, b.y, T * 1.2, '#9fe4ff', 0.3); this.addScorch(b.x, b.y, T * 0.55, 0.4, 25); this.shakeIt(2.5); this.sfx('explode');
+      this.floatText(b.x, b.y - 30, '📡 Peilsender: halten!', '#9fe4ff', 15);
+      if (!this.selftest) Lexicon.hint('beacon', '📡', 'Peilsender', 'Die Kapsel neben dem Weg funkt Nachschub herbei. Bestien, die an ihr vorbeilaufen, zerlegen sie: Leiste über der Kapsel. Hält sie bis zum Ende der Welle, gibt es Geld und alle Spezialwaffen sind geladen.'); }
+      return; }
+    const B = CONFIG.beacon, R2 = (B.range * T) ** 2; let dps = 0;
+    for (const e of this.enemies) { if (!e.alive || e.flying || e.dug > 0 || e.jump || e.stunT > 0) continue; if (dist2(e.x, e.y, b.x, b.y) <= R2) dps += e.boss || e.chief ? B.boss : e.type === 'tank' || e.cfg.mech ? B.heavy : B.dps; }
+    if (b.hitT > 0) b.hitT -= dt;
+    if (dps > 0) { b.hp -= dps * dt; b.hitT = 0.2;
+      if (Math.random() < dt * 9) this.particles.burst(b.x + (Math.random() - 0.5) * T * 0.4, b.y + (Math.random() - 0.5) * T * 0.4, { count: 3, colors: ['#ffffff', '#9fe4ff', '#ffb347'], speed: 120, life: 0.3, size: 1.8, type: 'spark', z: T * 0.6 });
+      if (!b.warned) { b.warned = true; this.floatText(b.x, b.y - 34, 'Peilsender wird angegriffen!', '#ff9a6a', 13); } }
+    if (b.hp <= 0) { this.explosion(b.x, b.y, T * 0.8, false); this.particles.fire(b.x, b.y, T * 0.5, 6); this.shakeIt(3); this.sfx('explode', b.x); this.floatText(b.x, b.y - 30, '📡 Peilsender zerstört', '#ff8a6a', 15); this.beacon = null; }
+  }
+  /** Peilsender hat die Welle überstanden: Nachschub (Geld, Spezialwaffen geladen), dann hebt die Kapsel ab */
+  beaconWin() {
+    const b = this.beacon, B = CONFIG.beacon, a = Math.round(B.money + this.waveNumber * B.perWave); b.gone = true; b.up = 0;
+    this.earn(a); this.addScore(a * 2); this.spCd = {};
+    for (let i = 0; i < 8 && this.coins.length < 48; i++) this.coins.push({ x: b.x + (Math.random() - 0.5) * T * 0.6, y: b.y + (Math.random() - 0.5) * T * 0.6, tx: 40, ty: -10, t: i * 0.04 });
+    this.floatText(b.x, b.y - 34, '📡 Nachschub: +' + a + ', Spezialwaffen geladen', '#9fe4ff', 17); this.sfx('bonus');
+    this.particles.burst(b.x, b.y, { count: 24, colors: ['#9fe4ff', '#e8faff', '#5cc8ff'], speed: 200, life: 0.6, size: 3, type: 'glow' }); this.particles.ring(b.x, b.y, T * 1.2, '#7ad8ff');
+    this.stats.beacons = (this.stats.beacons || 0) + 1; Meta.check(this);
+  }
   /** Versorgungskapsel abwerfen: auf ein freies Feld nahe am Weg (kein Turm, keine Falle) */
   spawnDrop() {
     const M = this.map, cand = [];
@@ -11087,7 +11128,7 @@ class Game {
   }
   /* ---------- Türme ---------- */
   towerAt(c, r) { return this.towers.find(t => t.col === c && t.row === r) || null; }
-  canPlaceAt(c, r) { return this.map.canBuild(c, r) && !this.towerAt(c, r) && !this.trapAt(c, r) && !(this.drops && this.drops.some(d => d.c === c && d.r === r)) && !this.barrelAt(c, r) && !this.wreckAt(c, r) && (!this.map.open || !this.blocksPath(c, r)); }
+  canPlaceAt(c, r) { return this.map.canBuild(c, r) && !(this.beacon && this.beacon.c === c && this.beacon.r === r) && !this.towerAt(c, r) && !this.trapAt(c, r) && !(this.drops && this.drops.some(d => d.c === c && d.r === r)) && !this.barrelAt(c, r) && !this.wreckAt(c, r) && (!this.map.open || !this.blocksPath(c, r)); }
   /** Offene Karte: würde ein Turm auf (c, r) den Weg versperren oder auf einer Bestie landen? */
   blocksPath(c, r) {
     const m = this.map, idx = r * COLS + c;
@@ -11486,6 +11527,7 @@ class Game {
       this.shakeIt(7); this.sfx('boss');
     } else this.sfx(w.hasBoss ? 'boss' : 'wave');
     if (w.ev && !this.demo && !this.selftest) this.sfx('ev_' + w.ev.id);
+    if (w.ev && w.ev.beacon && !this.map.open && !this.demo && !this.beacon) this.spawnBeacon(w);
     if (w.hasBoss) this.shakeIt(4);
     if (newCurse) { const C = CONFIG.curses.list.find(c => c.id === this.curses[this.curses.length - 1]); this.banner = { text: '♾ FLUCH DER TIEFE: ' + C.icon + ' ' + C.name.toUpperCase(), sub: 'Welle ' + this.waveNumber + ' · ab jetzt: ' + C.desc + '  ·  Punkte ×' + (1 + this.curses.length * CONFIG.curses.score).toFixed(1).replace('.', ','), life: 3.6, max: 3.6, boss: true }; }
     if (this.endless) Meta.onWave(this);
@@ -11800,6 +11842,7 @@ class Game {
     if (this.lives <= 0) this.endGame(false);
   }
   waveCompleted(w) {
+    if (this.beacon && this.beacon.w === w && !this.beacon.gone && this.beacon.t >= 1) this.beaconWin();
     w.completed = true;
     const wc = CONFIG.waves;
     const bonus = Math.round((wc.clearBonusBase + wc.clearBonusPerWave * w.number) * this.diff.rewardMul);
@@ -11894,7 +11937,7 @@ class Game {
     for (const z of this.zaps) z.life -= dt;
     if (this.zaps.length) this.zaps = this.zaps.filter(z => z.life > 0);
     this.particles.update(dt);
-    this.updateDrops(dt);
+    this.updateDrops(dt); this.updateBeacon(dt);
     this.updateMeteors(dt); this.updatePods(dt);
     for (const tx of this.texts) { tx.life -= dt; tx.y -= 24 * dt; }
     this.texts = this.texts.filter(t => t.life > 0);
@@ -12132,6 +12175,11 @@ class Game {
         used.push([p.x, y, hw]);
         c.fillStyle = 'rgb(' + D.color.map(v => Math.round(150 + v * 105)).join(',') + ')'; c.strokeText(nm, p.x, y); c.fillText(nm, p.x, y); }
       c.restore(); }
+    // Peilsender: Lebensleiste über der Kapsel (blau → rot), blinkt bei Angriff
+    if (this.beacon && this.beacon.t >= 1 && !this.beacon.gone) { const b = this.beacon, p = R3D.project(b.x, b.y, T * 1.45), f = clamp(b.hp / b.max, 0, 1), w = clamp(tp * 0.9, 34, 60), h = 6;
+      c.save(); c.fillStyle = 'rgba(8,12,18,0.85)'; rr(c, p.x - w / 2 - 2, p.y - 2, w + 4, h + 4, 4); c.fill();
+      c.fillStyle = f > 0.5 ? '#5cc8ff' : f > 0.25 ? '#ffb347' : '#ff5a3a'; if (b.hitT > 0 && Math.sin(this.time * 30) > 0) c.fillStyle = '#ffffff'; rr(c, p.x - w / 2, p.y, w * f, h, 3); c.fill();
+      c.font = '700 11px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.lineWidth = 3; c.strokeStyle = 'rgba(6,8,12,0.85)'; c.strokeText('📡', p.x, p.y - 2); c.fillStyle = '#e8faff'; c.fillText('📡', p.x, p.y - 2); c.restore(); }
     // Boss-Schwachstelle: pulsierender Leuchtpunkt, Ring läuft mit der verbleibenden Zeit ab
     if (!this.demo) for (const e of this.enemies) { if (!e.alive || !(e.wpOpen > 0)) continue;
       const q = this.weakPos(e), p = R3D.project(q.x, q.y, q.h), W0 = CONFIG.weak.open, k = clamp(e.wpOpen / W0, 0, 1), pu = 0.5 + 0.5 * Math.sin(this.time * 12), R0 = clamp(tp * 0.5, 22, 46);
@@ -18554,6 +18602,32 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     const lamp = new THREE.Mesh(this.g('swBall', () => new THREE.SphereGeometry(1, 12, 8)), M.lampBulb); lamp.scale.setScalar(0.04); lamp.position.y = 0.61; inner.add(lamp);
     return g;
   },
+  /** Peilsender: Versorgungskapsel mit Antennenmast, drehender Richtantenne und Funklicht */
+  buildBeacon() {
+    const g = this.buildDropPod(), inner = g.children[0], M = this.M;
+    const mast = new THREE.Mesh(this.g('bcMast', () => new THREE.CylinderGeometry(0.007, 0.012, 0.36, 6)), M.metal); mast.position.y = 0.79; mast.castShadow = true; inner.add(mast);
+    for (const [y, r] of [[0.7, 0.05], [0.82, 0.04]]) { const ring = new THREE.Mesh(this.g('bcRing', () => new THREE.TorusGeometry(1, 0.12, 4, 12).rotateX(Math.PI / 2)), M.metal); ring.scale.setScalar(r); ring.position.y = y; inner.add(ring); }
+    const head = new THREE.Group(); head.position.y = 0.7; inner.add(head);
+    const dish = new THREE.Mesh(this.g('bcDish', () => new THREE.SphereGeometry(0.15, 16, 6, 0, TAU, 0, Math.PI * 0.34).rotateX(-Math.PI / 2 - 0.5)), M.metal); dish.position.set(0, 0.05, 0.04); dish.material = M.metal; head.add(dish);
+    const horn = new THREE.Mesh(this.g('bcHorn', () => new THREE.CylinderGeometry(0.006, 0.006, 0.1, 5).rotateX(Math.PI / 2)), M.dark); horn.position.set(0, 0, 0.07); head.add(horn);
+    const lamp = new THREE.Mesh(this.g('swBall'), M.lampBulb); lamp.scale.setScalar(0.022); lamp.position.y = 0.98; inner.add(lamp);
+    g.userData.head = head; return g;
+  },
+  syncBeacon(game, dt) {
+    const b = game.beacon; let m = this.beaconObj;
+    if (!b) { if (m) m.visible = false; return; }
+    if (!m || m.parent !== this.world) { if (m && m.parent) m.parent.remove(m); m = this.beaconObj = this.buildBeacon(); this.world.add(m); }
+    const x = this.X(b.x), z = this.Z(b.y), f = 1 - b.t, h = 10 * f * f + (b.gone ? b.up * b.up * 3 : 0), dx = f * 3, dz = -f * 1.6;
+    m.visible = true; m.position.set(x + dx, h - (b.t >= 1 && !b.gone ? 0.05 : 0), z + dz); m.rotation.set(0.14 + f * 0.25, b.ph, -0.1 - f * 0.35);
+    if (b.t >= 1) m.rotation.set(b.gone ? 0 : 0.05, b.ph, b.gone ? 0 : -0.04);
+    if (!game.paused) m.userData.head.rotation.y += dt * 1.6;
+    if (b.t < 1) { for (let k = 0; k < 6; k++) this.addGlow(x + dx + k * 0.32, h + 0.3 + k * 0.5, z + dz - k * 0.17, 0.34 - k * 0.04, 0.6, 0.85, 1, 0.9 - k * 0.13); return; }
+    if (b.gone) { for (let k = 0; k < 4; k++) this.addGlow(x, h - 0.05 - k * 0.22, z, 0.3 - k * 0.05, 0.6, 0.85, 1, 0.9 - k * 0.2); this.addSmoke(x, h - 0.3, z, 0.4, this._podSmk || new THREE.Color('#3a3632'), 0.3); return; }
+    const q = b.hp / b.max, bl = Math.sin(this.time * (q < 0.3 ? 14 : 5) + b.ph) > 0 ? 1 : 0.2;
+    this.addGlow(x, 1.52, z, 0.3, q < 0.3 ? 1 : 0.5, q < 0.3 ? 0.3 : 0.85, q < 0.3 ? 0.2 : 1, 1.2 * bl); this.addGlow(x, 0.06, z, 1.2, 0.4, 0.75, 1, 0.3 + 0.15 * bl);
+    if (!game.paused && (this.time * 0.8 + b.ph) % 1 < dt * 0.8) game.particles.ring(b.x, b.y, T * 1.1, q < 0.3 ? '#ff8a6a' : '#7ad8ff');   // Funkwelle
+    if (b.hitT > 0 && Math.random() < 0.4) this.light(x, 0.6, z, '#ffd0a0', 1.8, 0);
+  },
   /** Versorgungskapseln: schräger Einschlag aus dem Himmel mit Glut- und Rauchspur, danach Signallicht und Puls-Ring (blinkt schnell kurz vor der Selbstsprengung) */
   syncDrops(game, dt) {
     const D = game.drops || [], P = this.dropPool || (this.dropPool = []);
@@ -18587,6 +18661,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       meteor: { sun: '#ff7a30', sky: '#8a3a14', gnd: '#2a0e06', fog: '#3a1608', m: 0.45, sh: [1.0, 0.62, 0.48], hi: [1.2, 0.85, 0.6], sat: 1.05 },
       ambush: { sun: '#e0b884', fog: '#4a3a28', m: 0.35, sh: [0.95, 0.84, 0.7], hi: [1.12, 1.0, 0.82], sat: 0.85 },
       frenzy: { sun: '#ff5a3a', sky: '#8a2a1a', fog: '#3a0c08', m: 0.35, sh: [1.0, 0.68, 0.62], hi: [1.2, 0.86, 0.78], sat: 1.12 },
+      beacon: { sun: '#b8e4ff', fog: '#1a2a34', m: 0.3, sh: [0.86, 0.95, 1.05], hi: [1.0, 1.05, 1.12], sat: 0.95 },
       pods:   { sun: '#ff9ad8', sky: '#7a3a6a', fog: '#2a1426', m: 0.38, sh: [0.95, 0.72, 0.92], hi: [1.15, 0.92, 1.1], sat: 1.0 },
       swarm:  { sun: '#cfe27a', sky: '#6a8a3a', fog: '#2a3a14', m: 0.4, sh: [0.78, 0.95, 0.62], hi: [1.05, 1.14, 0.8], sat: 1.05 },
     })[id];
@@ -20588,7 +20663,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
           this.addSmoke(x, 0.25 + (i % 4) * 0.18, z, 3.2 + (i % 5) * 0.7, mc, 0.26 * this.evK * Math.min(1, (14 - Math.abs(x)) / 3)); }
       }
     }
-    if (game) this.syncDrops(game, dt);
+    if (game) { this.syncDrops(game, dt); this.syncBeacon(game, dt); }
     if (game && game.meteors && game.meteors.length) {   // Glutregen: glühender Brocken mit Feuerschweif von schräg oben, darunter ein wachsender roter Warnkreis
       const smk = this._metSmk || (this._metSmk = new THREE.Color('#2a2420'));
       for (const m of game.meteors) {
@@ -21016,8 +21091,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
   },
   enemyIcon(type, canvas) {
     const { s, cam } = this.iconStage();
-    const m = this.enemyModel(type); m.rotation.y = 0.7;
-    if (m.userData.glb) { const k = 1.15 / m.userData.size; m.scale.setScalar(k); s.add(m); cam.position.set(1.0, 0.95, 1.2); cam.lookAt(0, m.userData.height * k * 0.45, 0); }
+    const m = this.enemyModel(type), fly = (this.ENEMY_MODELS[type] || {}).mon === 'fly'; m.rotation.y = fly ? -0.7 : 0.7;   // Flieger von vorn: Flügel ausgebreitet statt von der Kante
+    if (m.userData.glb) { const k = (fly ? 0.95 : 1.15) / m.userData.size; m.scale.setScalar(k); s.add(m); cam.position.set(1.0, 0.95, 1.2); cam.lookAt(0, m.userData.height * k * 0.45, 0); }
     else {
     const sc = { boss: 0.75, tank: 1.15, flyer: 1.2 }[type] || 1.35; m.scale.setScalar(sc);
     s.add(m); cam.position.set(1.0, 0.95, 1.2); cam.lookAt(0, type === 'boss' ? 0.1 : 0.0, 0);
