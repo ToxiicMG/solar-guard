@@ -10087,6 +10087,12 @@ const ACHIEVEMENTS = [
   { id: 'early10',   icon: '⏩', name: 'Draufgänger',          desc: 'Rufe in einem Spiel 10 Wellen vorzeitig.', test: (p, g) => !!g && g.stats.early >= 10 },
   { id: 'chain6',    icon: '⚡', name: 'Kettenreaktion',       desc: 'Ein Blitz trifft 6 Bestien auf einmal.', test: (p, g) => !!g && g.best.chain >= 6 },
   { id: 'rail5',     icon: '🎯', name: 'Durchschlag',          desc: 'Ein Railgun-Schuss trifft 5 Bestien.', test: (p, g) => !!g && g.best.rail >= 5 },
+  { id: 'barrel4',   icon: '🛢️', name: 'Sprengmeister',        desc: 'Ein Sprengfass erledigt 4 Bestien auf einmal.', test: (p, g) => !!g && (g.best.barrel || 0) >= 4 },
+  { id: 'eggs25',    icon: '🐝', name: 'Brutbrecher',          desc: 'Zerschieße 25 Brut-Eier in einem Spiel.', test: (p, g) => !!g && (g.stats.eggs || 0) >= 25 },
+  { id: 'elite10',   icon: '⭐', name: 'Elitejäger',           desc: 'Erlege 10 Elite-Bestien in einem Spiel.', test: (p, g) => !!g && (g.stats.elites || 0) >= 10 },
+  { id: 'goals5',    icon: '🎯', name: 'Pflichterfüllung',     desc: 'Erfülle 5 Bonusziele in einem Spiel.', test: (p, g) => !!g && (g.stats.goals || 0) >= 5 },
+  { id: 'drops5',    icon: '📦', name: 'Nachschubjäger',       desc: 'Öffne 5 Versorgungskapseln in einem Spiel.', test: (p, g) => !!g && (g.stats.drops || 0) >= 5 },
+  { id: 'hard5',     icon: '👹', name: 'Wagemut',              desc: 'Halte 5 verstärkte Wellen in einem Spiel.', stars: 2, test: (p, g) => !!g && (g.stats.hardWaves || 0) >= 5 },
   { id: 'maze70',    icon: '🧱', name: 'Labyrinth-Architekt',  desc: 'Zwinge die Bestien auf einer offenen Karte auf einen Weg von 70 Feldern.', test: (p, g) => !!g && g.best.route >= 70 },
   { id: 'endless40', icon: '♾️', name: 'Ausdauer',             desc: 'Erreiche Welle 40 im Endlos-Modus.', prog: p => [p.stats.endless, 40] },
   { id: 'endless60', icon: '🛡️', name: 'Unaufhaltsam',         desc: 'Erreiche Welle 60 im Endlos-Modus.', stars: 2, prog: p => [p.stats.endless, 60] },
@@ -10565,9 +10571,10 @@ class Game {
   fireBarrel(b) {
     if (!b.ready || this.demo) return false;
     b.ready = false; const R = T * 1.7, dmg = 60 + this.waveNumber * 28;
-    this.dmgSrc = 'barrel';
-    for (const e of this.enemies) if (e.alive && !e.flying && dist2(e.x, e.y, b.x, b.y) < R * R) { e.takeDamage(dmg, false, null, this); if (e.alive) { e.burn = Math.max(e.burn || 0, dmg * 0.12); e.burnT = Math.max(e.burnT || 0, 2.5); } }
+    this.dmgSrc = 'barrel'; let kills = 0;
+    for (const e of this.enemies) if (e.alive && !e.flying && dist2(e.x, e.y, b.x, b.y) < R * R) { e.takeDamage(dmg, false, null, this); if (!e.alive) kills++; if (e.alive) { e.burn = Math.max(e.burn || 0, dmg * 0.12); e.burnT = Math.max(e.burnT || 0, 2.5); } }
     this.dmgSrc = null;
+    if (kills > (this.best.barrel || 0)) { this.best.barrel = kills; if (kills >= 4 && this.meta) Meta.check(this); }
     this.explosion(b.x, b.y, R, true); this.particles.fire(b.x, b.y, R * 0.8, 12); this.shakeIt(6); this.sfx('explode');
     this.floatText(b.x - 10, b.y - 30, '🛢️ BUMM!', '#ff9a4a', 19); this.stats.barrels = (this.stats.barrels || 0) + 1; this.q('barrel');
     return true;
@@ -10689,7 +10696,7 @@ class Game {
   }
   goalEnd(w, ok) {
     const G = w.gl; if (!G || G.st) return;
-    G.st = ok ? 1 : -1; G.t = this.time;
+    G.st = ok ? 1 : -1; G.t = this.time; if (w.number) this.waveRec(w.number).goal = ok ? G.reward : -1;
     if (ok) {
       this.earn(G.reward); this.addScore(G.reward * 3); this.stats.goals = (this.stats.goals || 0) + 1; this.q('goal');
       this.floatText(W / 2, H / 2 - 40, '🎯 BONUSZIEL ERFÜLLT  ·  +' + G.reward, '#9dffb0', 19); this.sfx('bonus');
@@ -11180,7 +11187,7 @@ class Game {
     }
     this.earn(e.reward);
     this.addScore(e.reward * CONFIG.score.killMul);
-    this.stats.kills++; this.q('kill'); if (source && source === this.hero) { this.q('heroKill'); this.goalHit('hero'); } if (this.dmgSrc === 'barrel') this.goalHit('barrel');
+    this.stats.kills++; this.q('kill'); if (e.type === 'egg') this.stats.eggs = (this.stats.eggs || 0) + 1; if (source && source === this.hero) { this.q('heroKill'); this.goalHit('hero'); } if (this.dmgSrc === 'barrel') this.goalHit('barrel');
     Meta.onKill(this, e);
     if (source) source.kills++;
     if (this.meta && !this.demo && !this.selftest) Meta.mstCredit(this, source, e);
@@ -11377,7 +11384,7 @@ class Game {
     this.earn(bonus);
     this.addScore(CONFIG.score.perWave * w.number);
     this.stats.wavesCleared++; this.q('wave');
-    if (w.hard) { this.q('hard'); this.stats.hardWaves = (this.stats.hardWaves || 0) + 1; this.addScore(CONFIG.score.perWave * w.number * (CONFIG.hard.score - 1)); }
+    if (w.hard) { this.waveRec(w.number).hard = 1; this.q('hard'); this.stats.hardWaves = (this.stats.hardWaves || 0) + 1; this.addScore(CONFIG.score.perWave * w.number * (CONFIG.hard.score - 1)); }
     if (w.gl && !w.gl.st) this.goalEnd(w, ['clean', 'nobuild', 'nospc'].includes(w.gl.d.id) && !(w.gl.d.id === 'clean' && this.waveRec(w.number).leaked));
     this.floatText(W / 2, H / 2 + 50, 'WELLE ' + w.number + ' GEHALTEN  ·  +' + bonus, '#ffc350', 20);
     this.sfx('wavedone');
@@ -21506,6 +21513,7 @@ const UI = {
     const list = g.statSources(n).slice(0, 3), max = list.length ? list[0].dmg : 0;
     el.innerHTML = `<div class="h"><span>📊 Welle ${n} geschafft</span><span class="x" data-x="1">✕</span></div>`
       + `<div class="s">${fmt(W.dmg)} Schaden · ${W.kills} Abschüsse${W.leaked ? ` · <b style="color:#ff7a7a">−${W.leaked} ❤</b>` : g.flawless >= 2 && n === g.waveNumber ? ` · <b style="color:#9fe8ff">💎 Makellos ×${g.flawless}</b>` : ' · −0 ❤'}</div>`
+      + (W.goal || W.hard ? `<div class="s">${W.hard ? '<b style="color:#ff9a8a">👹 Verstärkt gehalten</b>' : ''}${W.hard && W.goal ? ' · ' : ''}${W.goal > 0 ? `<b style="color:#9dffb0">🎯 Bonusziel +${W.goal}</b>` : W.goal < 0 ? '<span style="color:#c8a8a0">🎯 Bonusziel verfehlt</span>' : ''}</div>` : '')
       + list.map((o, i) => this.srcRow(g, o, max, 'r' + (i + 1))).join('') + `<div class="t">Antippen für die ganze Statistik</div>`;
     el.onclick = ev => { if (ev.target.dataset.x) { this.hideWaveReport(); return; } this.hideWaveReport(); this.openStats(n); };
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
