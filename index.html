@@ -7266,6 +7266,12 @@ const CONFIG = {
       { id: 'barrage', icon: '🌩️', name: 'Sperrfeuer',        desc: 'Blaster und Flak: +15 % Feuerrate', w: 6, need: ['blaster', 'flak'], once: true, cfg: { tower: { blaster: { fireRate: 1.15 }, flak: { fireRate: 1.15 } } } },
       { id: 'quake',  icon: '🪨', name: 'Bebenherz',          desc: 'Stampfer: +20 % Schaden und +10 % Wirkradius', w: 6, need: ['pulse'], once: true, cfg: { tower: { pulse: { damage: 1.2, range: 1.1 } } } },
       { id: 'hero',   icon: '⚔️', name: 'Heldenschwur',       desc: 'Held: +30 % Schaden', w: 5, hero: 0.3, once: true },
+      // legendär: verändern, wie die Schlacht läuft (selten, je Spiel nur einmal)
+      { id: 'chain',  icon: '⛓️', name: 'Kettenreaktion',     desc: 'Erlegte Bestien bersten: 12 % ihres Lebens als Schaden auf alles in der Nähe', w: 3, once: true, flag: 'relChain' },
+      { id: 'toll',   icon: '🩸', name: 'Blutzoll',           desc: 'Alle 40 Abschüsse +1 Leben (bei vollen Leben 30 Geld)', w: 3, once: true, flag: 'relToll' },
+      { id: 'stasis', icon: '⏳', name: 'Stasisglocke',       desc: 'Jede Welle beginnt mit 6 s Zeitbann: Bestien am Boden 45 % langsamer', w: 3, once: true, flag: 'relStasis' },
+      { id: 'wrath',  icon: '💢', name: 'Zorn der Wacht',     desc: 'Bricht eine Bestie durch, feuern alle Türme 5 s mit Volllast (höchstens alle 25 s)', w: 3, once: true, flag: 'relWrath' },
+      { id: 'mark',   icon: '🗡️', name: 'Todesmarke',         desc: 'Jeder Turmtreffer hat 10 % Chance auf dreifachen Schaden', w: 3, once: true, flag: 'relCrit' },
     ],
   },
   // Kraftknoten: leuchtende Bodenplatten auf guten Bauplätzen; der Turm darauf wird stärker (ab Level 5, Endlos und freies Spiel)
@@ -8381,6 +8387,7 @@ const SFX = {
         case 'stomp': if (this.gate(name, 90)) { this.tone('sine', 120, 34, 0.26, 0.22); this.burst(0.16, 0.12, 700, 80); } break;
         case 'nukefall': this.tone('sine', 1500, 260, 1.05, 0.05); this.tone('triangle', 900, 180, 1.05, 0.03); break;
         case 'meteor': if (this.gate(name, 400)) { this.burst(1.15, 0.13, 3200, 260, 'bandpass'); this.tone('sine', 140, 46, 1.2, 0.05); } break;   // heranrauschender Brocken
+        case 'stasis': if (this.gate(name, 800)) { this.tone('sine', 1320, 660, 0.7, 0.045); this.tone('triangle', 1980, 990, 0.8, 0.025, 0.06); this.tone('sine', 220, 110, 0.9, 0.06); this.burst(0.6, 0.05, 7000, 1500, 'highpass'); } break;   // Zeitbann: gläsernes Abwärtsflirren
         case 'dig': if (this.gate(name, 250)) { this.tone('sine', 110, 38, 0.32, 0.13); this.burst(0.35, 0.15, 700, 90, 'lowpass'); } break;   // Erde bricht auf
         case 'lay': if (this.gate(name, 200)) { this.tone('sine', 190, 70, 0.12, 0.05); this.burst(0.1, 0.05, 900, 200, 'lowpass'); } break;   // feuchtes Plumpsen
         case 'hatch': if (this.gate(name, 150)) { this.tone('sine', 320, 95, 0.14, 0.07); this.burst(0.18, 0.12, 1600, 300, 'lowpass'); this.tone('triangle', 900, 1400, 0.06, 0.02, 0.05); } break;   // Platzen, dann kurzes Fiepen
@@ -9025,6 +9032,11 @@ class Enemy {
     if (this.cfg.stealth || this.cloaked) this.revealT = Math.max(this.revealT || 0, 1.2);   // getroffen = aufgedeckt
     this.regT = 0;
     if (MODS.bossDmg && source && (this.boss || this.chief)) amount *= 1 + MODS.bossDmg;   // Forschung „Bossjäger“
+    if (game.relCrit && source instanceof Tower && Math.random() < 0.1) {   // Reliquie „Todesmarke“: kritischer Treffer
+      amount *= 3;
+      if (game.time - (game.critFT || -9) > 0.35 && !game.demo) { game.critFT = game.time; game.floatText(this.x + 8, this.y - 22, 'KRITISCH', '#ff5a3a', 13);
+        game.particles.burst(this.x, this.y, { count: 6, colors: ['#ff3a2a', '#ffd0a0', '#ffffff'], speed: 170, life: 0.22, size: 1.8, type: 'spark', z: enemyZ(this) }); }
+    }
     let dmg = amount;
     if (!ignoreArmor && this.armor > 0) {
       dmg = Math.max(amount * 0.25, amount - this.armor);
@@ -10182,6 +10194,7 @@ const ACHIEVEMENTS = [
   { id: 'quest20',   icon: '📜', name: 'Auftragsprofi',        desc: 'Erfülle insgesamt 20 Tagesaufträge.', stars: 2, test: p => (p.questDone || 0) >= 20 },
   { id: 'gold30',    icon: '💰', name: 'Schatzjäger',          desc: 'Erlege insgesamt 30 Goldträger.', stars: 2, prog: p => [Math.min(30, p.stats.goldKills || 0), 30] },
   { id: 'relic5',    icon: '🏺', name: 'Reliquienhüter',       desc: 'Sammle 5 Reliquien in einem einzigen Spiel.', test: (p, g) => !!g && (g.relics || []).length >= 5 },
+  { id: 'legend',    icon: '🏺', name: 'Legendenfund',         desc: 'Wähle eine legendäre (violette) Reliquie.', test: (p, g) => !!g && (g.relics || []).some(id => { const r = CONFIG.relics.list.find(x => x.id === id); return r && r.w < 6; }) },
   { id: 'vet3',      icon: '🎖️', name: 'Lebende Legende',      desc: 'Bringe einen Turm in einem Spiel auf den Veteranen-Rang Legende (180 Abschüsse).', test: (p, g) => !!g && g.towers.some(t => (t.vet || 0) >= 3) },
   { id: 'flaw10',    icon: '💎', name: 'Eiserne Wacht',        desc: 'Halte 10 Wellen hintereinander, ohne ein Leben zu verlieren.', test: (p, g) => !!g && (g.flawless || 0) >= 10 },
   { id: 'login7',    icon: '🎁', name: 'Treue Wacht',          desc: 'Hole den Tagesbonus 7 Tage am Stück ab.', stars: 2, prog: p => [Math.min(7, (p.login && p.login.best) || 0), 7] },
@@ -11241,6 +11254,7 @@ class Game {
     w.gate = this.gatePlan(this.waveNumber);
     w.ev = w.hasBoss || w.chief ? null : this.waveEvent(this.waveNumber);
     w.hard = !!this.hardNext && !w.hasBoss && !w.chief && this.canHard(this.waveNumber); this.hardNext = false;
+    if (this.relStasis && !this.demo) { this.stasisT = 6; if (!this.selftest) { this.floatText(W / 2, H * 0.36, '⏳ Zeitbann', '#9fd8ff', 17); this.sfx('stasis'); } }
     { const G = this.waveGoal(this.waveNumber); if (G) { w.gl = { ...G, prog: 0, st: 0, t: this.time }; this.goalW = w;
       if (!this.selftest) Lexicon.hint('goal', '🎯', 'Bonusziele', 'Manche Wellen stellen ein Bonusziel, oben in der Mitte angezeigt. Schaffst du es, gibt es Extrageld; verfehlt kostet es nichts.'); } }
     for (const b of this.barrels) if (!b.ready) { b.ready = true; b.k = 0; }   // Sprengfässer neu aufgefüllt
@@ -11339,6 +11353,10 @@ class Game {
     }
     this.earn(e.reward);
     this.addScore(e.reward * CONFIG.score.killMul);
+    if (this.relChain && !this.demo && e.type !== 'egg') { const Q = this.chainQ || (this.chainQ = []); if (Q.length < 40) Q.push({ x: e.x, y: e.y, d: e.maxHp * 0.12, r: T * (e.boss ? 1.7 : 0.95) }); }
+    if (this.relToll && !this.demo && (this.tollN = (this.tollN || 0) + 1) >= 40) { this.tollN = 0;
+      if (this.lives < this.startLives) { this.lives++; this.floatText(e.x - 20, e.y - 40, '🩸 Blutzoll +1 ❤', '#ff6a6a', 16); } else { this.earn(30); this.floatText(e.x - 20, e.y - 40, '🩸 Blutzoll +30', '#ffd84a', 15); }
+      this.particles.ring(e.x, e.y, T * 0.9, '#c0182a', 0.5); }
     this.stats.kills++; this.q('kill'); if (e.type === 'egg') this.stats.eggs = (this.stats.eggs || 0) + 1; if (source && source === this.hero) { this.q('heroKill'); this.goalHit('hero'); } if (this.dmgSrc === 'barrel') this.goalHit('barrel');
     Meta.onKill(this, e);
     if (source) source.kills++;
@@ -11516,6 +11534,9 @@ class Game {
     (this.stats.leakT || (this.stats.leakT = {}))[e.type] = (this.stats.leakT[e.type] || 0) + lost;   // Endboss im Ziel kostet viele Leben
     if (!this.demo) { this.lives = Math.max(0, this.lives - lost); this.waveRec(e.wave ? e.wave.number : this.waveNumber).leaked += lost; }
     if (!this.demo && !this.selftest && !this.lastStand && this.lives > 0 && this.lives <= Math.max(2, Math.round((this.startLives || 20) * 0.3)) && this.state === 'playing') this.lastStandGo();
+    if (this.relWrath && !this.demo && this.lives > 0 && this.time >= (this.wrathT || 0)) { this.wrathT = this.time + 25;   // Reliquie „Zorn der Wacht“
+      for (const t of this.towers) if (t.cfg.kind !== 'buff' && t.cfg.kind !== 'wall' && !(t.upT > 0)) { t.ovT = Math.max(t.ovT || 0, 5); t.hotT = 0; t.ovFree = true; this.particles.ring(t.x, t.y, T * 0.8, '#ff5a2a', 0.45); }
+      this.floatText(W / 2, H * 0.3, '💢 Zorn der Wacht: Volllast!', '#ff7a4a', 18); this.sfx('boss'); }
     if (e.wave && e.wave === this.goalW) this.goalHit('clean');
     this.flash = 0.4;
     this.particles.burst(e.x, e.y, { count: 16, colors: ['#ff4d4d', '#ffd84a'], speed: 140, life: 0.5, size: 2, type: 'spark' });
@@ -11552,6 +11573,16 @@ class Game {
     Meta.onWave(this);
     if (!this.demo && w.number % CONFIG.relics.every === 0 && w.number < this.totalWaves && this.state === 'playing') this.offerRelics();
   }
+  /** Reliquie „Kettenreaktion“: gesammelte Berstungen abarbeiten, höchstens 4 je Bild (keine Endlos-Kaskade in einem Schritt) */
+  runChain() {
+    const Q = this.chainQ.splice(0, 4); this.dmgSrc = 'chain';
+    for (const c of Q) {
+      this.particles.ring(c.x, c.y, c.r, '#ff9a3a', 0.4); this.particles.flash(c.x, c.y, c.r * 0.9, '#ff7a2a', 0.16);
+      this.particles.burst(c.x, c.y, { count: 7, colors: ['#ffd04a', '#ff6a2a', '#fff1b0'], speed: 150, life: 0.32, size: 2.2, type: 'spark' });
+      for (const o of this.enemies) if (o.alive && !(o.dug > 0) && (o.x - c.x) ** 2 + (o.y - c.y) ** 2 < c.r * c.r) o.takeDamage(c.d, true, null, this);
+    }
+    this.dmgSrc = null;
+  }
   relicCount(id) { let n = 0; for (const r of this.relics) if (r === id) n++; return n; }
   /** drei verschiedene Reliquien zur Wahl (gewichtet; Turm-Reliquien nur, wenn so ein Turm steht) */
   offerRelics() {
@@ -11575,6 +11606,8 @@ class Game {
     if (R.cfg) { TCFG = this.tcfg = relicCfg(this.tcfg, R.cfg); for (const t of this.towers) { t.cfg = TCFG[t.type] || t.cfg; t._sb = t._ss = null; } }
     if (R.reward) this.rewardMul *= 1 + R.reward;
     if (R.hero) { this.mods.heroDmg = (this.mods.heroDmg || 0) + R.hero; if (this.hero) this.hero._s = null; }
+    if (R.flag) this[R.flag] = true;
+    if (!this.demo && !this.selftest) Lexicon.mark('relic:' + id);
     if (fresh) {
       if (R.lives) this.lives += R.lives;
       if (R.cash) { const c = this.relicCash(); this.earn(c); this.floatText(W / 2, H / 2, '📦 +' + c, '#ffd76a', 20); }
@@ -11587,6 +11620,8 @@ class Game {
   update(dt) {
     if (this.state !== 'playing' || this.relicHold) return;
     this.time += dt; this.stats.time += dt;
+    if (this.stasisT > 0) { this.stasisT -= dt; for (const e of this.enemies) if (e.alive && !e.chief) { e.applySlow(0.45, 0.25); if (Math.random() < dt * 2 && !e.flying) this.particles.burst(e.x, e.y, { count: 1, colors: ['#bfe8ff', '#7fc8ff'], speed: 30, life: 0.5, size: 2, type: 'glow', z: 6 }); } }
+    if (this.chainQ && this.chainQ.length) this.runChain();
     if (this.nextWaveTimer !== null && this.waveNumber < this.totalWaves) {
       this.nextWaveTimer -= dt;
       if (this.nextWaveTimer <= 0) this.startNextWave();
@@ -21181,6 +21216,7 @@ const UI = {
     sec('Wellen-Ereignisse', 'Besondere Wellen, in der Wellenvorschau angekündigt', CONFIG.waveEvents.list.map(v => ({ ok: s.includes('ev:' + v.id), ic: v.icon, name: v.name, txt: v.desc })));
     const eK = CONFIG.elite.kinds, eT = { armored: k => '+' + k.armor + ' Panzerung', rage: k => Math.round((k.spd - 1) * 100) + ' % schneller', regen: k => 'heilt ' + Math.round(k.regen * 100) + ' % pro Sekunde', brood: k => 'beim Tod ' + k.brood + ' Brütlinge' };
     sec('Elite-Bestien', 'Farbige Aura, dreifaches Kopfgeld', Object.entries(eK).map(([k, d]) => ({ ok: s.includes('elite:' + k), ic: d.icon, name: d.name, txt: 'Elite-Bestie mit ' + String(d.hp).replace('.', ',') + '-fachem Leben, ' + (eT[k] ? eT[k](d) : '') + '.' })));
+    sec('Reliquien', 'Alle ' + CONFIG.relics.every + ' Wellen eine zur Wahl; violette sind legendär', CONFIG.relics.list.map(r => ({ ok: s.includes('relic:' + r.id), ic: r.icon, name: r.name, txt: r.desc + (r.w < 6 ? ' <b class="ct">Legendär</b>' : '') })));
     sec('Flüche der Tiefe', 'Endlos-Modus: alle 10 Wellen ein Fluch mehr, jeder bringt +20 % Punkte', CONFIG.curses.list.map(c => ({ ok: s.includes('curse:' + c.id), ic: c.icon, name: c.name, txt: c.desc })));
     sec('Schlachtfeld', 'Was es auf den Karten gibt', [
       ['🛢', 'Sprengfässer', 'Ab Level 3: rote Fässer am Weg. Antippen, wenn Bestien daneben laufen: großer Feuerball. Jede Welle neu aufgefüllt.'],
@@ -21757,6 +21793,7 @@ const UI = {
     }
     if (key === 'barrel') return { name: 'Sprengfässer', sub: 'Am Weg', em: '🛢️', color: '#ff6a3a' };
     if (key === 'meteor') return { name: 'Glutregen', sub: 'Wellen-Ereignis', em: '☄️', color: '#ff8a3a' };
+    if (key === 'chain') return { name: 'Kettenreaktion', sub: 'Reliquie', em: '⛓️', color: '#ff9a3a' };
     const S = SPC[key.slice(3)];
     if (S) return { name: S.name, sub: S.trap ? 'Falle' : 'Spezialwaffe', em: S.icon, color: S.color };
     return { name: 'Sonstiges', sub: '', em: '✨', color: '#9fb0c2' };
