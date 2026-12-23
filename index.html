@@ -7196,6 +7196,8 @@ const CONFIG = {
       { id: 'hunt',  icon: '🐺', name: 'Hetzjagd',      desc: 'Statt Kriechern kommen flinke Hetzer, +30 % Kopfgeld', fast: true, reward: 1.3 },
       { id: 'iron',  icon: '⛓️', name: 'Eiserne Front', desc: 'Alle Bestien gepanzert und 15 % langsamer, +60 % Kopfgeld', armor: 2, spd: 0.85, reward: 1.6 },
       { id: 'meteor', icon: '☄️', name: 'Glutregen',    desc: 'Brennende Brocken stürzen vom Himmel: treffen Bestien, aber auch Türme (kurz lahm). +40 % Kopfgeld', meteor: true, reward: 1.4 },
+      { id: 'ambush', icon: '🪨', name: 'Hinterhalt',   desc: 'Ein Teil der Bestien gräbt sich unter dem Weg durch und bricht mitten auf der Strecke hervor. +40 % Kopfgeld', ambush: 0.35, reward: 1.4, fixed: true },
+      { id: 'swarm',  icon: '🐝', name: 'Schwarmflut',  desc: 'Fast doppelt so viele Bestien, dafür nur halb so zäh. Flächenschaden lohnt sich', swarm: true, hp: 0.55, reward: 0.8 },
     ],
   },
   quests: {
@@ -8917,7 +8919,13 @@ class Enemy {
         if (!this.seenDig && !game.selftest) { this.seenDig = true; }
       }
     }
-    let move = this.stunT > 0 ? 0 : this.speed * (1 - this.slow) * dt * (this.dashT > 0 ? 6 : 1) * (this.dug > 0 ? BU.spd : 1);
+    if (this.ambush && this.dug > 0 && !BU) {   // Hinterhalt: wühlt sich unter dem Weg voran und bricht ein gutes Stück weiter hervor
+      this.dug -= dt; const wl = (this.wp || this.map.waypoints).length;
+      if (this.dug <= 0 || this.seg >= wl - 3) { this.dug = 0;
+        game.particles.burst(this.x, this.y, { count: 14, colors: ['#8a6a48', '#5a4632', '#b08a60'], speed: 130, life: 0.6, size: 3.5, type: 'debris', gravity: 260, drag: 1.5 }); game.particles.smoke(this.x, this.y, 10, 0.55, 2, '#7d6e5c');
+        if (this.wave && !this.wave.ambT) { this.wave.ambT = 1; game.floatText(this.x, this.y - 24, '🪨 Hinterhalt!', '#e0b070', 15); game.shakeIt(1.5); } }
+    }
+    let move = this.stunT > 0 ? 0 : this.speed * (1 - this.slow) * dt * (this.dashT > 0 ? 6 : 1) * (this.dug > 0 ? (BU ? BU.spd : 2.4) : 1);
     if (this.stunT > 0) this.stunT -= dt;
     if (this.map.open && !this.flying) { this.moveOpen(move, dt, game); this.smokeIfDamaged(dt, game); return; }
     let wp = this.wp || this.map.waypoints; const L = this.boss || this.chief || this.bdef ? 0 : this.lane || 0, AL = this.map.alt;
@@ -10726,7 +10734,8 @@ class Game {
     if ((this.map.entries || []).some(e => e.late === n)) return null;
     const h = hashStr(this.map.def.id) % C.every; if ((n + h) % C.every) return null;
     if (CONFIG.waves.composition(n, this.waveOpts || {}).some(q => CONFIG.enemies[q.type].boss)) return null;
-    return C.list[(Math.floor((n + h) / C.every) + h) % C.list.length];
+    const i = (Math.floor((n + h) / C.every) + h) % C.list.length, E = C.list[i];
+    return E.fixed && this.map.open ? C.list[(i + 1) % C.list.length] : E;   // Hinterhalt nur auf festen Wegen
   }
   /** Bonusziel einer Welle (fest je Karte und Welle, damit die Vorschau es ansagen kann); nicht bei Ereignis-, Durchbruch- und Schlusswellen */
   waveGoal(n) {
@@ -11184,6 +11193,10 @@ class Game {
     if (this.wrecks.some(w => !w.gone) && !this.demo && !this.selftest && this.waveNumber === 2) Lexicon.hint('wreck', '⚙', 'Kriegswracks', 'Ausgebrannte Wracks blockieren gute Bauplätze am Weg. Zweimal antippen räumt sie gegen Geld – darunter liegt meist etwas Brauchbares: Schrott, Energiezellen für die Spezialwaffen oder ein Munitionslager.');
     if (!this.demo && !this.selftest && this.waveNumber >= CONFIG.drop.from && !this.dropAt && Math.random() < CONFIG.drop.chance) this.dropAt = this.time + 4 + Math.random() * 10;   // Versorgungsabwurf mitten in der Welle
     if (w.ev && w.ev.fast) for (const q of w.queue) if (q.type === 'standard') q.type = 'fast';
+    if (w.ev && w.ev.swarm) {   // Schwarmflut: kleine Bestien kommen doppelt (je dicht hinter der ersten), höchstens 30 zusätzlich
+      const add = []; for (const q of w.queue) { const C = CONFIG.enemies[q.type]; if (add.length < 30 && !C.boss && !C.mech && !q.chief && q.type !== 'broodmother') add.push({ time: q.time + 0.25 + Math.random() * 0.35, type: q.type }); }
+      w.queue.push(...add); w.queue.sort((a, b) => a.time - b.time);
+    }
     this.activeWaves.push(w);
     // Flankentor: bricht in seiner Welle auf (Banner, Beben, das Tor sprengt seine Riegel)
     const brk = (this.map.entries || []).map((e, i) => e.late === this.waveNumber ? i : -1).filter(i => i >= 0);
@@ -11240,6 +11253,8 @@ class Game {
     const EV = wave.ev; if (EV && !e.chief) {   // Wellen-Ereignis
       if (EV.spd) e.speed *= EV.spd; if (EV.reward) e.reward = Math.max(1, Math.round(e.reward * EV.reward));
       if (EV.armor) e.armor += EV.armor + Math.floor(wave.number / 12);
+      if (EV.hp) e.maxHp = e.hp = e.hpShown = Math.max(1, Math.round(e.maxHp * EV.hp));
+      if (EV.ambush && !e.cfg.flying && !e.boss && !e.cfg.burrow && !this.map.open && !this.demo && Math.random() < EV.ambush) { e.ambush = true; e.dug = 5 + Math.random() * 3; e.digK = 1; }   // Hinterhalt: startet unter der Erde
     }
     e.wave = wave; wave.alive++;
     this.enemies.push(e);
@@ -18187,6 +18202,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       iron:  { sun: '#a8c8ff', sky: '#7090c0', fog: '#26324a', m: 0.5, sh: [0.66, 0.8, 1.05], hi: [0.88, 0.98, 1.18], sat: 0.75 },
       hunt:  { sun: '#ffa040', fog: '#5a3010', m: 0.35, sh: [1.0, 0.72, 0.5], hi: [1.22, 0.92, 0.6], sat: 1.1 },
       meteor: { sun: '#ff7a30', sky: '#8a3a14', gnd: '#2a0e06', fog: '#3a1608', m: 0.45, sh: [1.0, 0.62, 0.48], hi: [1.2, 0.85, 0.6], sat: 1.05 },
+      ambush: { sun: '#e0b884', fog: '#4a3a28', m: 0.35, sh: [0.95, 0.84, 0.7], hi: [1.12, 1.0, 0.82], sat: 0.85 },
+      swarm:  { sun: '#cfe27a', sky: '#6a8a3a', fog: '#2a3a14', m: 0.4, sh: [0.78, 0.95, 0.62], hi: [1.05, 1.14, 0.8], sat: 1.05 },
     })[id];
     if (!E) return; const m = E.m * k;
     if (G) { u.uShadow.value.lerp(c.setRGB(...E.sh), k * 0.8); u.uHigh.value.lerp(c.setRGB(...E.hi), k * 0.8); u.uSat.value = G.sat * (1 + (E.sat - 1) * k); }
@@ -19412,7 +19429,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
           o.body.scale.set(pz, pz * (1 + 0.06 * k), pz); y = 0.02; rx = 0; rz = 0;
           this.addGlow(this.X(e.x), 0.12, this.Z(e.y), 0.5 + 0.5 * k, 1, 0.3, 0.8, 0.12 + 0.35 * k * (0.6 + 0.4 * Math.sin(this.time * (4 + 16 * k))));
         }
-        if (e.cfg.burrow) {   // Wühler: taucht ab (Körper sinkt in den Boden), unter der Erde wandert ein Staub- und Erdhügel mit
+        if (e.cfg.burrow || e.ambush) {   // Wühler (und Bestien im Hinterhalt): taucht ab (Körper sinkt in den Boden), unter der Erde wandert ein Staub- und Erdhügel mit
           e.digK = clamp((e.digK || 0) + (e.dug > 0 ? 1 : -1) * dt * 4, 0, 1);
           if (e.digK > 0) { y -= e.digK * 0.75; rz += Math.sin(e.digK * Math.PI) * 0.4;
             if (e.dug > 0) { const dc = this._digC || (this._digC = new THREE.Color('#6e5a44'));
