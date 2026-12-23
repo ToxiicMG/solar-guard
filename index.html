@@ -7184,6 +7184,8 @@ const CONFIG = {
   /* Versorgungsabwurf: ab Welle from mit Wahrscheinlichkeit chance pro Welle schlägt eine Kapsel neben dem Weg ein. Antippen öffnet sie
      (Geld, Spezialwaffen sofort bereit oder Leben), nach life Sekunden sprengt sie sich selbst. */
   drop: { from: 3, chance: 0.4, life: 14, money: [30, 8] },
+  /* Kriegswracks: ab Level 7 blockieren zwei ausgebrannte Wracks gute Bauplätze am Weg; zweimal antippen = gegen Geld räumen (cost[0] + cost[1] × Welle), darunter ein Fundstück */
+  wrecks: { from: 6, n: 2, cost: [50, 4] },
   /* Wellen-Ereignisse: ab Welle from etwa jede every-te Welle eine angesagte Sonderwelle (nie Boss-, Endboss- oder Durchbruchwelle).
      spd = Tempo, reward = Kopfgeld, range = Reichweite der Türme, armor = Panzerung extra (+1 je 12 Wellen), fast = Kriecher werden zu Hetzern */
   waveEvents: {
@@ -7216,6 +7218,7 @@ const CONFIG = {
       { id: 'over',   icon: '🔥', text: 'Fahre Türme {n}-mal auf Volllast',    n: [3, 6, 10],      ev: 'over' },
       { id: 'goal',   icon: '🎯', text: 'Erfülle {n} Bonusziele',              n: [2, 4, 6],       ev: 'goal' },
       { id: 'hard',   icon: '👹', text: 'Halte {n} verstärkte Wellen',          n: [2, 4, 6],       ev: 'hard' },
+      { id: 'wreck',  icon: '⚙', text: 'Räume {n} Kriegswracks',              n: [2, 4, 6],       ev: 'wreck' },
     ],
   },
   relics: {
@@ -8394,6 +8397,7 @@ const SFX = {
 function levelNews(i, def) {
   const n = [];
   if (i === 2 && !def.open) n.push('🛢️ Neu: Sprengfässer am Weg. Antippen, wenn Bestien daneben laufen.');
+  if (i === CONFIG.wrecks.from && !def.open) n.push('⚙ Neu: Kriegswracks blockieren gute Bauplätze. Zweimal antippen räumt sie gegen Geld, darunter liegt meist etwas Brauchbares.');
   if (i === CONFIG.nodes.from) n.push('◆ Neu: Kraftknoten. Leuchtende Felder geben dem Turm darauf mehr Schaden, Reichweite oder Feuerrate.');
   return n.length ? ' <b style="color:#ffd27a">' + n.join(' ') + '</b>' : '';
 }
@@ -8453,7 +8457,7 @@ class GameMap {
         && !this.entries.some(e => Math.abs(e.x / T - 0.5 - c) + Math.abs(e.y / T - 0.5 - r) < 4) && !this.goals.some(g => Math.abs(g.x / T - 0.5 - c) + Math.abs(g.y / T - 0.5 - r) < 4)) cand.push([c, r, br()]);
       cand.sort((a, b) => a[2] - b[2]);
       for (const [c, r] of cand) { if (this.barrels.length >= 3) break; if (this.barrels.every(b => Math.max(Math.abs(b.c - c), Math.abs(b.r - r)) >= 5)) this.barrels.push({ c, r, x: (c + 0.5) * T, y: (r + 0.5) * T }); } }
-    this.pickNodes(def);
+    this.pickNodes(def); this.pickWrecks(def);
     const rnd = seededRandom(hashStr(def.id));
     this.decor = [];
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
@@ -8500,7 +8504,7 @@ class GameMap {
     for (const k of this.rocks) this.blocked[k.r * COLS + k.c] = 1;
     this.flowVersion = 0;
     this.dist = this.computeFlow();
-    this.barrels = []; this.pickNodes(def);
+    this.barrels = []; this.pickNodes(def); this.wrecks = [];
   }
   /** Kraftknoten: drei Baufelder (je eins Schaden, Reichweite, Feuerrate), weit auseinander, nicht auf Fässern; feste Karten: viel Weg im Umkreis von zwei Feldern, offene Karten: nahe der Luftlinie Tor–Kern */
   pickNodes(def) {
@@ -8519,6 +8523,17 @@ class GameMap {
       const ks = Object.keys(CONFIG.nodes.kinds);
       for (const gap of [5, 4]) for (const [c, r] of cand) { if (this.nodes.length >= ks.length) break; if (this.nodes.every(q => Math.max(Math.abs(q.c - c), Math.abs(q.r - r)) >= gap) && this.barrels.every(b => Math.max(Math.abs(b.c - c), Math.abs(b.r - r)) >= 2))
         this.nodes.push({ c, r, x: (c + 0.5) * T, y: (r + 0.5) * T, k: ks[(this.nodes.length + (hashStr(def.id) % ks.length)) % ks.length] }); } }
+  }
+  /** Kriegswracks: Baufelder mit viel Weg in der Nähe (gute Plätze), weit auseinander, nicht auf/an Fässern und Knoten, nicht an Tor und Kern */
+  pickWrecks(def) {
+    this.wrecks = [];
+    const wr = seededRandom(hashStr(def.id) + 211), cand = [], isP = (c, r) => c >= 0 && c < COLS && r >= 0 && r < ROWS && this.cells[r][c] === 'path', far = (L, c, r, g) => L.every(q => Math.max(Math.abs(q.c - c), Math.abs(q.r - r)) >= g);
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { if (this.cells[r][c] !== 'build') continue;
+      let n = 0; for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) if (isP(c + dc, r + dr)) n++;
+      if (n >= 4 && !this.entries.some(e => Math.abs(e.x / T - 0.5 - c) + Math.abs(e.y / T - 0.5 - r) < 3) && !this.goals.some(g => Math.abs(g.x / T - 0.5 - c) + Math.abs(g.y / T - 0.5 - r) < 3)) cand.push([c, r, wr() + n * 0.03]); }
+    cand.sort((a, b) => b[2] - a[2]);
+    for (const [c, r] of cand) { if (this.wrecks.length >= CONFIG.wrecks.n) break;
+      if (far(this.wrecks, c, r, 5) && far(this.nodes, c, r, 3) && far(this.barrels, c, r, 3)) this.wrecks.push({ c, r, x: (c + 0.5) * T, y: (r + 0.5) * T, v: this.wrecks.length }); }
   }
   /** Breitensuche vom Ziel aus: Schrittzahl jedes freien Feldes bis zum Ziel (-1 = abgeschnitten) */
   computeFlow(extraBlock = -1) {
@@ -9423,7 +9438,7 @@ class Tower {
     const s = this.stats;
     this.cooldown -= dt * (this.ovT > 0 ? CONFIG.over.rate : 1) * (this.nd && this.nd.rate ? 1 + this.nd.rate : 1);
     if (this.ovCd > 0) this.ovCd -= dt;
-    if (this.ovT > 0) { this.ovT -= dt; if (this.ovT <= 0) { this.ovT = 0; this.hotT = CONFIG.over.heat; } }
+    if (this.ovT > 0) { this.ovT -= dt; if (this.ovT <= 0) { this.ovT = 0; this.hotT = this.ovFree ? 0 : CONFIG.over.heat; this.ovFree = false; } }
     if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - dt * (this.type === 'rail' ? 1.6 : this.type === 'cannon' ? 3.5 : 6));
     if (this.flash > 0) this.flash = Math.max(0, this.flash - dt);
     if (this.spawnAnim > 0) this.spawnAnim = Math.max(0, this.spawnAnim - dt * 3);
@@ -10103,6 +10118,7 @@ const ACHIEVEMENTS = [
   { id: 'elite10',   icon: '⭐', name: 'Elitejäger',           desc: 'Erlege 10 Elite-Bestien in einem Spiel.', test: (p, g) => !!g && (g.stats.elites || 0) >= 10 },
   { id: 'goals5',    icon: '🎯', name: 'Pflichterfüllung',     desc: 'Erfülle 5 Bonusziele in einem Spiel.', test: (p, g) => !!g && (g.stats.goals || 0) >= 5 },
   { id: 'drops5',    icon: '📦', name: 'Nachschubjäger',       desc: 'Öffne 5 Versorgungskapseln in einem Spiel.', test: (p, g) => !!g && (g.stats.drops || 0) >= 5 },
+  { id: 'wreck6',    icon: '⚙', name: 'Schrottsammler',       desc: 'Räume 6 Kriegswracks (über alle Spiele).', prog: p => [p.stats.wrecks || 0, 6] },
   { id: 'hard5',     icon: '👹', name: 'Wagemut',              desc: 'Halte 5 verstärkte Wellen in einem Spiel.', stars: 2, test: (p, g) => !!g && (g.stats.hardWaves || 0) >= 5 },
   { id: 'maze70',    icon: '🧱', name: 'Labyrinth-Architekt',  desc: 'Zwinge die Bestien auf einer offenen Karte auf einen Weg von 70 Feldern.', test: (p, g) => !!g && g.best.route >= 70 },
   { id: 'endless40', icon: '♾️', name: 'Ausdauer',             desc: 'Erreiche Welle 40 im Endlos-Modus.', prog: p => [p.stats.endless, 40] },
@@ -10419,7 +10435,7 @@ const SaveGame = {
   write(g) {
     if (!this.quiet(g)) return false;
     const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily && !g.weekly ? Meta.today() : null, weekly: g.weekly ? g.daily.week : null, chal: g.chal || null, ct: g.chalTypes && g.chalTypes.length ? g.chalTypes : undefined,
-      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], cont: g.cont || 0,
+      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], wr: (g.wrecks || []).map(w => w.gone ? 1 : 0), cont: g.cont || 0,
       towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined, pd: t.podium ? 1 : undefined })),
       traps: g.traps.map(t => ({ k: t.k, c: t.c, r: t.r, t: Math.round(t.t * 10) / 10, h: t.horiz ? 1 : 0 })),
       hero: g.hero ? { l: g.hero.level, xp: Math.round(g.hero.xp), x: Math.round(g.hero.x), y: Math.round(g.hero.y), k: g.hero.kills, d: Math.round(g.hero.damageDealt) } : null };
@@ -10440,8 +10456,10 @@ const SaveGame = {
     Object.assign(g.stats, d.stats); Object.assign(g.best, d.best || {});
     for (const id of d.relics || []) g.applyRelic(id, false);
     if (d.curses && d.curses.length) { g.curses = d.curses.slice(); if (g.curses.includes('air')) g.waveOpts = Object.assign({}, g.waveOpts || {}, { airMul: ((g.waveOpts || {}).airMul || 1) * 1.5 ** g.curseN('air') }); }
+    if (d.wr) (g.wrecks || []).forEach((w, i) => { if (d.wr[i]) w.gone = true; });
     for (const q of d.towers) {
       if (!g.tcfg[q.type] || !g.map.canBuild(q.c, q.r) || g.towerAt(q.c, q.r)) continue;
+      { const w = (g.wrecks || []).find(w => w.c === q.c && w.r === q.r); if (w) w.gone = true; }
       const t = new Tower(q.type, q.c, q.r); t.g = g;
       t.level = Math.min(q.l, t.maxLevel); t.invested = q.inv; t.targetMode = q.m || 'first'; t.damageDealt = q.dmg || 0; t.bonusDealt = q.bd || 0; t.kills = q.k || 0; t.spec = q.sp || null; t.podium = !!q.pd; t.dropAnim = 0; t.vet = CONFIG.vet.kills.filter(k => t.kills >= k).length;
       g.towers.push(t); if (g.map.open) g.map.setBlocked(q.c, q.r, true);
@@ -10536,6 +10554,7 @@ class Game {
     this.hero = null; this.heroSel = false; this.goalW = null; this._goalVis = false; this.hardNext = false; this.curses = []; this.sw = 0; this.swT = -9; this.drops = []; this.dropAt = 0; this.meteors = []; this.metT = 2;
     this.barrels = !this.map.open && (levelIndex === null || levelIndex >= 2) ? (this.map.barrels || []).map(b => ({ ...b, ready: true, k: 1 })) : [];
     this.nodes = levelIndex === null || levelIndex >= CONFIG.nodes.from ? (this.map.nodes || []) : [];
+    this.wrecks = !this.map.open && (levelIndex === null || levelIndex >= CONFIG.wrecks.from) ? (this.map.wrecks || []).map(w => ({ ...w, gone: false, k: 0 })) : [];
     this.spCd = {}; this.nukes = []; this.strikes = []; this.traps = []; this.scorches = []; this.aimNuke = false; this.nukeTarget = null; this.hoverPt = null;   // aimNuke = Schlüssel der Spezialwaffe beim Zielen
     const rnd = seededRandom(hashStr(this.mapDef.id) + 3);
     this.clouds = Array.from({ length: 4 }, (_, i) => ({ x: rnd() * W * 1.4 - W * 0.2, y: rnd() * H, s: 1.2 + rnd() * 1.2, v: 6 + rnd() * 6 }));
@@ -10579,6 +10598,35 @@ class Game {
   }
   nodeAt(c, r) { const n = this.nodes && this.nodes.find(q => q.c === c && q.r === r); return n ? CONFIG.nodes.kinds[n.k] : null; }
   barrelAt(c, r) { return this.barrels && this.barrels.find(b => b.c === c && b.r === r); }
+  wreckAt(c, r) { return !this.selftest && this.wrecks && this.wrecks.find(w => !w.gone && w.c === c && w.r === r); }
+  wreckCost() { const C = CONFIG.wrecks.cost; return Math.round(C[0] + C[1] * Math.max(1, this.waveNumber)); }
+  /** Kriegswrack antippen: erstes Tippen nennt den Preis, zweites räumt. Darunter: Schrott (Geld, meist mehr als der Preis), Energiezellen (Spezialwaffen geladen), Munitionslager (Türme ringsum auf Volllast ohne Überhitzen) oder selten ein Notvorrat (+1 Leben) */
+  tapWreck(w) {
+    if (this.demo || this.state !== 'playing') return false;
+    const cost = this.wreckCost(), now = performance.now();
+    if (!(w.armT > now)) { w.armT = now + 3500; this.floatText(w.x - 40, w.y - 30, '🔧 Räumen: ' + cost + ' 💰 · nochmal tippen', '#ffc870', 13); this.sfx('click'); return false; }
+    w.armT = 0;
+    if (this.money < cost) { this.floatText(w.x - 30, w.y - 30, 'Zu wenig Geld', '#ff8080', 13); this.sfx('error'); return false; }
+    this.money -= cost; w.gone = true; w.goneT = this.time;
+    const rl = Math.random(), cd = Object.values(this.spCd || {}).some(v => v > 1);
+    let txt;
+    if (rl < 0.2 && cd) { this.spCd = {}; txt = '⚡ Energiezellen: Spezialwaffen geladen!'; }
+    else if (rl < 0.42) {
+      let n = 0;
+      for (const t of this.towers) if (t.cfg.kind !== 'buff' && t.cfg.kind !== 'wall' && !(t.upT > 0) && dist2(t.x, t.y, w.x, w.y) < (T * 2.6) ** 2) { t.ovT = Math.max(t.ovT || 0, CONFIG.over.dur); t.hotT = 0; t.ovFree = true; n++; }
+      if (n) { txt = '🔥 Munitionslager: ' + (n === 1 ? 'ein Turm' : n + ' Türme') + ' auf Volllast!'; this.particles.ring(w.x, w.y, T * 2.6, '#ffb347', 0.6); }
+    }
+    if (!txt && rl > 0.9 && !this.endless) { this.lives += 1; txt = '❤ Notvorrat: +1 Leben'; }
+    if (!txt) { const big = Math.random() < 0.12, a = Math.round(cost * (big ? 3 : 1.2 + Math.random()));
+      this.earn(a); this.addScore(a); txt = (big ? '💰 Fundgrube! +' : '⚙ Schrott +') + a;
+      for (let i = 0; i < (big ? 10 : 5) && this.coins.length < 48; i++) this.coins.push({ x: w.x + (Math.random() - 0.5) * T * 0.6, y: w.y + (Math.random() - 0.5) * T * 0.6, tx: 40, ty: -10, t: i * 0.04 }); }
+    this.floatText(w.x - 34, w.y - 32, txt, '#ffd27a', 17); this.sfx('sell', w.x); this.sfx('bonus');
+    this.particles.burst(w.x, w.y, { count: 26, colors: ['#5a4e42', '#3a3530', '#8a7a68', '#ff9a3a'], speed: 190, life: 0.75, size: 3.5, type: 'debris', gravity: 280, drag: 1.3 });
+    this.particles.smoke(w.x, w.y, 16, 0.9, 4); this.shakeIt(2);
+    this.stats.wrecks = (this.stats.wrecks || 0) + 1; this.q('wreck');
+    if (this.meta) { const ms = Meta.load().stats; ms.wrecks = (ms.wrecks || 0) + 1; if (ms.wrecks >= 6) Meta.check(this); }
+    return true;
+  }
   /** Sprengfass zünden: großer Feuerball, Schaden an allen Bodenbestien im Umkreis, Brand; wird zur nächsten Welle neu aufgefüllt */
   fireBarrel(b) {
     if (!b.ready || this.demo) return false;
@@ -10640,7 +10688,7 @@ class Game {
   /** Versorgungskapsel abwerfen: auf ein freies Feld nahe am Weg (kein Turm, keine Falle) */
   spawnDrop() {
     const M = this.map, cand = [];
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (M.cells[r][c] === 'build' && !this.towerAt(c, r) && !this.trapAt(c, r) && !this.drops.some(d => d.c === c && d.r === r)) cand.push([c, r]);
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (M.cells[r][c] === 'build' && !this.towerAt(c, r) && !this.trapAt(c, r) && !this.wreckAt(c, r) && !this.drops.some(d => d.c === c && d.r === r)) cand.push([c, r]);
     if (!cand.length) return;
     const [c, r] = cand[Math.floor(Math.random() * cand.length)];
     this.drops.push({ c, r, x: (c + 0.5) * T, y: (r + 0.5) * T, t: 0, life: CONFIG.drop.life, ph: Math.random() * TAU });
@@ -10782,7 +10830,7 @@ class Game {
   }
   /* ---------- Türme ---------- */
   towerAt(c, r) { return this.towers.find(t => t.col === c && t.row === r) || null; }
-  canPlaceAt(c, r) { return this.map.canBuild(c, r) && !this.towerAt(c, r) && !this.trapAt(c, r) && !(this.drops && this.drops.some(d => d.c === c && d.r === r)) && !this.barrelAt(c, r) && (!this.map.open || !this.blocksPath(c, r)); }
+  canPlaceAt(c, r) { return this.map.canBuild(c, r) && !this.towerAt(c, r) && !this.trapAt(c, r) && !(this.drops && this.drops.some(d => d.c === c && d.r === r)) && !this.barrelAt(c, r) && !this.wreckAt(c, r) && (!this.map.open || !this.blocksPath(c, r)); }
   /** Offene Karte: würde ein Turm auf (c, r) den Weg versperren oder auf einer Bestie landen? */
   blocksPath(c, r) {
     const m = this.map, idx = r * COLS + c;
@@ -10805,7 +10853,7 @@ class Game {
   }
   placeTower(type, c, r) {
     const cost = this.tcfg[type].levels[0].cost;
-    if (!this.canPlaceAt(c, r)) { this.floatText((c + 0.5) * T, (r + 0.5) * T, this.map.open && this.map.canBuild(c, r) && !this.towerAt(c, r) ? 'Würde den Weg versperren' : 'Hier nicht bebaubar', '#ff8080', 12); this.sfx('error'); return false; }
+    if (!this.canPlaceAt(c, r)) { this.floatText((c + 0.5) * T, (r + 0.5) * T, this.wreckAt(c, r) ? 'Erst das Wrack räumen (zweimal antippen)' : this.map.open && this.map.canBuild(c, r) && !this.towerAt(c, r) ? 'Würde den Weg versperren' : 'Hier nicht bebaubar', '#ff8080', 12); this.sfx('error'); return false; }
     if (this.money < cost) { this.floatText((c + 0.5) * T, (r + 0.5) * T, 'Zu wenig Geld', '#ff8080', 13); this.sfx('error'); return false; }
     const newType = this.chal === 'tower3' && type !== 'wall' && !this.chalTypes.includes(type);
     if (newType && this.chalTypes.length >= 3) { this.floatText((c + 0.5) * T, (r + 0.5) * T, 'Herausforderung: nur 3 Turmtypen', '#ff9a6a', 12); this.sfx('error'); return false; }
@@ -11133,6 +11181,7 @@ class Game {
       if (!this.selftest) Lexicon.hint('goal', '🎯', 'Bonusziele', 'Manche Wellen stellen ein Bonusziel, oben in der Mitte angezeigt. Schaffst du es, gibt es Extrageld; verfehlt kostet es nichts.'); } }
     for (const b of this.barrels) if (!b.ready) { b.ready = true; b.k = 0; }   // Sprengfässer neu aufgefüllt
     if (this.barrels.length && !this.demo && !this.selftest && this.waveNumber === 1) Lexicon.hint('barrel', '🛢️', 'Sprengfässer', 'Die roten Fässer am Weg antippen, wenn Bestien daneben laufen: großer Feuerball. Jede Welle werden sie neu aufgefüllt.');
+    if (this.wrecks.some(w => !w.gone) && !this.demo && !this.selftest && this.waveNumber === 2) Lexicon.hint('wreck', '⚙', 'Kriegswracks', 'Ausgebrannte Wracks blockieren gute Bauplätze am Weg. Zweimal antippen räumt sie gegen Geld – darunter liegt meist etwas Brauchbares: Schrott, Energiezellen für die Spezialwaffen oder ein Munitionslager.');
     if (!this.demo && !this.selftest && this.waveNumber >= CONFIG.drop.from && !this.dropAt && Math.random() < CONFIG.drop.chance) this.dropAt = this.time + 4 + Math.random() * 10;   // Versorgungsabwurf mitten in der Welle
     if (w.ev && w.ev.fast) for (const q of w.queue) if (q.type === 'standard') q.type = 'fast';
     this.activeWaves.push(w);
@@ -18007,6 +18056,51 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     this.sw3 = map.alt ? this.buildSwitch(W3, map) : null;
     this.barrel3 = (map.barrels || []).map(b => this.buildBarrels(W3, b));
     this.node3 = (map.nodes || []).map(n => this.buildNode(W3, n));
+    this.wreck3 = (map.wrecks || []).map(w => this.buildWreck(W3, w));
+  },
+  /** Kriegswrack: ein ausgebranntes Fahrzeug der Brut (Kettenpanzer schief im Krater oder Transporter auf der Seite), verkohlt; drumherum Brandfleck,
+      abgesprengte Panzerplatten, Kettenglieder und Hülsen, gelbe Bergungslampe an einem Pflock (blinkt; schnell, wenn zum Räumen angetippt) */
+  buildWreck(W3, w) {
+    const M = this.M, rnd = seededRandom(w.c * 31 + w.r * 17 + 9), box = this.g('swBox', () => new THREE.BoxGeometry(1, 1, 1)), cyl = this.g('podCyl', () => new THREE.CylinderGeometry(1, 1, 1, 12));
+    const brass = M.brass || (M.brass = this.std('#b08a48', 0.9, 0.35)), burnt = M.burnt || (M.burnt = this.std('#3e3630', 0.55, 0.72));
+    const root = new THREE.Group(), ry = rnd() * TAU; root.position.set(this.X(w.x), 0, this.Z(w.y)); root.rotation.y = ry; root.visible = false; W3.add(root);
+    const body = new THREE.Group(); root.add(body);
+    const b = this.builder();
+    for (let i = 0; i < 4; i++) { const a = rnd() * TAU, d = 0.36 + rnd() * 0.1;              // abgesprengte Panzerplatten
+      b.add(i % 2 ? burnt : M.rustDark, box, Math.cos(a) * d, 0.025, Math.sin(a) * d, (rnd() - 0.5) * 0.5, rnd() * TAU, (rnd() - 0.5) * 0.4, 0.11 + rnd() * 0.08, 0.016, 0.07 + rnd() * 0.06); }
+    for (let i = 0; i < 3; i++) { const a = rnd() * TAU, d = 0.34 + rnd() * 0.12;              // lose Kettenglieder
+      b.add(M.rubber, box, Math.cos(a) * d, 0.014, Math.sin(a) * d, 0, rnd() * TAU, 0, 0.16, 0.02, 0.06); }
+    for (let i = 0; i < 5; i++) { const a = rnd() * TAU, d = 0.3 + rnd() * 0.18;               // Hülsen im Dreck
+      b.add(brass, cyl, Math.cos(a) * d, 0.014, Math.sin(a) * d, Math.PI / 2, rnd() * TAU, 0, 0.013, 0.055, 0.013); }
+    b.add(M.dark, cyl, -0.42, 0.17, 0.36, 0, 0, 0.1, 0.012, 0.34, 0.012);                    // Pflock der Bergungslampe mit Warnband
+    b.add(M.hazard, cyl, -0.413, 0.25, 0.36, 0, 0, 0.1, 0.017, 0.05, 0.017);
+    body.add(b.build('wreckDebris'));
+    const sc = new THREE.Mesh(this.g('decalQ', () => { const q = new THREE.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2); return q; }), M.wrScorch || (M.wrScorch = new THREE.MeshBasicMaterial({ map: this.texScorch, transparent: true, depthWrite: false, toneMapped: false, fog: false,
+      blending: THREE.CustomBlending, blendSrc: 200, blendDst: 202, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));   // Brandfleck (multipliziert den Boden dunkel, weicher Rand)
+    sc.position.y = 0.02; sc.rotation.y = rnd() * TAU; sc.scale.set(1.5, 1, 1.3); sc.renderOrder = 1; root.add(sc);
+    const lamp = new THREE.Mesh(this.g('swBall', () => new THREE.SphereGeometry(1, 12, 8)), M.eyeAmber); lamp.scale.setScalar(0.034); lamp.position.set(-0.437, 0.35, 0.36); body.add(lamp);
+    const c = Math.cos(ry), s = Math.sin(ry), lx = -0.437, lz = 0.36, lp = { x: lx * c + lz * s, y: 0.35, z: -lx * s + lz * c };
+    const K = { root, body, lamp, lp, w, hull: null };
+    this.wreckHull(K);
+    return K;
+  },
+  /** Fahrzeugmodell als Wrack: verkohlt (Farbe stark abgedunkelt, matter), schief eingesackt bzw. auf die Seite gekippt; wird nachgeholt, falls die Modelle beim Kartenbau noch laden */
+  wreckHull(K) {
+    if (K.hull) return;
+    const side = K.w.v % 2 === 1, src = this.glb && this.glb[side ? 'legion_apc' : 'kampfpanzer']; if (!src) return;
+    const m = src.clone(true), holder = new THREE.Group(); holder.add(m); holder.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(holder), sz = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3()), k = (side ? 0.8 : 0.92) / Math.max(sz.x, sz.z);
+    holder.scale.setScalar(k); holder.position.set(-ctr.x * k, -box.min.y * k, -ctr.z * k);
+    const MM = this._wrMats || (this._wrMats = new Map()), dk = new THREE.Color('#2a231e');
+    m.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true;
+      let q = MM.get(o.material); if (!q) { q = o.material.clone(); if (q.color) q.color.lerp(dk, 0.42); q.roughness = Math.min(1, (q.roughness || 0.6) + 0.25); if (q.emissive) q.emissiveIntensity = 0; MM.set(o.material, q); }
+      o.material = q; });
+    const tilt = new THREE.Group(), longX = sz.x >= sz.z; tilt.add(holder);
+    if (side) tilt.rotation.set(longX ? 0.78 : 0.15, 0.2, longX ? 0.12 : 0.78);   // Transporter halb auf die Seite gekippt, eine Flanke im Dreck
+    else tilt.rotation.set(longX ? 0.1 : -0.16, -0.35, longX ? -0.16 : 0.1);      // Panzer schief im Krater, Bug eingesackt
+    tilt.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(tilt); tilt.position.set(-(bb.min.x + bb.max.x) / 2, -bb.min.y - (side ? 0.07 : 0.035), -(bb.min.z + bb.max.z) / 2);
+    K.body.add(tilt); K.hull = tilt; K.top = bb.max.y - bb.min.y;
   },
   /** Kraftknoten: flache sechseckige Stahlplatte mit Eckbolzen, darin ein leuchtender Sechseckring in der Knotenfarbe und drei Glutkanäle zum Emitter in der Mitte */
   buildNode(W3, n) {
@@ -20076,6 +20170,21 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       if (t) for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, s = 0.5 + 0.5 * Math.sin(this.time * 3 - k * 1.05); this.addGlow(x + Math.cos(a) * 0.5, 0.08, z + Math.sin(a) * 0.5, 0.16, c.r, c.g, c.b, 0.35 + 0.45 * s); }   // Lauflicht an den Ecken um den Turmfuß
       if (!t) this.addGlow(x, 0.35, z, 0.5, c.r, c.g, c.b, 0.12 + 0.08 * q);
     });
+    if (this.wreck3 && game) this.wreck3.forEach((K, i) => {   // Kriegswracks: Glut und kleine Flammen flackern, Rauchsäule, Bergungslampe blinkt (schnell + Lichtkreis, wenn zum Räumen angetippt); geräumt = sackt in sich zusammen
+      const w = game.wrecks && game.wrecks[i], on = !!w && !game.selftest && (!w.gone || game.time - w.goneT < 0.8); K.root.visible = on; if (!on) return;
+      if (!K.hull) this.wreckHull(K);
+      const x = K.root.position.x, z = K.root.position.z, h = Math.min(0.5, K.top || 0.3);
+      if (w.gone) { const f = clamp((game.time - w.goneT) / 0.8, 0, 1); K.body.scale.set(1 - f * 0.6, 1 - f * 0.95, 1 - f * 0.6); return; }
+      K.body.scale.setScalar(1);
+      const armed = w.armT > performance.now(), bl = armed ? (Math.sin(this.time * 14) > 0 ? 1 : 0.2) : (Math.sin(this.time * 3.2 + i * 2) > 0.1 ? 1 : 0.15);
+      K.lamp.visible = bl > 0.5; this.addGlow(x + K.lp.x, K.lp.y, z + K.lp.z, 0.26, 1, 0.66, 0.14, 0.95 * bl);
+      const f1 = 0.55 + 0.45 * Math.sin(this.time * 9 + i * 3) * Math.sin(this.time * 3.1 + i), f2 = 0.55 + 0.45 * Math.sin(this.time * 11 + i) * Math.sin(this.time * 2.3 + i * 2);
+      this.addGlow(x + 0.08, h * 0.85, z - 0.05, 0.42, 1, 0.42, 0.1, 0.45 * f1); this.addGlow(x - 0.12, h * 0.6, z + 0.1, 0.3, 1, 0.5, 0.15, 0.4 * f2);
+      this.addGlow(x, 0.05, z, 1.2, 1, 0.38, 0.1, 0.12 + 0.06 * f1);
+      const smk = this._wrSmk || (this._wrSmk = new THREE.Color('#2a2624'));
+      for (let k = 0; k < 4; k++) { const ph = (this.time * 0.28 + k / 4 + i * 0.27) % 1; this.addSmoke(x + 0.06 + Math.sin(ph * 5 + k) * 0.12, h + ph * 1.8, z + ph * 0.3, 0.22 + ph * 0.6, smk, 0.42 * (1 - ph) * Math.min(1, ph * 6)); }
+      if (armed) { this.addGlow(x, 0.05, z, 1.5, 1, 0.75, 0.3, 0.32); if (!game.paused && (this.time * 2) % 1 < dt * 2) game.particles.ring(w.x, w.y, T * 0.75, '#ffc870', 0.4); }
+    });
     const SW = this.sw3; if (SW && game) {   // Weiche: Schlagbaum des gestellten Asts hoch, Lampe grün; Hebel kippt zum gestellten Ast
       const s = game.sw || 0, k = Math.min(1, dt * 7);
       SW.arms.forEach((a, i) => { a.rotation.z += ((i === s ? 1.3 : 0) - a.rotation.z) * k; SW.lamps[i].material = i === s ? SW.green : SW.red; });
@@ -21893,6 +22002,7 @@ function handleTap(e) {
   { const b = !game.aimNuke && !game.placingType && game.barrelAt(p.c, p.r); if (b) {   // Sprengfass zünden
     if (b.ready) game.fireBarrel(b); else game.floatText(b.x - 30, b.y - 24, 'Nächste Welle wieder voll', '#c0a080', 12);
     game.selectedTower = null; BuildPop.close(); UI.renderInfo(); return; } }
+  { const w = !game.aimNuke && !game.placingType && game.wreckAt(p.c, p.r); if (w) { game.tapWreck(w); game.selectedTower = null; BuildPop.close(); UI.renderInfo(); return; } }   // Kriegswrack räumen
   if (game.aimNuke) {
     if (p.c < 0 || p.c >= COLS || p.r < 0 || p.r >= ROWS) return;
     if (SPC[game.aimNuke] && SPC[game.aimNuke].trap) { p.x = (p.c + 0.5) * T; p.y = (p.r + 0.5) * T; }
