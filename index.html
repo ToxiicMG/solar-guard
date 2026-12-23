@@ -6722,6 +6722,8 @@ const CONFIG = {
       if (n >= lw && (n - lw) % 3 === 2) g.push({ type: 'leaper', count: 1 + Math.floor((c - lw) / 6), interval: 1.3 });
       const vw = o.scav || 11;   // Aasschlinger: kommt mitten in der Meute und frisst, was neben ihm fällt
       if (n >= vw && (n - vw) % 3 === 0) g.push({ type: 'scav', count: 1 + Math.floor((c - vw) / 7), interval: 2.2 });
+      const rw = o.ram || 12;   // Rammschild: Platte nach vorn, belohnt Türme an Kurven und hinter dem Weg
+      if (n >= rw && (n - rw) % 3 === 2) g.push({ type: 'ram', count: 1 + Math.floor((c - rw) / 6), interval: 2.0 });
       const pw = o.prism || 14;   // Spiegelkäfer: zwingt zu Wuchtwaffen statt reiner Energie
       if (n >= pw && (n - pw) % 3 === 1) g.push({ type: 'prism', count: 1 + Math.floor((c - pw) / 6), interval: 1.8 });
       const cw = o.carrier || 16;   // Schwarmträger: fliegt und wirft Brütlinge auf den Weg
@@ -6911,6 +6913,8 @@ const CONFIG = {
                 leap: { gap: 3.2, min: 6, max: 14, dur: 0.8, crouch: 0.55, h: 1.15, p: 0.85, n: 2 } },   // Sprung: Abstand höchstens gap Felder, spart min bis max Felder Weg, höchstens n Sprünge
     scav:     { name: 'Aasschlinger', desc: 'Frisst gefallene Bestien in seiner Nähe und wächst dabei', hp: 70, speed: 1.2, reward: 11, armor: 0, lives: 1, radius: 0.33, color: '#c8a83a', shape: 'tank',
                 devour: { range: 2.1, hp: 0.25, max: 6, grow: 0.085, cd: 0.8 } },   // je Mahlzeit +hp·Grundleben (auch geheilt), wächst um grow, höchstens max Mahlzeiten, eine je cd s; ab 3 und 6 +1 Panzerung
+    ram:      { name: 'Rammschild', desc: 'Trägt eine schwere Platte vor sich her: Treffer von vorn prallen ab', hp: 140, speed: 0.95, reward: 14, armor: 2, lives: 1, radius: 0.38, color: '#8a7a6a', shape: 'tank',
+                front: { block: 0.7, cone: 0.5 } },   // block = Anteil, der von vorn abprallt; cone = cos des halben Öffnungswinkels (0,5 = 120° vorne)
     prism:    { name: 'Spiegelkäfer', desc: 'Spiegelpanzer lenkt Laser, Tesla und Plasma ab', hp: 100, speed: 1.05, reward: 13, armor: 1, lives: 1, radius: 0.36, color: '#bcd8ec', shape: 'tank',
                 mirror: { resist: 0.6, bounce: 0.5, range: 2.6, types: ['laser', 'tesla', 'plasma'] } },   // resist = Anteil der Energie, der abprallt, bounce = davon trifft als Querschläger die nächste Bestie (Felder range)
     carrier:  { name: 'Schwarmträger', desc: 'Fliegt und wirft unterwegs Brütlinge auf den Weg', hp: 120, speed: 1.25, reward: 16, armor: 1, lives: 2, radius: 0.4, color: '#a05ad0', shape: 'flyer', flying: true,
@@ -6940,6 +6944,7 @@ const CONFIG = {
     stealth:  { good: 'Türme sehen ihn erst, wenn er nah an einem Turm ist oder getroffen wird.', bad: 'Einmal sichtbar, kämpft er wie jede andere Bestie.', tip: 'Frostfeld, Stampfer und Explosionen machen ihn sichtbar. Türme direkt am Weg entdecken ihn früh.' },
     burrower: { good: 'Gräbt sich alle paar Sekunden ein: unter der Erde ist er für Türme unsichtbar, nimmt keinen Schaden und ist schneller.', bad: 'Oben kämpft er wie eine normale Bestie, Staubspur und Erdhügel verraten ihn.', tip: 'Türme ans Wegende und an Stellen, wo er gerade wieder auftaucht. Frostfeld bremst ihn auch beim Auftauchen.' },
     carrier:  { good: 'Fliegt über alles hinweg und wirft unterwegs Brütlinge auf den Weg. Abgeschossen fallen noch drei heraus.', bad: 'Für einen Flieger langsam und groß: Flak und Raketen holen ihn gut herunter.', tip: 'Flak früh an den Weg stellen: je eher er fällt, desto weniger Brut landet hinter deinen Türmen.' },
+    ram:      { good: 'Schiebt eine schwere Eisenplatte vor sich her: Treffer von Türmen vor ihm prallen zu 70 % ab.', bad: 'Seiten und Rücken sind ungeschützt, und die Platte macht ihn langsam.', tip: 'Türme an Kurven oder hinter seinem Weg treffen ihn voll. Der Stoß des Stampfers erschüttert die Platte, dann hält sie nichts mehr ab.' },
     prism:    { good: 'Sein Spiegelpanzer lenkt 60 % von Laser-, Tesla- und Plasmaschaden ab. Ein Teil davon prallt als Querschläger in andere Bestien.', bad: 'Gegen Kugeln, Granaten und Raketen hilft der Spiegel nicht. Ein Stoß des Stampfers lässt ihn kurz springen.', tip: 'Blaster, Kanone, Railgun oder Raketen an seinen Weg. Steht ein Stampfer daneben, treffen auch Laser und Tesla wieder voll.' },
     scav:     { good: 'Frisst gefallene Bestien in seiner Nähe: jedes Mal mehr Leben, nach der dritten und sechsten Mahlzeit Panzerung, und er wird sichtbar größer.', bad: 'Allein ist er schwach. Je mehr er frisst, desto träger wird er.', tip: 'Erledige ihn zuerst, bevor die Meute um ihn herum stirbt: Railgun oder Laser auf ihn, oder ihn mit dem Frostfeld von der Gruppe trennen.' },
     leaper:   { good: 'Springt an engen Kurven quer über die Wegschleife und spart sich so ein ganzes Stück Weg (höchstens zweimal).', bad: 'Duckt sich vor dem Sprung: ein leuchtender Bogen zeigt, wohin. Wenig Leben, keine Panzerung.', tip: 'Türme an die Landestellen hinter den Kurven stellen. In der Luft treffen ihn nur Türme, die auch Flieger treffen.' },
@@ -8458,6 +8463,7 @@ const SFX = {
         case 'weakhit': if (this.gate(name, 150)) { this.tone('sine', 140, 40, 0.45, 0.2); this.burst(0.35, 0.18, 4000, 300, 'lowpass'); this.tone('square', 900, 300, 0.12, 0.04); } break;   // Wucht-Treffer
         case 'ignite': if (this.gate(name, 200)) { this.burst(0.7, 0.14, 250, 2200, 'bandpass'); this.tone('sine', 70, 40, 0.5, 0.1); this.burst(1.2, 0.05, 900, 500, 'lowpass', 0.3); } break;   // Wusch, dann Prasseln
         case 'flare': if (this.gate(name, 150)) { this.tone('sawtooth', 240, 980, 0.4, 0.025); this.burst(0.45, 0.07, 1600, 2600, 'bandpass'); this.tone('sine', 1300, 620, 0.14, 0.05, 0.42); this.burst(1.4, 0.03, 3000, 5000, 'highpass', 0.45); } break;   // Zischen nach oben, Plopp, Knistern
+        case 'plate': if (this.gate(name, 140)) { this.tone('square', 1650, 1500, 0.08, 0.018); this.tone('triangle', 820, 760, 0.18, 0.03, 0.005); this.burst(0.06, 0.05, 3000, 6000, 'bandpass'); } break;   // Querschläger klirrt an der Eisenplatte
         case 'mirror': if (this.gate(name, 300)) { this.tone('sine', 2600, 2350, 0.35, 0.045); this.tone('triangle', 3900, 3700, 0.22, 0.025, 0.012); this.tone('sine', 1300, 1250, 0.4, 0.03, 0.02); } break;   // Spiegelpanzer: gläsernes Klingen
         case 'gulp': if (this.gate(name, 220)) { this.tone('sine', 180, 60, 0.22, 0.1); this.burst(0.2, 0.1, 500, 120, 'lowpass'); this.tone('sine', 90, 50, 0.18, 0.08, 0.12); } break;   // Schlucken
         case 'hatch': if (this.gate(name, 150)) { this.tone('sine', 320, 95, 0.14, 0.07); this.burst(0.18, 0.12, 1600, 300, 'lowpass'); this.tone('triangle', 900, 1400, 0.06, 0.02, 0.05); } break;   // Platzen, dann kurzes Fiepen
@@ -8963,7 +8969,7 @@ class Enemy {
     if (this.cact.includes('rage') && Math.random() < dt * 10) game.particles.burst(this.x, this.y, { count: 1, colors: [D.color, '#ffd04a'], speed: 50, life: 0.5, size: 3, type: 'glow', z: enemyZ(this) });
   }
   update(dt, game) {
-    if (this.gulpT > 0) this.gulpT -= dt; if (this.eatT > 0) this.eatT -= dt; if (this.crackT > 0) this.crackT -= dt; if (this.mirT > 0) this.mirT -= dt;
+    if (this.gulpT > 0) this.gulpT -= dt; if (this.eatT > 0) this.eatT -= dt; if (this.crackT > 0) this.crackT -= dt; if (this.mirT > 0) this.mirT -= dt; if (this.plateT > 0) this.plateT -= dt;
     if (this.boss && !game.demo && !game.selftest) {   // Schwachstelle: Bosse zeigen ab und zu einen leuchtenden Schwachpunkt (Antippen = harter Treffer)
       const WP = CONFIG.weak;
       if (this.wpOpen > 0) { this.wpOpen -= dt; if (this.wpOpen <= 0) this.wpNext = WP.every + Math.random() * WP.jitter; }
@@ -9154,6 +9160,14 @@ class Enemy {
     }
     const crk = this.crackT > 0 && source instanceof Tower && source.type !== 'pulse';   // Kombo Panzerbruch
     if (crk) { amount *= 1.15; if (!game.demo) game.combo('crack', this.x, this.y); }
+    const fr = this.cfg.front;   // Rammschild: Treffer von Türmen vor ihm prallen an der Platte ab (Stampfer-Stoß und Panzerbruch gehen durch)
+    if (fr && !crk && source instanceof Tower && source.type !== 'pulse' && !game.dotHit && amount > 0) {
+      const dx = source.x - this.x, dy = source.y - this.y, d = Math.hypot(dx, dy) || 1;
+      if ((dx * Math.cos(this.angle) + dy * Math.sin(this.angle)) / d > fr.cone) { amount *= 1 - fr.block; this.plateT = 0.15;
+        if (!game.demo && !(this.plateCd > game.time)) { this.plateCd = game.time + 0.12; const px = this.x + Math.cos(this.angle) * this.radius * 1.1, py = this.y + Math.sin(this.angle) * this.radius * 1.1;
+          game.particles.burst(px, py, { count: 4, colors: ['#ffffff', '#ffe0a0', '#ff9a4a'], speed: 170, life: 0.22, size: 1.6, type: 'spark', z: enemyZ(this) * 0.7 }); game.sfx('plate');
+          if (!game.selftest) Lexicon.hint('ram', '🛡️', 'Rammschild', 'Die Platte vorn hält Treffer von Türmen ab, die vor ihm stehen. Türme an Kurven oder hinter seinem Weg treffen ihn voll, und ein Stoß des Stampfers erschüttert die Platte.'); } }
+    }
     const mir = this.cfg.mirror;   // Spiegelkäfer: Energie prallt zum Großteil ab (außer der Spiegel ist vom Stampfer gesprungen)
     if (mir && !crk && !game.dotHit && source instanceof Tower && mir.types.includes(source.type) && amount > 0) { const off = amount * mir.resist; amount -= off; game.mirrorHit(this, source, off); }
     let dmg = amount; const arm = crk ? Math.max(0, this.armor - 3) : this.armor;
@@ -13400,6 +13414,7 @@ const R3D = {
     healer:   { glb: 'sg_monster_healer',   size: 0.74, yaw: Math.PI / 2, y: 0.3,  mon: 'jelly', gait: 3,  amp: 0.1,  glow: 1.4 },
     leaper:   { glb: 'sg_monster_fast',     size: 1.0,  yaw: Math.PI,     y: 0,    mon: 'walk',  gait: 11, amp: 0.36, glow: 1.8, tint: ['#24400c', 0.38], rim: '#b8ff5a' },
     carrier:  { glb: 'sg_monster_flyer',    size: 1.4,  yaw: Math.PI / 2, y: 1.1,  mon: 'fly',   gait: 5.5, amp: 0.5, glow: 2.0, tint: ['#2a0a2a', 0.4], rim: '#d07bff' },
+    ram:      { glb: 'sg_monster_shield',   size: 1.08, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 5,  amp: 0.22, glow: 1.4, tint: ['#2a2420', 0.45], plate: true, rim: '#ffb070' },
     prism:    { glb: 'sg_monster_tank',     size: 1.05, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 5.5, amp: 0.24, glow: 1.8, tint: ['#b8c8d8', 0.6], chrome: 3.4, rim: '#bfe8ff' },
     scav:     { glb: 'sg_monster_standard', size: 0.95, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 6,  amp: 0.27, glow: 1.6, tint: ['#3a2a0a', 0.42], rim: '#ffcf4a' },
     burrower: { glb: 'sg_monster_tank',     size: 0.9,  yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 8,  amp: 0.3,  glow: 1.4, tint: ['#4a3018', 0.4] },
@@ -14630,6 +14645,14 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     }
     m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material && o.material.envMapIntensity !== undefined && cfg.glb !== 'titan_koloss') o.material.envMapIntensity = 1.2; } });
     if (cfg.tint) { const tc = new THREE.Color(cfg.tint[0]); m.traverse(o => { if (o.isMesh && o.material && o.material.color) { o.material = o.material.clone(); o.material.color.lerp(tc, cfg.tint[1]); } }); }
+    if (cfg.plate) {   // Rammschild: gewölbte, verschrammte Eisenplatte vor dem Kopf, Verstärkungsband und drei Dornen nach vorn
+      const H = sz.y * k * 0.95, R = cfg.size * 0.31, pm = this._plateM || (this._plateM = (() => { const q = this.grimeMat('#7a6e62', 0.85, 0.36, { rustMix: 0.65 }); q.side = THREE.DoubleSide; return q; })());
+      const pl = new THREE.Group(); pl.name = 'plate'; pl.rotation.z = 0.3; pl.position.x = cfg.size * 0.2; body.add(pl);   // nach hinten geneigt wie ein Räumschild: von oben gut zu sehen
+      const sh = new THREE.Mesh(this.g('ramPlate', () => new THREE.CylinderGeometry(1, 1, 1, 16, 1, true, Math.PI / 2 - 0.95, 1.9)), pm); sh.scale.set(R, H * 0.62, R * 1.2); sh.position.y = H * 0.33; sh.castShadow = true; pl.add(sh);
+      const band = new THREE.Mesh(this.g('ramBand', () => new THREE.CylinderGeometry(1, 1, 1, 16, 1, true, Math.PI / 2 - 1.0, 2.0)), this.M.dark || pm); band.material = pm; band.scale.set(R * 1.04, H * 0.07, R * 1.24); band.position.y = H * 0.33; pl.add(band);
+      const rim2 = band.clone(); rim2.material = this._plateG || (this._plateG = this.glowMat('#ff6a1a', 2.2)); rim2.scale.set(R * 1.02, H * 0.03, R * 1.21); rim2.position.y = H * 0.635; pl.add(rim2);   // glühende Schweißnaht an der Oberkante
+      for (const z of [-0.45, 0, 0.45]) { const sp = new THREE.Mesh(this.g('ramSpike', () => new THREE.ConeGeometry(0.035, 0.16, 6).rotateZ(-Math.PI / 2)), this.M.metal); sp.position.set(R * 1.02 * Math.cos(z * 0.9) + 0.06, H * 0.33, R * 1.2 * Math.sin(z * 0.9)); pl.add(sp); }
+    }
     if (cfg.chrome) m.traverse(o => { const mt = o.isMesh && o.material; if (!mt || !mt.isMeshStandardMaterial) return;   // Spiegelpanzer: blankes, kratziges Metall
       mt.metalnessMap = null; mt.metalness = 0.95; mt.roughness = 0.22; this.envOn(mt, cfg.chrome); });
     if (cfg.mon) {
@@ -19987,6 +20010,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
               this.addSmoke(this.X(e.x), 0.12, this.Z(e.y), 0.55, dc, 0.55); this.addSmoke(this.X(e.x) - Math.cos(e.angle) * 0.3, 0.1, this.Z(e.y) - Math.sin(e.angle) * 0.3, 0.45, dc, 0.35);
               if (!game.paused && Math.random() < dt * 12) game.particles.burst(e.x, e.y, { count: 1, colors: ['#6b5a48', '#8a6a48'], speed: 50, life: 0.45, size: 3, type: 'debris', gravity: 240, drag: 1.5 }); } }
         }
+        if (e.plateT > 0) this.addGlow(this.X(e.x + Math.cos(e.angle) * e.radius * 1.05), enemyZ(e) / T * 0.55, this.Z(e.y + Math.sin(e.angle) * e.radius * 1.05), 0.45, 1, 0.72, 0.4, e.plateT * 4);   // Rammschild: Treffer funkt an der Platte
         if (e.cfg.mirror) {   // Spiegelkäfer: Lichtreflex wandert über den blanken Panzer, gesprungener Spiegel glimmt nicht
           const sh = Math.sin(this.time * 1.9 + e.phase * 1.7); if (sh > 0.8 && !(e.crackT > 0)) this.addGlow(this.X(e.x + Math.cos(e.angle + sh) * e.radius * 0.3), enemyZ(e) / T * 0.95, this.Z(e.y + Math.sin(e.angle + sh) * e.radius * 0.3), 0.3, 0.9, 0.97, 1, (sh - 0.8) * 4);
         }
