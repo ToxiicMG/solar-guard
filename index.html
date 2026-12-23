@@ -130,6 +130,7 @@
     border:1px solid rgba(255,255,255,.13);color:#ebe5da;font-size:12px;font-weight:800;cursor:pointer;line-height:1.3}
   #lexToast{position:absolute;right:10px;top:10px;z-index:5;display:none;align-items:center;gap:8px;max-width:min(300px,52%);padding:6px 11px 6px 8px;border-radius:12px;cursor:pointer;
     background:rgba(28,23,18,.78);border:1px solid rgba(226,172,78,.35);color:#fff;font-size:12px;line-height:1.25;box-shadow:0 6px 18px rgba(0,0,0,.4);animation:lxIn .25s ease-out}
+  #lexToast.yield{opacity:0;pointer-events:none}
   #lexToast.on{display:flex} #lexToast .ic{font-size:18px} #lexToast b{display:block} #lexToast small{color:#d8ccb6;font-size:10.5px}
   @keyframes lxIn{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
   /* Wellenbericht nach jeder Welle + Statistik-Fenster */
@@ -11996,10 +11997,12 @@ class Game {
     const w = this.goalW, G = w && w.gl; if (!G || this.demo || this.state !== 'playing') return;
     const age = G.st ? this.time - G.t : 0; if (G.st && age > 4) return;
     this._goalVis = true;
-    const a = G.st ? clamp((4 - age) / 0.6, 0, 1) : 1, pop = G.st ? clamp(1 - age * 2.5, 0, 1) : clamp(1 - (this.time - G.t) * 2, 0, 1);
+    const pop = G.st ? clamp(1 - age * 2.5, 0, 1) : clamp(1 - (this.time - G.t) * 2, 0, 1);
     const boss = this.enemies.some(e => (e.boss || e.chief) && e.alive), lt = SW < 980 && document.getElementById('lexToast');
     let y = boss ? 86 : 12; if (lt && lt.offsetHeight && lt.offsetLeft < SW / 2 + 200) y = Math.max(y, lt.offsetTop + lt.offsetHeight + 6);   // schmal: nicht unter dem Hinweis verschwinden
     y = this._goalY = this._goalY == null || Math.abs(this._goalY - y) > 300 ? y : this._goalY + (y - this._goalY) * 0.15;   // weich nachrücken
+    const bk = y > 50 && this.banner && this.banner.life > 0.25 ? 0 : 1; this._goalBA = this._goalBA == null ? bk : this._goalBA + (bk - this._goalBA) * 0.2;   // tiefer gerückt: solange das Wellen-Banner steht ausblenden (es nennt das Ziel schon)
+    const a = (G.st ? clamp((4 - age) / 0.6, 0, 1) : 1) * this._goalBA;
     const sc = clamp(SW / 1150, 0.74, 1) * (1 + pop * 0.12);
     const col = G.st > 0 ? '#7ef0a0' : G.st < 0 ? '#ff8a7a' : '#ffc860';
     const prog = G.d.n ? '  ' + Math.min(G.prog, G.n) + '/' + G.n : '';
@@ -21197,7 +21200,8 @@ const UI = {
     this._tbusy = true;
     el.innerHTML = `<span class="ic">${a.icon}</span><span><small>${a.kicker || 'Erfolg freigeschaltet · +' + Meta.achStars(a) + ' ★'}</small><b>${a.name}</b><br><span style="font-size:12px;color:#c5d2df">${a.desc}${(sk => sk ? '<br>🎨 Neue Turm-Lackierung: ' + sk.name : '')(CONFIG.skins.find(x => x.ach === a.id))}</span></span>`;
     el.classList.add('show'); if (game && !game.demo) game.sfx('bonus');
-    setTimeout(() => { el.classList.remove('show'); setTimeout(() => this.nextToast(), 450); }, 3400);
+    const lx = $('lexToast'); if (lx) lx.classList.add('yield');   // Erfolg hat Vorrang: der Hinweis oben rechts tritt so lange zurück
+    setTimeout(() => { el.classList.remove('show'); if (lx) lx.classList.remove('yield'); setTimeout(() => this.nextToast(), 450); }, 3400);
   },
   /** kurz schwarz, dann weich aufblenden (überdeckt auch den Kartenaufbau) */
   fadeIn() {
