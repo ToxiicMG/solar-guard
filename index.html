@@ -6954,7 +6954,7 @@ const CONFIG = {
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 2, items: [
     { v: 2, icon: '🏆', kind: 'Erfolge', name: 'Drei neue Erfolge', text: '„Flammenmeer“ (12 Bestien mit einer Brandwalze), „Schirmbrecher“ (5 schirmende Eliten) und „Meister der Kombos“ (alle 8 Kombos in einem Spiel).' },
-    { v: 2, icon: '🔥', kind: 'Spezialwaffe', name: 'Brandwalze', text: 'Neue Spezialwaffe (Taste V): Eine Feuerwalze rollt den Weg entlang und lässt 6\u00a0s lang einen Flammenteppich zurück. Hält auch Wiedergänger unten.' },
+    { v: 2, icon: '🔥', kind: 'Spezialwaffe', name: 'Brandwalze', text: 'Neue Spezialwaffe (Taste V): Eine Feuerwalze rollt den Weg entlang und lässt 6\u00a0s lang einen Flammenteppich zurück. Hält auch Wiedergänger unten. Zwei Verbesserungen in der Forschung.' },
     { v: 2, icon: '🔰', kind: 'Elite', name: 'Schirmende Elite', text: 'Ab Welle 10 kann eine Elite einen rosa Schutzschirm tragen: Bestien darunter nehmen 30\u00a0% weniger Schaden. Sie zuerst erledigen.' },
     { v: 2, icon: '🔗', kind: 'Taktik', name: 'Zwei neue Kombos', text: '„Sprödbruch“: Railgun gegen gebremste Bestien +35\u00a0%. „Zielmarkierung“: Raketen gegen vom Laser angestrahlte Bestien +30\u00a0%.' },
     { v: 2, icon: '🎯', kind: 'Bonusziele', name: 'Drei neue Bonusziele', text: '„Halbe Strecke“ (eine Leuchtlinie zeigt die Wegmitte), „Luftsperre“ gegen Flieger und Abschüsse mit Fallen.' },
@@ -7176,6 +7176,8 @@ const CONFIG = {
     { id: 'nu3', group: 'special', name: 'Schnellstart-Silo', desc: 'Atombombe lädt 25 % schneller', cost: 4, req: 'nu2', eff: { special: 'nuke', mul: { cooldown: -0.25 } } },
     { id: 'em2', group: 'special', name: 'Kettenpuls',    desc: 'EMP: +20 % Radius, lädt 20 % schneller', cost: 3, req: 'em1', eff: { special: 'emp', mul: { radius: 0.2, cooldown: -0.2 } } },
     { id: 'ai2', group: 'special', name: 'Brandbomben',   desc: 'Luftschlag: +25 % Schaden',          cost: 3, req: 'ai1', eff: { special: 'air', mul: { damage: 0.25 } } },
+    { id: 'np1', group: 'special', name: 'Zähes Brandgel', desc: 'Brandwalze: brennt 2\u00a0s länger, +15\u00a0% Schaden', cost: 3, eff: { special: 'napalm', add: { time: 2 }, mul: { damage: 0.15 } } },
+    { id: 'np2', group: 'special', name: 'Lange Walze',   desc: 'Brandwalze: rollt 2 Felder weiter, +15\u00a0% Schaden', cost: 4, req: 'np1', eff: { special: 'napalm', add: { length: 2 }, mul: { damage: 0.15 } } },
     { id: 'or2', group: 'special', name: 'Breitfokus',    desc: 'Orbitallaser: +20 % Radius, +1 s länger', cost: 4, req: 'or1', eff: { special: 'orbital', mul: { radius: 0.2 }, add: { time: 1 } } },
     { id: 'bl4', group: 'blaster', name: 'Wolframkerne',  desc: '+15 % Schaden, +10 % Feuerrate',     cost: 4, req: 'bl3', eff: { tower: 'blaster', mul: { damage: 0.15, fireRate: 0.1 } } },
     { id: 'ca4', group: 'cannon', name: 'Schwerer Mörser', desc: '+20 % Schaden, +8 % Reichweite',    cost: 4, req: 'ca3', eff: { tower: 'cannon', mul: { damage: 0.2, range: 0.08 } } },
@@ -7381,7 +7383,7 @@ const CONFIG = {
     { id: 'nospc',   icon: '🚫', text: 'Keine Spezialwaffen und Fallen einsetzen',         short: 'Ohne Spezial', k: 0.8, ban: true },
     { id: 'half',    icon: '🧱', text: 'Keine Bestie kommt über die halbe Strecke',        short: 'Halbe Strecke', k: 1.3, ban: true, need: 'path' },
     { id: 'air',     icon: '✈️', text: 'Lass keinen Flieger durch',                        short: 'Luftsperre',   k: 0.9, ban: true, need: 'air' },
-    { id: 'trap',    icon: '🪤', text: 'Erledige {n} Bestien mit Fallen',                  short: '{n}× Falle',   k: 1.1, need: 'path', n: [3, 0.1, 10] },
+    { id: 'trap',    icon: '💣', text: 'Erledige {n} Bestien mit Fallen',                  short: '{n}× Falle',   k: 1.1, need: 'path', n: [3, 0.1, 10] },
     { id: 'barrel',  icon: '🛢️', text: 'Erledige {n} Bestien mit Sprengfässern',           short: '{n}× Fass',    k: 1.1, need: 'barrels', n: [3, 0.1, 8] },
     { id: 'hero',    icon: '⚔️', text: 'Dein Held erledigt {n} Bestien',                   short: 'Held: {n}',    k: 1.0, need: 'hero', n: [5, 0.17, 14] },
     { id: 'streak',  icon: '🩸', text: 'Schaffe eine Serie von {n} Abschüssen',            short: 'Serie {n}',    k: 1.0, n: [8, 0.35, 25] },
