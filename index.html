@@ -6738,13 +6738,13 @@ const CONFIG = {
       const vw = o.scav || 11;   // Aasschlinger: kommt mitten in der Meute und frisst, was neben ihm fällt
       if (n >= vw && (n - vw) % 3 === 0) g.push({ type: 'scav', count: 1 + Math.floor((c - vw) / 7), interval: 2.2 });
       const ww = o.revenant || 10;   // Wiedergänger: steht einmal wieder auf, Feuer verhindert das
-      if (n >= ww && (n - ww) % 4 === 0) g.push({ type: 'revenant', count: 2 + Math.floor((c - ww) / 8), interval: 1.5 });
+      if (n >= ww && (n - ww) % 4 === 0) g.push({ type: 'revenant', count: Math.round((2 + Math.floor((c - ww) / 8)) * (o.revMul || 1)), interval: 1.5 });
       const kw = o.crier || 16;   // Heulschlund: treibt die Meute an, will zuerst erledigt werden
       if (n >= kw && (n - kw) % 4 === 1) g.push({ type: 'crier', count: 1 + Math.floor((c - kw) / 9), interval: 2.6 });
       const rw = o.ram || 12;   // Rammschild: Platte nach vorn, belohnt Türme an Kurven und hinter dem Weg
       if (n >= rw && (n - rw) % 3 === 2) g.push({ type: 'ram', count: 1 + Math.floor((c - rw) / 6), interval: 2.0 });
       const pw = o.prism || 14;   // Spiegelkäfer: zwingt zu Wuchtwaffen statt reiner Energie
-      if (n >= pw && (n - pw) % 3 === 1) g.push({ type: 'prism', count: 1 + Math.floor((c - pw) / 6), interval: 1.8 });
+      if (n >= pw && (n - pw) % 3 === 1) g.push({ type: 'prism', count: Math.round((1 + Math.floor((c - pw) / 6)) * (o.prismMul || 1)), interval: 1.8 });
       const cw = o.carrier || 16;   // Schwarmträger: fliegt und wirft Brütlinge auf den Weg
       if (n >= cw && n >= ff && (n - cw) % 4 === 2) g.push({ type: 'carrier', count: 1 + Math.floor((c - cw) / 8), interval: 3 });
       const mw = o.mother || 15;
@@ -6953,6 +6953,8 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 2, items: [
+    { v: 2, icon: '🎯', kind: 'Bonusziele', name: 'Drei neue Bonusziele', text: '„Halbe Strecke“ (eine Leuchtlinie zeigt die Wegmitte), „Luftsperre“ gegen Flieger und Abschüsse mit Fallen.' },
+    { v: 2, icon: '🗓️', kind: 'Wochen-Event', name: 'Totenwoche und Spiegelwoche', text: 'Zwei neue Wochenregeln: früh und viele Wiedergänger, oder doppelt so viele Spiegelkäfer.' },
     { v: 2, icon: '✈️', kind: 'Boss', name: 'Schwingenfürst', text: 'Neuer fliegender Boss ab Level 17: fliegt über alles hinweg und wirft Brut ab. Nur Türme, die Flieger treffen, erreichen ihn.' },
     { v: 2, icon: '🚀', kind: 'Held', name: 'Volt: Raketensalve', text: 'Ab Stufe 4 hat Volt eine zweite Fähigkeit: sechs Raketen auf die zähesten Bestien in seiner Nähe, auch auf Flieger.' },
     { v: 2, icon: '🧟', kind: 'Boss', name: 'Totenrufer', text: 'Neuer Boss ab Level 14: Bestien, die in seiner Nähe fallen, stehen wieder auf. Feuer hält sie unten.' },
@@ -7367,9 +7369,12 @@ const CONFIG = {
   hard: { from: 3, hp: 1.5, armor: 1, reward: 1.75, score: 1.5 },
   // Bonusziele: manche Wellen stellen eine Zusatzaufgabe (oben in der Mitte angezeigt); geschafft = Extrageld
   goals: { from: 3, every: 3, base: 30, per: 6, list: [
-    { id: 'clean',   icon: '🛡️', text: 'Lass keine Bestie durch',                         short: 'Makellos',     k: 1.0 },
-    { id: 'nobuild', icon: '🔒', text: 'Bau und verbessere nichts, bis die Welle fällt',   short: 'Bausperre',    k: 1.25 },
-    { id: 'nospc',   icon: '🚫', text: 'Keine Spezialwaffen und Fallen einsetzen',         short: 'Ohne Spezial', k: 0.8 },
+    { id: 'clean',   icon: '🛡️', text: 'Lass keine Bestie durch',                         short: 'Makellos',     k: 1.0, ban: true },
+    { id: 'nobuild', icon: '🔒', text: 'Bau und verbessere nichts, bis die Welle fällt',   short: 'Bausperre',    k: 1.25, ban: true },
+    { id: 'nospc',   icon: '🚫', text: 'Keine Spezialwaffen und Fallen einsetzen',         short: 'Ohne Spezial', k: 0.8, ban: true },
+    { id: 'half',    icon: '🧱', text: 'Keine Bestie kommt über die halbe Strecke',        short: 'Halbe Strecke', k: 1.3, ban: true, need: 'path' },
+    { id: 'air',     icon: '✈️', text: 'Lass keinen Flieger durch',                        short: 'Luftsperre',   k: 0.9, ban: true, need: 'air' },
+    { id: 'trap',    icon: '🪤', text: 'Erledige {n} Bestien mit Fallen',                  short: '{n}× Falle',   k: 1.1, need: 'path', n: [3, 0.1, 10] },
     { id: 'barrel',  icon: '🛢️', text: 'Erledige {n} Bestien mit Sprengfässern',           short: '{n}× Fass',    k: 1.1, need: 'barrels', n: [3, 0.1, 8] },
     { id: 'hero',    icon: '⚔️', text: 'Dein Held erledigt {n} Bestien',                   short: 'Held: {n}',    k: 1.0, need: 'hero', n: [5, 0.17, 14] },
     { id: 'streak',  icon: '🩸', text: 'Schaffe eine Serie von {n} Abschüssen',            short: 'Serie {n}',    k: 1.0, n: [8, 0.35, 25] },
@@ -7405,6 +7410,8 @@ const CONFIG = {
       { id: 'swarm',   icon: '🐝', name: 'Schwarmwoche',  desc: '70 % mehr Bestien, jede mit 40 % weniger Lebenspunkten', wave: { countMul: 1.7 }, hp: -0.4, reward: -0.3 },
       { id: 'phantom', icon: '👻', name: 'Phantomwoche',  desc: 'Schleicher ab Welle 6 jede zweite Welle, Heilquallen ab Welle 8', wave: { stealth: 6, stealthEvery: 2, healer: 8 } },
       { id: 'budget',  icon: '🪙', name: 'Sparwoche',     desc: '30 % weniger Startgeld, dafür +35 % Kopfgeld', money: -0.3, reward: 0.35 },
+      { id: 'dead',    icon: '🧟', name: 'Totenwoche',    desc: 'Wiedergänger schon ab Welle 4 und in doppelt so großen Gruppen. Plasma und Ölfleck lohnen sich, +20\u00a0% Kopfgeld', wave: { revenant: 4, revMul: 2 }, reward: 0.2 },
+      { id: 'mirror',  icon: '🪞', name: 'Spiegelwoche',  desc: 'Spiegelkäfer schon ab Welle 6 und doppelt so viele: Kanone, Raketen und Stampfer sind gefragt', wave: { prism: 6, prismMul: 2 } },
       { id: 'shields', icon: '🔰', name: 'Schildfront',   desc: 'Schildbestien ab Welle 5, Brutsäcke ab Welle 6', shield: 5, splitter: 6 },
     ],
   },
@@ -11222,7 +11229,9 @@ class Game {
     if (!this.endless && n >= this.totalWaves) return null;
     if ((this.map.entries || []).some(e => e.late === n) || this.waveEvent(n)) return null;
     const id = this.map.def.id, h = hashStr(id) % CONFIG.waveEvents.every + 1; if ((n + h) % C.every) return null;   // versetzt zu den Ereignis-Wellen
-    const L = C.list.filter(d => (d.need !== 'barrels' || (this.barrels && this.barrels.length)) && (d.need !== 'hero' || this.hero) && !(d.id === 'nospc' && this.noSpecials));
+    const comp = CONFIG.waves.composition(n, this.waveOpts || {});
+    const L = C.list.filter(d => (d.need !== 'barrels' || (this.barrels && this.barrels.length)) && (d.need !== 'hero' || this.hero) && !((d.id === 'nospc' || d.id === 'trap') && this.noSpecials)
+      && (d.need !== 'path' || !this.map.open) && (d.need !== 'air' || comp.some(q => CONFIG.enemies[q.type].flying)) && !(d.id === 'half' && comp.some(q => CONFIG.enemies[q.type].boss)));
     const R = seededRandom(hashStr('g' + id)), P = L.map(d => [R(), d]).sort((x, y) => x[0] - y[0]).map(x => x[1]);   // je Karte gemischt, dann reihum: keine Wiederholung
     const d = P[Math.floor((n + h) / C.every) % P.length], k = d.n ? Math.min(d.n[2], d.n[0] + Math.floor(n * d.n[1])) : 0;
     return { d, n: k, reward: Math.max(10, Math.round((C.base + C.per * n) * d.k * this.diff.rewardMul)) };
@@ -11238,7 +11247,7 @@ class Game {
   /** Fortschritt oder Verstoß melden: Zähler-Ziele zählen hoch, Verbots-Ziele scheitern sofort */
   goalHit(id, v = 1, max = false) {
     const w = this.goalW, G = w && w.gl; if (!G || G.st || w.completed || G.d.id !== id) return;
-    if (id === 'clean' || id === 'nobuild' || id === 'nospc') { this.goalEnd(w, false); return; }
+    if (G.d.ban) { this.goalEnd(w, false); return; }
     G.prog = max ? Math.max(G.prog, v) : G.prog + v;
     if (G.prog >= G.n) this.goalEnd(w, true);
   }
@@ -11856,6 +11865,32 @@ class Game {
     if (e.wave) e.wave.alive++;   // die Welle bleibt offen, bis er wieder steht
     if (!this.selftest && e.cfg.revive) Lexicon.hint('revenant', '🧟', 'Wiedergänger', 'Er steht nach dem Tod noch einmal auf, die glimmende Leiche zeigt wo. Brennend erlegt (Plasma, Ölbrand, Glutregen) bleibt er liegen.');
   }
+  /** Bonusziel „Halbe Strecke“: scheitert, sobald eine Bestie dieser Welle die Mitte ihres Weges überschreitet */
+  goalTick() {
+    const w = this.goalW, G = w && w.gl; if (!G || G.st || G.d.id !== 'half' || w.completed) return;
+    if ((this._ghN = (this._ghN || 0) + 1) % 5) return;
+    const RL = this._rLen || (this._rLen = new Map());
+    for (const e of this.enemies) {
+      if (!e.alive || e.wave !== w || e.digK > 0) continue;
+      const P = e.wp || this.map.waypoints; let L = RL.get(P);
+      if (L == null) { L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y); RL.set(P, L); }
+      if (L > 0 && e.traveled > L * 0.5) { this.particles.ring(e.x, e.y, T * 0.8, '#ff8a7a', 0.5); this.goalHit('half'); return; }
+    }
+  }
+  /** Mitte des Weges für das Ziel „Halbe Strecke“: dünne Leuchtlinie quer zum Weg (nur solange das Ziel läuft) */
+  halfMarks() {
+    const w = this.goalW, G = w && w.gl; if (!G || G.st || G.d.id !== 'half' || this.map.open) return null;
+    if (this._hm && this._hm.w === w) return this._hm.m;
+    const m = [];
+    for (const P of (this.map.routes || [this.map.waypoints])) {
+      let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y);
+      let h = L * 0.5;
+      for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y);
+        if (h <= d) { const k = h / d; m.push({ x: P[i - 1].x + (P[i].x - P[i - 1].x) * k, y: P[i - 1].y + (P[i].y - P[i - 1].y) * k, a: Math.atan2(P[i].y - P[i - 1].y, P[i].x - P[i - 1].x) }); break; }
+        h -= d; }
+    }
+    this._hm = { w, m }; return m;
+  }
   updateRevives(dt) {
     const R = this.revives; if (!R || !R.length) return;
     for (const r of R) {
@@ -11925,7 +11960,7 @@ class Game {
     if (this.relToll && !this.demo && (this.tollN = (this.tollN || 0) + 1) >= 40) { this.tollN = 0;
       if (this.lives < this.startLives) { this.lives++; this.floatText(e.x - 20, e.y - 40, '🩸 Blutzoll +1 ❤', '#ff6a6a', 16); } else { this.earn(30); this.floatText(e.x - 20, e.y - 40, '🩸 Blutzoll +30', '#ffd84a', 15); }
       this.particles.ring(e.x, e.y, T * 0.9, '#c0182a', 0.5); }
-    this.stats.kills++; this.q('kill'); if (e.type === 'egg') this.stats.eggs = (this.stats.eggs || 0) + 1; if (source && source === this.hero) { this.q('heroKill'); this.goalHit('hero'); } if (this.dmgSrc === 'barrel') this.goalHit('barrel');
+    this.stats.kills++; this.q('kill'); if (e.type === 'egg') this.stats.eggs = (this.stats.eggs || 0) + 1; if (source && source === this.hero) { this.q('heroKill'); this.goalHit('hero'); } if (this.dmgSrc === 'barrel') this.goalHit('barrel'); else if (this.dmgSrc && this.dmgSrc.startsWith('tr:')) this.goalHit('trap');
     Meta.onKill(this, e);
     if (source) source.kills++;
     if (this.meta && !this.demo && !this.selftest) Meta.mstCredit(this, source, e);
@@ -12105,7 +12140,7 @@ class Game {
     if (this.relWrath && !this.demo && this.lives > 0 && this.time >= (this.wrathT || 0)) { this.wrathT = this.time + 25;   // Reliquie „Zorn der Wacht“
       for (const t of this.towers) if (t.cfg.kind !== 'buff' && t.cfg.kind !== 'wall' && !(t.upT > 0)) { t.ovT = Math.max(t.ovT || 0, 5); t.hotT = 0; t.ovFree = true; this.particles.ring(t.x, t.y, T * 0.8, '#ff5a2a', 0.45); }
       this.floatText(W / 2, H * 0.3, '🌋 Zorn der Wacht: Volllast!', '#ff7a4a', 18); this.sfx('boss'); }
-    if (e.wave && e.wave === this.goalW) this.goalHit('clean');
+    if (e.wave && e.wave === this.goalW) { this.goalHit('clean'); if (e.cfg.flying) this.goalHit('air'); }
     this.flash = 0.4;
     this.particles.burst(e.x, e.y, { count: 16, colors: ['#ff4d4d', '#ffd84a'], speed: 140, life: 0.5, size: 2, type: 'spark' });
     this.particles.flash(e.x, e.y, T, '#ff4d4d', 0.3);
@@ -12128,7 +12163,7 @@ class Game {
     this.addScore(CONFIG.score.perWave * w.number);
     this.stats.wavesCleared++; this.q('wave');
     if (w.hard) { this.waveRec(w.number).hard = 1; this.q('hard'); this.stats.hardWaves = (this.stats.hardWaves || 0) + 1; this.addScore(CONFIG.score.perWave * w.number * (CONFIG.hard.score - 1)); }
-    if (w.gl && !w.gl.st) this.goalEnd(w, ['clean', 'nobuild', 'nospc'].includes(w.gl.d.id) && !(w.gl.d.id === 'clean' && this.waveRec(w.number).leaked));
+    if (w.gl && !w.gl.st) this.goalEnd(w, !!w.gl.d.ban && !(w.gl.d.id === 'clean' && this.waveRec(w.number).leaked));
     this.floatText(W / 2, H / 2 + 50, 'WELLE ' + w.number + ' GEHALTEN  ·  +' + bonus, '#ffc350', 20);
     this.sfx('wavedone');
     // Makellos-Serie: Wellen ohne verlorenes Leben hintereinander bringen wachsenden Zusatzbonus (+10 % je Welle, höchstens +50 %)
@@ -12216,7 +12251,7 @@ class Game {
     if (this.zaps.length) this.zaps = this.zaps.filter(z => z.life > 0);
     this.particles.update(dt);
     this.updateDrops(dt); this.updateBeacon(dt); this.updateFlares(dt);
-    this.updateMeteors(dt); this.updatePods(dt); this.updateIon(dt); this.updateRevives(dt);
+    this.updateMeteors(dt); this.updatePods(dt); this.updateIon(dt); this.updateRevives(dt); this.goalTick();
     for (const tx of this.texts) { tx.life -= dt; tx.y -= 24 * dt; }
     this.texts = this.texts.filter(t => t.life > 0);
     if (this.banner) { this.banner.life -= dt; if (this.banner.life <= 0) this.banner = null; }
@@ -20602,6 +20637,10 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     };
     if (this.strike) this.drawStrike(zap, dt);
     if (game.ions && game.ions.length) this.drawIon(game, zap);
+    { const HM = game.halfMarks && game.halfMarks(); if (HM) for (const m of HM) {   // Bonusziel „Halbe Strecke“: glimmende Sperrlinie quer über den Weg
+      const x = this.X(m.x), z = this.Z(m.y), g0 = this.groundH ? this.groundH(x, z) : 0, nx = -Math.sin(m.a), nz = Math.cos(m.a), pu = 0.7 + 0.3 * Math.sin(this.time * 4);
+      for (let i = -3; i <= 3; i++) { const o = i * 0.13; this.addGlow(x + nx * o, g0 + 0.07, z + nz * o, 0.32, 1, 0.62, 0.26, 0.62 * pu); }
+      this.addGlow(x, g0 + 0.08, z, 1.1, 1, 0.5, 0.2, 0.16 * pu); } }
     for (const zp of game.zaps) {
       const k = clamp(zp.life / zp.max, 0, 1);
       if (zp.kind === 'chain') {
