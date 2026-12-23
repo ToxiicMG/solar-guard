@@ -10156,6 +10156,7 @@ const ACHIEVEMENTS = [
   { id: 'wreck6',    icon: '⚙', name: 'Schrottsammler',       desc: 'Räume 6 Kriegswracks (über alle Spiele).', prog: p => [p.stats.wrecks || 0, 6] },
   { id: 'codex20',   icon: '📜', name: 'Chronist',             desc: 'Entdecke 20 Einträge im Kodex.', prog: p => [typeof UI !== 'undefined' && UI.codexData ? UI.codexData().got : 0, 20] },
   { id: 'codexAll',  icon: '📜', name: 'Archivar',             desc: 'Entdecke alle Einträge im Kodex.', stars: 2, prog: p => { const c = typeof UI !== 'undefined' && UI.codexData ? UI.codexData() : { got: 0, all: 1 }; return [c.got, c.all]; } },
+  { id: 'comeback',  icon: '🔥', name: 'Mit dem Rücken zur Wand', desc: 'Gewinne ein Spiel, nachdem das Letzte Aufgebot ausgelöst wurde.', test: (p, g) => !!(g && g.victory && g.lastStand) },
   { id: 'hard5',     icon: '👹', name: 'Wagemut',              desc: 'Halte 5 verstärkte Wellen in einem Spiel.', stars: 2, test: (p, g) => !!g && (g.stats.hardWaves || 0) >= 5 },
   { id: 'maze70',    icon: '🧱', name: 'Labyrinth-Architekt',  desc: 'Zwinge die Bestien auf einer offenen Karte auf einen Weg von 70 Feldern.', test: (p, g) => !!g && g.best.route >= 70 },
   { id: 'endless40', icon: '♾️', name: 'Ausdauer',             desc: 'Erreiche Welle 40 im Endlos-Modus.', prog: p => [p.stats.endless, 40] },
@@ -10472,7 +10473,7 @@ const SaveGame = {
   write(g) {
     if (!this.quiet(g)) return false;
     const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily && !g.weekly ? Meta.today() : null, weekly: g.weekly ? g.daily.week : null, chal: g.chal || null, ct: g.chalTypes && g.chalTypes.length ? g.chalTypes : undefined,
-      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], wr: (g.wrecks || []).map(w => w.gone ? 1 : 0), cont: g.cont || 0,
+      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], ls: g.lastStand ? 1 : 0, wr: (g.wrecks || []).map(w => w.gone ? 1 : 0), cont: g.cont || 0,
       towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined, pd: t.podium ? 1 : undefined })),
       traps: g.traps.map(t => ({ k: t.k, c: t.c, r: t.r, t: Math.round(t.t * 10) / 10, h: t.horiz ? 1 : 0 })),
       hero: g.hero ? { l: g.hero.level, xp: Math.round(g.hero.xp), x: Math.round(g.hero.x), y: Math.round(g.hero.y), k: g.hero.kills, d: Math.round(g.hero.damageDealt) } : null };
@@ -10494,6 +10495,7 @@ const SaveGame = {
     for (const id of d.relics || []) g.applyRelic(id, false);
     if (d.curses && d.curses.length) { g.curses = d.curses.slice(); if (g.curses.includes('air')) g.waveOpts = Object.assign({}, g.waveOpts || {}, { airMul: ((g.waveOpts || {}).airMul || 1) * 1.5 ** g.curseN('air') }); }
     if (d.wr) (g.wrecks || []).forEach((w, i) => { if (d.wr[i]) w.gone = true; });
+    g.lastStand = !!d.ls;
     for (const q of d.towers) {
       if (!g.tcfg[q.type] || !g.map.canBuild(q.c, q.r) || g.towerAt(q.c, q.r)) continue;
       { const w = (g.wrecks || []).find(w => w.c === q.c && w.r === q.r); if (w) w.gone = true; }
@@ -10639,6 +10641,15 @@ class Game {
   }
   nodeAt(c, r) { const n = this.nodes && this.nodes.find(q => q.c === c && q.r === r); return n ? CONFIG.nodes.kinds[n.k] : null; }
   barrelAt(c, r) { return this.barrels && this.barrels.find(b => b.c === c && b.r === r); }
+  /** Letztes Aufgebot: einmal pro Spiel, wenn die Leben knapp werden – alle Türme auf Volllast (ohne Überhitzen), Spezialwaffen sofort geladen */
+  lastStandGo() {
+    this.lastStand = true; const O = CONFIG.over;
+    for (const t of this.towers) if (t.cfg.kind !== 'buff' && t.cfg.kind !== 'wall' && !(t.upT > 0)) { t.ovT = Math.max(t.ovT || 0, O.dur + 3); t.hotT = 0; t.ovFree = true; this.particles.ring(t.x, t.y, T * 0.9, '#ff7a3a', 0.5); }
+    this.spCd = {};
+    this.banner = { text: '🔥 LETZTES AUFGEBOT', sub: 'Der Kern wankt: alle Türme ' + (O.dur + 3) + ' s auf Volllast, Spezialwaffen geladen!', life: 3, max: 3, boss: true };
+    this.shakeIt(6); this.sfx('boss'); this.flash = Math.max(this.flash || 0, 0.6);
+    this.stats.lastStand = 1;
+  }
   wreckAt(c, r) { return !this.selftest && this.wrecks && this.wrecks.find(w => !w.gone && w.c === c && w.r === r); }
   wreckCost() { const C = CONFIG.wrecks.cost; return Math.round(C[0] + C[1] * Math.max(1, this.waveNumber)); }
   /** Kriegswrack antippen: erstes Tippen nennt den Preis, zweites räumt. Darunter: Schrott (Geld, meist mehr als der Preis), Energiezellen (Spezialwaffen geladen), Munitionslager (Türme ringsum auf Volllast ohne Überhitzen) oder selten ein Notvorrat (+1 Leben) */
@@ -11493,6 +11504,7 @@ class Game {
     const lost = e.chief ? CONFIG.chiefLives : e.cfg.lives;
     (this.stats.leakT || (this.stats.leakT = {}))[e.type] = (this.stats.leakT[e.type] || 0) + lost;   // Endboss im Ziel kostet viele Leben
     if (!this.demo) { this.lives = Math.max(0, this.lives - lost); this.waveRec(e.wave ? e.wave.number : this.waveNumber).leaked += lost; }
+    if (!this.demo && !this.selftest && !this.lastStand && this.lives > 0 && this.lives <= Math.max(2, Math.round((this.startLives || 20) * 0.3)) && this.state === 'playing') this.lastStandGo();
     if (e.wave && e.wave === this.goalW) this.goalHit('clean');
     this.flash = 0.4;
     this.particles.burst(e.x, e.y, { count: 16, colors: ['#ff4d4d', '#ffd84a'], speed: 140, life: 0.5, size: 2, type: 'spark' });
@@ -21159,6 +21171,7 @@ const UI = {
       ['👹', 'Verstärkte Wellen', 'In der Wellenvorschau „Verstärken?“ antippen: zähere, gepanzerte Bestien, dafür 1,75-faches Kopfgeld.'],
       ['💰', 'Goldträger', 'Golden leuchtende Bestie: zäher und schneller, bringt aber viel Geld.'],
       ['🔥', 'Volllast', 'Turm antippen, dann „Volllast“: ' + CONFIG.over.dur + ' s deutlich schneller, danach kurz überhitzt und eine Weile Abkühlzeit.'],
+      ['🔥', 'Letztes Aufgebot', 'Einmal pro Spiel, wenn die Leben knapp werden: alle Türme fahren auf Volllast und die Spezialwaffen sind sofort geladen.'],
       ['🏺', 'Reliquien', 'Alle ' + CONFIG.relics.every + ' Wellen eine von drei Reliquien wählen: Boni für den Rest des Spiels.'],
       ['⇅', 'Weiche', 'Auf manchen Karten: Abzweig antippen, dann laufen die Bestien über den anderen Weg.'],
     ].map(([ic, name, txt]) => ({ ok: true, ic, name, txt })), false);
