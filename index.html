@@ -6714,6 +6714,8 @@ const CONFIG = {
       if (n >= sw && (n - sw) % (o.stealthEvery || 3) === 0) g.push({ type: 'stealth', count: 1 + Math.floor((c - sw) / 5), interval: 1.8 });
       const bw = o.burrow || 9;
       if (n >= bw && (n - bw) % 3 === 1) g.push({ type: 'burrower', count: 2 + Math.floor((c - bw) / 5), interval: 1.5 });
+      const lw = o.leap || 13;
+      if (n >= lw && (n - lw) % 3 === 2) g.push({ type: 'leaper', count: 1 + Math.floor((c - lw) / 6), interval: 1.3 });
       const mw = o.mother || 15;
       if (n >= mw && (n - mw) % 4 === 0) g.push({ type: 'broodmother', count: 1 + Math.floor((c - mw) / 12), interval: 4 });
       if (o.jammer && n >= o.jammer && (n - o.jammer) % 3 === 0) g.push({ type: 'jammer', count: 1 + Math.floor((c - o.jammer) / 10), interval: 2.6 });
@@ -6895,6 +6897,8 @@ const CONFIG = {
     stealth:  { name: 'Schleicher', desc: 'Für Türme unsichtbar, bis er nah ist', hp: 120, speed: 1.1, reward: 15, armor: 2, lives: 1, radius: 0.36, color: '#6a7a8a', shape: 'tank', stealth: true },
     burrower: { name: 'Wühler', desc: 'Gräbt sich ein und taucht weiter vorn wieder auf', hp: 95, speed: 1.1, reward: 13, armor: 1, lives: 1, radius: 0.34, color: '#9a7048', shape: 'tank',
                 burrow: { first: 2.2, every: 4.2, dur: 2.0, spd: 1.7 } },
+    leaper:   { name: 'Springer', desc: 'Springt an engen Kurven über die Wegschleife', hp: 55, speed: 1.45, reward: 10, armor: 0, lives: 1, radius: 0.3, color: '#8ac04a', shape: 'dart',
+                leap: { gap: 3.2, min: 6, max: 14, dur: 0.8, crouch: 0.55, h: 1.15, p: 0.85, n: 2 } },   // Sprung: Abstand höchstens gap Felder, spart min bis max Felder Weg, höchstens n Sprünge
     broodmother: { name: 'Brutlegerin', desc: 'Legt unterwegs Brut-Eier ab, aus denen Brütlinge schlüpfen', hp: 300, speed: 0.8, reward: 26, armor: 2, lives: 2, radius: 0.42, color: '#8a3a72', shape: 'splitter',
                 lay: { first: 2.2, every: 3.4 } },
     egg:      { name: 'Brutei', desc: 'Schlüpft nach kurzer Zeit: zwei Brütlinge', hp: 38, speed: 0, reward: 2, armor: 0, lives: 0, radius: 0.3, color: '#5a2a4a', shape: 'egg', hatch: { time: 4.5, n: 2 } },
@@ -6919,6 +6923,7 @@ const CONFIG = {
     gleiter:  { good: 'Fliegt und ist gepanzert: kleine Schüsse prallen ab.', bad: 'Wenig Leben für eine Maschine.', tip: 'Flak macht 2,5-fachen Schaden gegen Flieger, Raketen durchschlagen die Panzerung.' },
     stealth:  { good: 'Türme sehen ihn erst, wenn er nah an einem Turm ist oder getroffen wird.', bad: 'Einmal sichtbar, kämpft er wie jede andere Bestie.', tip: 'Frostfeld, Stampfer und Explosionen machen ihn sichtbar. Türme direkt am Weg entdecken ihn früh.' },
     burrower: { good: 'Gräbt sich alle paar Sekunden ein: unter der Erde ist er für Türme unsichtbar, nimmt keinen Schaden und ist schneller.', bad: 'Oben kämpft er wie eine normale Bestie, Staubspur und Erdhügel verraten ihn.', tip: 'Türme ans Wegende und an Stellen, wo er gerade wieder auftaucht. Frostfeld bremst ihn auch beim Auftauchen.' },
+    leaper:   { good: 'Springt an engen Kurven quer über die Wegschleife und spart sich so ein ganzes Stück Weg (höchstens zweimal).', bad: 'Duckt sich vor dem Sprung: ein leuchtender Bogen zeigt, wohin. Wenig Leben, keine Panzerung.', tip: 'Türme an die Landestellen hinter den Kurven stellen. In der Luft treffen ihn nur Türme, die auch Flieger treffen.' },
     broodmother: { good: 'Zäh und gepanzert; legt alle paar Sekunden ein Brutei auf den Weg.', bad: 'Langsam. Die Eier bewegen sich nicht und sind schwach.', tip: 'Eier zerschießen, bevor sie schlüpfen: Flächenschaden (Kanone, Raketen, Plasma) erwischt sie im Vorbeigehen. Die Mutter selbst mit Railgun oder Laser.' },
     egg:      { good: 'Schlüpft nach 4,5 Sekunden: zwei flinke Brütlinge.', bad: 'Bewegt sich nicht, wenig Leben, pocht kurz vor dem Schlüpfen immer schneller.', tip: 'Ein Turm am Weg hinter der Mutter räumt die Eier ab, bevor sie aufplatzen.' },
   },
@@ -8391,6 +8396,7 @@ const SFX = {
         case 'stasis': if (this.gate(name, 800)) { this.tone('sine', 1320, 660, 0.7, 0.045); this.tone('triangle', 1980, 990, 0.8, 0.025, 0.06); this.tone('sine', 220, 110, 0.9, 0.06); this.burst(0.6, 0.05, 7000, 1500, 'highpass'); } break;   // Zeitbann: gläsernes Abwärtsflirren
         case 'dig': if (this.gate(name, 250)) { this.tone('sine', 110, 38, 0.32, 0.13); this.burst(0.35, 0.15, 700, 90, 'lowpass'); } break;   // Erde bricht auf
         case 'lay': if (this.gate(name, 200)) { this.tone('sine', 190, 70, 0.12, 0.05); this.burst(0.1, 0.05, 900, 200, 'lowpass'); } break;   // feuchtes Plumpsen
+        case 'leap': if (this.gate(name, 250)) { this.burst(0.32, 0.09, 700, 2400, 'bandpass'); this.tone('triangle', 160, 420, 0.22, 0.045); } break;   // Absprung: Fauchen und Zischen nach oben
         case 'hatch': if (this.gate(name, 150)) { this.tone('sine', 320, 95, 0.14, 0.07); this.burst(0.18, 0.12, 1600, 300, 'lowpass'); this.tone('triangle', 900, 1400, 0.06, 0.02, 0.05); } break;   // Platzen, dann kurzes Fiepen
         case 'thunder': this.burst(0.35, 0.22, 2600, 400, 'lowpass', 0.5); this.burst(3.2, 0.3, 420, 40, 'lowpass', 0.6); this.tone('sine', 48, 28, 2.4, 0.14, 0.65); break;
         case 'emp': this.tone('sawtooth', 1800, 60, 0.6, 0.08); this.tone('square', 90, 40, 0.5, 0.1); this.burst(0.5, 0.2, 6000, 500, 'highpass'); this.burst(0.8, 0.15, 900, 100, 'lowpass', 0.05); break;
@@ -8963,6 +8969,7 @@ class Enemy {
         game.addScorch(this.x, this.y, T * 0.42, 0.55, 30); game.sfx('dig', this.x);
         if (this.wave && !this.wave.ambT) { this.wave.ambT = 1; game.floatText(this.x, this.y - 24, '🪨 Hinterhalt!', '#e0b070', 15); game.shakeIt(1.5); } }
     }
+    if (this.cfg.leap && !this.map.open && this.leapUpd(dt, game)) { this.smokeIfDamaged(dt, game); return; }
     let move = this.stunT > 0 ? 0 : this.speed * (1 - this.slow) * dt * (this.dashT > 0 ? 6 : 1) * (this.dug > 0 ? (BU ? BU.spd : 2.4) : 1);
     if (this.stunT > 0) this.stunT -= dt;
     if (this.map.open && !this.flying) { this.moveOpen(move, dt, game); this.smokeIfDamaged(dt, game); return; }
@@ -8998,6 +9005,25 @@ class Enemy {
     }
     const dg = m.distAt(this.tgt.c, this.tgt.r);
     this.traveled = 1e5 - (Math.max(0, dg) * T + Math.hypot((this.tgt.c + 0.5) * T - this.x, (this.tgt.r + 0.5) * T - this.y));
+  }
+  /** Springer: an vorberechneten Stellen (enge Kurven) ducken, dann im Bogen über die Schleife; in der Luft zählt er als Flieger */
+  leapUpd(dt, game) {
+    const LP = this.cfg.leap, J = this.jump;
+    if (J) {
+      if (J.t < 0) { J.t += dt; this.angle = J.ang; if (J.t >= 0) { this.flying = true; game.sfx('leap', this.x); game.particles.burst(this.x, this.y, { count: 8, colors: ['#8a6a48', '#5a4632'], speed: 90, life: 0.45, size: 3, type: 'debris', gravity: 240, drag: 1.6 }); } return true; }
+      J.t += dt; const k = Math.min(1, J.t / LP.dur);
+      this.x = J.a.x + (J.b.x - J.a.x) * k; this.y = J.a.y + (J.b.y - J.a.y) * k; this.jz = Math.sin(k * Math.PI) * T * LP.h; this.angle = J.ang;
+      if (k >= 1) { this.jump = null; this.flying = false; this.jz = 0; this.seg = J.b.seg; this.traveled = J.b.d;
+        game.particles.burst(this.x, this.y, { count: 10, colors: ['#8a6a48', '#5a4632', '#b08a60'], speed: 110, life: 0.5, size: 3, type: 'debris', gravity: 260, drag: 1.5 }); game.particles.smoke(this.x, this.y, 7, 0.45, 2, '#7d6e5c');
+        game.addScorch(this.x, this.y, T * 0.3, 0.4, 30); game.sfx('stomp', this.x); }
+      return true;
+    }
+    if ((this.leaps || 0) >= LP.n || this.stunT > 0 || this.dug > 0 || game.demo) return false;
+    for (const l of game.leapsOf(this.wp || this.map.waypoints)) if (this.traveled >= l.a.d - 2 && this.traveled < l.a.d + T * 0.7 && !(this.usedL || (this.usedL = [])).includes(l)) {
+      this.usedL.push(l);
+      if (Math.random() < LP.p) { this.jump = { a: { x: this.x, y: this.y }, b: l.b, t: -LP.crouch, ang: Math.atan2(l.b.y - this.y, l.b.x - this.x) }; this.leaps = (this.leaps || 0) + 1; return true; }
+    }
+    return false;
   }
   smokeIfDamaged(dt, game) {
     // Beschädigte Bestien qualmen
@@ -10739,6 +10765,21 @@ class Game {
     this.particles.burst(egg.x, egg.y, { count: 16, colors: ['#ff8ae0', '#9dff5a', '#5a2a4a'], speed: 140, life: 0.55, size: 3, type: 'debris', gravity: 260, drag: 1.4 });
     this.particles.ring(egg.x, egg.y, T * 0.7, '#ff8ae0', 0.4);
   }
+  /** Sprungstellen eines Weges für Springer: Punkte, die quer nur wenige Felder auseinanderliegen, dem Weg nach aber weit (je Weg einmal berechnet, höchstens 4, ohne Überlappung) */
+  leapsOf(wp) {
+    const C = this._lpC || (this._lpC = new WeakMap()); if (C.has(wp)) return C.get(wp);
+    const S = []; let d = 0;
+    for (let i = 0; i < wp.length - 1; i++) { const ax = wp[i].x, ay = wp[i].y, bx = wp[i + 1].x, by = wp[i + 1].y, len = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(len / (T * 0.5)));
+      for (let k = 0; k < n; k++) S.push({ x: ax + (bx - ax) * k / n, y: ay + (by - ay) * k / n, d: d + len * k / n, seg: i }); d += len; }
+    const tot = d, LP = CONFIG.enemies.leaper.leap, cand = [], out = [];
+    for (let a = 0; a < S.length; a++) { if (S[a].d < T * 2) continue; let best = null;
+      for (let b = a + 1; b < S.length; b++) { const sk = S[b].d - S[a].d; if (sk < LP.min * T || sk > LP.max * T || tot - S[b].d < T * 5) continue;
+        if (Math.hypot(S[b].x - S[a].x, S[b].y - S[a].y) > LP.gap * T) continue; if (!best || sk > best.sk) best = { a: S[a], b: S[b], sk }; }
+      if (best) cand.push(best); }
+    cand.sort((p, q) => q.sk - p.sk);
+    for (const c of cand) if (out.length < 4 && !out.some(o => !(c.b.d < o.a.d - T || c.a.d > o.b.d + T))) out.push(c);
+    out.sort((p, q) => p.a.d - q.a.d); C.set(wp, out); return out;
+  }
   /** Brutkapsel beladen: die erste Bestie eines Rudels bestimmt Weg und Landepunkt (35–65 % der Strecke), die übrigen steigen mit ein */
   podLoad(e, wave, k) {
     const P = this.pods || (this.pods = []);
@@ -11924,7 +11965,7 @@ class Game {
     if (!this.demo) { c.save(); c.font = '700 ' + clamp(Math.round(tp * 0.2), 9, 12) + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.lineWidth = 3; c.strokeStyle = 'rgba(6,8,12,0.85)';
       const used = [];
       for (const e of this.enemies) { if (!e.eName || !e.alive || e.dug > 0 || e.boss) continue; const D = CONFIG.elite.kinds[e.elite]; if (!D) continue;
-        const p = R3D.project(e.x + (e.lx || 0), e.y + (e.ly || 0), enemyZ(e) + e.radius * 1.5 + 8), nm = e.eName.split(',')[0], hw = c.measureText(nm).width / 2 + 3;
+        const p = R3D.project(e.x + (e.lx || 0), e.y + (e.ly || 0), enemyZ(e) + (e.jz || 0) + e.radius * 1.5 + 8), nm = e.eName.split(',')[0], hw = c.measureText(nm).width / 2 + 3;
         let y = p.y - 7; for (let k = 0; k < 4 && used.some(u => Math.abs(u[0] - p.x) < u[2] + hw && Math.abs(u[1] - y) < 12); k++) y -= 12;   // dicht beieinander: Namen stapeln statt übereinander schreiben
         used.push([p.x, y, hw]);
         c.fillStyle = 'rgb(' + D.color.map(v => Math.round(150 + v * 105)).join(',') + ')'; c.strokeText(nm, p.x, y); c.fillText(nm, p.x, y); }
@@ -11932,7 +11973,7 @@ class Game {
     // Lebensbalken über beschädigten Gegnern
     for (const e of this.enemies) {
       if (e.hp >= e.maxHp || e.boss || e.dug > 0) continue;
-      const p = R3D.project(e.x + (e.lx || 0), e.y + (e.ly || 0), enemyZ(e) + e.radius * 1.5 + 8);
+      const p = R3D.project(e.x + (e.lx || 0), e.y + (e.ly || 0), enemyZ(e) + (e.jz || 0) + e.radius * 1.5 + 8);
       const w = clamp(e.radius / T * tp * 1.8, 20, 64), h = clamp(Math.round(tp * 0.075), 4, 7), x = p.x - w / 2, y = p.y - h / 2;   // nah rangezoomt: schlanke Balken statt Klötze
       const f = clamp(e.hp / e.maxHp, 0, 1), fs = clamp(e.hpShown / e.maxHp, 0, 1);
       c.fillStyle = 'rgba(8,10,14,0.75)'; rr(c, x - 1.5, y - 1.5, w + 3, h + 3, 3); c.fill();
@@ -13086,6 +13127,7 @@ const R3D = {
     shield:   { glb: 'sg_monster_shield',   size: 1.02, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 6,  amp: 0.26, glow: 1.8 },
     boss:     { glb: 'sg_monster_standard', size: 1.85, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 4,  amp: 0.22, glow: 2.6, tint: ['#4a0a06', 0.3] },
     healer:   { glb: 'sg_monster_healer',   size: 0.74, yaw: Math.PI / 2, y: 0.3,  mon: 'jelly', gait: 3,  amp: 0.1,  glow: 1.4 },
+    leaper:   { glb: 'sg_monster_fast',     size: 1.0,  yaw: Math.PI,     y: 0,    mon: 'walk',  gait: 11, amp: 0.36, glow: 1.8, tint: ['#24400c', 0.38], rim: '#b8ff5a' },
     burrower: { glb: 'sg_monster_tank',     size: 0.9,  yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 8,  amp: 0.3,  glow: 1.4, tint: ['#4a3018', 0.4] },
     broodmother: { glb: 'sg_monster_splitter', size: 1.1, yaw: 0,         y: 0,    mon: 'walk',  gait: 4,  amp: 0.2,  glow: 2.2, tint: ['#3a0a34', 0.45], rim: '#ff6ad0' },
     stealth:  { glb: 'sg_monster_stealth',  size: 0.98, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 11, amp: 0.28, glow: 2.0 },
@@ -19603,6 +19645,16 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
             if (e.dug > 0) { const dc = this._digC || (this._digC = new THREE.Color('#6e5a44'));
               this.addSmoke(this.X(e.x), 0.12, this.Z(e.y), 0.55, dc, 0.55); this.addSmoke(this.X(e.x) - Math.cos(e.angle) * 0.3, 0.1, this.Z(e.y) - Math.sin(e.angle) * 0.3, 0.45, dc, 0.35);
               if (!game.paused && Math.random() < dt * 12) game.particles.burst(e.x, e.y, { count: 1, colors: ['#6b5a48', '#8a6a48'], speed: 50, life: 0.45, size: 3, type: 'debris', gravity: 240, drag: 1.5 }); } }
+        }
+        if (e.jump) {   // Springer: ducken (leuchtender Bogen zeigt das Ziel), dann im Bogen durch die Luft
+          const J = e.jump, LP = e.cfg.leap;
+          if (J.t < 0) { const q = 1 + J.t / LP.crouch; y -= 0.07 * q; rx = 0; rz = 0.22 * q;
+            const ax = this.X(J.a.x), az = this.Z(J.a.y), bx = this.X(J.b.x), bz = this.Z(J.b.y);
+            const P = (k) => [ax + (bx - ax) * k, 0.25 + Math.sin(k * Math.PI) * LP.h, az + (bz - az) * k], sh = (this.time * 2.5) % 1;
+            for (let i = 0; i < 20; i++) { if (i % 2) continue; const k0 = (i + sh) / 20, k1 = Math.min(1, (i + 1 + sh) / 20), A = P(k0), B = P(k1); this.addLine(A[0], A[1], A[2], B[0], B[1], B[2], 0.8, 1.6, 0.35, 0.35 + 0.6 * q); }   // laufende Strichlinie
+            for (let i = 1; i < 10; i++) { const A = P(i / 10); this.addGlow(A[0], A[1], A[2], 0.13, 0.7, 1, 0.3, 0.25 + 0.5 * q); }
+            this.addGlow(bx, 0.06, bz, 0.9, 0.7, 1, 0.3, 0.2 + 0.35 * q); }
+          else { y += (e.jz || 0) / T; rz = -0.5 + Math.min(1, J.t / LP.dur) * 0.9; rx = 0; }
         }
         if (e.tun && !e.flying && e.traveled < T * 0.9 && !e.parent) { const k = Math.max(0, e.traveled / (T * 0.9)); y -= (1 - k) * (1 - k) * 0.55; rz += (1 - k) * 0.5; }   // klettert aus dem Tunnel: taucht schräg nach oben aus dem Schlund auf
         const ox = this.X(e.x) - Math.sin(e.angle) * o.lane, oz = this.Z(e.y) + Math.cos(e.angle) * o.lane;
