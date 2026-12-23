@@ -7141,7 +7141,7 @@ const CONFIG = {
        damage wächst mit der Welle wie bei den Spezialwaffen, time = Haltbarkeit in Kampfsekunden, max = gleichzeitig auf der Karte */
     mine:    { trap: true, icon: '💣', name: 'Mine', key: 'J', color: '#ff5a3a', role: 'Explodiert bei Kontakt', cost: 60, cooldown: 3, radius: 1.0, damage: 75, max: 6,
                desc: 'Auf den Weg legen: explodiert, sobald eine Bodenbestie darüberfährt, und trifft alle Bodenbestien im Umkreis. Hält nur einmal.' },
-    oil:     { trap: true, icon: '🛢', name: 'Ölfleck', key: 'K', color: '#c9a64a', role: 'Bremst stark', cost: 70, cooldown: 3, radius: 0.8, slow: 0.55, time: 40, max: 4,
+    oil:     { trap: true, icon: '🛢', name: 'Ölfleck', key: 'K', color: '#c9a64a', role: 'Bremst stark', cost: 70, cooldown: 3, radius: 0.8, slow: 0.55, time: 40, max: 4, burn: 5, fireDps: 20,
                desc: 'Rutschiger Ölfleck auf dem Weg: Bodenbestien darauf sind 55 % langsamer (Bosse die Hälfte). Trocknet nach 40 s Kampf.' },
     fence:   { trap: true, icon: '🔌', name: 'Elektrozaun', key: 'G', color: '#7ad8ff', role: 'Strom + Lähmung', cost: 110, cooldown: 3, radius: 0.65, damage: 16, stun: 0.5, time: 30, max: 4,
                desc: 'Quer über den Weg: Stromschläge (Schaden pro Sekunde) für alle Bodenbestien darin und alle 1,5 s eine kurze Lähmung. Hält 30 s Kampf.' },
@@ -8426,6 +8426,7 @@ const SFX = {
         case 'dig': if (this.gate(name, 250)) { this.tone('sine', 110, 38, 0.32, 0.13); this.burst(0.35, 0.15, 700, 90, 'lowpass'); } break;   // Erde bricht auf
         case 'lay': if (this.gate(name, 200)) { this.tone('sine', 190, 70, 0.12, 0.05); this.burst(0.1, 0.05, 900, 200, 'lowpass'); } break;   // feuchtes Plumpsen
         case 'leap': if (this.gate(name, 250)) { this.burst(0.32, 0.09, 700, 2400, 'bandpass'); this.tone('triangle', 160, 420, 0.22, 0.045); } break;   // Absprung: Fauchen und Zischen nach oben
+        case 'ignite': if (this.gate(name, 200)) { this.burst(0.7, 0.14, 250, 2200, 'bandpass'); this.tone('sine', 70, 40, 0.5, 0.1); this.burst(1.2, 0.05, 900, 500, 'lowpass', 0.3); } break;   // Wusch, dann Prasseln
         case 'gulp': if (this.gate(name, 220)) { this.tone('sine', 180, 60, 0.22, 0.1); this.burst(0.2, 0.1, 500, 120, 'lowpass'); this.tone('sine', 90, 50, 0.18, 0.08, 0.12); } break;   // Schlucken
         case 'hatch': if (this.gate(name, 150)) { this.tone('sine', 320, 95, 0.14, 0.07); this.burst(0.18, 0.12, 1600, 300, 'lowpass'); this.tone('triangle', 900, 1400, 0.06, 0.02, 0.05); } break;   // Platzen, dann kurzes Fiepen
         case 'thunder': this.burst(0.35, 0.22, 2600, 400, 'lowpass', 0.5); this.burst(3.2, 0.3, 420, 40, 'lowpass', 0.6); this.tone('sine', 48, 28, 2.4, 0.14, 0.65); break;
@@ -8930,7 +8931,7 @@ class Enemy {
     if (this.cact.includes('rage') && Math.random() < dt * 10) game.particles.burst(this.x, this.y, { count: 1, colors: [D.color, '#ffd04a'], speed: 50, life: 0.5, size: 3, type: 'glow', z: enemyZ(this) });
   }
   update(dt, game) {
-    if (this.gulpT > 0) this.gulpT -= dt; if (this.eatT > 0) this.eatT -= dt;
+    if (this.gulpT > 0) this.gulpT -= dt; if (this.eatT > 0) this.eatT -= dt; if (this.crackT > 0) this.crackT -= dt;
     if (this.chief) this.chiefUpdate(dt, game);
     else if (this.bdef) this.bossUpdate(dt, game);
     if (this.burnT > 0) { this.burnT -= dt; this.takeDamage(this.burn * dt, true, this.burnSrc, game); if (!this.alive) return; }
@@ -9107,9 +9108,11 @@ class Enemy {
       if (game.time - (game.critFT || -9) > 0.35 && !game.demo) { game.critFT = game.time; game.floatText(this.x + 8, this.y - 22, 'KRITISCH', '#ff5a3a', 13);
         game.particles.burst(this.x, this.y, { count: 6, colors: ['#ff3a2a', '#ffd0a0', '#ffffff'], speed: 170, life: 0.22, size: 1.8, type: 'spark', z: enemyZ(this) }); }
     }
-    let dmg = amount;
-    if (!ignoreArmor && this.armor > 0) {
-      dmg = Math.max(amount * 0.25, amount - this.armor);
+    const crk = this.crackT > 0 && source instanceof Tower && source.type !== 'pulse';   // Kombo Panzerbruch
+    if (crk) { amount *= 1.15; if (!game.demo) game.combo('crack', this.x, this.y); }
+    let dmg = amount; const arm = crk ? Math.max(0, this.armor - 3) : this.armor;
+    if (!ignoreArmor && arm > 0) {
+      dmg = Math.max(amount * 0.25, amount - arm);
       // Panzerung schluckt den Großteil: Querschläger-Funken zeigen, dass hier stärkere Waffen nötig sind
       if (dmg < amount * 0.6 && !(this.pingCd > 0) && !game.demo) { this.pingCd = 0.18; game.particles.burst(this.x, this.y, { count: 4, colors: ['#ffffff', '#ffe6a8', '#bfe4ff'], speed: 150, life: 0.2, size: 1.5, type: 'spark', z: enemyZ(this) * 1.15 }); }
     }
@@ -9630,6 +9633,7 @@ class Tower {
           for (const e of game.enemies) {
             if (!e.alive || dist2(this.x, this.y, e.x, e.y) > (range + e.radius * 0.5) ** 2) continue;
             e.takeDamage(dmg + e.maxHp * (e.boss || e.chief ? 0.0012 : 0.003) * this.dm, false, this, game);
+            if (e.alive) e.crackT = 2.5;   // Kombo Panzerbruch: erschüttert, andere Türme treffen besser
             if (e.alive && !e.flying && !e.boss) e.applySlow(s.stun ? 0.6 : 0.5, s.stun || 0.8);
           }
           const P = game.particles;
@@ -9655,8 +9659,9 @@ class Tower {
           this.heat = Math.min(this.cfg.maxHeat, this.heat + s.ramp * dt);
           this.flash = (this.heat - 1) / (this.cfg.maxHeat - 1) * 0.5 + 0.5;
           this.aimAt(t, dt, true);
-          const bd = s.damage * this.dm * this.heat * dt;
-          t.takeDamage(bd + (s.pct || 0) * t.maxHp * (t.boss ? 0.5 : 1) * this.dm * this.heat * dt, true, this, game);
+          const lens = t.burnT > 0 ? 1.4 : 1, bd = s.damage * this.dm * this.heat * dt * lens;   // Kombo Brennglas: brennende Bestien
+          if (lens > 1) game.combo('lens', t.x, t.y);
+          t.takeDamage(bd + (s.pct || 0) * t.maxHp * (t.boss ? 0.5 : 1) * this.dm * this.heat * dt * lens, true, this, game);
           // Durchschlag: der Strahl brennt auch durch Bodenbestien, die auf der Linie zum Ziel stehen
           if (this.cfg.pierce && !t.flying) {
             const ax = this.x, ay = this.y, dx = t.x - ax, dy = t.y - ay, L2 = dx * dx + dy * dy || 1;
@@ -9674,7 +9679,7 @@ class Tower {
               this.arcT = 1.2;
               const pts = [{ x: t.x, y: t.y, z: enemyZ(t) }], near = game.enemies.filter(e => e.alive && e !== t && dist2(t.x, t.y, e.x, e.y) < (T * 1.8) ** 2).sort((a, b) => dist2(t.x, t.y, a.x, a.y) - dist2(t.x, t.y, b.x, b.y)).slice(0, 2);
               for (const e of near) { e.takeDamage(s.damage * this.dm * 1.4, true, this, game); pts.push({ x: e.x, y: e.y, z: enemyZ(e) }); }
-              if (near.length) { game.zaps.push({ kind: 'chain', pts, life: 0.16, max: 0.16, seed: Math.random() * 1000 }); game.sfx('tesla', this.x); }
+              if (near.length) { game.zaps.push({ kind: 'chain', pts, life: 0.16, max: 0.16, seed: Math.random() * 1000 }); game.sfx('tesla', this.x); game.combo('chainl', t.x, t.y); }
             }
           }
           if (Math.random() < dt * 24) game.particles.burst(t.x, t.y, { count: 1, colors: ['#ffffff', '#ff8fd0', '#ff3fa4'], speed: 90, life: 0.3, size: 2, type: 'spark', z: enemyZ(t) });
@@ -9736,6 +9741,7 @@ class Tower {
       cur.takeDamage(dmg, false, this, game);
       game.particles.burst(cur.x, cur.y, { count: 4, colors: ['#ffffff', '#d9c2ff', '#b583ff'], speed: 90, life: 0.25, size: 1.6, type: 'spark', z: enemyZ(cur) });
       if (!(cur.slow > 0)) dmg *= this.cfg.falloff;   // Kombo Supraleiter: auf gebremsten Bestien keine Abschwächung
+      else if (j < s.chains - 1) game.combo('supra', cur.x, cur.y);
       let next = null, bd = (s.jump * T) ** 2;
       for (const e of game.enemies) { if (!e.alive || hit.has(e)) continue; const d = dist2(cur.x, cur.y, e.x, e.y); if (d < bd) { bd = d; next = e; } }
       cur = next;
@@ -9896,7 +9902,7 @@ class Projectile {
           // Kombo Thermoschock: gebremste (vereiste) Bestie zerspringt fast – +60 % Schaden
           e.takeDamage(this.damage * 0.6, true, this.source, game);
           game.particles.burst(e.x, e.y, { count: 8, colors: ['#ffffff', '#bff4ff', '#7dfcff'], speed: 130, life: 0.45, size: 2.2, type: 'spark', z: enemyZ(e) });
-          if (!game._comboT || game.time - game._comboT > 2.5) { game._comboT = game.time; game.floatText(e.x, e.y - 18, 'Thermoschock!', '#9ff0ff', 13); }
+          game.combo('thermo', e.x, e.y);
         }
         e.takeDamage(this.damage * (e.flying && this.airBonus ? this.airBonus : 1), !!this.pierce, this.source, game);
         if (this.burn && e.alive) { e.burn = Math.max(e.burn || 0, this.burn); e.burnT = Math.max(e.burnT || 0, this.burnTime); e.burnSrc = this.source; }
@@ -10162,6 +10168,15 @@ function pickBoss(game, number, k) {
   return pool[((base + k) % pool.length + pool.length) % pool.length];
 }
 /** Elite-Bestien tragen einen Namen (Rostfang, der Unbeugsame …): zwei Silben aus Schlacke und Biss, dazu ein Beiname nach ihrer Eigenschaft */
+/** Turm-Kombos: [Symbol, Name, Erklärung, Farbe, leise] – leise = keine Einblendung (eigener sichtbarer Effekt), zählt aber für den Erfolg */
+const COMBOS = {
+  thermo: ['❄️', 'Thermoschock', 'Plasma trifft gebremste Bestien (Frostfeld, Stampfer): +60 % Schaden.', '#9ff0ff'],
+  crack:  ['🔨', 'Panzerbruch', 'Der Stampfer erschüttert Bestien 2,5 s lang: 3 Panzerung weniger und +15 % Schaden durch alle anderen Türme.', '#ffb070'],
+  oil:    ['🔥', 'Ölbrand', 'Explosionen, Plasma oder eine brennende Bestie entzünden einen Ölfleck: 5 s Flammenteppich, alles darauf brennt.', '#ff9a3a'],
+  lens:   ['🔆', 'Brennglas', 'Der Laser brennt brennende Bestien (Plasma, Ölbrand) 40 % stärker.', '#ff8fd0'],
+  chainl: ['⚡', 'Kettenlaser', 'Laser im Umkreis eines Verstärkers schlagen Kettenblitze.', '#d9c2ff', true],
+  supra:  ['⚡', 'Supraleiter', 'Der Blitz der Blitzspule schwächt sich auf gebremsten Bestien nicht ab.', '#b583ff', true],
+};
 function eliteName(k) {
   const A = ['Rost', 'Schlack', 'Glut', 'Asch', 'Eisen', 'Ruß', 'Dorn', 'Grind', 'Narben', 'Fäul', 'Splitter', 'Brand', 'Zunder', 'Schorf', 'Kratz', 'Gift'],
     B = ['fang', 'zahn', 'maul', 'klaue', 'schlund', 'horn', 'rücken', 'borste', 'stachel', 'kiefer', 'pranke', 'balg'],
@@ -10265,6 +10280,7 @@ const ACHIEVEMENTS = [
   { id: 'gold30',    icon: '💰', name: 'Schatzjäger',          desc: 'Erlege insgesamt 30 Goldträger.', stars: 2, prog: p => [Math.min(30, p.stats.goldKills || 0), 30] },
   { id: 'relic5',    icon: '🏺', name: 'Reliquienhüter',       desc: 'Sammle 5 Reliquien in einem einzigen Spiel.', test: (p, g) => !!g && (g.relics || []).length >= 5 },
   { id: 'legend',    icon: '🏺', name: 'Legendenfund',         desc: 'Wähle eine legendäre (violette) Reliquie.', test: (p, g) => !!g && (g.relics || []).some(id => { const r = CONFIG.relics.list.find(x => x.id === id); return r && r.w < 6; }) },
+  { id: 'combos',    icon: '🔗', name: 'Kombinierer',          desc: 'Löse in einem Spiel vier verschiedene Turm-Kombos aus.', test: (p, g) => !!g && Object.keys(g.stats.cmb || {}).length >= 4 },
   { id: 'feast',     icon: '🥩', name: 'Schlachtfest',         desc: 'Erlege einen vollgefressenen Aasschlinger.', test: (p, g) => !!g && !!g.stats.fatKill },
   { id: 'skeet',     icon: '🎯', name: 'Tontaubenschütze',     desc: 'Hol einen Springer mitten im Sprung vom Himmel.', test: (p, g) => !!g && !!g.stats.leapKill },
   { id: 'vet3',      icon: '🎖️', name: 'Lebende Legende',      desc: 'Bringe einen Turm in einem Spiel auf den Veteranen-Rang Legende (180 Abschüsse).', test: (p, g) => !!g && g.towers.some(t => (t.vet || 0) >= 3) },
@@ -11217,11 +11233,14 @@ class Game {
         }
         continue;
       }
-      if (fight) tr.t -= dt;
+      if (tr.fire > 0) { tr.fire -= dt; if (tr.fire <= 0) { tr.dead = true; this.particles.smoke(tr.x, tr.y, 8, 0.7, 6, '#2a2624'); this.particles.smoke(tr.x + 6, tr.y - 4, 6, 0.5, 6, '#3a3430'); continue; } }   // Ölbrand: brennt aus
+      else if (fight) tr.t -= dt;
       if (tr.t <= 0) { tr.dead = true; this.particles.smoke(tr.x, tr.y, 6, 0.6); continue; }
       for (const e of this.enemies) {
         if (!e.alive || e.flying || dist2(e.x, e.y, tr.x, tr.y) > (R + e.radius * 0.3) ** 2) continue;
-        if (tr.k === 'oil') e.applySlow(S.slow * (e.boss ? 0.5 : 1), 0.3);
+        if (tr.k === 'oil') { e.applySlow(S.slow * (e.boss ? 0.5 : 1), 0.3);
+          if (tr.fire > 0) { e.burn = Math.max(e.burn || 0, this.specialDamage(S.fireDps || 20)); e.burnT = Math.max(e.burnT || 0, 1.6); }   // Flammenteppich
+          else if (e.burnT > 0 && e.alive) this.igniteOil(tr); }   // brennende Bestie läuft hinein
         else if (tr.k === 'fence') {
           e.takeDamage(this.specialDamage(S.damage) * dt, true, null, this);
           e.fenceT = (e.fenceT || 0) - dt;
@@ -11332,7 +11351,7 @@ class Game {
     if (this.scorches.length > 64) this.scorches.shift();
   }
   explosion(x, y, radius, big) {
-    const p = this.particles;
+    const p = this.particles; this.igniteNear(x, y, radius);
     this.addScorch(x, y, radius * (big ? 0.6 : 0.42), big ? 0.6 : 0.32, big ? 40 : 20);
     p.flash(x, y, radius * (big ? 2.5 : 1.6), '#ffb347', big ? 0.4 : 0.2);
     p.flash(x, y, radius * 0.8, '#ffffff', 0.1);
@@ -11464,6 +11483,20 @@ class Game {
     if (!this.demo && !this.selftest && (e.chief || (type === 'boss' && (!this.bossSeen || e.newKind))) && typeof R3D !== 'undefined' && R3D.ok) { if (type === 'boss') this.bossSeen = true; R3D.bossCam = { e, t: 0, dur: 2.6 }; this.slowmo = Math.max(this.slowmo || 0, 1.5); }
     this.particles.burst(e.x + 10, e.y, { count: 4, colors: ['#ff6a3d', '#ffb347'], speed: 60, life: 0.4, size: 2, type: 'spark' });
   }
+  /** Turm-Kombo ausgelöst: Einblendung (je Kombo höchstens alle 6 s), beim allerersten Mal eine Erklärung, zählt für „Kombinierer“ */
+  combo(id, x, y) {
+    if (this.demo || this.selftest) return; const D = COMBOS[id], S = this.stats.cmb || (this.stats.cmb = {}), C = this._cmb || (this._cmb = {});
+    if (!S[id]) { S[id] = 1; Lexicon.mark('combo:' + id); if (!D[4]) Lexicon.hint('combo_' + id, D[0], 'Kombo: ' + D[1], D[2]); if (Object.keys(S).length >= 4) Meta.check(this); }
+    if (!D[4] && this.time - (C[id] ?? -9) > 6) { C[id] = this.time; this.floatText(x, y - 18, D[1] + '!', D[3], 13); }
+  }
+  /** Ölbrand: Ölfleck fängt Feuer, brennt ein paar Sekunden und ist danach aufgezehrt */
+  igniteOil(tr) {
+    if (tr.fire > 0 || tr.dead) return; tr.fire = SPC.oil.burn || 5; tr.fire0 = tr.fire;
+    const P = this.particles; P.flash(tr.x, tr.y, T * 1.6, '#ff8a2a', 0.35); P.ring(tr.x, tr.y, T * 0.9, '#ffb347', 0.4); P.fire(tr.x, tr.y, T * 0.7, 10);
+    this.addScorch(tr.x, tr.y, T * 0.5, 0.55, 30); this.sfx('ignite', tr.x); this.combo('oil', tr.x, tr.y);
+  }
+  /** Explosion in der Nähe eines Ölflecks: entzündet ihn */
+  igniteNear(x, y, r) { if (!this.traps || !this.traps.length) return; for (const tr of this.traps) if (tr.k === 'oil' && !(tr.fire > 0) && dist2(x, y, tr.x, tr.y) <= (r + SPC.oil.radius * T * 0.8) ** 2) this.igniteOil(tr); }
   /** Aasschlinger in der Nähe frisst die gefallene Bestie: mehr Leben (auch geheilt), wächst, wird träger, später gepanzert */
   devour(d) {
     let best = null, bd = Infinity;
@@ -19631,6 +19664,16 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       } else if (tr.k === 'oil') {
         const f = 0.72 + 0.28 * Math.min(1, life * 1.6); o.puddle.scale.set(f, f, 1); o.mat.opacity = 0.55 + 0.4 * Math.min(1, life * 3);
         o.puddle.rotation.z = tr.seed * 6;
+        if (tr.fire > 0) {   // Ölbrand: Flammenteppich, Öl verkohlt, flackerndes Licht
+          const q = tr.fire / (tr.fire0 || 5), k = Math.min(1, (1 - q) * 6) * Math.min(1, q * 3), fl = 0.8 + 0.2 * Math.sin(time * 19 + tr.seed * 7) * Math.sin(time * 7.3);
+          if (!o.charred) { o.charred = true; o.mat.color.set('#5a4030'); o.mat.iridescence = 0.15; }
+          o.mat.color.setRGB(0.35 * q + 0.08, 0.25 * q + 0.06, 0.2 * q + 0.05);
+          this.addGlow(x, 0.05, z, 1.5, 1, 0.42, 0.1, 0.42 * k * fl); this.addGlow(x, 0.35, z, 0.9, 1, 0.6, 0.2, 0.3 * k * fl);
+          if (Math.random() < 0.35) this.light(x, 0.5, z, '#ff7a2a', 2.6 * k, 0);
+          if (!game.paused && game.particles.list.length < 520 && Math.random() < dt * 18 * k) { const a = Math.random() * TAU, rr = Math.random() * T * 0.42;
+            game.particles.fire(tr.x + Math.cos(a) * rr, tr.y + Math.sin(a) * rr, T * (0.22 + Math.random() * 0.14), 1, 3); }
+          if (!game.paused && Math.random() < dt * 3 * k) game.particles.smoke(tr.x + (Math.random() - 0.5) * T * 0.6, tr.y + (Math.random() - 0.5) * T * 0.6, 7, 0.45, T * 0.5, '#2a2422', 1.4, 1.3);
+        }
       } else if (tr.k === 'fence') {
         const zap = game.enemies.some(e => e.alive && !e.flying && dist2(e.x, e.y, tr.x, tr.y) < (SPC.fence.radius * T + e.radius * 0.3) ** 2);
         const fl = Math.random() < (zap ? 0.5 : 0.06) ? 2.2 : 1;
@@ -19735,6 +19778,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
             e.feed = e.feed.filter(f => f.t > 0);
           }
         }
+        if (e.crackT > 0 && !e.flying) { const q = Math.min(1, e.crackT / 0.6); this.addGlow(this.X(e.x), 0.04, this.Z(e.y), 0.5 + e.radius / T, 1, 0.5, 0.15, 0.14 * q);
+          if (!game.paused && Math.random() < dt * 5 * q) game.particles.burst(e.x + (Math.random() - 0.5) * e.radius, e.y + (Math.random() - 0.5) * e.radius, { count: 1, colors: ['#ffb070', '#ff7a2a'], speed: 30, life: 0.35, size: 1.6, type: 'spark', z: enemyZ(e) * 0.6 }); }   // Panzerbruch: glühende Risse
         if (e.frenzy) { const q = 0.6 + 0.4 * Math.sin(this.time * 14 + e.phase); this.addGlow(this.X(e.x), 0.08, this.Z(e.y), 0.55 + e.radius / T, 1, 0.12, 0.05, 0.22 * q); this.addGlow(this.X(e.x) + Math.cos(e.angle) * 0.18, enemyZ(e) / T + 0.1, this.Z(e.y) + Math.sin(e.angle) * 0.18, 0.22, 1, 0.15, 0.05, 0.6 * q); }   // Raserei: rot pulsierender Schein, glühende Augen
         if (e.jump) {   // Springer: ducken (leuchtender Bogen zeigt das Ziel), dann im Bogen durch die Luft
           const J = e.jump, LP = J.LP || e.cfg.leap;
@@ -21000,12 +21045,12 @@ function towerNotesBase(type) {
   if (c.kind === 'missile') return ['Zielsuchend, kleine Explosion', '+50 % Schaden gegen Flieger'];
   if (c.kind === 'rail') return ['Durchschlägt alle Gegner in einer Linie', 'Ignoriert Panzerung', '🎯 Braucht freie Schusslinie: schießt nicht durch andere Türme (außer auf einem 🏛 Podium)'];
   if (type === 'flak') return ['Schießt nur auf Flieger', '2,5× Schaden gegen Flieger (Wert oben schon eingerechnet)'];
-  if (type === 'pulse') return ['Trifft alle Bestien im Umkreis gleichzeitig, auch Flieger', 'Erschütterung: zusätzlich 0,3 % der Lebenspunkte je Stampfer (Bosse 0,12 %) – bleibt in späten Wellen stark', 'Bodenbestien stolpern: 0,8 s lang halb so schnell', 'Am besten an Kurven und Kreuzungen, wo sich Bestien stauen'];
-  if (type === 'plasma') return ['Ignoriert Panzerung, setzt Bestien in Brand', 'Trifft keine Flieger', '🔗 Kombo Thermoschock: gebremste Bestien (Frostfeld, Stampfer) nehmen +60 % Schaden'];
+  if (type === 'pulse') return ['🔗 Kombo Panzerbruch: erschütterte Bestien haben 2,5 s lang 3 Panzerung weniger und nehmen +15 % Schaden von allen anderen Türmen', 'Trifft alle Bestien im Umkreis gleichzeitig, auch Flieger', 'Erschütterung: zusätzlich 0,3 % der Lebenspunkte je Stampfer (Bosse 0,12 %) – bleibt in späten Wellen stark', 'Bodenbestien stolpern: 0,8 s lang halb so schnell', 'Am besten an Kurven und Kreuzungen, wo sich Bestien stauen'];
+  if (type === 'plasma') return ['Ignoriert Panzerung, setzt Bestien in Brand', 'Trifft keine Flieger', '🔗 Kombo Thermoschock: gebremste Bestien (Frostfeld, Stampfer) nehmen +60 % Schaden', '🔗 Kombo Ölbrand: Plasma entzündet Ölflecken (wie jede Explosion) – 5 s Flammenteppich'];
   if (!c.canHitFlying) n.push(c.kind === 'aura' ? 'Wirkt nicht auf Flieger' : 'Trifft keine Flieger');
   if (c.kind === 'beam' || c.kind === 'aura') n.push('Ignoriert Panzerung');
   if (type === 'frost') n.push('🔗 Kombo: Plasma und Blitzspule wirken auf gebremste Bestien stärker');
-  if (type === 'laser') { n.push('⚡ Durchschlag: Bestien in der Strahllinie bekommen 45 % des Schadens ab'); n.push('🔥 Brennt sich durch: zusätzlich ' + c.levels.map(l => String(+(l.pct * 100).toFixed(1)).replace('.', ',')).join(' / ') + ' % der Lebenspunkte des Ziels pro Sekunde (mal Hitze, je Stufe) – bleibt auch in hohen Wellen stark'); n.push('🔗 Kombo Kettenlaser: mit Verstärker springen Blitze auf Nachbarn über'); }
+  if (type === 'laser') { n.push('🔗 Kombo Brennglas: brennende Bestien (Plasma, Ölbrand) nehmen 40 % mehr Laserschaden'); n.push('⚡ Durchschlag: Bestien in der Strahllinie bekommen 45 % des Schadens ab'); n.push('🔥 Brennt sich durch: zusätzlich ' + c.levels.map(l => String(+(l.pct * 100).toFixed(1)).replace('.', ',')).join(' / ') + ' % der Lebenspunkte des Ziels pro Sekunde (mal Hitze, je Stufe) – bleibt auch in hohen Wellen stark'); n.push('🔗 Kombo Kettenlaser: mit Verstärker springen Blitze auf Nachbarn über'); }
   if (type === 'laser' || type === 'blaster' || type === 'rail') n.push('🎯 Braucht freie Schusslinie: schießt nicht durch andere Türme (außer auf einem 🏛 Podium)');
   return n;
 }
