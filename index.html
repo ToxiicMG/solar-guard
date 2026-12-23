@@ -6953,6 +6953,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 2, items: [
+    { v: 2, icon: '🏆', kind: 'Erfolge', name: 'Drei neue Erfolge', text: '„Flammenmeer“ (12 Bestien mit einer Brandwalze), „Schirmbrecher“ (5 schirmende Eliten) und „Meister der Kombos“ (alle 8 Kombos in einem Spiel).' },
     { v: 2, icon: '🔥', kind: 'Spezialwaffe', name: 'Brandwalze', text: 'Neue Spezialwaffe (Taste V): Eine Feuerwalze rollt den Weg entlang und lässt 6\u00a0s lang einen Flammenteppich zurück. Hält auch Wiedergänger unten.' },
     { v: 2, icon: '🔰', kind: 'Elite', name: 'Schirmende Elite', text: 'Ab Welle 10 kann eine Elite einen rosa Schutzschirm tragen: Bestien darunter nehmen 30\u00a0% weniger Schaden. Sie zuerst erledigen.' },
     { v: 2, icon: '🔗', kind: 'Taktik', name: 'Zwei neue Kombos', text: '„Sprödbruch“: Railgun gegen gebremste Bestien +35\u00a0%. „Zielmarkierung“: Raketen gegen vom Laser angestrahlte Bestien +30\u00a0%.' },
@@ -10466,6 +10467,9 @@ const ACHIEVEMENTS = [
   { id: 'combos',    icon: '🔗', name: 'Kombinierer',          desc: 'Löse in einem Spiel vier verschiedene Turm-Kombos aus.', test: (p, g) => !!g && Object.keys(g.stats.cmb || {}).length >= 4 },
   { id: 'ash8',      icon: '🔥', name: 'Gründliche Arbeit',    desc: 'Verbrenne in einem Spiel acht Wiedergänger, bevor sie wieder aufstehen.', test: (p, g) => !!g && (g.stats.ashed || 0) >= 8 },
   { id: 'ion20',     icon: '⛈️', name: 'Blitzableiter',        desc: 'Erlege in einem Spiel 20 Bestien mit Blitzen aus dem Ionensturm.', test: (p, g) => !!g && (g.stats.ionKills || 0) >= 20 },
+  { id: 'napalm12',  icon: '🔥', name: 'Flammenmeer',          desc: 'Erlege mit einer einzigen Brandwalze zwölf Bestien.', test: (p, g) => !!g && !!g.stats.napalm12 },
+  { id: 'ward5',     icon: '🔰', name: 'Schirmbrecher',        desc: 'Erlege in einem Spiel fünf schirmende Elite-Bestien.', test: (p, g) => !!g && (g.stats.wardKills || 0) >= 5 },
+  { id: 'combo8',    icon: '🔗', name: 'Meister der Kombos',   desc: 'Löse in einem Spiel alle acht Turm-Kombos aus.', stars: 2, test: (p, g) => !!g && Object.keys(g.stats.cmb || {}).length >= Object.keys(COMBOS).length },
   { id: 'barjam',    icon: '🧱', name: 'Stau vor dem Wall',    desc: 'Halte mit einem Sperrwall zehn Bestien gleichzeitig auf.', test: (p, g) => !!g && !!g.stats.barJam },
   { id: 'flare15',   icon: '🔥', name: 'Leuchtfeuer',          desc: 'Erlege in einem Spiel 15 Bestien im Licht deiner Leuchtfackeln.', test: (p, g) => !!g && (g.stats.litKills || 0) >= 15 },
   { id: 'shatter',   icon: '🪞', name: 'Scherbenhaufen',       desc: 'Erlege in einem Spiel drei Spiegelkäfer, während ihr Spiegel nach einem Stampfer-Stoß gesprungen ist.', test: (p, g) => !!g && (g.stats.shatter || 0) >= 3 },
@@ -11640,6 +11644,7 @@ class Game {
       }
       if (st.t >= st.dur && !st.end) { st.end = true; this.particles.flash(st.x, st.y, R * 1.6, '#f0c8ff', 0.4); this.particles.ring(st.x, st.y, R * 1.3, '#d07bff', 0.6); this.shakeIt(4); }
     } else if (st.k === 'napalm') {
+      if (st.t >= st.dur - 0.05 && !st.end) { st.end = true; if ((st.kills || 0) >= 3 && !this.selftest) this.floatText(st.x, st.y - T * 0.8, '🔥 ' + st.kills + ' verbrannt', '#ffb070', 16); }
       const S = SPC.napalm, R = S.radius * T, n = st.pts.length, roll = 0.7, P = this.particles;
       for (let j = 0; j < n; j++) { const p = st.pts[j]; if (p.on || st.t < roll * j / Math.max(1, n - 1)) continue;   // die Walze rollt von einem Ende zum anderen
         p.on = true; this.addScorch(p.x, p.y, T * 0.5, 0.6, 40); P.flash(p.x, p.y, T * 0.8, '#ff8a2a', 0.2); P.fire(p.x, p.y, T * 0.5, 7);
@@ -11650,7 +11655,10 @@ class Game {
       if (st.tick <= 0 && st.t < S.time + 0.4) {
         st.tick += 0.2; const Dps = this.specialDamage(S.damage), D = Dps * 0.2;
         for (const e of this.enemies) { if (!e.alive || e.flying || e.dug > 0) continue;
-          for (const p of st.pts) if (p.on && dist2(p.x, p.y, e.x, e.y) <= (R + e.radius * 0.5) ** 2) { e.takeDamage(D, false, null, this); if (e.alive) { e.burn = Math.max(e.burn || 0, Dps * 0.5); e.burnT = Math.max(e.burnT || 0, 1.5); } break; } }
+          for (const p of st.pts) if (p.on && dist2(p.x, p.y, e.x, e.y) <= (R + e.radius * 0.5) ** 2) { e.takeDamage(D, false, null, this);
+            if (e.alive) { e.burn = Math.max(e.burn || 0, Dps * 0.5); e.burnT = Math.max(e.burnT || 0, 1.5); }
+            else if ((st.kills = (st.kills || 0) + 1) >= 12 && !this.stats.napalm12 && !this.demo && !this.selftest) { this.stats.napalm12 = 1; Meta.check(this); }
+            break; } }
         if (P.list.length < 620) for (let j = 0; j < 3; j++) { const p = st.pts[(Math.random() * n) | 0]; if (p.on) P.fire(p.x + (Math.random() - 0.5) * T * 0.5, p.y + (Math.random() - 0.5) * T * 0.5, T * 0.32, 2); }
       }
     }
@@ -11999,6 +12007,9 @@ class Game {
     if (e.cfg.drop && !this.demo && !this.map.open && e.seg < (e.wp || this.map.waypoints).length - 1) { this.dropBrood(e, e.cfg.drop.death); this.floatText(e.x, e.y - 22, 'Brut fällt!', '#d07bff', 13); }
     if (e.cfg.revive && !e.revived && !this.demo) this.reviveOrAsh(e);
     else if (!e.revived && !e.boss && !e.chief && e.type !== 'egg' && e.type !== 'mini' && !this.demo && this.raiser(e)) this.reviveOrAsh(e, CONFIG.bosses.ruf.raise.rv);   // im Umkreis des Totenrufers
+    if (e.elite === 'ward' && !this.demo) {   // Schirm bricht: rosa Ring läuft aus
+      this.particles.ring(e.x, e.y, CONFIG.elite.kinds.ward.wr * T, '#ff8fc0', 0.5); this.particles.ring(e.x, e.y, T * 0.8, '#ffffff', 0.3);
+      if (!this.selftest) { this.floatText(e.x, e.y - 30, '🔰 Schirm gebrochen', '#ffa8cc', 14); this.stats.wardKills = (this.stats.wardKills || 0) + 1; if (this.stats.wardKills >= 5) Meta.check(this); } }
     if (e.lit && !this.demo && !this.selftest) { this.stats.litKills = (this.stats.litKills || 0) + 1; if (this.stats.litKills === 15) Meta.check(this); }   // im Licht einer Leuchtfackel erlegt
     if (e.cfg.mirror && !this.demo) {   // Spiegelkäfer zerspringt in Scherben; mit gesprungenem Spiegel erlegt zählt für „Scherbenhaufen“
       this.particles.burst(e.x, e.y, { count: 16, colors: ['#ffffff', '#d8f2ff', '#9fc8e6', '#6f8ca6'], speed: 230, life: 0.65, size: 2.2, type: 'debris', gravity: 420, drag: 1.2, z: enemyZ(e) }); this.sfx('mirror');
