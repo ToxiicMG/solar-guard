@@ -7226,6 +7226,12 @@ const CONFIG = {
       { id: 'hero',   icon: '⚔️', name: 'Heldenschwur',       desc: 'Held: +30 % Schaden', w: 5, hero: 0.3, once: true },
     ],
   },
+  // Kraftknoten: leuchtende Bodenplatten auf guten Bauplätzen; der Turm darauf wird stärker (ab Level 5, Endlos und freies Spiel)
+  nodes: { from: 4, kinds: {
+    dmg:  { icon: '🔥', name: 'Glutader',   desc: '+25 % Schaden',    color: '#ff4a1a', dmg: 0.25 },
+    rng:  { icon: '🔭', name: 'Hochwarte',  desc: '+20 % Reichweite', color: '#2a90ff', rng: 0.2 },
+    rate: { icon: '⚙️', name: 'Taktknoten', desc: '+20 % Feuerrate',  color: '#ffd23a', rate: 0.2 },
+  } },
   // Bonusziele: manche Wellen stellen eine Zusatzaufgabe (oben in der Mitte angezeigt); geschafft = Extrageld
   goals: { from: 3, every: 3, base: 30, per: 6, list: [
     { id: 'clean',   icon: '🛡️', text: 'Lass keine Bestie durch',                         short: 'Makellos',     k: 1.0 },
@@ -8414,6 +8420,16 @@ class GameMap {
         && !this.entries.some(e => Math.abs(e.x / T - 0.5 - c) + Math.abs(e.y / T - 0.5 - r) < 4) && !this.goals.some(g => Math.abs(g.x / T - 0.5 - c) + Math.abs(g.y / T - 0.5 - r) < 4)) cand.push([c, r, br()]);
       cand.sort((a, b) => a[2] - b[2]);
       for (const [c, r] of cand) { if (this.barrels.length >= 3) break; if (this.barrels.every(b => Math.max(Math.abs(b.c - c), Math.abs(b.r - r)) >= 5)) this.barrels.push({ c, r, x: (c + 0.5) * T, y: (r + 0.5) * T }); } }
+    // Kraftknoten: drei Baufelder mit viel Weg im Umkreis von zwei Feldern (je eins Schaden, Reichweite, Feuerrate), weit auseinander, nicht auf Fässern
+    this.nodes = [];
+    { const nr = seededRandom(hashStr(def.id) + 131), cand = [], isP = (c, r) => c >= 0 && c < COLS && r >= 0 && r < ROWS && this.cells[r][c] === 'path';
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { if (this.cells[r][c] !== 'build' || this.barrels.some(b => b.c === c && b.r === r)) continue;
+        let n = 0; for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) if (isP(c + dc, r + dr)) n++;
+        if (n >= 5 && !this.goals.some(g => Math.abs(g.x / T - 0.5 - c) + Math.abs(g.y / T - 0.5 - r) < 3)) cand.push([c, r, nr() + n * 0.04]); }
+      cand.sort((a, b) => b[2] - a[2]);
+      const ks = Object.keys(CONFIG.nodes.kinds);
+      for (const [c, r] of cand) { if (this.nodes.length >= ks.length) break; if (this.nodes.every(q => Math.max(Math.abs(q.c - c), Math.abs(q.r - r)) >= 5) && this.barrels.every(b => Math.max(Math.abs(b.c - c), Math.abs(b.r - r)) >= 2))
+        this.nodes.push({ c, r, x: (c + 0.5) * T, y: (r + 0.5) * T, k: ks[(this.nodes.length + (hashStr(def.id) % ks.length)) % ks.length] }); } }
     const rnd = seededRandom(hashStr(def.id));
     this.decor = [];
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
@@ -9292,13 +9308,15 @@ class Tower {
   get specDef() { return this.spec && CONFIG.specs[this.type] ? CONFIG.specs[this.type].find(x => x.id === this.spec) : null; }
   get specCost() { const L = this.cfg.levels; return Math.round(L[L.length - 1].cost * CONFIG.specCost * (1 + (MODS.specCost || 0)) / 5) * 5; }
   get canSpec() { return !this.spec && !(this.upT > 0) && this.level === this.maxLevel && !!CONFIG.specs[this.type]; }
-  get range() { return this.stats.range * T * (this.cfg.kind === 'buff' ? 1 : (this.rngMul || 1) * (game && game.evRange || 1)) * (this.podium ? 1 + CONFIG.podium.range + (MODS.podRange || 0) : 1); }
+  /** Kraftknoten unter dem Turm (fest, einmal nachgeschlagen) */
+  get nd() { if (this._nd === undefined) { const g = this.g || game; this._nd = g && g.nodeAt ? g.nodeAt(this.col, this.row) : null; } return this._nd; }
+  get range() { return this.stats.range * T * (this.nd && this.nd.rng ? 1 + this.nd.rng : 1) * (this.cfg.kind === 'buff' ? 1 : (this.rngMul || 1) * (game && game.evRange || 1)) * (this.podium ? 1 + CONFIG.podium.range + (MODS.podRange || 0) : 1); }
   /** Podium möglich: nur für schießende Türme (keine Wand, kein Verstärker, kein Frostfeld, kein Stampfer) */
   /** Höhe des Podiums in Pixeln (für Anzeigen über dem Turm) */
   get liftPx() { return this.podium ? CONFIG.podium.h * T : 0; }
   get canPodium() { return !this.podium && !['wall', 'buff', 'aura', 'pulse'].includes(this.cfg.kind); }
   /** Schadensfaktor durch Verstärker in der Nähe */
-  get dm() { return (this.ovT > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? CONFIG.over.dmg : 1) * (this.dmgMul || 1) * (1 + (this.vet || 0) * (CONFIG.vet.dmg + (MODS.vetDmg || 0)) + (MST[this.type] || 0) * CONFIG.mastery.dmg) * (this.podium && MODS.podDmg ? 1 + MODS.podDmg : 1); }
+  get dm() { return (this.nd && this.nd.dmg ? 1 + this.nd.dmg : 1) * (this.ovT > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? CONFIG.over.dmg : 1) * (this.dmgMul || 1) * (1 + (this.vet || 0) * (CONFIG.vet.dmg + (MODS.vetDmg || 0)) + (MST[this.type] || 0) * CONFIG.mastery.dmg) * (this.podium && MODS.podDmg ? 1 + MODS.podDmg : 1); }
   /** Schaden verbuchen; der Anteil durch einen Verstärker zählt extra (beim Turm und beim Verstärker) */
   addDealt(x) {
     this.damageDealt += x;
@@ -9353,7 +9371,7 @@ class Tower {
   }
   update(dt, game) {
     const s = this.stats;
-    this.cooldown -= dt * (this.ovT > 0 ? CONFIG.over.rate : 1);
+    this.cooldown -= dt * (this.ovT > 0 ? CONFIG.over.rate : 1) * (this.nd && this.nd.rate ? 1 + this.nd.rate : 1);
     if (this.ovCd > 0) this.ovCd -= dt;
     if (this.ovT > 0) { this.ovT -= dt; if (this.ovT <= 0) { this.ovT = 0; this.hotT = CONFIG.over.heat; } }
     if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - dt * (this.type === 'rail' ? 1.6 : this.type === 'cannon' ? 3.5 : 6));
@@ -10460,6 +10478,7 @@ class Game {
     this.demo = false; this.coins = [];
     this.hero = null; this.heroSel = false; this.goalW = null; this._goalVis = false; this.sw = 0; this.swT = -9; this.drops = []; this.dropAt = 0;
     this.barrels = !this.map.open && (levelIndex === null || levelIndex >= 2) ? (this.map.barrels || []).map(b => ({ ...b, ready: true, k: 1 })) : [];
+    this.nodes = !this.map.open && (levelIndex === null || levelIndex >= CONFIG.nodes.from) ? (this.map.nodes || []) : [];
     this.spCd = {}; this.nukes = []; this.strikes = []; this.traps = []; this.scorches = []; this.aimNuke = false; this.nukeTarget = null; this.hoverPt = null;   // aimNuke = Schlüssel der Spezialwaffe beim Zielen
     const rnd = seededRandom(hashStr(this.mapDef.id) + 3);
     this.clouds = Array.from({ length: 4 }, (_, i) => ({ x: rnd() * W * 1.4 - W * 0.2, y: rnd() * H, s: 1.2 + rnd() * 1.2, v: 6 + rnd() * 6 }));
@@ -10501,6 +10520,7 @@ class Game {
     this.stats.overdrives = (this.stats.overdrives || 0) + 1; this.q('over');
     return true;
   }
+  nodeAt(c, r) { const n = this.nodes && this.nodes.find(q => q.c === c && q.r === r); return n ? CONFIG.nodes.kinds[n.k] : null; }
   barrelAt(c, r) { return this.barrels && this.barrels.find(b => b.c === c && b.r === r); }
   /** Sprengfass zünden: großer Feuerball, Schaden an allen Bodenbestien im Umkreis, Brand; wird zur nächsten Welle neu aufgefüllt */
   fireBarrel(b) {
@@ -10668,6 +10688,7 @@ class Game {
     const newType = this.chal === 'tower3' && type !== 'wall' && !this.chalTypes.includes(type);
     if (newType && this.chalTypes.length >= 3) { this.floatText((c + 0.5) * T, (r + 0.5) * T, 'Herausforderung: nur 3 Turmtypen', '#ff9a6a', 12); this.sfx('error'); return false; }
     this.money -= cost; this.goalHit('nobuild');
+    if (this.nodes.length && !this.demo && !this.selftest) Lexicon.hint('node', '◆', 'Kraftknoten', 'Die leuchtenden Sechseck-Platten verstärken den Turm, der darauf steht: Glutader (rot) +25 % Schaden, Hochwarte (blau) +20 % Reichweite, Taktknoten (gelb) +20 % Feuerrate.');
     const t = new Tower(type, c, r); t.g = this; t.angle = t.pathAngle(this);   // landet schon mit Blick auf den Weg
     this.towers.push(t); this.stats.built++;
     if (newType) { this.chalTypes.push(type); this.applyChalTypes(); this.floatText((c + 0.5) * T, (r + 0.5) * T - 22, '🎲 Turmtyp ' + this.chalTypes.length + '/3: ' + CONFIG.towers[type].name, '#ffb070', 13); }
@@ -11598,7 +11619,9 @@ class Game {
     }
     if (this.placingType && this.pendingCell && !(typeof BuildPop !== 'undefined' && BuildPop.preview) && this.canPlaceAt(this.pendingCell.c, this.pendingCell.r)) {
       const p = R3D.project((this.pendingCell.c + 0.5) * T, (this.pendingCell.r + 0.5) * T, T * 1.6);
+      const nd = this.nodeAt(this.pendingCell.c, this.pendingCell.r);
       this.label(c, 'Nochmal tippen zum Bauen', p.x, p.y, '#ffffff', 13 * ks);
+      if (nd) this.label(c, '◆ ' + nd.name + ': ' + nd.desc, p.x, p.y + 17 * ks, nd.color, 12 * ks);
     }
     this.drawBossBar(c, SW);
     this.drawGoal(c, SW);
@@ -17837,6 +17860,26 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     this.portal = this.portals.find(P => !P.tunnel) || this.portals[0]; this.core = this.cores[0];
     this.sw3 = map.alt ? this.buildSwitch(W3, map) : null;
     this.barrel3 = (map.barrels || []).map(b => this.buildBarrels(W3, b));
+    this.node3 = (map.nodes || []).map(n => this.buildNode(W3, n));
+  },
+  /** Kraftknoten: flache sechseckige Stahlplatte mit Eckbolzen, darin ein leuchtender Sechseckring in der Knotenfarbe und drei Glutkanäle zum Emitter in der Mitte */
+  buildNode(W3, n) {
+    const M = this.M, K = CONFIG.nodes.kinds[n.k], col = new THREE.Color(K.color);
+    const hex = this.g('ndHex', () => new THREE.CylinderGeometry(1, 1, 1, 6)), box = this.g('swBox', () => new THREE.BoxGeometry(1, 1, 1)), cyl = this.g('podCyl', () => new THREE.CylinderGeometry(1, 1, 1, 12));
+    const root = new THREE.Group(); root.position.set(this.X(n.x), 0, this.Z(n.y)); root.visible = false; W3.add(root);
+    const b = this.builder();
+    b.add(M.dark, hex, 0, 0.025, 0, 0, Math.PI / 6, 0, 0.49, 0.05, 0.49);
+    b.add(M.metal, hex, 0, 0.03, 0, 0, Math.PI / 6, 0, 0.42, 0.05, 0.42);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; b.add(M.metal, cyl, Math.cos(a) * 0.43, 0.058, Math.sin(a) * 0.43, 0, 0, 0, 0.035, 0.02, 0.035); }
+    b.add(M.dark, cyl, 0, 0.07, 0, 0, 0, 0, 0.12, 0.04, 0.12);
+    root.add(b.build('node'));
+    const gm = this.glowMat(K.color, 3.2), gb = this.builder();
+    for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + Math.PI / 2; gb.add(gm, box, Math.cos(a) * 0.23, 0.058, Math.sin(a) * 0.23, 0, -a, 0, 0.2, 0.012, 0.025); }
+    gb.add(gm, cyl, 0, 0.092, 0, 0, 0, 0, 0.065, 0.012, 0.065);
+    root.add(gb.build('nodeGlow'));
+    const ring = new THREE.Mesh(this.g('ndRing', () => new THREE.RingGeometry(0.34, 0.39, 6, 1).rotateX(-Math.PI / 2).rotateY(Math.PI / 6)), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+    ring.position.y = 0.059; root.add(ring);
+    return { root, ring, col, n };
   },
   /** Sprengfässer: drei rostrote Fässer mit gelbem Warnband auf einer Palette, oben eine rote Blinklampe; daneben die verkohlten Reste (nach der Explosion sichtbar) */
   buildBarrels(W3, b) {
@@ -19862,6 +19905,14 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       B.lamp.visible = bl > 0.3; this.addGlow(B.root.position.x, 0.5, B.root.position.z + 0.16, 0.16, 1, 0.2, 0.08, 0.9 * bl);
       if (near) { this.addGlow(B.root.position.x, 0.05, B.root.position.z, 2.6, 1, 0.35, 0.1, 0.22 + 0.12 * bl); if (!game.paused && (this.time * 1.6 + i * 0.3) % 1 < dt * 1.6) game.particles.ring(b.x, b.y, T * 1.7, '#ff7a3a', 0.5); }
     });
+    if (this.node3 && game) this.node3.forEach((N, i) => {   // Kraftknoten: Ring pulsiert, frei = Lichtschein lockt, besetzt = Glut um den Turmfuß
+      const on = !!(game.nodes && game.nodes.includes(N.n)); N.root.visible = on; if (!on) return;
+      const t = game.towerAt(N.n.c, N.n.r), q = 0.5 + 0.5 * Math.sin(this.time * (t ? 2.2 : 3) + i * 2), x = N.root.position.x, z = N.root.position.z, c = N.col;
+      N.ring.material.opacity = (t ? 0.4 : 0.45) + 0.3 * q; N.ring.scale.setScalar(t ? 1.3 : 1 + 0.04 * q);
+      this.addGlow(x, 0.06, z, t ? 1.6 : 1.1, c.r, c.g, c.b, (t ? 0.2 : 0.14) + 0.1 * q);
+      if (t) for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, s = 0.5 + 0.5 * Math.sin(this.time * 3 - k * 1.05); this.addGlow(x + Math.cos(a) * 0.5, 0.08, z + Math.sin(a) * 0.5, 0.16, c.r, c.g, c.b, 0.35 + 0.45 * s); }   // Lauflicht an den Ecken um den Turmfuß
+      if (!t) this.addGlow(x, 0.35, z, 0.5, c.r, c.g, c.b, 0.12 + 0.08 * q);
+    });
     const SW = this.sw3; if (SW && game) {   // Weiche: Schlagbaum des gestellten Asts hoch, Lampe grün; Hebel kippt zum gestellten Ast
       const s = game.sw || 0, k = Math.min(1, dt * 7);
       SW.arms.forEach((a, i) => { a.rotation.z += ((i === s ? 1.3 : 0) - a.rotation.z) * k; SW.lamps[i].material = i === s ? SW.green : SW.red; });
@@ -21126,6 +21177,7 @@ const UI = {
           ${game.noSell ? '<button class="danger" disabled title="Herausforderung: kein Verkaufen">🔒 Verkaufen</button>' : `<button data-action="sell" class="danger">Verkaufen +${t.sellValue}</button>`}
         </div>
         ${c.kind !== 'buff' && c.kind !== 'wall' ? `<div class="actions" style="grid-template-columns:1fr;margin-top:6px"><button data-action="over" id="ovBtn" class="over" title="${CONFIG.over.dur} s lang ${c.kind === 'beam' || c.kind === 'aura' ? Math.round((CONFIG.over.dmg - 1) * 100) + ' % mehr Schaden' : Math.round((CONFIG.over.rate - 1) * 100) + ' % schneller'}, danach kurz überhitzt">⚡ Überladen</button></div>` : ''}
+        ${t.nd ? `<div class="note" style="color:${t.nd.color}">◆ Steht auf einem Kraftknoten (${t.nd.name}): ${t.nd.desc}</div>` : ''}
         ${t.podium ? `<div class="note pod">🏛 Steht auf einem Podium: schießt über andere Türme hinweg, +${game.podiumPct} % Reichweite${MODS.podDmg ? ', +' + Math.round(MODS.podDmg * 100) + ' % Schaden' : ''}</div>`
           : t.canPodium ? `<div class="actions" style="grid-template-columns:1fr;margin-top:6px"><button data-action="podium" id="podBtn" class="pod" title="Hochpodest aus Stein: der Turm schießt über andere Türme hinweg und reicht ${game.podiumPct} % weiter">🏛 Auf Podium stellen 💰${game.podiumCost}</button></div>` : ''}`;
       this.refreshInfo();
