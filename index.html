@@ -6953,6 +6953,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 2, items: [
+    { v: 2, icon: '🔥', kind: 'Herausforderung', name: 'Drei neue Regeln', text: 'Gewonnene Level gibt es jetzt auch als „Ewige Nacht“, „Elitejagd“ oder „Sturmlauf“, je nach Level. Schalter unter dem Level-Start.' },
     { v: 2, icon: '🧟', kind: 'Bestie', name: 'Wiedergänger', text: 'Steht nach dem Tod einmal wieder auf. Brennend erlegt (Plasma, Ölbrand) bleibt er liegen.' },
     { v: 2, icon: '⛈️', kind: 'Wellen-Ereignis', name: 'Ionensturm', text: 'Blitze schlagen ins Feld und lähmen Bestien. Ein Blitz in einen Turm gibt ihm gratis Volllast, Blitzspulen entladen ihn auf die Meute.' },
     { v: 1, icon: '🧱', kind: 'Falle', name: 'Sperrwall', text: 'Quer über den Weg legen: Bestien stauen sich davor und hacken sich durch. Perfekt für Kanone, Raketen und Stampfer.' },
@@ -7406,10 +7407,13 @@ const CONFIG = {
   /* Herausforderung: jedes gewonnene Kampagnen-Level lässt sich noch einmal mit einer harten Regel spielen (immer Normal).
      Die Regel wechselt von Level zu Level reihum. Jede geschaffte Herausforderung bringt reward Stern(e) extra (🔥). */
   challenge: {
-    reward: 1, order: ['onelife', 'nosell', 'tower3'],
+    reward: 1, order: ['onelife', 'nosell', 'tower3', 'night', 'elite', 'swift'],
     rules: {
       onelife: { icon: '❤️', name: 'Ein Leben',       desc: 'Nur 1 Leben: eine einzige Bestie im Ziel beendet das Spiel' },
       nosell:  { icon: '🔒', name: 'Ohne Rückzieher', desc: 'Kein Verkaufen und keine Spezialwaffen' },
+      night:   { icon: '🌑', name: 'Ewige Nacht',     desc: 'Ab Welle 3 ist jede Welle eine Sonnenfinsternis: Türme sehen weniger weit, dafür hast du Leuchtfackeln' },
+      elite:   { icon: '⭐', name: 'Elitejagd',       desc: 'Ab Welle 3 kommen in jeder Welle mehrere Elite-Bestien' },
+      swift:   { icon: '💨', name: 'Sturmlauf',       desc: 'Alle Bestien laufen 25\u00a0% schneller' },
       tower3:  { icon: '🎲', name: 'Drei Türme',      desc: 'Nur 3 verschiedene Turmtypen – du wählst sie mit deinen ersten Bauten' },
     },
   },
@@ -10585,6 +10589,7 @@ const Meta = {
     const L = CONFIG.campaign[i], C = CONFIG.challenge;
     let rule = C.order[i % C.order.length];
     if (rule === 'tower3' && L.towers.filter(k => k !== 'wall').length <= 3) rule = 'onelife';   // zu wenige Türme im Level
+    if (rule === 'night' && (CONFIG.maps.find(m => m.id === L.map) || {}).open) rule = 'elite';   // Leuchtfackeln brauchen einen festen Weg
     return Object.assign({ rule, level: i, towers: null }, C.rules[rule]);
   },
 
@@ -11164,7 +11169,9 @@ class Game {
   }
   /** Wellen-Ereignis der Welle n: fest nach Karte und Welle (die Vorschau stimmt schon vorher), nie in Boss-, Endboss- oder Durchbruchwellen */
   waveEvent(n) {
-    const C = CONFIG.waveEvents; if (this.demo || this.selftest || n < C.from) return null;
+    const C = CONFIG.waveEvents; if (this.demo || this.selftest) return null;
+    if (this.chal === 'night' && n >= 3 && n < this.totalWaves && !CONFIG.waves.composition(n, this.waveOpts || {}).some(q => CONFIG.enemies[q.type].boss)) return C.list.find(e => e.id === 'eclipse');   // Herausforderung „Ewige Nacht“
+    if (n < C.from) return null;
     if (!this.endless && n >= this.totalWaves) return null;
     if ((this.map.entries || []).some(e => e.late === n)) return null;
     const h = hashStr(this.map.def.id) % C.every; if ((n + h) % C.every) return null;
@@ -11672,8 +11679,9 @@ class Game {
     const brk = (this.map.entries || []).map((e, i) => e.late === this.waveNumber ? i : -1).filter(i => i >= 0);
     if (!this.demo && this.waveNumber >= CONFIG.goldCarrier.from) { const cand = w.queue.filter(q => q.type !== 'boss' && q.type !== 'mini' && !q.chief); if (cand.length) cand[Math.floor(cand.length * (0.25 + Math.random() * 0.6))].gold = true; }
     const eC = this.curseN('elite');
-    if (!this.demo && !this.selftest && this.waveNumber >= CONFIG.elite.from && Math.random() < CONFIG.elite.chance + eC * 0.3) {   // Elite-Bestien
-      const cand = w.queue.filter(q => !CONFIG.enemies[q.type].boss && q.type !== 'mini' && !q.chief && !q.gold), n = Math.min(cand.length, 1 + eC + (this.waveNumber >= 12 && Math.random() < 0.35 ? 1 : 0));
+    const chE = this.chal === 'elite';   // Herausforderung „Elitejagd“: ab Welle 3 immer, und mehr davon
+    if (!this.demo && !this.selftest && this.waveNumber >= (chE ? 3 : CONFIG.elite.from) && (chE || Math.random() < CONFIG.elite.chance + eC * 0.3)) {   // Elite-Bestien
+      const cand = w.queue.filter(q => !CONFIG.enemies[q.type].boss && q.type !== 'mini' && !q.chief && !q.gold), n = Math.min(cand.length, chE ? 2 + Math.floor(this.waveNumber / 5) : 1 + eC + (this.waveNumber >= 12 && Math.random() < 0.35 ? 1 : 0));
       const ks = Object.keys(CONFIG.elite.kinds).filter(k => this.waveNumber >= (CONFIG.elite.kinds[k].from || 0));
       for (let i = 0; i < n; i++) { const q = cand.splice(Math.floor(cand.length * (0.2 + Math.random() * 0.7)), 1)[0]; if (q) q.elite = ks[Math.floor(Math.random() * ks.length)]; }
     }
@@ -11728,6 +11736,7 @@ class Game {
       if (fe && e.type === 'standard') e.dvc = { range: 1.8, hp: 0.3, max: 2 * fe, grow: 0.085, cd: 1 };
       if (lp && e.type === 'fast' && !this.map.open) e.lpc = CONFIG.enemies.leaper.leap;
     }
+    if (this.chal === 'swift' && !e.chief) e.speed *= 1.25;   // Herausforderung „Sturmlauf“
     if (wave.hard && !e.chief) { const Hd = CONFIG.hard; e.maxHp = e.hp = e.hpShown = Math.round(e.maxHp * Hd.hp); e.armor += Hd.armor; e.reward = Math.round(e.reward * Hd.reward); e.hardE = true; }   // verstärkte Welle
     const EV = wave.ev; if (EV && !e.chief) {   // Wellen-Ereignis
       if (EV.spd) e.speed *= EV.spd; if (EV.reward) e.reward = Math.max(1, Math.round(e.reward * EV.reward));
