@@ -8381,6 +8381,7 @@ const SFX = {
         case 'stomp': if (this.gate(name, 90)) { this.tone('sine', 120, 34, 0.26, 0.22); this.burst(0.16, 0.12, 700, 80); } break;
         case 'nukefall': this.tone('sine', 1500, 260, 1.05, 0.05); this.tone('triangle', 900, 180, 1.05, 0.03); break;
         case 'meteor': if (this.gate(name, 400)) { this.burst(1.15, 0.13, 3200, 260, 'bandpass'); this.tone('sine', 140, 46, 1.2, 0.05); } break;   // heranrauschender Brocken
+        case 'dig': if (this.gate(name, 250)) { this.tone('sine', 110, 38, 0.32, 0.13); this.burst(0.35, 0.15, 700, 90, 'lowpass'); } break;   // Erde bricht auf
         case 'lay': if (this.gate(name, 200)) { this.tone('sine', 190, 70, 0.12, 0.05); this.burst(0.1, 0.05, 900, 200, 'lowpass'); } break;   // feuchtes Plumpsen
         case 'hatch': if (this.gate(name, 150)) { this.tone('sine', 320, 95, 0.14, 0.07); this.burst(0.18, 0.12, 1600, 300, 'lowpass'); this.tone('triangle', 900, 1400, 0.06, 0.02, 0.05); } break;   // Platzen, dann kurzes Fiepen
         case 'thunder': this.burst(0.35, 0.22, 2600, 400, 'lowpass', 0.5); this.burst(3.2, 0.3, 420, 40, 'lowpass', 0.6); this.tone('sine', 48, 28, 2.4, 0.14, 0.65); break;
@@ -8804,7 +8805,7 @@ class Enemy {
   /** Zum Endboss machen (letzte Welle eines Kapitels) */
   /** Goldträger: zäher, schneller, glänzt golden */
   makeElite(k) {
-    const D = CONFIG.elite.kinds[k]; if (!D) return; this.elite = k;
+    const D = CONFIG.elite.kinds[k]; if (!D) return; this.elite = k; this.eName = eliteName(k);
     this.maxHp = Math.round(this.maxHp * D.hp); this.hp = this.hpShown = this.maxHp; this.speed *= D.spd || 1; this.armor += D.armor || 0;
     this.reward = Math.round(this.reward * CONFIG.elite.reward); this.regT = 0;
   }
@@ -8940,7 +8941,8 @@ class Enemy {
     if (BU && !game.demo) {   // Wühler: gräbt sich ein (unsichtbar, unverwundbar, schneller) und bricht ein Stück weiter wieder hervor
       const wl = (this.wp || this.map.waypoints).length;
       if (this.dug > 0) { this.dug -= dt; if (this.dug <= 0) { this.dug = 0; this.burT = BU.every * (0.8 + Math.random() * 0.4);
-        game.particles.burst(this.x, this.y, { count: 12, colors: ['#8a6a48', '#5a4632', '#b08a60'], speed: 120, life: 0.6, size: 3.5, type: 'debris', gravity: 260, drag: 1.5 }); game.particles.smoke(this.x, this.y, 9, 0.5, 2, '#7d6e5c'); } }
+        game.particles.burst(this.x, this.y, { count: 12, colors: ['#8a6a48', '#5a4632', '#b08a60'], speed: 120, life: 0.6, size: 3.5, type: 'debris', gravity: 260, drag: 1.5 }); game.particles.smoke(this.x, this.y, 9, 0.5, 2, '#7d6e5c');
+        game.addScorch(this.x, this.y, T * 0.38, 0.5, 30); game.sfx('dig', this.x); } }
       else if ((this.burT = (this.burT === undefined ? BU.first * (0.6 + Math.random() * 0.8) : this.burT) - dt) <= 0 && this.seg < wl - 2 && !(this.stunT > 0)) {
         this.dug = BU.dur; game.particles.burst(this.x, this.y, { count: 10, colors: ['#8a6a48', '#5a4632'], speed: 90, life: 0.5, size: 3, type: 'debris', gravity: 240, drag: 1.6 });
         if (!this.seenDig && !game.selftest) { this.seenDig = true; }
@@ -8950,6 +8952,7 @@ class Enemy {
       this.dug -= dt; const wl = (this.wp || this.map.waypoints).length;
       if (this.dug <= 0 || this.seg >= wl - 3) { this.dug = 0;
         game.particles.burst(this.x, this.y, { count: 14, colors: ['#8a6a48', '#5a4632', '#b08a60'], speed: 130, life: 0.6, size: 3.5, type: 'debris', gravity: 260, drag: 1.5 }); game.particles.smoke(this.x, this.y, 10, 0.55, 2, '#7d6e5c');
+        game.addScorch(this.x, this.y, T * 0.42, 0.55, 30); game.sfx('dig', this.x);
         if (this.wave && !this.wave.ambT) { this.wave.ambT = 1; game.floatText(this.x, this.y - 24, '🪨 Hinterhalt!', '#e0b070', 15); game.shakeIt(1.5); } }
     }
     let move = this.stunT > 0 ? 0 : this.speed * (1 - this.slow) * dt * (this.dashT > 0 ? 6 : 1) * (this.dug > 0 ? (BU ? BU.spd : 2.4) : 1);
@@ -10075,6 +10078,14 @@ function pickBoss(game, number, k) {
   if (camp && r === 0 && k === 0) { const fresh = pool.find(id => B[id].unlock === li); if (fresh) return fresh; }
   const base = (camp ? li * 3 : (game.mapIndex || 0) * 3 + 7) + r * 5;
   return pool[((base + k) % pool.length + pool.length) % pool.length];
+}
+/** Elite-Bestien tragen einen Namen (Rostfang, der Unbeugsame …): zwei Silben aus Schlacke und Biss, dazu ein Beiname nach ihrer Eigenschaft */
+function eliteName(k) {
+  const A = ['Rost', 'Schlack', 'Glut', 'Asch', 'Eisen', 'Ruß', 'Dorn', 'Grind', 'Narben', 'Fäul', 'Splitter', 'Brand', 'Zunder', 'Schorf', 'Kratz', 'Gift'],
+    B = ['fang', 'zahn', 'maul', 'klaue', 'schlund', 'horn', 'rücken', 'borste', 'stachel', 'kiefer', 'pranke', 'balg'],
+    Tt = { armored: ['der Unbeugsame', 'der Eiserne', 'der Gepanzerte'], rage: ['der Rasende', 'der Wütende', 'der Blutige'], regen: ['der Zähe', 'der Unverwüstliche', 'der Ewige'], brood: ['der Brutvater', 'der Vielfache', 'der Nestwirt'] };
+  const r = a => a[Math.floor(Math.random() * a.length)];
+  return r(A) + r(B) + ', ' + r(Tt[k] || ['der Gezeichnete']);
 }
 class Wave {
   constructor(number, game) {
@@ -11286,7 +11297,7 @@ class Game {
     if (q && q.gold && !q.chief) { e.makeGold(); this.floatText(e.x + 6, e.y - 26, '💰 Goldträger!', '#ffd84a', 15); this.sfx('bonus'); if (!this.selftest) Lexicon.hint('gold', '💰', 'Goldträger', 'Golden leuchtende Bestie: zäher und schneller. Erlege sie für Extra-Beute!'); }
     if (q && q.elite && !q.chief && !e.boss) {
       e.makeElite(q.elite); const D = CONFIG.elite.kinds[q.elite]; if (!this.demo && !this.selftest) Lexicon.mark('elite:' + q.elite);
-      this.floatText(e.x + 6, e.y - 26, D.icon + ' Elite: ' + D.name, '#' + D.color.map(v => Math.round(160 + v * 95).toString(16).padStart(2, '0')).join(''), 15);
+      this.floatText(e.x + 6, e.y - 26, D.icon + ' ' + (e.eName || 'Elite: ' + D.name), '#' + D.color.map(v => Math.round(160 + v * 95).toString(16).padStart(2, '0')).join(''), 15);
       if (!this.selftest) Lexicon.hint('elite', '⭐', 'Elite-Bestien', 'Bestien mit farbiger Aura haben eine Eigenschaft: gepanzert, rasend, zählebig (heilt sich) oder brütend. Sie sind zäher, bringen aber dreifaches Kopfgeld.');
     }
     if (this.curses && this.curses.length && !e.chief) {   // Flüche der Tiefe (Endlos)
@@ -11361,7 +11372,7 @@ class Game {
     if (this.coins.length < 40) this.coins.push({ x: e.x, y: e.y, tx: 40, ty: -10, t: 0 });
     if (e.elite) { const c = CONFIG.elite.kinds[e.elite].color, hx = '#' + c.map(v => Math.round(120 + v * 135).toString(16).padStart(2, '0')).join('');
       this.particles.burst(e.x, e.y, { count: 22, colors: [hx, '#ffffff', hx], speed: 190, life: 0.6, size: 3, type: 'glow', z: enemyZ(e) }); this.particles.ring(e.x, e.y, T * 1.1, hx);
-      this.floatText(e.x - 24, e.y - 34, '⭐ Elite +' + e.reward, '#ffe08a', 17); this.stats.elites = (this.stats.elites || 0) + 1; this.q('elite'); }
+      this.floatText(e.x - 24, e.y - 34, '⭐ ' + (e.eName ? e.eName.split(',')[0] + ' erlegt' : 'Elite') + ' +' + e.reward, '#ffe08a', 17); this.stats.elites = (this.stats.elites || 0) + 1; this.q('elite'); }
     if (e.gold) {
       const G = CONFIG.goldCarrier, bonus = Math.max(G.min, Math.round(e.reward * G.mul));
       this.earn(bonus); this.addScore(bonus * 5); this.stats.goldKills = (this.stats.goldKills || 0) + 1; this.q('gold');
@@ -11829,6 +11840,15 @@ class Game {
       c.lineWidth = 3; c.strokeStyle = 'rgba(6,9,14,0.9)'; const lb = (t.upSpec ? '★ ' : '⬆ ') + Math.round(f * 100) + ' %';
       c.strokeText(lb, p.x, y - 3); c.fillStyle = '#e8f6ff'; c.fillText(lb, p.x, y - 3);
     }
+    // Namen über Elite-Bestien (klein, in der Farbe ihrer Aura)
+    if (!this.demo) { c.save(); c.font = '700 ' + clamp(Math.round(tp * 0.2), 9, 12) + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.lineWidth = 3; c.strokeStyle = 'rgba(6,8,12,0.85)';
+      const used = [];
+      for (const e of this.enemies) { if (!e.eName || !e.alive || e.dug > 0 || e.boss) continue; const D = CONFIG.elite.kinds[e.elite]; if (!D) continue;
+        const p = R3D.project(e.x + (e.lx || 0), e.y + (e.ly || 0), enemyZ(e) + e.radius * 1.5 + 8), nm = e.eName.split(',')[0], hw = c.measureText(nm).width / 2 + 3;
+        let y = p.y - 7; for (let k = 0; k < 4 && used.some(u => Math.abs(u[0] - p.x) < u[2] + hw && Math.abs(u[1] - y) < 12); k++) y -= 12;   // dicht beieinander: Namen stapeln statt übereinander schreiben
+        used.push([p.x, y, hw]);
+        c.fillStyle = 'rgb(' + D.color.map(v => Math.round(150 + v * 105)).join(',') + ')'; c.strokeText(nm, p.x, y); c.fillText(nm, p.x, y); }
+      c.restore(); }
     // Lebensbalken über beschädigten Gegnern
     for (const e of this.enemies) {
       if (e.hp >= e.maxHp || e.boss || e.dug > 0) continue;
