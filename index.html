@@ -437,7 +437,7 @@
   .profile-chip small{display:block;color:var(--muted);font-size:11px;font-weight:700}
   .profile-chip .st{font-size:26px;font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1}
   .tabs{display:flex;gap:6px;margin:16px 0 14px;flex-wrap:wrap}
-  .tabs button{padding:10px 16px;font-size:15px;border:2px solid transparent}
+  .tabs button{padding:10px 12px;font-size:14px;border:2px solid transparent}
   .tabs button.active{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 22px rgba(226,172,78,.22);background:linear-gradient(180deg,#5d4e3d,#473a2c)}
   .badge{background:#ff4d5e;color:#fff;border-radius:9px;font-size:11px;padding:1px 7px;margin-left:4px;font-weight:900}
   .badge:empty,.cnt:empty{display:none}
@@ -585,6 +585,23 @@
   .ach .ad{font-size:12px;color:#dacfba}
   .ach .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:5px;overflow:hidden}
   .ach .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2),var(--gold))}
+  .cx-top{display:flex;align-items:center;gap:10px;font-size:14px;margin:2px 0 6px}
+  .cx-top .bar{flex:1;max-width:260px;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+  .cx-top .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2),var(--gold))}
+  .cx-h{margin:16px 0 8px;font-size:16px}
+  .cx-h .help{font-size:12px;font-weight:400;margin-left:6px}
+  .cx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px}
+  .cx{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid var(--line)}
+  .cx .ic{font-size:24px;width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:12px;background:rgba(0,0,0,.3);opacity:.45;filter:grayscale(1)}
+  .cx .ic.img img,.cx .ic.img em{width:48px;height:48px;object-fit:contain;display:block}
+  .cx:not(.done) .ic.img img{filter:brightness(0);opacity:.7}
+  .cx.done{border-color:rgba(226,172,78,.3)}
+  .cx.done .ic{opacity:1;filter:none;background:rgba(226,172,78,.12)}
+  .cx .tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .cx .an{font-weight:900;font-size:14px}
+  .cx .ad{font-size:12px;color:#dacfba;line-height:1.35}
+  .cx .st{font-size:11px;color:#b8ab92;margin-top:3px}
+  .cx .cg{color:#8fe08a}.cx .cb{color:#ff9a8a}.cx .ct{color:#ffd27a}
   .ach .rw{margin-left:auto;color:var(--gold);font-weight:900;font-size:13px;white-space:nowrap}
   .ach .tx{min-width:0;flex:1}
   .mode-row{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
@@ -1288,6 +1305,7 @@ body:has(#startScreen:not(.hidden)) #topbar,body:has(#startScreen:not(.hidden)) 
       <button data-tab="free">🎮 Freies Spiel</button>
       <button data-tab="research">🔬 Forschung <span class="badge" id="resBadge"></span></button>
       <button data-tab="ach">🏅 Erfolge <span class="cnt" id="achCount"></span></button>
+      <button data-tab="codex">📜 Kodex <span class="cnt" id="codexCount"></span></button>
     </div>
     <div id="tab-camp" class="tab">
       <div id="loginCard" class="login-card hidden"></div>
@@ -1304,6 +1322,7 @@ body:has(#startScreen:not(.hidden)) #topbar,body:has(#startScreen:not(.hidden)) 
       </div>
     </div>
     <div id="tab-research" class="tab hidden"><div id="researchList"></div></div>
+    <div id="tab-codex" class="tab hidden"><div id="codexList"></div></div>
     <div id="tab-ach" class="tab hidden"><div id="mstPanel"></div><div id="skinPanel"></div><div id="achList" class="ach-grid"></div></div>
     <div id="playRow">
       <h3 id="diffHead">Schwierigkeitsgrad</h3>
@@ -6870,7 +6889,7 @@ const CONFIG = {
     stealth:  { name: 'Schleicher', desc: 'Für Türme unsichtbar, bis er nah ist', hp: 120, speed: 1.1, reward: 15, armor: 2, lives: 1, radius: 0.36, color: '#6a7a8a', shape: 'tank', stealth: true },
     burrower: { name: 'Wühler', desc: 'Gräbt sich ein und taucht weiter vorn wieder auf', hp: 95, speed: 1.1, reward: 13, armor: 1, lives: 1, radius: 0.34, color: '#9a7048', shape: 'tank',
                 burrow: { first: 2.2, every: 4.2, dur: 2.0, spd: 1.7 } },
-    broodmother: { name: 'Brutmutter', desc: 'Legt unterwegs Brut-Eier ab, aus denen Brütlinge schlüpfen', hp: 300, speed: 0.8, reward: 26, armor: 2, lives: 2, radius: 0.42, color: '#8a3a72', shape: 'splitter',
+    broodmother: { name: 'Brutlegerin', desc: 'Legt unterwegs Brut-Eier ab, aus denen Brütlinge schlüpfen', hp: 300, speed: 0.8, reward: 26, armor: 2, lives: 2, radius: 0.42, color: '#8a3a72', shape: 'splitter',
                 lay: { first: 2.2, every: 3.4 } },
     egg:      { name: 'Brutei', desc: 'Schlüpft nach kurzer Zeit: zwei Brütlinge', hp: 38, speed: 0, reward: 2, armor: 0, lives: 0, radius: 0.3, color: '#5a2a4a', shape: 'egg', hatch: { time: 4.5, n: 2 } },
     // Maschinen der Brut: erbeutete Kriegsgeräte, von der Schrottbrut gesteuert
@@ -7604,6 +7623,8 @@ const Lexicon = {
     s.push(type); try { localStorage.setItem(this.key, JSON.stringify(s)); } catch (e) {}
     if (this.hints) this.toast(type);
   },
+  /** Kodex: etwas als gesehen merken (Ereignisse, Bosse, Elite-Arten, Flüche) */
+  mark(k) { const s = this.seen(); if (s.includes(k)) return false; s.push(k); try { localStorage.setItem(this.key, JSON.stringify(s)); } catch (e) {} return true; },
   /** Hinweise an/aus (Pause-Menü) */
   get hints() { try { return localStorage.getItem('solarguard_lexhints') !== '0'; } catch (e) { return true; } },
   toggleHints() { const on = !this.hints; try { localStorage.setItem('solarguard_lexhints', on ? '1' : '0'); } catch (e) {} if (!on) $('lexToast').classList.remove('on'); return on; },
@@ -8904,7 +8925,7 @@ class Enemy {
     this.hpShown += (this.hp - this.hpShown) * Math.min(1, dt * 3);
     this.phase += dt * 6;
     const LY = this.cfg.lay, HT = this.cfg.hatch;
-    if (LY && !game.demo && !(this.stunT > 0) && (this.layT = (this.layT === undefined ? LY.first : this.layT) - dt) <= 0) {   // Brutmutter: Ei ablegen
+    if (LY && !game.demo && !(this.stunT > 0) && (this.layT = (this.layT === undefined ? LY.first : this.layT) - dt) <= 0) {   // Brutlegerin: Ei ablegen
       this.layT = LY.every * (0.85 + Math.random() * 0.3);
       if (this.seg < (this.wp || this.map.waypoints).length - 2) game.layEgg(this);
     }
@@ -10647,7 +10668,7 @@ class Game {
     this.floatText(b.x - 10, b.y - 30, '🛢️ BUMM!', '#ff9a4a', 19); this.stats.barrels = (this.stats.barrels || 0) + 1; this.q('barrel');
     return true;
   }
-  /** Brutmutter legt ein Ei an ihre Stelle auf dem Weg (bewegt sich nicht, schlüpft nach kurzer Zeit) */
+  /** Brutlegerin legt ein Ei an ihre Stelle auf dem Weg (bewegt sich nicht, schlüpft nach kurzer Zeit) */
   layEgg(e) {
     const m = new Enemy('egg', e.wave ? e.wave.number : this.waveNumber, this);
     Object.assign(m, { x: e.x - Math.cos(e.angle) * e.radius * 0.6, y: e.y - Math.sin(e.angle) * e.radius * 0.6, seg: e.seg, traveled: e.traveled - 6, angle: e.angle + (Math.random() - 0.5), wp: e.wp, ri: e.ri, tgt: e.tgt ? { ...e.tgt } : null, pdc: e.pdc, pdr: e.pdr, wave: e.wave, lane: 0 });
@@ -10817,7 +10838,7 @@ class Game {
   /** Endlos: nächsten Fluch der Tiefe ziehen (erst jeder einmal in fester Mischung je Karte, danach von vorn) und ansagen */
   addCurse() {
     const L = CONFIG.curses.list, R = seededRandom(hashStr('c' + this.map.def.id)), P = L.map(c => [R(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-    const C = P[this.curses.length % P.length]; this.curses.push(C.id);
+    const C = P[this.curses.length % P.length]; this.curses.push(C.id); if (!this.demo && !this.selftest) Lexicon.mark('curse:' + C.id);
     if (C.id === 'air') this.waveOpts = Object.assign({}, this.waveOpts || {}, { airMul: ((this.waveOpts || {}).airMul || 1) * 1.5 });
     this.banner = { text: '♾ FLUCH DER TIEFE: ' + C.icon + ' ' + C.name.toUpperCase(), sub: 'Ab jetzt: ' + C.desc + '  ·  Punkte ×' + (1 + this.curses.length * CONFIG.curses.score).toFixed(1).replace('.', ','), life: 3.6, max: 3.6, boss: true };
     this.shakeIt(4); this.sfx('boss');
@@ -11210,6 +11231,7 @@ class Game {
     this.nextWaveTimer = null;
     this.banner = w.chief ? { text: '⚠ FINALE WELLE ' + this.waveNumber, sub: 'Am Ende kommt der Endboss: ' + w.chief.name, life: 2.8, max: 2.8, boss: true }
       : { text: (w.hasBoss ? '⚠ BOSS-WELLE ' : 'WELLE ') + this.waveNumber, sub: w.hasBoss ? bossWaveText(w) : w.queue.length + ' Bestien im Anmarsch', life: 2.4, max: 2.4, boss: w.hasBoss };
+    if (w.ev && !this.demo && !this.selftest) Lexicon.mark('ev:' + w.ev.id);
     if (w.ev && !this.demo) { this.banner = { text: w.ev.icon + ' ' + w.ev.name.toUpperCase(), sub: 'Welle ' + this.waveNumber + ': ' + w.ev.desc, life: 3.2, max: 3.2, boss: true }; this.shakeIt(2.5); }
     if (w.gate && w.gate.mode !== 'mix' && !w.chief && this.banner) this.banner.sub += '  ·  ' + this.gatePlanText(w.gate);   // Torplan ansagen
     if (this.map.alt && !this.swUsed && this.waveNumber <= 2 && this.banner && !this.demo) this.banner.sub += '  ·  Tipp: Weiche am Abzweig antippen';
@@ -11234,13 +11256,13 @@ class Game {
     this._spawnW = wave; const e = new Enemy(type, wave.number, this); this._spawnW = null;
     if (q && q.bk && !q.chief) {
       e.makeBoss(q.bk); const D = e.bdef, seen = this.bossKinds || (this.bossKinds = {});
-      if (!seen[q.bk]) { seen[q.bk] = 1; if (!this.demo) { this.banner = { text: '⚠ BOSS: ' + D.name.toUpperCase(), sub: D.abil.map(a => CONFIG.bossAbil[a].icon + ' ' + CONFIG.bossAbil[a].name).join('  ·  ') + '  –  ' + D.intro, life: 3.2, max: 3.2, boss: true };
+      if (!seen[q.bk]) { seen[q.bk] = 1; if (!this.demo && !this.selftest) Lexicon.mark('boss:' + q.bk); if (!this.demo) { this.banner = { text: '⚠ BOSS: ' + D.name.toUpperCase(), sub: D.abil.map(a => CONFIG.bossAbil[a].icon + ' ' + CONFIG.bossAbil[a].name).join('  ·  ') + '  –  ' + D.intro, life: 3.2, max: 3.2, boss: true };
         if (!this.selftest) Lexicon.hint('boss_' + q.bk, D.abil.map(a => CONFIG.bossAbil[a].icon)[0], D.name, D.intro); } e.newKind = true; }
     }
-    if (q && q.chief) { e.makeChief(q.chief); this.chiefE = e; this.shakeIt(8); this.sfx('boss'); this.banner = { text: '⚠ ENDBOSS: ' + q.chief.name.toUpperCase(), sub: q.chief.intro, life: 3, max: 3, boss: true }; }
+    if (q && q.chief) { if (!this.demo && !this.selftest && this.levelIndex !== null) Lexicon.mark('chief:' + this.levelIndex); e.makeChief(q.chief); this.chiefE = e; this.shakeIt(8); this.sfx('boss'); this.banner = { text: '⚠ ENDBOSS: ' + q.chief.name.toUpperCase(), sub: q.chief.intro, life: 3, max: 3, boss: true }; }
     if (q && q.gold && !q.chief) { e.makeGold(); this.floatText(e.x + 6, e.y - 26, '💰 Goldträger!', '#ffd84a', 15); this.sfx('bonus'); if (!this.selftest) Lexicon.hint('gold', '💰', 'Goldträger', 'Golden leuchtende Bestie: zäher und schneller. Erlege sie für Extra-Beute!'); }
     if (q && q.elite && !q.chief && !e.boss) {
-      e.makeElite(q.elite); const D = CONFIG.elite.kinds[q.elite];
+      e.makeElite(q.elite); const D = CONFIG.elite.kinds[q.elite]; if (!this.demo && !this.selftest) Lexicon.mark('elite:' + q.elite);
       this.floatText(e.x + 6, e.y - 26, D.icon + ' Elite: ' + D.name, '#' + D.color.map(v => Math.round(160 + v * 95).toString(16).padStart(2, '0')).join(''), 15);
       if (!this.selftest) Lexicon.hint('elite', '⭐', 'Elite-Bestien', 'Bestien mit farbiger Aura haben eine Eigenschaft: gepanzert, rasend, zählebig (heilt sich) oder brütend. Sie sind zäher, bringen aber dreifaches Kopfgeld.');
     }
@@ -20825,17 +20847,19 @@ const UI = {
     const buyable = CONFIG.research.filter(r => Meta.canBuy(r)).length;
     $('resBadge').textContent = buyable || '';
     $('achCount').textContent = Meta.load().ach.length + '/' + ACHIEVEMENTS.length;
+    { const c = this.codexData(); $('codexCount').textContent = c.got + '/' + c.all; }
     this.showTab(sel.tab || 'camp', true);
   },
   showTab(tab, rebuild) {
     const sel = menuSelection, prevMap = this.demoMapIndex();
     sel.tab = tab;
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-    for (const k of ['camp', 'free', 'research', 'ach']) $('tab-' + k).classList.toggle('hidden', k !== tab);
-    $('playRow').classList.toggle('hidden', tab === 'research' || tab === 'ach');
+    for (const k of ['camp', 'free', 'research', 'ach', 'codex']) $('tab-' + k).classList.toggle('hidden', k !== tab);
+    $('playRow').classList.toggle('hidden', tab === 'research' || tab === 'ach' || tab === 'codex');
     if (tab === 'camp') this.renderCampaign();
     else if (tab === 'free') this.renderFree();
     else if (tab === 'research') this.renderResearch();
+    else if (tab === 'codex') this.renderCodex();
     else this.renderAchievements();
     this.renderDiffs();
     Thumbs.fill();
@@ -21087,6 +21111,44 @@ const UI = {
       SFX.play('upgrade'); this._ti = {}; this.refreshTowerIcons(); this.renderSkins();
       if (game && game.demo) startDemo();
     });
+  },
+  /** Kodex: alles, was einem auf dem Schlachtfeld begegnet. Bestien, Bosse, Endbosse, Wellen-Ereignisse, Elite-Arten und Flüche werden beim ersten Treffen freigeschaltet (vorher „???“, Bestien als Schattenriss);
+      Schlachtfeld und Kombos sind immer lesbar */
+  codexData() {
+    const s = Lexicon.seen(), P = Meta.load(), E = CONFIG.enemies, LX = CONFIG.lexicon, out = { got: 0, all: 0, secs: [] };
+    const sec = (title, sub, items, count = true) => { if (count) for (const it of items) { out.all++; if (it.ok) out.got++; } out.secs.push({ title, sub, items }); };
+    sec('Bestien', 'Werden beim ersten Treffen freigeschaltet', Object.entries(E).filter(([k, e]) => !e.hidden).map(([k, e]) => { const L = LX[k];
+      return { ok: s.includes(k) || !L, img: k, name: e.name, txt: e.desc + (L ? `<br><b class="cg">＋</b> ${L.good}<br><b class="cb">－</b> ${L.bad}<br><b class="ct">Tipp:</b> ${L.tip}` : ''),
+        st: 'Leben ' + e.hp + ' · Panzer ' + (e.armor || 0) + ' · Tempo ' + String(e.speed).replace('.', ',') + (e.flying ? ' · fliegt' : '') + ' · kostet ' + (e.lives || 0) + ' ❤' }; }));
+    sec('Bosse', 'Kommen in Boss-Wellen, jeder mit eigenen Fähigkeiten', Object.entries(CONFIG.bosses).map(([k, b]) => ({ ok: s.includes('boss:' + k) || (k === 'schlund' && P.stats.bosses > 0), ic: CONFIG.bossAbil[b.abil[0]].icon, name: b.name, txt: b.intro,
+      st: b.abil.map(a => CONFIG.bossAbil[a].icon + ' ' + CONFIG.bossAbil[a].name).join(' · ') })));
+    sec('Endbosse', 'Am Ende eines Kapitels', Object.entries(CONFIG.chiefs).map(([i, c]) => ({ ok: s.includes('chief:' + i) || Meta.campWon(+i), ic: '👑', name: c.name, txt: c.intro + ' (Level ' + (+i + 1) + ')',
+      st: c.phases.map(k => CONFIG.chiefPhases[k].icon + ' ' + CONFIG.chiefPhases[k].name).join(' · ') })));
+    sec('Wellen-Ereignisse', 'Besondere Wellen, in der Wellenvorschau angekündigt', CONFIG.waveEvents.list.map(v => ({ ok: s.includes('ev:' + v.id), ic: v.icon, name: v.name, txt: v.desc })));
+    const eK = CONFIG.elite.kinds, eT = { armored: k => '+' + k.armor + ' Panzerung', rage: k => Math.round((k.spd - 1) * 100) + ' % schneller', regen: k => 'heilt ' + Math.round(k.regen * 100) + ' % pro Sekunde', brood: k => 'beim Tod ' + k.brood + ' Brütlinge' };
+    sec('Elite-Bestien', 'Farbige Aura, dreifaches Kopfgeld', Object.entries(eK).map(([k, d]) => ({ ok: s.includes('elite:' + k), ic: d.icon, name: d.name, txt: 'Elite-Bestie mit ' + String(d.hp).replace('.', ',') + '-fachem Leben, ' + (eT[k] ? eT[k](d) : '') + '.' })));
+    sec('Flüche der Tiefe', 'Endlos-Modus: alle 10 Wellen ein Fluch mehr, jeder bringt +20 % Punkte', CONFIG.curses.list.map(c => ({ ok: s.includes('curse:' + c.id), ic: c.icon, name: c.name, txt: c.desc })));
+    sec('Schlachtfeld', 'Was es auf den Karten gibt', [
+      ['🛢', 'Sprengfässer', 'Ab Level 3: rote Fässer am Weg. Antippen, wenn Bestien daneben laufen: großer Feuerball. Jede Welle neu aufgefüllt.'],
+      ['◆', 'Kraftknoten', 'Ab Level 5: leuchtende Sechseck-Platten. Der Turm darauf bekommt +25 % Schaden (rot), +20 % Reichweite (blau) oder +20 % Feuerrate (gelb).'],
+      ['⚙', 'Kriegswracks', 'Ab Level 7: verkohlte Fahrzeuge blockieren gute Bauplätze. Zweimal antippen räumt sie gegen Geld; darunter liegt Schrott, Energie, Munition oder ein Notvorrat.'],
+      ['📦', 'Versorgungsabwurf', 'Ab Welle 3 schlägt manchmal eine Kapsel neben dem Weg ein. Antippen, bevor sie sich selbst sprengt: Geld, geladene Spezialwaffen oder Leben.'],
+      ['🎯', 'Bonusziele', 'Manche Wellen stellen ein Ziel, oben in der Mitte angezeigt. Geschafft gibt es Extrageld, verfehlt kostet es nichts.'],
+      ['👹', 'Verstärkte Wellen', 'In der Wellenvorschau „Verstärken?“ antippen: zähere, gepanzerte Bestien, dafür 1,75-faches Kopfgeld.'],
+      ['💰', 'Goldträger', 'Golden leuchtende Bestie: zäher und schneller, bringt aber viel Geld.'],
+      ['🔥', 'Volllast', 'Turm antippen, dann „Volllast“: ' + CONFIG.over.dur + ' s deutlich schneller, danach kurz überhitzt und eine Weile Abkühlzeit.'],
+      ['🏺', 'Reliquien', 'Alle ' + CONFIG.relics.every + ' Wellen eine von drei Reliquien wählen: Boni für den Rest des Spiels.'],
+      ['⇅', 'Weiche', 'Auf manchen Karten: Abzweig antippen, dann laufen die Bestien über den anderen Weg.'],
+    ].map(([ic, name, txt]) => ({ ok: true, ic, name, txt })), false);
+    const combo = []; for (const [k, c] of Object.entries(CONFIG.towers)) for (const n of towerNotes(k)) if (n.startsWith('🔗')) combo.push({ ok: true, ic: '🔗', name: c.name, txt: n.replace(/^🔗\s*/, '') });
+    sec('Kombos', 'Türme, die sich gegenseitig stärken', combo, false);
+    return out;
+  },
+  renderCodex() {
+    const c = this.codexData();
+    $('codexCount').textContent = c.got + '/' + c.all;
+    $('codexList').innerHTML = `<div class="cx-top"><b>${c.got} / ${c.all}</b> entdeckt<div class="bar"><i style="width:${(c.got / c.all * 100).toFixed(0)}%"></i></div></div>` + c.secs.map(S => `<h3 class="cx-h">${S.title} <span class="help">${S.sub}</span></h3><div class="cx-grid">` + S.items.map(it =>
+      `<div class="cx${it.ok ? ' done' : ''}"><span class="ic${it.img ? ' img' : ''}">${it.img ? this.enemyImg(it.img) : it.ic}</span><span class="tx"><span class="an">${it.ok ? it.name : '???'}</span><span class="ad">${it.ok ? it.txt : 'Noch nicht entdeckt.'}</span>${it.ok && it.st ? '<span class="st">' + it.st + '</span>' : ''}</span></div>`).join('') + '</div>').join('');
   },
   renderAchievements() {
     this.renderMastery();
