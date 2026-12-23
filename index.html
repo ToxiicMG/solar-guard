@@ -6722,6 +6722,8 @@ const CONFIG = {
       if (n >= lw && (n - lw) % 3 === 2) g.push({ type: 'leaper', count: 1 + Math.floor((c - lw) / 6), interval: 1.3 });
       const vw = o.scav || 11;   // Aasschlinger: kommt mitten in der Meute und frisst, was neben ihm fällt
       if (n >= vw && (n - vw) % 3 === 0) g.push({ type: 'scav', count: 1 + Math.floor((c - vw) / 7), interval: 2.2 });
+      const kw = o.crier || 16;   // Heulschlund: treibt die Meute an, will zuerst erledigt werden
+      if (n >= kw && (n - kw) % 4 === 1) g.push({ type: 'crier', count: 1 + Math.floor((c - kw) / 9), interval: 2.6 });
       const rw = o.ram || 12;   // Rammschild: Platte nach vorn, belohnt Türme an Kurven und hinter dem Weg
       if (n >= rw && (n - rw) % 3 === 2) g.push({ type: 'ram', count: 1 + Math.floor((c - rw) / 6), interval: 2.0 });
       const pw = o.prism || 14;   // Spiegelkäfer: zwingt zu Wuchtwaffen statt reiner Energie
@@ -6913,10 +6915,12 @@ const CONFIG = {
                 leap: { gap: 3.2, min: 6, max: 14, dur: 0.8, crouch: 0.55, h: 1.15, p: 0.85, n: 2 } },   // Sprung: Abstand höchstens gap Felder, spart min bis max Felder Weg, höchstens n Sprünge
     scav:     { name: 'Aasschlinger', desc: 'Frisst gefallene Bestien in seiner Nähe und wächst dabei', hp: 70, speed: 1.2, reward: 11, armor: 0, lives: 1, radius: 0.33, color: '#c8a83a', shape: 'tank',
                 devour: { range: 2.1, hp: 0.25, max: 6, grow: 0.085, cd: 0.8 } },   // je Mahlzeit +hp·Grundleben (auch geheilt), wächst um grow, höchstens max Mahlzeiten, eine je cd s; ab 3 und 6 +1 Panzerung
+    crier:    { name: 'Heulschlund', desc: 'Stößt Kriegsschreie aus: Bestien in der Nähe werden kurz rasend schnell', hp: 105, speed: 1.0, reward: 14, armor: 1, lives: 1, radius: 0.36, color: '#c84a3a', shape: 'tank',
+                cry: { first: 2.6, every: 7, range: 2.2, time: 2.2, spd: 1.35 } },   // alle every s ein Schrei: Bodenbestien im Umkreis range (Felder) time s lang spd-fach so schnell
     ram:      { name: 'Rammschild', desc: 'Trägt eine schwere Platte vor sich her: Treffer von vorn prallen ab', hp: 140, speed: 0.95, reward: 14, armor: 2, lives: 1, radius: 0.38, color: '#8a7a6a', shape: 'tank',
                 front: { block: 0.7, cone: 0.5 } },   // block = Anteil, der von vorn abprallt; cone = cos des halben Öffnungswinkels (0,5 = 120° vorne)
     prism:    { name: 'Spiegelkäfer', desc: 'Spiegelpanzer lenkt Laser, Tesla und Plasma ab', hp: 100, speed: 1.05, reward: 13, armor: 1, lives: 1, radius: 0.36, color: '#bcd8ec', shape: 'tank',
-                mirror: { resist: 0.6, bounce: 0.5, range: 2.6, types: ['laser', 'tesla', 'plasma'] } },   // resist = Anteil der Energie, der abprallt, bounce = davon trifft als Querschläger die nächste Bestie (Felder range)
+                mirror: { resist: 0.5, bounce: 0.5, range: 2.6, types: ['laser', 'tesla', 'plasma'] } },   // resist = Anteil der Energie, der abprallt, bounce = davon trifft als Querschläger die nächste Bestie (Felder range)
     carrier:  { name: 'Schwarmträger', desc: 'Fliegt und wirft unterwegs Brütlinge auf den Weg', hp: 120, speed: 1.25, reward: 16, armor: 1, lives: 2, radius: 0.4, color: '#a05ad0', shape: 'flyer', flying: true,
                 drop: { first: 2.5, every: 3.6, n: 2, max: 4, death: 3 } },   // alle every s n Brütlinge, höchstens max Abwürfe; abgeschossen fallen death heraus (nur auf Karten mit Weg)
     broodmother: { name: 'Brutlegerin', desc: 'Legt unterwegs Brut-Eier ab, aus denen Brütlinge schlüpfen', hp: 300, speed: 0.8, reward: 26, armor: 2, lives: 2, radius: 0.42, color: '#8a3a72', shape: 'splitter',
@@ -6944,8 +6948,9 @@ const CONFIG = {
     stealth:  { good: 'Türme sehen ihn erst, wenn er nah an einem Turm ist oder getroffen wird.', bad: 'Einmal sichtbar, kämpft er wie jede andere Bestie.', tip: 'Frostfeld, Stampfer und Explosionen machen ihn sichtbar. Türme direkt am Weg entdecken ihn früh.' },
     burrower: { good: 'Gräbt sich alle paar Sekunden ein: unter der Erde ist er für Türme unsichtbar, nimmt keinen Schaden und ist schneller.', bad: 'Oben kämpft er wie eine normale Bestie, Staubspur und Erdhügel verraten ihn.', tip: 'Türme ans Wegende und an Stellen, wo er gerade wieder auftaucht. Frostfeld bremst ihn auch beim Auftauchen.' },
     carrier:  { good: 'Fliegt über alles hinweg und wirft unterwegs Brütlinge auf den Weg. Abgeschossen fallen noch drei heraus.', bad: 'Für einen Flieger langsam und groß: Flak und Raketen holen ihn gut herunter.', tip: 'Flak früh an den Weg stellen: je eher er fällt, desto weniger Brut landet hinter deinen Türmen.' },
+    crier:    { good: 'Alle paar Sekunden ein Kriegsschrei: alle Bodenbestien um ihn herum rennen kurz gut ein Drittel schneller.', bad: 'Selbst nicht zäh. Ohne ihn bleibt die Meute langsam.', tip: 'Ihn zuerst erledigen: Railgun auf „Stärkster“ oder einen Turm an den Anfang des Weges. Frostfeld bremst die rasende Meute, ein EMP unterbricht den Schrei.' },
     ram:      { good: 'Schiebt eine schwere Eisenplatte vor sich her: Treffer von Türmen vor ihm prallen zu 70 % ab.', bad: 'Seiten und Rücken sind ungeschützt, und die Platte macht ihn langsam.', tip: 'Türme an Kurven oder hinter seinem Weg treffen ihn voll. Der Stoß des Stampfers erschüttert die Platte, dann hält sie nichts mehr ab.' },
-    prism:    { good: 'Sein Spiegelpanzer lenkt 60 % von Laser-, Tesla- und Plasmaschaden ab. Ein Teil davon prallt als Querschläger in andere Bestien.', bad: 'Gegen Kugeln, Granaten und Raketen hilft der Spiegel nicht. Ein Stoß des Stampfers lässt ihn kurz springen.', tip: 'Blaster, Kanone, Railgun oder Raketen an seinen Weg. Steht ein Stampfer daneben, treffen auch Laser und Tesla wieder voll.' },
+    prism:    { good: 'Sein Spiegelpanzer lenkt die Hälfte von Laser-, Tesla- und Plasmaschaden ab. Ein Teil davon prallt als Querschläger in andere Bestien.', bad: 'Gegen Kugeln, Granaten und Raketen hilft der Spiegel nicht. Ein Stoß des Stampfers lässt ihn kurz springen.', tip: 'Blaster, Kanone, Railgun oder Raketen an seinen Weg. Steht ein Stampfer daneben, treffen auch Laser und Tesla wieder voll.' },
     scav:     { good: 'Frisst gefallene Bestien in seiner Nähe: jedes Mal mehr Leben, nach der dritten und sechsten Mahlzeit Panzerung, und er wird sichtbar größer.', bad: 'Allein ist er schwach. Je mehr er frisst, desto träger wird er.', tip: 'Erledige ihn zuerst, bevor die Meute um ihn herum stirbt: Railgun oder Laser auf ihn, oder ihn mit dem Frostfeld von der Gruppe trennen.' },
     leaper:   { good: 'Springt an engen Kurven quer über die Wegschleife und spart sich so ein ganzes Stück Weg (höchstens zweimal).', bad: 'Duckt sich vor dem Sprung: ein leuchtender Bogen zeigt, wohin. Wenig Leben, keine Panzerung.', tip: 'Türme an die Landestellen hinter den Kurven stellen. In der Luft treffen ihn nur Türme, die auch Flieger treffen.' },
     broodmother: { good: 'Zäh und gepanzert; legt alle paar Sekunden ein Brutei auf den Weg.', bad: 'Langsam. Die Eier bewegen sich nicht und sind schwach.', tip: 'Eier zerschießen, bevor sie schlüpfen: Flächenschaden (Kanone, Raketen, Plasma) erwischt sie im Vorbeigehen. Die Mutter selbst mit Railgun oder Laser.' },
@@ -8463,6 +8468,7 @@ const SFX = {
         case 'weakhit': if (this.gate(name, 150)) { this.tone('sine', 140, 40, 0.45, 0.2); this.burst(0.35, 0.18, 4000, 300, 'lowpass'); this.tone('square', 900, 300, 0.12, 0.04); } break;   // Wucht-Treffer
         case 'ignite': if (this.gate(name, 200)) { this.burst(0.7, 0.14, 250, 2200, 'bandpass'); this.tone('sine', 70, 40, 0.5, 0.1); this.burst(1.2, 0.05, 900, 500, 'lowpass', 0.3); } break;   // Wusch, dann Prasseln
         case 'flare': if (this.gate(name, 150)) { this.tone('sawtooth', 240, 980, 0.4, 0.025); this.burst(0.45, 0.07, 1600, 2600, 'bandpass'); this.tone('sine', 1300, 620, 0.14, 0.05, 0.42); this.burst(1.4, 0.03, 3000, 5000, 'highpass', 0.45); } break;   // Zischen nach oben, Plopp, Knistern
+        case 'roar': if (this.gate(name, 500)) { this.tone('sawtooth', 118, 66, 0.95, 0.06); this.tone('sawtooth', 124, 60, 0.95, 0.045, 0.03); this.tone('square', 236, 150, 0.5, 0.015, 0.02); this.burst(0.85, 0.11, 520, 160, 'lowpass'); } break;   // Kriegsschrei: rauer, fallender Brüller
         case 'plate': if (this.gate(name, 140)) { this.tone('square', 1650, 1500, 0.08, 0.018); this.tone('triangle', 820, 760, 0.18, 0.03, 0.005); this.burst(0.06, 0.05, 3000, 6000, 'bandpass'); } break;   // Querschläger klirrt an der Eisenplatte
         case 'mirror': if (this.gate(name, 300)) { this.tone('sine', 2600, 2350, 0.35, 0.045); this.tone('triangle', 3900, 3700, 0.22, 0.025, 0.012); this.tone('sine', 1300, 1250, 0.4, 0.03, 0.02); } break;   // Spiegelpanzer: gläsernes Klingen
         case 'gulp': if (this.gate(name, 220)) { this.tone('sine', 180, 60, 0.22, 0.1); this.burst(0.2, 0.1, 500, 120, 'lowpass'); this.tone('sine', 90, 50, 0.18, 0.08, 0.12); } break;   // Schlucken
@@ -9026,6 +9032,9 @@ class Enemy {
       if (this.seg < (this.wp || this.map.waypoints).length - 2) game.layEgg(this);
     }
     if (HT && (this.hatchT = (this.hatchT || 0) + dt) >= HT.time && this.alive) game.hatchEgg(this);   // Brutei schlüpft
+    const CR = this.cfg.cry;
+    if (CR && !game.demo && !(this.stunT > 0) && !(this.dug > 0) && (this.cryCd = (this.cryCd === undefined ? CR.first : this.cryCd) - dt) <= 0) { this.cryCd = CR.every * (0.9 + Math.random() * 0.2); game.warCry(this); }   // Heulschlund: Kriegsschrei
+    if (this.roarT > 0) this.roarT -= dt; if (this.cryT > 0) this.cryT -= dt;
     const DR = this.cfg.drop;
     if (DR && !game.demo && !game.map.open && !(this.stunT > 0) && (this.dropN || 0) < DR.max && (this.dropT = (this.dropT === undefined ? DR.first : this.dropT) - dt) <= 0) {   // Schwarmträger: Brut abwerfen
       this.dropT = DR.every * (0.85 + Math.random() * 0.3);
@@ -9056,7 +9065,7 @@ class Enemy {
       game.particles.burst(this.x, this.y, { count: 8, colors: ['#ff3a2a', '#ff8a5a', '#7a0a06'], speed: 120, life: 0.4, size: 2.5, type: 'glow', z: enemyZ(this) });
       if (!this.wave.frzT) { this.wave.frzT = 1; game.floatText(this.x, this.y - 26, '💢 Raserei!', '#ff6a4a', 14); }
     }
-    let move = this.stunT > 0 ? 0 : this.speed * (1 - this.slow) * dt * (this.dashT > 0 ? 6 : 1) * (this.dug > 0 ? (BU ? BU.spd : 2.4) : 1) * (this.frenzy || 1);
+    let move = this.stunT > 0 ? 0 : this.speed * (1 - this.slow) * dt * (this.dashT > 0 ? 6 : 1) * (this.dug > 0 ? (BU ? BU.spd : 2.4) : 1) * (this.frenzy || 1) * (this.cryT > 0 ? this.crySpd : 1);
     if (this.stunT > 0) this.stunT -= dt;
     if (this.map.open && !this.flying) { this.moveOpen(move, dt, game); this.smokeIfDamaged(dt, game); return; }
     let wp = this.wp || this.map.waypoints; const L = this.boss || this.chief || this.bdef ? 0 : this.lane || 0, AL = this.map.alt;
@@ -11633,6 +11642,16 @@ class Game {
     this.stats.weak = (this.stats.weak || 0) + 1; this.q && this.q('weak'); Meta.check(this);
   }
   /** Turm-Kombo ausgelöst: Einblendung (je Kombo höchstens alle 6 s), beim allerersten Mal eine Erklärung, zählt für „Kombinierer“ */
+  /** Heulschlund: Kriegsschrei treibt alle Bodenbestien im Umkreis kurz an (nicht stapelbar, Bosse nicht) */
+  warCry(e) {
+    const C = e.cfg.cry, R2 = (C.range * T) ** 2; let n = 0; e.roarT = 0.7;
+    for (const o of this.enemies) { if (!o.alive || o.flying || o.boss || o.chief || o.dug > 0 || dist2(o.x, o.y, e.x, e.y) > R2) continue; o.cryT = C.time; o.crySpd = C.spd; if (o !== e) n++; }
+    this.particles.ring(e.x, e.y, C.range * T, '#ff5a3a'); this.particles.ring(e.x, e.y, C.range * T * 0.6, '#ffb070');
+    this.particles.burst(e.x, e.y, { count: 8, colors: ['#ff5a3a', '#ffb070', '#5a1a10'], speed: 120, life: 0.4, size: 2.2, type: 'spark', z: enemyZ(e) });
+    this.sfx('roar', e.x);
+    if (this.time - (this.cryFT || -9) > 5 && n) { this.cryFT = this.time; this.floatText(e.x, e.y - 30, 'Kriegsschrei! ' + n + ' rasen', '#ff8a6a', 13); }
+    if (n && !this.selftest) Lexicon.hint('crier', '📣', 'Heulschlund', 'Sein Kriegsschrei treibt alle Bodenbestien in seiner Nähe kurz an. Erledige ihn zuerst, oder bremse die Meute mit dem Frostfeld. Ein EMP unterbricht ihn.');
+  }
   /** Spiegelkäfer lenkt einen Treffer ab: ein Teil springt als Querschläger zur nächsten Bestie (nie zu einem anderen Spiegelkäfer) */
   mirrorHit(e, src, off) {
     const M = e.cfg.mirror; let best = null, bd = (M.range * T) ** 2;
@@ -13414,6 +13433,7 @@ const R3D = {
     healer:   { glb: 'sg_monster_healer',   size: 0.74, yaw: Math.PI / 2, y: 0.3,  mon: 'jelly', gait: 3,  amp: 0.1,  glow: 1.4 },
     leaper:   { glb: 'sg_monster_fast',     size: 1.0,  yaw: Math.PI,     y: 0,    mon: 'walk',  gait: 11, amp: 0.36, glow: 1.8, tint: ['#24400c', 0.38], rim: '#b8ff5a' },
     carrier:  { glb: 'sg_monster_flyer',    size: 1.4,  yaw: Math.PI / 2, y: 1.1,  mon: 'fly',   gait: 5.5, amp: 0.5, glow: 2.0, tint: ['#2a0a2a', 0.4], rim: '#d07bff' },
+    crier:    { glb: 'sg_monster_stealth',  size: 1.02, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 8,  amp: 0.3,  glow: 2.2, tint: ['#4a0c08', 0.5], rim: '#ff5a3a' },
     ram:      { glb: 'sg_monster_shield',   size: 1.08, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 5,  amp: 0.22, glow: 1.4, tint: ['#2a2420', 0.45], plate: true, rim: '#ffb070' },
     prism:    { glb: 'sg_monster_tank',     size: 1.05, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 5.5, amp: 0.24, glow: 1.8, tint: ['#b8c8d8', 0.6], chrome: 3.4, rim: '#bfe8ff' },
     scav:     { glb: 'sg_monster_standard', size: 0.95, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 6,  amp: 0.27, glow: 1.6, tint: ['#3a2a0a', 0.42], rim: '#ffcf4a' },
@@ -20010,6 +20030,10 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
               this.addSmoke(this.X(e.x), 0.12, this.Z(e.y), 0.55, dc, 0.55); this.addSmoke(this.X(e.x) - Math.cos(e.angle) * 0.3, 0.1, this.Z(e.y) - Math.sin(e.angle) * 0.3, 0.45, dc, 0.35);
               if (!game.paused && Math.random() < dt * 12) game.particles.burst(e.x, e.y, { count: 1, colors: ['#6b5a48', '#8a6a48'], speed: 50, life: 0.45, size: 3, type: 'debris', gravity: 240, drag: 1.5 }); } }
         }
+        if (e.cryT > 0 && !e.flying) { const q = Math.min(1, e.cryT / 0.5) * (0.65 + 0.35 * Math.sin(this.time * 18 + e.phase)), ex = this.X(e.x), ez = this.Z(e.y), ca = Math.cos(e.angle), sa = Math.sin(e.angle);   // vom Schrei angetrieben: rote Hitzeschlieren hinter der Bestie
+          for (let k = 1; k <= 3; k++) this.addGlow(ex - ca * k * 0.14, 0.12, ez - sa * k * 0.14, 0.32 - k * 0.05, 1, 0.22, 0.08, 0.3 * q * (1 - k * 0.22)); }
+        if (e.cfg.cry) { const rk = e.roarT > 0 ? Math.sin((1 - e.roarT / 0.7) * Math.PI) : 0, hx = this.X(e.x + Math.cos(e.angle) * e.radius * 0.8), hz = this.Z(e.y + Math.sin(e.angle) * e.radius * 0.8);   // Schlund glüht, beim Schrei weit offen
+          this.addGlow(hx, enemyZ(e) / T * 0.6, hz, 0.22 + rk * 0.5, 1, 0.35, 0.15, 0.35 + rk * 0.6); o.body.scale.set(1 + rk * 0.08, 1 + rk * 0.12, 1 + rk * 0.08); rx -= rk * 0.25; }
         if (e.plateT > 0) this.addGlow(this.X(e.x + Math.cos(e.angle) * e.radius * 1.05), enemyZ(e) / T * 0.55, this.Z(e.y + Math.sin(e.angle) * e.radius * 1.05), 0.45, 1, 0.72, 0.4, e.plateT * 4);   // Rammschild: Treffer funkt an der Platte
         if (e.cfg.mirror) {   // Spiegelkäfer: Lichtreflex wandert über den blanken Panzer, gesprungener Spiegel glimmt nicht
           const sh = Math.sin(this.time * 1.9 + e.phase * 1.7); if (sh > 0.8 && !(e.crackT > 0)) this.addGlow(this.X(e.x + Math.cos(e.angle + sh) * e.radius * 0.3), enemyZ(e) / T * 0.95, this.Z(e.y + Math.sin(e.angle + sh) * e.radius * 0.3), 0.3, 0.9, 0.97, 1, (sh - 0.8) * 4);
@@ -22962,7 +22986,7 @@ function frame(now) {
 Settings.applyAll();
 /** Eigene Icons: ersetzt Emojis in der Oberfläche durch SVG-Icons aus dem Sprite (#giSprite) – auch in später eingefügtem Text */
 const GI = {
-  map: {"🌫": "fog", "⛓": "chain", "🐺": "wolf", "🥚": "egg", "🧬": "flask", "🚫": "ban", "💚": "flask", "💨": "ff", "🏛": "podium", "💰": "coin", "🪙": "coin", "❤": "heart", "🌊": "wave", "⭐": "star", "🌟": "star", "💫": "star", "🔊": "speaker", "🔇": "mute", "⚙": "gear", "🗺": "map", "🎮": "pad", "🔬": "flask", "🧪": "flask", "🏅": "medal", "🏆": "trophy", "☢": "nuke", "⚡": "bolt", "✈": "plane", "🛰": "sat", "💣": "mine", "🛢": "barrel", "🔌": "fence", "🤖": "mech", "🔒": "lock", "⏳": "hourglass", "🎲": "dice", "📅": "cal", "🗓": "cal", "🎖": "rank", "👑": "crown", "🔥": "flame", "💢": "flame", "🎯": "target", "🔧": "wrench", "🧰": "wrench", "🛡": "shield", "🔰": "shield", "📊": "stats", "☀": "sun", "🌞": "sun", "🏜": "sun", "🔍": "zoom", "🎵": "music", "📱": "phone", "📳": "vibrate", "⚔": "swords", "🗡": "sword", "⚠": "warn", "💡": "bulb", "🔗": "link", "⏩": "ff", "⏭": "skip", "💾": "disk", "🖥": "monitor", "⌨": "keys", "♿": "access", "🏁": "flag", "💎": "gem", "💠": "gem", "⛈": "storm", "🌩": "storm", "🌧": "rain", "🌪": "tornado", "🏭": "factory", "⬆": "up", "🧱": "wall", "♾": "inf", "☄": "comet", "📜": "scroll", "🎁": "gift", "📦": "crate", "🏦": "bank", "🏺": "urn", "🪨": "rock", "👹": "mask", "🐝": "hive", "👻": "ghost", "🌑": "moon", "🪞": "mirror", "🛸": "drone", "💥": "burst", "🎆": "burst", "🔩": "nut", "🧊": "ice", "❄": "snow", "🔭": "scope", "🚀": "rocket", "🧨": "dynamite", "🔱": "trident", "⏱": "watch", "📶": "signal", "📡": "dish", "🌀": "vortex", "🌋": "volcano", "🔨": "hammer", "🩸": "drop", "🎉": "party", "✨": "spark", "🎨": "skinpaint", "🆕": "new", "⚖": "scales", "📂": "folder", "📋": "clip", "📐": "ruler"},
+  map: {"📣": "speaker", "🌫": "fog", "⛓": "chain", "🐺": "wolf", "🥚": "egg", "🧬": "flask", "🚫": "ban", "💚": "flask", "💨": "ff", "🏛": "podium", "💰": "coin", "🪙": "coin", "❤": "heart", "🌊": "wave", "⭐": "star", "🌟": "star", "💫": "star", "🔊": "speaker", "🔇": "mute", "⚙": "gear", "🗺": "map", "🎮": "pad", "🔬": "flask", "🧪": "flask", "🏅": "medal", "🏆": "trophy", "☢": "nuke", "⚡": "bolt", "✈": "plane", "🛰": "sat", "💣": "mine", "🛢": "barrel", "🔌": "fence", "🤖": "mech", "🔒": "lock", "⏳": "hourglass", "🎲": "dice", "📅": "cal", "🗓": "cal", "🎖": "rank", "👑": "crown", "🔥": "flame", "💢": "flame", "🎯": "target", "🔧": "wrench", "🧰": "wrench", "🛡": "shield", "🔰": "shield", "📊": "stats", "☀": "sun", "🌞": "sun", "🏜": "sun", "🔍": "zoom", "🎵": "music", "📱": "phone", "📳": "vibrate", "⚔": "swords", "🗡": "sword", "⚠": "warn", "💡": "bulb", "🔗": "link", "⏩": "ff", "⏭": "skip", "💾": "disk", "🖥": "monitor", "⌨": "keys", "♿": "access", "🏁": "flag", "💎": "gem", "💠": "gem", "⛈": "storm", "🌩": "storm", "🌧": "rain", "🌪": "tornado", "🏭": "factory", "⬆": "up", "🧱": "wall", "♾": "inf", "☄": "comet", "📜": "scroll", "🎁": "gift", "📦": "crate", "🏦": "bank", "🏺": "urn", "🪨": "rock", "👹": "mask", "🐝": "hive", "👻": "ghost", "🌑": "moon", "🪞": "mirror", "🛸": "drone", "💥": "burst", "🎆": "burst", "🔩": "nut", "🧊": "ice", "❄": "snow", "🔭": "scope", "🚀": "rocket", "🧨": "dynamite", "🔱": "trident", "⏱": "watch", "📶": "signal", "📡": "dish", "🌀": "vortex", "🌋": "volcano", "🔨": "hammer", "🩸": "drop", "🎉": "party", "✨": "spark", "🎨": "skinpaint", "🆕": "new", "⚖": "scales", "📂": "folder", "📋": "clip", "📐": "ruler"},
   skip: /^(SCRIPT|STYLE|OPTION|SELECT|TEXTAREA|INPUT|CANVAS|svg|use|TITLE)$/i,
   init() {
     const esc = k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
