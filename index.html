@@ -991,6 +991,7 @@
   #coach p b{color:#e2ac4e}
   #coach .cft{text-align:right;margin-top:6px} #coach .cft button{padding:5px 14px;font-size:13px}
   body.tut-on #lexToast{top:96px}
+  body.bossbar #lexToast{top:70px}
   .tut-hl{outline:2px solid #e2ac4e !important;outline-offset:2px;animation:tutHl 1.1s ease-in-out infinite}
   @keyframes tutHl{0%,100%{box-shadow:0 0 0 0 rgba(226,172,78,.55),0 0 14px rgba(226,172,78,.35)}50%{box-shadow:0 0 0 8px rgba(226,172,78,0),0 0 28px rgba(226,172,78,.75)}}
   #tutArrow{position:fixed;left:0;top:0;width:0;height:0;z-index:72;pointer-events:none;display:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7)) drop-shadow(0 0 9px rgba(255,196,60,.6))}
@@ -6673,7 +6674,8 @@ const CONFIG = {
   buildDistance: 2,      // Türme dürfen max. so viele Felder vom Pfad entfernt stehen
   startLives: 20,
   losR: 0.52,            // Schusslinie: Breite (in Feldern) um andere Türme, die Direktfeuer blockiert
-  podium: { cost: 600, h: 0.34, range: 0.15 },   // Hochpodest: teuer, Turm darauf schießt über andere Türme hinweg, etwas mehr Reichweite
+  podium: { cost: 600, h: 0.34, range: 0.15 },
+  weak: { first: 6, every: 10, jitter: 4, open: 3.2, dmg: 0.07, chief: 0.035, stun: 1.0 },   // Boss-Schwachstelle: erstes Mal nach first s, dann alle every…+jitter s für open s; Treffer = dmg·Leben (Endboss chief), Betäubung stun s   // Hochpodest: teuer, Turm darauf schießt über andere Türme hinweg, etwas mehr Reichweite
   sellRefund: 0.7,       // 70 % des investierten Geldes beim Verkauf
 
   difficulties: {
@@ -7659,15 +7661,23 @@ const Lexicon = {
   /** Hinweis auf Wunsch (Antippen eines Chips in der Wellenvorschau): wie hint, aber jederzeit wieder */
   info(icon, title, text) {
     const el = $('lexToast'); el.innerHTML = `<span class="ic">${icon}</span><span><b>${title}</b><small>${text}</small></span>`;
-    el.classList.add('on'); clearTimeout(this._t); this._t = setTimeout(() => el.classList.remove('on'), 6000); el.onclick = ev => { ev.stopPropagation(); el.classList.remove('on'); };
+    const nx = this.after(); el.classList.add('on'); clearTimeout(this._t); this._t = setTimeout(() => { el.classList.remove('on'); nx(); }, 6000); el.onclick = ev => { ev.stopPropagation(); el.classList.remove('on'); clearTimeout(this._t); nx(); };
   },
   hint(id, icon, title, text) {
     const s = this.seen(), k = 'hint:' + id; if (s.includes(k) || !this.hints) return;
     s.push(k); try { localStorage.setItem(this.key, JSON.stringify(s)); } catch (e) {}
-    const el = $('lexToast'); el.innerHTML = `<span class="ic">${icon}</span><span><b>${title}</b><small>${text}</small></span>`;
-    el.classList.add('on'); clearTimeout(this._t); this._t = setTimeout(() => el.classList.remove('on'), 7000); el.onclick = ev => { ev.stopPropagation(); el.classList.remove('on'); };
+    (this.pend || (this.pend = [])).push([icon, title, text]); if (!this._hBusy) this.nextHint();
+  },
+  /** Hinweise nacheinander zeigen statt sich gegenseitig zu überschreiben (sonst wäre ein Hinweis für immer verloren) */
+  nextHint() {
+    const h = this.pend && this.pend.shift(), el = $('lexToast'); if (!h) { this._hBusy = false; return; } this._hBusy = true;
+    el.innerHTML = `<span class="ic">${h[0]}</span><span><b>${h[1]}</b><small>${h[2]}</small></span>`;
+    el.classList.add('on'); clearTimeout(this._t); const go = () => { el.classList.remove('on'); clearTimeout(this._t); this._t = setTimeout(() => this.nextHint(), 380); };
+    this._t = setTimeout(go, this.pend.length ? 5000 : 7000); el.onclick = ev => { ev.stopPropagation(); go(); };
     this.quiet();
   },
+  /** Anderes im selben Feld (neue Bestie, Antipp-Erklärung): danach geht es mit wartenden Hinweisen weiter */
+  after() { this._hBusy = !!(this.pend && this.pend.length); return () => { if (this.pend && this.pend.length) setTimeout(() => this.nextHint(), 380); else this._hBusy = false; }; },
   /** Handy hochkant: der Dreh-Tipp steht an derselben Stelle – Hinweis hat Vorrang */
   quiet() { const rh = $('rotateHint'); if (rh) rh.classList.add('gone'); },
   /** kleiner Hinweis am Rand, das Spiel läuft weiter; Antippen öffnet die Karte(n) */
@@ -7675,8 +7685,8 @@ const Lexicon = {
     const el = $('lexToast');
     this.recent = (this.recent || []).filter(x => x !== type).concat(type).slice(-3);
     el.innerHTML = `<span class="ic">🆕</span><span><b>Neu: ${this.recent.map(k => CONFIG.enemies[k].name).join(', ')}</b><small>Antippen für Stärken & Schwächen</small></span>`;
-    el.classList.add('on'); clearTimeout(this._t); this._t = setTimeout(() => { el.classList.remove('on'); this.recent = []; }, 6000); this.quiet();
-    el.onclick = ev => { ev.stopPropagation(); el.classList.remove('on'); clearTimeout(this._t); this.queue = this.recent.slice(); this.recent = []; if (game && this.queue.length) this.show(game, true); };
+    const nx = this.after(); el.classList.add('on'); clearTimeout(this._t); this._t = setTimeout(() => { el.classList.remove('on'); this.recent = []; nx(); }, 6000); this.quiet();
+    el.onclick = ev => { ev.stopPropagation(); el.classList.remove('on'); clearTimeout(this._t); this.queue = this.recent.slice(); this.recent = []; nx(); if (game && this.queue.length) this.show(game, true); };
   },
   show(g, fresh) {
     const type = fresh ? this.queue.shift() : g; const G = fresh ? g : game;
@@ -8426,6 +8436,8 @@ const SFX = {
         case 'dig': if (this.gate(name, 250)) { this.tone('sine', 110, 38, 0.32, 0.13); this.burst(0.35, 0.15, 700, 90, 'lowpass'); } break;   // Erde bricht auf
         case 'lay': if (this.gate(name, 200)) { this.tone('sine', 190, 70, 0.12, 0.05); this.burst(0.1, 0.05, 900, 200, 'lowpass'); } break;   // feuchtes Plumpsen
         case 'leap': if (this.gate(name, 250)) { this.burst(0.32, 0.09, 700, 2400, 'bandpass'); this.tone('triangle', 160, 420, 0.22, 0.045); } break;   // Absprung: Fauchen und Zischen nach oben
+        case 'weak': if (this.gate(name, 400)) { this.tone('sine', 1320, 1320, 0.09, 0.05); this.tone('sine', 1760, 1760, 0.12, 0.045, 0.1); } break;   // heller Doppelton: Schwachstelle offen
+        case 'weakhit': if (this.gate(name, 150)) { this.tone('sine', 140, 40, 0.45, 0.2); this.burst(0.35, 0.18, 4000, 300, 'lowpass'); this.tone('square', 900, 300, 0.12, 0.04); } break;   // Wucht-Treffer
         case 'ignite': if (this.gate(name, 200)) { this.burst(0.7, 0.14, 250, 2200, 'bandpass'); this.tone('sine', 70, 40, 0.5, 0.1); this.burst(1.2, 0.05, 900, 500, 'lowpass', 0.3); } break;   // Wusch, dann Prasseln
         case 'gulp': if (this.gate(name, 220)) { this.tone('sine', 180, 60, 0.22, 0.1); this.burst(0.2, 0.1, 500, 120, 'lowpass'); this.tone('sine', 90, 50, 0.18, 0.08, 0.12); } break;   // Schlucken
         case 'hatch': if (this.gate(name, 150)) { this.tone('sine', 320, 95, 0.14, 0.07); this.burst(0.18, 0.12, 1600, 300, 'lowpass'); this.tone('triangle', 900, 1400, 0.06, 0.02, 0.05); } break;   // Platzen, dann kurzes Fiepen
@@ -8932,6 +8944,11 @@ class Enemy {
   }
   update(dt, game) {
     if (this.gulpT > 0) this.gulpT -= dt; if (this.eatT > 0) this.eatT -= dt; if (this.crackT > 0) this.crackT -= dt;
+    if (this.boss && !game.demo && !game.selftest) {   // Schwachstelle: Bosse zeigen ab und zu einen leuchtenden Schwachpunkt (Antippen = harter Treffer)
+      const WP = CONFIG.weak;
+      if (this.wpOpen > 0) { this.wpOpen -= dt; if (this.wpOpen <= 0) this.wpNext = WP.every + Math.random() * WP.jitter; }
+      else if ((this.wpNext = (this.wpNext ?? WP.first) - dt) <= 0 && !(this.dug > 0) && !this.jump && !(this.invulnT > 0)) { this.wpOpen = WP.open; this.wpA = Math.random() * TAU; game.weakOpen(this); }
+    }
     if (this.chief) this.chiefUpdate(dt, game);
     else if (this.bdef) this.bossUpdate(dt, game);
     if (this.burnT > 0) { this.burnT -= dt; this.takeDamage(this.burn * dt, true, this.burnSrc, game); if (!this.alive) return; }
@@ -10280,6 +10297,7 @@ const ACHIEVEMENTS = [
   { id: 'gold30',    icon: '💰', name: 'Schatzjäger',          desc: 'Erlege insgesamt 30 Goldträger.', stars: 2, prog: p => [Math.min(30, p.stats.goldKills || 0), 30] },
   { id: 'relic5',    icon: '🏺', name: 'Reliquienhüter',       desc: 'Sammle 5 Reliquien in einem einzigen Spiel.', test: (p, g) => !!g && (g.relics || []).length >= 5 },
   { id: 'legend',    icon: '🏺', name: 'Legendenfund',         desc: 'Wähle eine legendäre (violette) Reliquie.', test: (p, g) => !!g && (g.relics || []).some(id => { const r = CONFIG.relics.list.find(x => x.id === id); return r && r.w < 6; }) },
+  { id: 'weak3',     icon: '🎯', name: 'Präzisionsarbeit',     desc: 'Triff in einem Spiel dreimal die Schwachstelle eines Bosses.', test: (p, g) => !!g && (g.stats.weak || 0) >= 3 },
   { id: 'combos',    icon: '🔗', name: 'Kombinierer',          desc: 'Löse in einem Spiel vier verschiedene Turm-Kombos aus.', test: (p, g) => !!g && Object.keys(g.stats.cmb || {}).length >= 4 },
   { id: 'feast',     icon: '🥩', name: 'Schlachtfest',         desc: 'Erlege einen vollgefressenen Aasschlinger.', test: (p, g) => !!g && !!g.stats.fatKill },
   { id: 'skeet',     icon: '🎯', name: 'Tontaubenschütze',     desc: 'Hol einen Springer mitten im Sprung vom Himmel.', test: (p, g) => !!g && !!g.stats.leapKill },
@@ -10702,7 +10720,7 @@ class Game {
     this.selectedTower = null; this.placingType = null; this.hoverCell = null; this.pendingCell = null; this.hoverTower = null;
     this.speed = 1; this.paused = false; this.state = 'playing'; this.time = 0; this.flash = 0; this.banner = null; this.shake = 0;
     this.demo = false; this.coins = [];
-    this.hero = null; this.heroSel = false; this.goalW = null; this._goalVis = false; this.hardNext = false; this.curses = []; this.sw = 0; this.swT = -9; this.drops = []; this.dropAt = 0; this.pods = []; this.meteors = []; this.metT = 2;
+    this.hero = null; this.heroSel = false; this.goalW = null; this._goalVis = false; this.hardNext = false; this.curses = []; this.sw = 0; this.swT = -9; document.body.classList.remove('bossbar'); this.drops = []; this.dropAt = 0; this.pods = []; this.meteors = []; this.metT = 2;
     if (opts.curses && opts.curses.length && levelIndex === null && !this.daily && !opts.demo) {   // Freies Spiel: freiwillige Flüche von Anfang an (mehr Punkte)
       this.curses = opts.curses.filter(id => CONFIG.curses.list.some(c => c.id === id)); for (const c of this.curses) Lexicon.mark('curse:' + c);
       const na = this.curseN('air'); if (na) this.waveOpts = Object.assign({}, this.waveOpts || {}, { airMul: ((this.waveOpts || {}).airMul || 1) * 1.5 ** na });
@@ -11483,6 +11501,22 @@ class Game {
     if (!this.demo && !this.selftest && (e.chief || (type === 'boss' && (!this.bossSeen || e.newKind))) && typeof R3D !== 'undefined' && R3D.ok) { if (type === 'boss') this.bossSeen = true; R3D.bossCam = { e, t: 0, dur: 2.6 }; this.slowmo = Math.max(this.slowmo || 0, 1.5); }
     this.particles.burst(e.x + 10, e.y, { count: 4, colors: ['#ff6a3d', '#ffb347'], speed: 60, life: 0.4, size: 2, type: 'spark' });
   }
+  /** Schwachstelle eines Bosses: Punkt auf dem Oberkörper (Logik-Pixel und Höhe) */
+  weakPos(e) { const r = e.radius * 0.35; return { x: e.x + (e.lx || 0) + Math.cos(e.wpA || 0) * r, y: e.y + (e.ly || 0) + Math.sin(e.wpA || 0) * r, h: (ENEMY_Z[e.mkey] || ENEMY_Z[e.type] || 0.3) * T * 0.9 * (e.chief ? e.chief.scale || 1 : 1) + (e.jz || 0) }; }   // Höhe aus dem echten Modell (Boss-Arten sind verschieden hoch)
+  weakOpen(e) {
+    if (!this._wpF || this.time - this._wpF > 9) { this._wpF = this.time; this.floatText(e.x, e.y - 44, '🎯 Schwachstelle! Antippen', '#ffd84a', 14); }
+    this.sfx('weak', e.x); Lexicon.hint('weak', '🎯', 'Schwachstelle', 'Bosse zeigen ab und zu einen leuchtenden Schwachpunkt. Schnell antippen, solange der Ring läuft: harter Treffer und kurze Betäubung.');
+  }
+  weakHit(e) {
+    const W = CONFIG.weak, q = this.weakPos(e); e.wpOpen = 0; e.wpNext = W.every + Math.random() * W.jitter;
+    const d = e.maxHp * (e.chief ? W.chief : W.dmg); this.dmgSrc = 'weak'; e.takeDamage(d, true, null, this); this.dmgSrc = null;
+    if (e.alive) e.stunT = Math.max(e.stunT || 0, e.chief ? W.stun * 0.5 : W.stun);
+    const P = this.particles; P.flash(q.x, q.y, T * 1.6, '#ffe08a', 0.4); P.ring(q.x, q.y, T * 1.1, '#ffd84a', 0.45); P.ring(q.x, q.y, T * 0.6, '#ffffff', 0.25);
+    P.burst(q.x, q.y, { count: 26, colors: ['#ffffff', '#ffe08a', '#ffb347', '#ff6a2a'], speed: 260, life: 0.5, size: 2.4, type: 'spark', z: q.h, drag: 2 });
+    P.burst(q.x, q.y, { count: 10, colors: ['#7a1a12', '#c8a83a'], speed: 160, life: 0.6, size: 3, type: 'debris', z: q.h, gravity: 260 });
+    this.shakeIt(5); this.sfx('weakhit', e.x); this.floatText(e.x, e.y - 40, '💥 Volltreffer! −' + Math.round((e.chief ? W.chief : W.dmg) * 100) + ' %', '#ffe08a', 18);
+    this.stats.weak = (this.stats.weak || 0) + 1; this.q && this.q('weak'); Meta.check(this);
+  }
   /** Turm-Kombo ausgelöst: Einblendung (je Kombo höchstens alle 6 s), beim allerersten Mal eine Erklärung, zählt für „Kombinierer“ */
   combo(id, x, y) {
     if (this.demo || this.selftest) return; const D = COMBOS[id], S = this.stats.cmb || (this.stats.cmb = {}), C = this._cmb || (this._cmb = {});
@@ -12071,6 +12105,14 @@ class Game {
         used.push([p.x, y, hw]);
         c.fillStyle = 'rgb(' + D.color.map(v => Math.round(150 + v * 105)).join(',') + ')'; c.strokeText(nm, p.x, y); c.fillText(nm, p.x, y); }
       c.restore(); }
+    // Boss-Schwachstelle: pulsierender Leuchtpunkt, Ring läuft mit der verbleibenden Zeit ab
+    if (!this.demo) for (const e of this.enemies) { if (!e.alive || !(e.wpOpen > 0)) continue;
+      const q = this.weakPos(e), p = R3D.project(q.x, q.y, q.h), W0 = CONFIG.weak.open, k = clamp(e.wpOpen / W0, 0, 1), pu = 0.5 + 0.5 * Math.sin(this.time * 12), R0 = clamp(tp * 0.5, 22, 46);
+      c.save(); const gr = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, R0 * 0.55); gr.addColorStop(0, 'rgba(255,255,235,' + (0.85 + 0.15 * pu) + ')'); gr.addColorStop(0.35, 'rgba(255,214,90,0.75)'); gr.addColorStop(1, 'rgba(255,120,30,0)');
+      c.fillStyle = gr; c.beginPath(); c.arc(p.x, p.y, R0 * (0.5 + 0.08 * pu), 0, TAU); c.fill();
+      c.lineWidth = 2; c.strokeStyle = 'rgba(255,220,120,' + (0.35 + 0.25 * pu) + ')'; c.beginPath(); c.arc(p.x, p.y, R0 * 0.82, 0, TAU); c.stroke();
+      c.lineWidth = 4; c.lineCap = 'round'; c.strokeStyle = k < 0.3 ? '#ff6a3a' : '#ffd84a'; c.beginPath(); c.arc(p.x, p.y, R0, -Math.PI / 2, -Math.PI / 2 + TAU * k); c.stroke();
+      c.restore(); }
     // Lebensbalken über beschädigten Gegnern
     for (const e of this.enemies) {
       if (e.hp >= e.maxHp || e.boss || e.dug > 0) continue;
@@ -12217,6 +12259,7 @@ class Game {
   }
   drawBossBar(c, SW = W) {
     const boss = this.enemies.find(e => e.chief && e.alive) || this.enemies.find(e => e.boss && e.alive);
+    { const nb = !!boss && SW < 980 && !this.demo; if (this._bbC !== nb) { this._bbC = nb; document.body.classList.toggle('bossbar', nb); } }   // Hinweis oben rechts rückt unter die Boss-Leiste
     if (!boss) return;
     // schmale Bildschirme: rechts oben, damit Wetter- und Herausforderungs-Hinweis links frei bleiben
     const narrow = SW < 980, w = narrow ? Math.min(420, SW - 290) : 420, x = narrow ? SW - w - 22 : SW / 2 - w / 2, y = 14, D = boss.chief, BD = !D && boss.bdef;
@@ -19778,6 +19821,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
             e.feed = e.feed.filter(f => f.t > 0);
           }
         }
+        if (e.wpOpen > 0) { const q = game.weakPos(e), pu = 0.6 + 0.4 * Math.sin(this.time * 12); this.addGlow(this.X(q.x), q.h / T, this.Z(q.y), 0.55, 1, 0.8, 0.35, 0.9 * pu); this.addGlow(this.X(q.x), q.h / T, this.Z(q.y), 1.3, 1, 0.55, 0.15, 0.3 * pu);
+          if (Math.random() < 0.3) this.light(this.X(q.x), q.h / T + 0.2, this.Z(q.y), '#ffc85a', 2.2, 0); }   // Schwachstelle glüht auf dem Körper
         if (e.crackT > 0 && !e.flying) { const q = Math.min(1, e.crackT / 0.6); this.addGlow(this.X(e.x), 0.04, this.Z(e.y), 0.5 + e.radius / T, 1, 0.5, 0.15, 0.14 * q);
           if (!game.paused && Math.random() < dt * 5 * q) game.particles.burst(e.x + (Math.random() - 0.5) * e.radius, e.y + (Math.random() - 0.5) * e.radius, { count: 1, colors: ['#ffb070', '#ff7a2a'], speed: 30, life: 0.35, size: 1.6, type: 'spark', z: enemyZ(e) * 0.6 }); }   // Panzerbruch: glühende Risse
         if (e.frenzy) { const q = 0.6 + 0.4 * Math.sin(this.time * 14 + e.phase); this.addGlow(this.X(e.x), 0.08, this.Z(e.y), 0.55 + e.radius / T, 1, 0.12, 0.05, 0.22 * q); this.addGlow(this.X(e.x) + Math.cos(e.angle) * 0.18, enemyZ(e) / T + 0.1, this.Z(e.y) + Math.sin(e.angle) * 0.18, 0.22, 1, 0.15, 0.05, 0.6 * q); }   // Raserei: rot pulsierender Schein, glühende Augen
@@ -21507,6 +21552,7 @@ const UI = {
       ['🔥', 'Letztes Aufgebot', 'Einmal pro Spiel, wenn die Leben knapp werden: alle Türme fahren auf Volllast und die Spezialwaffen sind sofort geladen.'],
       ['🏺', 'Reliquien', 'Alle ' + CONFIG.relics.every + ' Wellen eine von drei Reliquien wählen: Boni für den Rest des Spiels.'],
       ['⇅', 'Weiche', 'Auf manchen Karten: Abzweig antippen, dann laufen die Bestien über den anderen Weg.'],
+      ['🎯', 'Schwachstelle', 'Bosse zeigen ab und zu einen leuchtenden Schwachpunkt. Antippen, solange der Ring läuft: 7 % ihres Lebens (Endbosse 3,5 %) und kurz betäubt.'],
     ].map(([ic, name, txt]) => ({ ok: true, ic, name, txt })), false);
     const combo = []; for (const [k, c] of Object.entries(CONFIG.towers)) for (const n of towerNotes(k)) if (n.startsWith('🔗')) combo.push({ ok: true, ic: '🔗', name: c.name, txt: n.replace(/^🔗\s*/, '') });
     sec('Kombos', 'Türme, die sich gegenseitig stärken', combo, false);
@@ -22416,6 +22462,14 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 const tap = { id: null, x: 0, y: 0, pan: false };
 function deselect() { if (typeof BuildPop !== 'undefined') BuildPop.close(); game.placingType = null; game.pendingCell = null; game.selectedTower = null; game.aimNuke = false; game.nukeTarget = null; game.heroSel = false; UI.renderInfo(); }
 /** Trifft der Klick den Helden? (am Bildschirm, er schwebt über dem Boden) */
+/** Boss mit offener Schwachstelle unter dem Finger? (großzügig, damit es am Handy klappt) */
+function weakTapHit(e) {
+  if (!game || game.demo) return null; const r = canvas.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; let best = null, bd = Infinity;
+  for (const b of game.enemies) { if (!b.alive || !(b.wpOpen > 0)) continue; const q = game.weakPos(b);
+    if (R3D.ok) { const p = R3D.project(q.x, q.y, q.h), d = (p.x - px) ** 2 + (p.y - py) ** 2, R = Math.max(30, R3D.tilePx * R3D.zoom * 0.75); if (d < R * R && d < bd) { bd = d; best = b; } }
+    else { const x = px * W / r.width, y = py * H / r.height, d = dist2(x, y, q.x, q.y - 8); if (d < (T * 0.9) ** 2 && d < bd) { bd = d; best = b; } } }
+  return best;
+}
 function heroHit(e) {
   const h = game && game.hero; if (!h) return false;
   const r = canvas.getBoundingClientRect();
@@ -22437,6 +22491,7 @@ function countdownHit(e) {
 }
 function handleTap(e) {
   if (!game.aimNuke && !game.placingType && countdownHit(e)) { if (game.canCallNext()) game.callNextWave(); return; }
+  if (!game.aimNuke && !game.placingType) { const b = weakTapHit(e); if (b) { game.weakHit(b); return; } }   // Boss-Schwachstelle getroffen
   const p = eventToCell(e);
   // Held: antippen = auswählen; ausgewählt + Karte antippen = dorthin schicken
   if (game.hero && !game.aimNuke && !game.placingType) {
