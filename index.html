@@ -8316,6 +8316,21 @@ const SFX = {
   },
   playS(name) {
     const S = (n, v, r, d, lp) => this.s(n, v, r, d, lp), P = (...a) => this.pick(...a), ok = k => !!this.smp[k];
+    if (name.startsWith('ev_')) {   // Wellen-Ereignisse: eigener kurzer Klang nach dem Wellenhorn (Proben, wo vorhanden, dazu Synthese)
+      const D = 0.4, s2 = (n, v, r, d = 0) => { if (ok(n)) S(n, v, r, D + d); };
+      switch (name) {
+        case 'ev_blood': s2('rumble2', 0.22, 0.6); this.tone('sawtooth', 110, 98, 1.3, 0.045, D); this.tone('sawtooth', 131, 117, 1.3, 0.035, D + 0.05); this.tone('sine', 55, 49, 1.5, 0.1, D); break;   // dunkler Moll-Akkord
+        case 'ev_fog': this.burst(1.8, 0.06, 300, 1400, 'bandpass', D); this.tone('sine', 220, 196, 1.6, 0.03, D + 0.2); this.tone('sine', 330, 294, 1.6, 0.018, D + 0.4); break;   // luftiges Rauschen
+        case 'ev_hunt': this.tone('sine', 360, 640, 0.55, 0.045, D); this.tone('sine', 640, 300, 1.0, 0.045, D + 0.55); this.tone('triangle', 180, 320, 0.55, 0.02, D); this.tone('triangle', 320, 150, 1.0, 0.02, D + 0.55); break;   // Heulen
+        case 'ev_iron': s2('metal4', 0.3, 0.55); s2('metal1', 0.24, 0.45, 0.28); s2('door0', 0.2, 0.6, 0.12); this.tone('square', 82, 80, 0.5, 0.03, D); break;   // Eisen schlägt auf Eisen
+        case 'ev_meteor': s2('rumble2', 0.26, 0.8); this.burst(1.3, 0.1, 3200, 250, 'bandpass', D); this.tone('sine', 160, 40, 1.4, 0.08, D + 0.2); break;   // heranrauschende Brocken
+        case 'ev_ambush': s2('rumble0', 0.28, 0.6); this.tone('sine', 72, 38, 1.0, 0.13, D); this.burst(0.6, 0.12, 600, 80, 'lowpass', D + 0.25); break;   // Erde bebt
+        case 'ev_swarm': this.tone('sawtooth', 140, 152, 1.3, 0.022, D); this.tone('sawtooth', 147, 139, 1.3, 0.022, D); this.burst(1.3, 0.05, 700, 1100, 'bandpass', D); break;   // Summen eines Schwarms
+        case 'ev_pods': this.tone('sine', 1900, 280, 1.15, 0.035, D); this.tone('sine', 1500, 230, 1.15, 0.02, D + 0.15); s2('boomLow1', 0.3, 0.8, 1.15); break;   // Pfeifen, dann Einschlag
+        case 'ev_frenzy': this.burst(0.55, 0.12, 280, 900, 'bandpass', D); this.tone('sawtooth', 92, 68, 0.7, 0.06, D); s2('crunch3', 0.12, 0.6, 0.1); break;   // Fauchen
+      }
+      return true;
+    }
     switch (name) {
       case 'blaster': if (!ok('laserS0')) return false; if (this.gate(name, 70)) { const f = this.fat(name); S(P('laserS0', 'laserS3', 'laserS4'), SFXV.blaster * f, 0.74 + Math.random() * 0.1, 0, 2300); this.tone('sine', 240, 110, 0.05, 0.014 * f); } return true;
       case 'flak': if (!ok('metal1')) return false; if (this.gate(name, 85)) { const f = this.fat(name); S(P('metal1', 'metal2'), SFXV.flak * f, 1.7, 0, 3200); this.tone('sine', 210, 70, 0.07, 0.05 * f); this.burst(0.05, 0.045 * f, 2600, 700, 'bandpass'); } return true;
@@ -11387,6 +11402,7 @@ class Game {
         if (typeof R3D !== 'undefined' && R3D.ok && R3D.gateBreak) R3D.gateBreak(i); }
       this.shakeIt(7); this.sfx('boss');
     } else this.sfx(w.hasBoss ? 'boss' : 'wave');
+    if (w.ev && !this.demo && !this.selftest) this.sfx('ev_' + w.ev.id);
     if (w.hasBoss) this.shakeIt(4);
     if (newCurse) { const C = CONFIG.curses.list.find(c => c.id === this.curses[this.curses.length - 1]); this.banner = { text: '♾ FLUCH DER TIEFE: ' + C.icon + ' ' + C.name.toUpperCase(), sub: 'Welle ' + this.waveNumber + ' · ab jetzt: ' + C.desc + '  ·  Punkte ×' + (1 + this.curses.length * CONFIG.curses.score).toFixed(1).replace('.', ','), life: 3.6, max: 3.6, boss: true }; }
     if (this.endless) Meta.onWave(this);
