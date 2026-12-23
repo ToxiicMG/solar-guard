@@ -6720,6 +6720,8 @@ const CONFIG = {
       if (n >= lw && (n - lw) % 3 === 2) g.push({ type: 'leaper', count: 1 + Math.floor((c - lw) / 6), interval: 1.3 });
       const vw = o.scav || 11;   // Aasschlinger: kommt mitten in der Meute und frisst, was neben ihm fällt
       if (n >= vw && (n - vw) % 3 === 0) g.push({ type: 'scav', count: 1 + Math.floor((c - vw) / 7), interval: 2.2 });
+      const cw = o.carrier || 16;   // Schwarmträger: fliegt und wirft Brütlinge auf den Weg
+      if (n >= cw && n >= ff && (n - cw) % 4 === 2) g.push({ type: 'carrier', count: 1 + Math.floor((c - cw) / 8), interval: 3 });
       const mw = o.mother || 15;
       if (n >= mw && (n - mw) % 4 === 0) g.push({ type: 'broodmother', count: 1 + Math.floor((c - mw) / 12), interval: 4 });
       if (o.jammer && n >= o.jammer && (n - o.jammer) % 3 === 0) g.push({ type: 'jammer', count: 1 + Math.floor((c - o.jammer) / 10), interval: 2.6 });
@@ -6905,6 +6907,8 @@ const CONFIG = {
                 leap: { gap: 3.2, min: 6, max: 14, dur: 0.8, crouch: 0.55, h: 1.15, p: 0.85, n: 2 } },   // Sprung: Abstand höchstens gap Felder, spart min bis max Felder Weg, höchstens n Sprünge
     scav:     { name: 'Aasschlinger', desc: 'Frisst gefallene Bestien in seiner Nähe und wächst dabei', hp: 70, speed: 1.2, reward: 11, armor: 0, lives: 1, radius: 0.33, color: '#c8a83a', shape: 'tank',
                 devour: { range: 2.1, hp: 0.25, max: 6, grow: 0.085, cd: 0.8 } },   // je Mahlzeit +hp·Grundleben (auch geheilt), wächst um grow, höchstens max Mahlzeiten, eine je cd s; ab 3 und 6 +1 Panzerung
+    carrier:  { name: 'Schwarmträger', desc: 'Fliegt und wirft unterwegs Brütlinge auf den Weg', hp: 120, speed: 1.25, reward: 16, armor: 1, lives: 2, radius: 0.4, color: '#a05ad0', shape: 'flyer', flying: true,
+                drop: { first: 2.5, every: 3.6, n: 2, max: 4, death: 3 } },   // alle every s n Brütlinge, höchstens max Abwürfe; abgeschossen fallen death heraus (nur auf Karten mit Weg)
     broodmother: { name: 'Brutlegerin', desc: 'Legt unterwegs Brut-Eier ab, aus denen Brütlinge schlüpfen', hp: 300, speed: 0.8, reward: 26, armor: 2, lives: 2, radius: 0.42, color: '#8a3a72', shape: 'splitter',
                 lay: { first: 2.2, every: 3.4 } },
     egg:      { name: 'Brutei', desc: 'Schlüpft nach kurzer Zeit: zwei Brütlinge', hp: 38, speed: 0, reward: 2, armor: 0, lives: 0, radius: 0.3, color: '#5a2a4a', shape: 'egg', hatch: { time: 4.5, n: 2 } },
@@ -6929,6 +6933,7 @@ const CONFIG = {
     gleiter:  { good: 'Fliegt und ist gepanzert: kleine Schüsse prallen ab.', bad: 'Wenig Leben für eine Maschine.', tip: 'Flak macht 2,5-fachen Schaden gegen Flieger, Raketen durchschlagen die Panzerung.' },
     stealth:  { good: 'Türme sehen ihn erst, wenn er nah an einem Turm ist oder getroffen wird.', bad: 'Einmal sichtbar, kämpft er wie jede andere Bestie.', tip: 'Frostfeld, Stampfer und Explosionen machen ihn sichtbar. Türme direkt am Weg entdecken ihn früh.' },
     burrower: { good: 'Gräbt sich alle paar Sekunden ein: unter der Erde ist er für Türme unsichtbar, nimmt keinen Schaden und ist schneller.', bad: 'Oben kämpft er wie eine normale Bestie, Staubspur und Erdhügel verraten ihn.', tip: 'Türme ans Wegende und an Stellen, wo er gerade wieder auftaucht. Frostfeld bremst ihn auch beim Auftauchen.' },
+    carrier:  { good: 'Fliegt über alles hinweg und wirft unterwegs Brütlinge auf den Weg. Abgeschossen fallen noch drei heraus.', bad: 'Für einen Flieger langsam und groß: Flak und Raketen holen ihn gut herunter.', tip: 'Flak früh an den Weg stellen: je eher er fällt, desto weniger Brut landet hinter deinen Türmen.' },
     scav:     { good: 'Frisst gefallene Bestien in seiner Nähe: jedes Mal mehr Leben, nach der dritten und sechsten Mahlzeit Panzerung, und er wird sichtbar größer.', bad: 'Allein ist er schwach. Je mehr er frisst, desto träger wird er.', tip: 'Erledige ihn zuerst, bevor die Meute um ihn herum stirbt: Railgun oder Laser auf ihn, oder ihn mit dem Frostfeld von der Gruppe trennen.' },
     leaper:   { good: 'Springt an engen Kurven quer über die Wegschleife und spart sich so ein ganzes Stück Weg (höchstens zweimal).', bad: 'Duckt sich vor dem Sprung: ein leuchtender Bogen zeigt, wohin. Wenig Leben, keine Panzerung.', tip: 'Türme an die Landestellen hinter den Kurven stellen. In der Luft treffen ihn nur Türme, die auch Flieger treffen.' },
     broodmother: { good: 'Zäh und gepanzert; legt alle paar Sekunden ein Brutei auf den Weg.', bad: 'Langsam. Die Eier bewegen sich nicht und sind schwach.', tip: 'Eier zerschießen, bevor sie schlüpfen: Flächenschaden (Kanone, Raketen, Plasma) erwischt sie im Vorbeigehen. Die Mutter selbst mit Railgun oder Laser.' },
@@ -7410,7 +7415,9 @@ const CONFIG = {
     { id: 'air',    icon: '✈', name: 'Himmelsbrut',  desc: 'Mehr Flieger in jeder Welle' },
     { id: 'elite',  icon: '⭐', name: 'Elitebrut',    desc: 'Jede Welle bringt mehr Elite-Bestien' },
     { id: 'regen',  icon: '🧪', name: 'Zähe Brut',    desc: 'Alle Bestien heilen sich langsam (1 % pro Sekunde)' },
-    { id: 'shield', icon: '💠', name: 'Kristallhaut', desc: 'Alle Bestien tragen einen Kristallschild (12 % ihres Lebens)' },
+    { id: 'shield', icon: '💠', name: 'Kristallhaut', desc: 'Alle Bestien tragen einen Kristallschild (12 % ihres Lebens)' },
+    { id: 'feast',  icon: '🥩', name: 'Fressgier',    desc: 'Kriecher fressen gefallene Bestien in ihrer Nähe und wachsen dabei (je Fluch zwei Mahlzeiten)' },
+    { id: 'leap',   icon: '⤴️', name: 'Sprungbrut',   desc: 'Hetzer springen an engen Kurven über die Wegschleife wie Springer' },
   ] },   // Endlos-Modus: ab dieser Welle wächst nur noch die Stärke der Bestien, nicht ihre Anzahl
 
   /* ---------------- KAMPAGNE ----------------
@@ -9000,6 +9007,12 @@ class Enemy {
       if (this.seg < (this.wp || this.map.waypoints).length - 2) game.layEgg(this);
     }
     if (HT && (this.hatchT = (this.hatchT || 0) + dt) >= HT.time && this.alive) game.hatchEgg(this);   // Brutei schlüpft
+    const DR = this.cfg.drop;
+    if (DR && !game.demo && !game.map.open && !(this.stunT > 0) && (this.dropN || 0) < DR.max && (this.dropT = (this.dropT === undefined ? DR.first : this.dropT) - dt) <= 0) {   // Schwarmträger: Brut abwerfen
+      this.dropT = DR.every * (0.85 + Math.random() * 0.3);
+      if (this.seg < (this.wp || this.map.waypoints).length - 2 && this.traveled > T) { this.dropN = (this.dropN || 0) + 1; game.dropBrood(this, DR.n); }
+    }
+    if (this.fallT > 0) this.fallT -= dt;
     const BU = this.cfg.burrow;
     if (BU && !game.demo) {   // Wühler: gräbt sich ein (unsichtbar, unverwundbar, schneller) und bricht ein Stück weiter wieder hervor
       const wl = (this.wp || this.map.waypoints).length;
@@ -9018,7 +9031,7 @@ class Enemy {
         game.addScorch(this.x, this.y, T * 0.42, 0.55, 30); game.sfx('dig', this.x);
         if (this.wave && !this.wave.ambT) { this.wave.ambT = 1; game.floatText(this.x, this.y - 24, '🪨 Hinterhalt!', '#e0b070', 15); game.shakeIt(1.5); } }
     }
-    { const LPc = this.cfg.leap || (this.bdef && this.bdef.leap); if (LPc && !this.map.open && this.leapUpd(dt, game, LPc)) { this.smokeIfDamaged(dt, game); return; } }
+    { const LPc = this.cfg.leap || (this.bdef && this.bdef.leap) || this.lpc; if (LPc && !this.map.open && this.leapUpd(dt, game, LPc)) { this.smokeIfDamaged(dt, game); return; } }
     if (!this.frenzy && this.wave && this.wave.ev && this.wave.ev.frenzy && !this.chief && this.hp < this.maxHp * 0.5 && !(this.dug > 0)) {   // Raserei: angeschlagen → schneller
       this.frenzy = this.wave.ev.frenzy;
       game.particles.burst(this.x, this.y, { count: 8, colors: ['#ff3a2a', '#ff8a5a', '#7a0a06'], speed: 120, life: 0.4, size: 2.5, type: 'glow', z: enemyZ(this) });
@@ -10822,6 +10835,16 @@ class Game {
     return true;
   }
   /** Brutlegerin legt ein Ei an ihre Stelle auf dem Weg (bewegt sich nicht, schlüpft nach kurzer Zeit) */
+  /** Schwarmträger: n Brütlinge fallen aus der Luft auf den Weg (an der Stelle des Trägers) */
+  dropBrood(e, n) {
+    for (let i = 0; i < n; i++) {
+      const m = new Enemy('mini', e.wave ? e.wave.number : this.waveNumber, this);
+      Object.assign(m, { x: e.x + (Math.random() - 0.5) * T * 0.3, y: e.y + (Math.random() - 0.5) * T * 0.3, seg: e.seg, traveled: e.traveled - i * 5, angle: e.angle, wp: e.wp, ri: e.ri, tgt: e.tgt ? { ...e.tgt } : null, pdc: e.pdc, pdr: e.pdr, wave: e.wave, fallT: 0.45 + i * 0.08 });
+      m.speed *= 0.95 + i * 0.1; if (e.wave) e.wave.alive++; this.enemies.push(m);
+    }
+    this.sfx('lay', e.x); Lexicon.check(this, 'mini');
+    this.particles.burst(e.x, e.y, { count: 8, colors: ['#c05aa8', '#5a2a4a', '#d07bff'], speed: 60, life: 0.5, size: 2.5, type: 'debris', gravity: 160, drag: 1.4, z: T * 1.1 });
+  }
   layEgg(e) {
     const m = new Enemy('egg', e.wave ? e.wave.number : this.waveNumber, this);
     Object.assign(m, { x: e.x - Math.cos(e.angle) * e.radius * 0.6, y: e.y - Math.sin(e.angle) * e.radius * 0.6, seg: e.seg, traveled: e.traveled - 6, angle: e.angle + (Math.random() - 0.5), wp: e.wp, ri: e.ri, tgt: e.tgt ? { ...e.tgt } : null, pdc: e.pdc, pdr: e.pdr, wave: e.wave, lane: 0 });
@@ -11486,6 +11509,9 @@ class Game {
       const a = this.curseN('armor'), sp = this.curseN('speed'), sh = this.curseN('shield'), rg = this.curseN('regen');
       if (a) e.armor += a; if (sp) e.speed *= 1 + 0.1 * sp; if (rg) e.cregen = 0.01 * rg;
       if (sh && !e.maxShield) e.maxShield = e.shield = Math.round(e.maxHp * 0.12 * sh);
+      const fe = this.curseN('feast'), lp = this.curseN('leap');
+      if (fe && e.type === 'standard') e.dvc = { range: 1.8, hp: 0.3, max: 2 * fe, grow: 0.085, cd: 1 };
+      if (lp && e.type === 'fast' && !this.map.open) e.lpc = CONFIG.enemies.leaper.leap;
     }
     if (wave.hard && !e.chief) { const Hd = CONFIG.hard; e.maxHp = e.hp = e.hpShown = Math.round(e.maxHp * Hd.hp); e.armor += Hd.armor; e.reward = Math.round(e.reward * Hd.reward); e.hardE = true; }   // verstärkte Welle
     const EV = wave.ev; if (EV && !e.chief) {   // Wellen-Ereignis
@@ -11534,10 +11560,10 @@ class Game {
   /** Aasschlinger in der Nähe frisst die gefallene Bestie: mehr Leben (auch geheilt), wächst, wird träger, später gepanzert */
   devour(d) {
     let best = null, bd = Infinity;
-    for (const s of this.enemies) { if (!s.alive || !s.cfg.devour || s.dug > 0 || s.flying || s.eatT > 0 || (s.dv || 0) >= s.cfg.devour.max) continue;
-      const q = dist2(s.x, s.y, d.x, d.y); if (q < bd && q <= (s.cfg.devour.range * T) ** 2) { bd = q; best = s; } }
+    for (const s of this.enemies) { const DV = s.dvc || s.cfg.devour; if (!s.alive || !DV || s.dug > 0 || s.flying || s.eatT > 0 || (s.dv || 0) >= DV.max) continue;
+      const q = dist2(s.x, s.y, d.x, d.y); if (q < bd && q <= (DV.range * T) ** 2) { bd = q; best = s; } }
     if (!best) return;
-    const s = best, D = s.cfg.devour; if (!s.hp0) s.hp0 = s.maxHp; if (!s.r0) s.r0 = s.radius;
+    const s = best, D = s.dvc || s.cfg.devour; if (!s.hp0) s.hp0 = s.maxHp; if (!s.r0) s.r0 = s.radius;
     s.dv = (s.dv || 0) + 1; const add = Math.round(s.hp0 * D.hp * (d.boss ? 2 : 1));
     s.maxHp += add; s.hp = Math.min(s.maxHp, s.hp + add); s.reward += 2; s.speed *= 0.965; s.radius = s.r0 * (1 + s.dv * 0.05);
     if (s.dv === 3 || s.dv === 6) s.armor += 1; if (s.dv === 4) s.lives = 2;
@@ -11571,7 +11597,8 @@ class Game {
     }
     this.earn(e.reward);
     this.addScore(e.reward * CONFIG.score.killMul);
-    if (!this.demo && !e.boss && !e.chief && e.type !== 'egg' && !e.cfg.devour) this.devour(e);
+    if (!this.demo && !e.boss && !e.chief && e.type !== 'egg' && !e.cfg.devour && !e.dvc) this.devour(e);
+    if (e.cfg.drop && !this.demo && !this.map.open && e.seg < (e.wp || this.map.waypoints).length - 1) { this.dropBrood(e, e.cfg.drop.death); this.floatText(e.x, e.y - 22, 'Brut fällt!', '#d07bff', 13); }
     if (e.dv >= e.cfg.devour?.max && !this.demo && !this.selftest && !this.stats.fatKill) { this.stats.fatKill = 1; Meta.check(this); }
     if (e.jump && e.jump.t >= 0 && !this.demo && !this.selftest && !this.stats.leapKill) { this.stats.leapKill = 1; this.floatText(e.x, e.y - 40, '🎯 Im Sprung erwischt!', '#bfff7a', 15); Meta.check(this); }
     if (this.relChain && !this.demo && e.type !== 'egg') { const Q = this.chainQ || (this.chainQ = []); if (Q.length < 40) Q.push({ x: e.x, y: e.y, d: e.maxHp * 0.12, r: T * (e.boss ? 1.7 : 0.95) }); }
@@ -13272,6 +13299,7 @@ const R3D = {
     boss:     { glb: 'sg_monster_standard', size: 1.85, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 4,  amp: 0.22, glow: 2.6, tint: ['#4a0a06', 0.3] },
     healer:   { glb: 'sg_monster_healer',   size: 0.74, yaw: Math.PI / 2, y: 0.3,  mon: 'jelly', gait: 3,  amp: 0.1,  glow: 1.4 },
     leaper:   { glb: 'sg_monster_fast',     size: 1.0,  yaw: Math.PI,     y: 0,    mon: 'walk',  gait: 11, amp: 0.36, glow: 1.8, tint: ['#24400c', 0.38], rim: '#b8ff5a' },
+    carrier:  { glb: 'sg_monster_flyer',    size: 1.4,  yaw: Math.PI / 2, y: 1.1,  mon: 'fly',   gait: 5.5, amp: 0.5, glow: 2.0, tint: ['#2a0a2a', 0.4], rim: '#d07bff' },
     scav:     { glb: 'sg_monster_standard', size: 0.95, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 6,  amp: 0.27, glow: 1.6, tint: ['#3a2a0a', 0.42], rim: '#ffcf4a' },
     burrower: { glb: 'sg_monster_tank',     size: 0.9,  yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 8,  amp: 0.3,  glow: 1.4, tint: ['#4a3018', 0.4] },
     broodmother: { glb: 'sg_monster_splitter', size: 1.1, yaw: 0,         y: 0,    mon: 'walk',  gait: 4,  amp: 0.2,  glow: 2.2, tint: ['#3a0a34', 0.45], rim: '#ff6ad0' },
@@ -19803,8 +19831,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
               this.addSmoke(this.X(e.x), 0.12, this.Z(e.y), 0.55, dc, 0.55); this.addSmoke(this.X(e.x) - Math.cos(e.angle) * 0.3, 0.1, this.Z(e.y) - Math.sin(e.angle) * 0.3, 0.45, dc, 0.35);
               if (!game.paused && Math.random() < dt * 12) game.particles.burst(e.x, e.y, { count: 1, colors: ['#6b5a48', '#8a6a48'], speed: 50, life: 0.45, size: 3, type: 'debris', gravity: 240, drag: 1.5 }); } }
         }
-        if (e.cfg.devour) {   // Aasschlinger: wächst mit jeder Mahlzeit, schluckt sichtbar; Zunge/Fangarm schnellt zur Leiche und zieht Brocken heran
-          const tg = 1 + (e.dv || 0) * e.cfg.devour.grow; o.gsc = (o.gsc || 1) + (tg - (o.gsc || 1)) * Math.min(1, dt * 5);
+        if (e.cfg.devour || e.dvc) {   // Aasschlinger (und Kriecher unter dem Fluch „Fressgier“): wächst mit jeder Mahlzeit, schluckt sichtbar; Zunge/Fangarm schnellt zur Leiche und zieht Brocken heran
+          const tg = 1 + (e.dv || 0) * (e.dvc || e.cfg.devour).grow; o.gsc = (o.gsc || 1) + (tg - (o.gsc || 1)) * Math.min(1, dt * 5);
           const gk = e.gulpT > 0 ? Math.sin((1 - e.gulpT / 0.45) * Math.PI) : 0; o.obj.scale.set(o.gsc * (1 + 0.1 * gk), o.gsc * (1 - 0.06 * gk), o.gsc * (1 + 0.1 * gk));
           if (e.dv) this.addGlow(this.X(e.x), 0.06, this.Z(e.y), 0.5 + e.dv * 0.07, 0.9, 0.7, 0.2, 0.05 + e.dv * 0.02);
           if (e.feed && e.feed.length) {
@@ -19823,6 +19851,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         }
         if (e.wpOpen > 0) { const q = game.weakPos(e), pu = 0.6 + 0.4 * Math.sin(this.time * 12); this.addGlow(this.X(q.x), q.h / T, this.Z(q.y), 0.55, 1, 0.8, 0.35, 0.9 * pu); this.addGlow(this.X(q.x), q.h / T, this.Z(q.y), 1.3, 1, 0.55, 0.15, 0.3 * pu);
           if (Math.random() < 0.3) this.light(this.X(q.x), q.h / T + 0.2, this.Z(q.y), '#ffc85a', 2.2, 0); }   // Schwachstelle glüht auf dem Körper
+        if (e.fallT > 0) { const k = e.fallT / 0.45; y += k * k * 1.0; rx += k * 0.8; }   // aus der Luft abgeworfen
+        if (e.cfg.drop) { const q = 0.5 + 0.5 * Math.sin(this.time * 3 + e.phase); this.addGlow(this.X(e.x), y - 0.15, this.Z(e.y), 0.45, 0.85, 0.35, 1, 0.25 + 0.2 * q); }   // pulsierender Brutsack unter dem Träger
         if (e.crackT > 0 && !e.flying) { const q = Math.min(1, e.crackT / 0.6); this.addGlow(this.X(e.x), 0.04, this.Z(e.y), 0.5 + e.radius / T, 1, 0.5, 0.15, 0.14 * q);
           if (!game.paused && Math.random() < dt * 5 * q) game.particles.burst(e.x + (Math.random() - 0.5) * e.radius, e.y + (Math.random() - 0.5) * e.radius, { count: 1, colors: ['#ffb070', '#ff7a2a'], speed: 30, life: 0.35, size: 1.6, type: 'spark', z: enemyZ(e) * 0.6 }); }   // Panzerbruch: glühende Risse
         if (e.frenzy) { const q = 0.6 + 0.4 * Math.sin(this.time * 14 + e.phase); this.addGlow(this.X(e.x), 0.08, this.Z(e.y), 0.55 + e.radius / T, 1, 0.12, 0.05, 0.22 * q); this.addGlow(this.X(e.x) + Math.cos(e.angle) * 0.18, enemyZ(e) / T + 0.1, this.Z(e.y) + Math.sin(e.angle) * 0.18, 0.22, 1, 0.15, 0.05, 0.6 * q); }   // Raserei: rot pulsierender Schein, glühende Augen
@@ -21554,8 +21584,7 @@ const UI = {
       ['⇅', 'Weiche', 'Auf manchen Karten: Abzweig antippen, dann laufen die Bestien über den anderen Weg.'],
       ['🎯', 'Schwachstelle', 'Bosse zeigen ab und zu einen leuchtenden Schwachpunkt. Antippen, solange der Ring läuft: 7 % ihres Lebens (Endbosse 3,5 %) und kurz betäubt.'],
     ].map(([ic, name, txt]) => ({ ok: true, ic, name, txt })), false);
-    const combo = []; for (const [k, c] of Object.entries(CONFIG.towers)) for (const n of towerNotes(k)) if (n.startsWith('🔗')) combo.push({ ok: true, ic: '🔗', name: c.name, txt: n.replace(/^🔗\s*/, '') });
-    sec('Kombos', 'Türme, die sich gegenseitig stärken', combo, false);
+    sec('Kombos', 'Türme, die sich gegenseitig stärken; werden beim ersten Auslösen eingetragen (die Turm-Infos nennen sie schon vorher)', Object.entries(COMBOS).map(([k, c]) => ({ ok: s.includes('combo:' + k), ic: c[0], name: c[1], txt: c[2] })));
     return out;
   },
   renderCodex() {
