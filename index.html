@@ -7651,6 +7651,11 @@ const Lexicon = {
   toggleHints() { const on = !this.hints; try { localStorage.setItem('solarguard_lexhints', on ? '1' : '0'); } catch (e) {} if (!on) $('lexToast').classList.remove('on'); return on; },
   hintLabel() { return this.hints ? '🆕 Gegner-Hinweise an' : '🆕 Gegner-Hinweise aus'; },
   /** einmaliger Spielhinweis im selben Feld (z. B. Goldträger) */
+  /** Hinweis auf Wunsch (Antippen eines Chips in der Wellenvorschau): wie hint, aber jederzeit wieder */
+  info(icon, title, text) {
+    const el = $('lexToast'); el.innerHTML = `<span class="ic">${icon}</span><span><b>${title}</b><small>${text}</small></span>`;
+    el.classList.add('on'); clearTimeout(this._t); this._t = setTimeout(() => el.classList.remove('on'), 6000); el.onclick = ev => { ev.stopPropagation(); el.classList.remove('on'); };
+  },
   hint(id, icon, title, text) {
     const s = this.seen(), k = 'hint:' + id; if (s.includes(k) || !this.hints) return;
     s.push(k); try { localStorage.setItem(this.key, JSON.stringify(s)); } catch (e) {}
@@ -21012,6 +21017,8 @@ const UI = {
     // Wellen-Vorschau unten: antippen startet die nächste Welle ebenfalls
     $('wavePrev').addEventListener('click', e => { if (!game || game.demo) return;
       if (e.target.closest('.hard')) { e.stopPropagation(); if (game.toggleHard()) this.wavePreview(); return; }   // Welle verstärken an/aus
+      { const ch = e.target.closest('.ch[data-k]'); if (ch && CONFIG.enemies[ch.dataset.k]) { e.stopPropagation(); SFX.play('click'); Lexicon.show(ch.dataset.k); return; } }   // Bestie antippen: Lexikon-Karte
+      { const gt = e.target.closest('.gt'); if (gt && gt.title) { e.stopPropagation(); SFX.play('click'); const t = gt.textContent.trim(), ic = gt.querySelector('svg, .gi'), m = t.match(/^(\S+)\s+(.*)$/); Lexicon.info(ic ? ic.outerHTML : m ? m[1] : '💡', ic || !m ? t : m[2], gt.title); return; } }   // Ereignis, Bonusziel, Torplan: Erklärung
       if (game.canCallNext()) game.callNextWave(); });
     $('pauseBtn').addEventListener('click', () => this.togglePause());
     $('camCtl').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); SFX.play('click'); if (b.dataset.z) { R3D.zoomAt(R3D.w / 2, R3D.h / 2, +b.dataset.z > 0 ? 1.45 : 1 / 1.45); return; } const r = +b.dataset.r; if (r) R3D.rotateBy(r * Math.PI / 4, true); else R3D.resetView(); });
@@ -21649,7 +21656,7 @@ const UI = {
     const n = g.waveNumber + 1, cnt = {};
     for (const q of CONFIG.waves.composition(n, g.waveOpts || {})) cnt[q.type] = (cnt[q.type] || 0) + q.count;
     el.innerHTML = `<span class="wl">Welle ${n}:</span>` + Object.entries(cnt).map(([k, c]) => { const e = CONFIG.enemies[k];
-      return `<span class="ch${e.boss ? ' boss' : ''}" title="${e.name}">${this.enemyImg(k)}<b>${c}</b>${e.flying ? '<i>✈</i>' : ''}</span>`; }).join('')
+      return `<span class="ch${e.boss ? ' boss' : ''}" data-k="${k}" title="${e.name}">${this.enemyImg(k)}<b>${c}</b>${e.flying ? '<i>✈</i>' : ''}</span>`; }).join('')
       + (() => {   // Eingänge der nächsten Welle: Durchbruch, alles durch einen Eingang, Stoßtrupps
         const E = g.map.entries || [], br = E.findIndex(e => e.late === n), P = g.gatePlan(n), EV = g.waveEvent(n);
         const GL = g.waveGoal(n), evs = (EV ? `<span class="gt ev" title="${EV.desc}">${EV.icon} ${EV.name}</span>` : '')
