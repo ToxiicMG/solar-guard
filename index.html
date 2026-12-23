@@ -331,6 +331,7 @@
   #relicBar{position:absolute;left:10px;top:46px;z-index:4;display:none;gap:4px;flex-wrap:wrap;max-width:46%}
   #relicBar.on{display:flex}
   #relicBar span{display:flex;align-items:center;gap:3px;padding:3px 7px;border-radius:10px;background:rgba(21,17,13,.62);border:1px solid rgba(226,172,78,.22);font-size:14px;color:#f0e2c4;cursor:default}
+  #relicBar span.curse{background:rgba(60,12,14,.72);border-color:rgba(255,80,70,.45)}
   #relicBar span i{font-style:normal;font-size:11px;font-weight:900;color:var(--gold)}
   @media (max-width:700px),(max-height:500px){.rl-cards{grid-template-columns:repeat(3,1fr);gap:8px}.rl-card{padding:14px 8px 10px}.rl-card .ic{font-size:34px}.rl-card b{font-size:15px}.rl-card .d{font-size:12px}.relic-panel h1{font-size:24px!important;margin-bottom:10px}}
   .panel{border-radius:22px;padding:26px 28px;max-width:960px;width:100%;margin:auto;position:relative;
@@ -7349,7 +7350,16 @@ const CONFIG = {
     dash:   { icon: '💨', name: 'Sprung' },
     escort: { icon: '🛸', name: 'Begleitschutz' },
   },
-  endless: { countCap: 34 },   // Endlos-Modus: ab dieser Welle wächst nur noch die Stärke der Bestien, nicht ihre Anzahl
+  endless: { countCap: 34 },
+  // Flüche der Tiefe (nur Endlos): alle 10 Wellen (ab Welle 11) kommt einer dazu – Bestien dauerhaft stärker, Punkte zählen mehr
+  curses: { every: 10, score: 0.2, list: [
+    { id: 'armor',  icon: '⛓️', name: 'Eisenhaut',    desc: 'Alle Bestien +1 Panzer' },
+    { id: 'speed',  icon: '🩸', name: 'Raserei',      desc: 'Alle Bestien 10 % schneller' },
+    { id: 'air',    icon: '✈', name: 'Himmelsbrut',  desc: 'Mehr Flieger in jeder Welle' },
+    { id: 'elite',  icon: '⭐', name: 'Elitebrut',    desc: 'Jede Welle bringt mehr Elite-Bestien' },
+    { id: 'regen',  icon: '🧪', name: 'Zähe Brut',    desc: 'Alle Bestien heilen sich langsam (1 % pro Sekunde)' },
+    { id: 'shield', icon: '💠', name: 'Kristallhaut', desc: 'Alle Bestien tragen einen Kristallschild (12 % ihres Lebens)' },
+  ] },   // Endlos-Modus: ab dieser Welle wächst nur noch die Stärke der Bestien, nicht ihre Anzahl
 
   /* ---------------- KAMPAGNE ----------------
      Jedes Level: Karte (map = id), Wellenanzahl, HP-Faktor, Startgeld, verfügbare Türme und ab welcher Welle
@@ -8871,6 +8881,7 @@ class Enemy {
     if (this.flashCd > 0) this.flashCd -= dt;
     if (this.pingCd > 0) this.pingCd -= dt;
     if (this.bloodCd > 0) this.bloodCd -= dt;
+    if (this.cregen && this.alive && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * this.cregen * dt);   // Fluch „Zähe Brut“
     if (this.elite === 'regen' && this.hp < this.maxHp && (this.regT = (this.regT || 0) + dt) > 1.2) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * CONFIG.elite.kinds.regen.regen * dt);   // Zählebig: heilt, wenn eine Weile kein Treffer kommt
     if (this.maxShield) { this.shieldT += dt; if (this.shieldT > 2 && this.shield < this.maxShield) this.shield = Math.min(this.maxShield, this.shield + this.maxShield * 0.3 * dt); }
     this.hpShown += (this.hp - this.hpShown) * Math.min(1, dt * 3);
@@ -10408,7 +10419,7 @@ const SaveGame = {
   write(g) {
     if (!this.quiet(g)) return false;
     const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily && !g.weekly ? Meta.today() : null, weekly: g.weekly ? g.daily.week : null, chal: g.chal || null, ct: g.chalTypes && g.chalTypes.length ? g.chalTypes : undefined,
-      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, cont: g.cont || 0,
+      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], cont: g.cont || 0,
       towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined, pd: t.podium ? 1 : undefined })),
       traps: g.traps.map(t => ({ k: t.k, c: t.c, r: t.r, t: Math.round(t.t * 10) / 10, h: t.horiz ? 1 : 0 })),
       hero: g.hero ? { l: g.hero.level, xp: Math.round(g.hero.xp), x: Math.round(g.hero.x), y: Math.round(g.hero.y), k: g.hero.kills, d: Math.round(g.hero.damageDealt) } : null };
@@ -10428,6 +10439,7 @@ const SaveGame = {
     if (d.ct && g.chal === 'tower3') { g.chalTypes = d.ct.slice(); g.applyChalTypes(); }
     Object.assign(g.stats, d.stats); Object.assign(g.best, d.best || {});
     for (const id of d.relics || []) g.applyRelic(id, false);
+    if (d.curses && d.curses.length) { g.curses = d.curses.slice(); if (g.curses.includes('air')) g.waveOpts = Object.assign({}, g.waveOpts || {}, { airMul: ((g.waveOpts || {}).airMul || 1) * 1.5 ** g.curseN('air') }); }
     for (const q of d.towers) {
       if (!g.tcfg[q.type] || !g.map.canBuild(q.c, q.r) || g.towerAt(q.c, q.r)) continue;
       const t = new Tower(q.type, q.c, q.r); t.g = g;
@@ -10521,7 +10533,7 @@ class Game {
     this.selectedTower = null; this.placingType = null; this.hoverCell = null; this.pendingCell = null; this.hoverTower = null;
     this.speed = 1; this.paused = false; this.state = 'playing'; this.time = 0; this.flash = 0; this.banner = null; this.shake = 0;
     this.demo = false; this.coins = [];
-    this.hero = null; this.heroSel = false; this.goalW = null; this._goalVis = false; this.hardNext = false; this.sw = 0; this.swT = -9; this.drops = []; this.dropAt = 0; this.meteors = []; this.metT = 2;
+    this.hero = null; this.heroSel = false; this.goalW = null; this._goalVis = false; this.hardNext = false; this.curses = []; this.sw = 0; this.swT = -9; this.drops = []; this.dropAt = 0; this.meteors = []; this.metT = 2;
     this.barrels = !this.map.open && (levelIndex === null || levelIndex >= 2) ? (this.map.barrels || []).map(b => ({ ...b, ready: true, k: 1 })) : [];
     this.nodes = levelIndex === null || levelIndex >= CONFIG.nodes.from ? (this.map.nodes || []) : [];
     this.spCd = {}; this.nukes = []; this.strikes = []; this.traps = []; this.scorches = []; this.aimNuke = false; this.nukeTarget = null; this.hoverPt = null;   // aimNuke = Schlüssel der Spezialwaffe beim Zielen
@@ -10743,7 +10755,18 @@ class Game {
   earn(amount) { this.money += amount; this.stats.earned += amount; if (amount > 0) this.q('earn', amount); }
   /** Tagesauftrag-Fortschritt (nur gewertete Spiele) */
   q(ev, n = 1) { if (this.meta && !this.demo && !this.selftest && this.state === 'playing') Meta.qAdd(ev, n); }
-  addScore(points) { this.score += Math.round(points * this.diff.scoreMul); }
+  addScore(points) { this.score += Math.round(points * this.diff.scoreMul * (1 + (this.curses ? this.curses.length * CONFIG.curses.score : 0))); }
+  curseN(id) { let n = 0; if (this.curses) for (const c of this.curses) if (c === id) n++; return n; }
+  /** Endlos: nächsten Fluch der Tiefe ziehen (erst jeder einmal in fester Mischung je Karte, danach von vorn) und ansagen */
+  addCurse() {
+    const L = CONFIG.curses.list, R = seededRandom(hashStr('c' + this.map.def.id)), P = L.map(c => [R(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    const C = P[this.curses.length % P.length]; this.curses.push(C.id);
+    if (C.id === 'air') this.waveOpts = Object.assign({}, this.waveOpts || {}, { airMul: ((this.waveOpts || {}).airMul || 1) * 1.5 });
+    this.banner = { text: '♾ FLUCH DER TIEFE: ' + C.icon + ' ' + C.name.toUpperCase(), sub: 'Ab jetzt: ' + C.desc + '  ·  Punkte ×' + (1 + this.curses.length * CONFIG.curses.score).toFixed(1).replace('.', ','), life: 3.6, max: 3.6, boss: true };
+    this.shakeIt(4); this.sfx('boss');
+    if (!this.selftest) Lexicon.hint('curse', '♾', 'Flüche der Tiefe', 'Im Endlos-Modus kommt alle 10 Wellen ein Fluch dazu: die Bestien werden dauerhaft stärker, dafür zählen deine Punkte mehr. Die Flüche stehen oben links neben den Reliquien.');
+    if (typeof UI !== 'undefined') UI.relicBar();
+  }
   floatText(x, y, text, color = '#ffd84a', size = 14) { this.texts.push({ x, y, text, color, size, life: 1.1, max: 1.1 }); }
 
   /** Verstärker: jeder Turm bekommt den stärksten Bonus eines Verstärkers in Reichweite */
@@ -11099,6 +11122,8 @@ class Game {
   }
   startNextWave() {
     this.waveNumber++;
+    const newCurse = this.endless && !this.demo && !this.selftest && this.waveNumber > CONFIG.curses.every && (this.waveNumber - 1) % CONFIG.curses.every === 0;
+    if (newCurse) this.addCurse();
     if (typeof UI !== 'undefined' && UI._repT) UI.hideWaveReport();
     const w = new Wave(this.waveNumber, this);
     w.gate = this.gatePlan(this.waveNumber);
@@ -11114,8 +11139,9 @@ class Game {
     // Flankentor: bricht in seiner Welle auf (Banner, Beben, das Tor sprengt seine Riegel)
     const brk = (this.map.entries || []).map((e, i) => e.late === this.waveNumber ? i : -1).filter(i => i >= 0);
     if (!this.demo && this.waveNumber >= CONFIG.goldCarrier.from) { const cand = w.queue.filter(q => q.type !== 'boss' && q.type !== 'mini' && !q.chief); if (cand.length) cand[Math.floor(cand.length * (0.25 + Math.random() * 0.6))].gold = true; }
-    if (!this.demo && !this.selftest && this.waveNumber >= CONFIG.elite.from && Math.random() < CONFIG.elite.chance) {   // Elite-Bestien
-      const cand = w.queue.filter(q => !CONFIG.enemies[q.type].boss && q.type !== 'mini' && !q.chief && !q.gold), n = Math.min(cand.length, 1 + (this.waveNumber >= 12 && Math.random() < 0.35 ? 1 : 0));
+    const eC = this.curseN('elite');
+    if (!this.demo && !this.selftest && this.waveNumber >= CONFIG.elite.from && Math.random() < CONFIG.elite.chance + eC * 0.3) {   // Elite-Bestien
+      const cand = w.queue.filter(q => !CONFIG.enemies[q.type].boss && q.type !== 'mini' && !q.chief && !q.gold), n = Math.min(cand.length, 1 + eC + (this.waveNumber >= 12 && Math.random() < 0.35 ? 1 : 0));
       const ks = Object.keys(CONFIG.elite.kinds).filter(k => this.waveNumber >= (CONFIG.elite.kinds[k].from || 0));
       for (let i = 0; i < n; i++) { const q = cand.splice(Math.floor(cand.length * (0.2 + Math.random() * 0.7)), 1)[0]; if (q) q.elite = ks[Math.floor(Math.random() * ks.length)]; }
     }
@@ -11138,6 +11164,7 @@ class Game {
       this.shakeIt(7); this.sfx('boss');
     } else this.sfx(w.hasBoss ? 'boss' : 'wave');
     if (w.hasBoss) this.shakeIt(4);
+    if (newCurse) { const C = CONFIG.curses.list.find(c => c.id === this.curses[this.curses.length - 1]); this.banner = { text: '♾ FLUCH DER TIEFE: ' + C.icon + ' ' + C.name.toUpperCase(), sub: 'Welle ' + this.waveNumber + ' · ab jetzt: ' + C.desc + '  ·  Punkte ×' + (1 + this.curses.length * CONFIG.curses.score).toFixed(1).replace('.', ','), life: 3.6, max: 3.6, boss: true }; }
     if (this.endless) Meta.onWave(this);
   }
   spawnEnemy(type, wave, q) {
@@ -11154,6 +11181,11 @@ class Game {
       e.makeElite(q.elite); const D = CONFIG.elite.kinds[q.elite];
       this.floatText(e.x + 6, e.y - 26, D.icon + ' Elite: ' + D.name, '#' + D.color.map(v => Math.round(160 + v * 95).toString(16).padStart(2, '0')).join(''), 15);
       if (!this.selftest) Lexicon.hint('elite', '⭐', 'Elite-Bestien', 'Bestien mit farbiger Aura haben eine Eigenschaft: gepanzert, rasend, zählebig (heilt sich) oder brütend. Sie sind zäher, bringen aber dreifaches Kopfgeld.');
+    }
+    if (this.curses && this.curses.length && !e.chief) {   // Flüche der Tiefe (Endlos)
+      const a = this.curseN('armor'), sp = this.curseN('speed'), sh = this.curseN('shield'), rg = this.curseN('regen');
+      if (a) e.armor += a; if (sp) e.speed *= 1 + 0.1 * sp; if (rg) e.cregen = 0.01 * rg;
+      if (sh && !e.maxShield) e.maxShield = e.shield = Math.round(e.maxHp * 0.12 * sh);
     }
     if (wave.hard && !e.chief) { const Hd = CONFIG.hard; e.maxHp = e.hp = e.hpShown = Math.round(e.maxHp * Hd.hp); e.armor += Hd.armor; e.reward = Math.round(e.reward * Hd.reward); e.hardE = true; }   // verstärkte Welle
     const EV = wave.ev; if (EV && !e.chief) {   // Wellen-Ereignis
@@ -21137,9 +21169,11 @@ const UI = {
   },
   relicBar() {
     const el = $('relicBar'), g = game;
-    if (!g || g.demo || !g.relics || !g.relics.length) { el.className = ''; el.innerHTML = ''; return; }
-    const cnt = {}; for (const r of g.relics) cnt[r] = (cnt[r] || 0) + 1;
-    el.innerHTML = Object.entries(cnt).map(([id, n]) => { const r = CONFIG.relics.list.find(x => x.id === id); return `<span title="${r.name}: ${r.desc}">${r.icon}${n > 1 ? `<i>×${n}</i>` : ''}</span>`; }).join('');
+    if (!g || g.demo || !((g.relics && g.relics.length) || (g.curses && g.curses.length))) { el.className = ''; el.innerHTML = ''; return; }
+    const cnt = {}; for (const r of g.relics || []) cnt[r] = (cnt[r] || 0) + 1;
+    const cc = {}; for (const r of g.curses || []) cc[r] = (cc[r] || 0) + 1;
+    el.innerHTML = Object.entries(cnt).map(([id, n]) => { const r = CONFIG.relics.list.find(x => x.id === id); return `<span title="${r.name}: ${r.desc}">${r.icon}${n > 1 ? `<i>×${n}</i>` : ''}</span>`; }).join('')
+      + Object.entries(cc).map(([id, n]) => { const r = CONFIG.curses.list.find(x => x.id === id); return `<span class="curse" title="Fluch der Tiefe – ${r.name}: ${r.desc}">${r.icon}${n > 1 ? `<i>×${n}</i>` : ''}</span>`; }).join('');
     el.className = 'on'; el.style.top = $('wxChip').classList.contains('on') || $('chChip').classList.contains('on') ? '46px' : '10px';
   },
   weatherChip() {
