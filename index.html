@@ -6953,6 +6953,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 2, items: [
+    { v: 2, icon: '🔰', kind: 'Elite', name: 'Schirmende Elite', text: 'Ab Welle 10 kann eine Elite einen rosa Schutzschirm tragen: Bestien darunter nehmen 30\u00a0% weniger Schaden. Sie zuerst erledigen.' },
     { v: 2, icon: '🔗', kind: 'Taktik', name: 'Zwei neue Kombos', text: '„Sprödbruch“: Railgun gegen gebremste Bestien +35\u00a0%. „Zielmarkierung“: Raketen gegen vom Laser angestrahlte Bestien +30\u00a0%.' },
     { v: 2, icon: '🎯', kind: 'Bonusziele', name: 'Drei neue Bonusziele', text: '„Halbe Strecke“ (eine Leuchtlinie zeigt die Wegmitte), „Luftsperre“ gegen Flieger und Abschüsse mit Fallen.' },
     { v: 2, icon: '🗓️', kind: 'Wochen-Event', name: 'Totenwoche und Spiegelwoche', text: 'Zwei neue Wochenregeln: früh und viele Wiedergänger, oder doppelt so viele Spiegelkäfer.' },
@@ -7282,6 +7283,7 @@ const CONFIG = {
       rage:    { icon: '💢', name: 'Rasend',    color: [1.0, 0.3, 0.1], hp: 1.4, spd: 1.35 },
       regen:   { icon: '🧬', name: 'Zählebig',  color: [0.3, 1.0, 0.45], hp: 1.7, regen: 0.06 },
       brood:   { icon: '🥚', name: 'Brütend',   color: [0.85, 0.4, 1.0], hp: 1.5, brood: 4, from: 8 },
+      ward:    { icon: '🔰', name: 'Schirmend', color: [1.0, 0.42, 0.68], hp: 1.4, ward: 0.3, wr: 1.7, from: 10 },
     },
   },
   /* Volllast: aktive Fähigkeit jedes Kampfturms. dur Sekunden feuert er rate-mal so schnell (Laser/Frostfeld: dmg-fach Schaden),
@@ -9235,6 +9237,11 @@ class Enemy {
     if (!this.alive) return 0;
     if (this.invulnT > 0) return 0;   // Endboss wechselt gerade die Phase
     if (this.dug > 0) return 0;   // Wühler unter der Erde
+    if (game && game.wards && this.elite !== 'ward') {   // schirmende Elite in der Nähe: weniger Schaden
+      const WD = CONFIG.elite.kinds.ward, R2 = (WD.wr * T) ** 2;
+      for (const w of game.wards) if (w.alive && dist2(w.x, w.y, this.x, this.y) < R2) { amount *= 1 - WD.ward;
+        if (game.time - (this.wardFT || -9) > 0.7 && !game.demo) { this.wardFT = game.time; game.particles.ring(this.x, this.y, T * 0.42, '#ff8fc0', 0.22); } break; }
+    }
     if (this.cfg.stealth || this.cloaked) this.revealT = Math.max(this.revealT || 0, 1.2);   // getroffen = aufgedeckt
     this.regT = 0;
     if (MODS.bossDmg && source && (this.boss || this.chief)) amount *= 1 + MODS.bossDmg;   // Forschung „Bossjäger“
@@ -11778,7 +11785,8 @@ class Game {
     if (q && q.elite && !q.chief && !e.boss) {
       e.makeElite(q.elite); const D = CONFIG.elite.kinds[q.elite]; if (!this.demo && !this.selftest) Lexicon.mark('elite:' + q.elite);
       this.floatText(e.x + 6, e.y - 26, D.icon + ' ' + (e.eName || 'Elite: ' + D.name), '#' + D.color.map(v => Math.round(160 + v * 95).toString(16).padStart(2, '0')).join(''), 15);
-      if (!this.selftest) Lexicon.hint('elite', '⭐', 'Elite-Bestien', 'Bestien mit farbiger Aura haben eine Eigenschaft: gepanzert, rasend, zählebig (heilt sich) oder brütend. Sie sind zäher, bringen aber dreifaches Kopfgeld.');
+      if (!this.selftest) Lexicon.hint('elite', '⭐', 'Elite-Bestien', 'Bestien mit farbiger Aura haben eine Eigenschaft: gepanzert, rasend, zählebig (heilt sich), brütend oder schirmend. Sie sind zäher, bringen aber dreifaches Kopfgeld.');
+      if (q.elite === 'ward' && !this.selftest) Lexicon.hint('elite_ward', '🔰', 'Schirmende Elite', 'Diese Elite spannt einen rosa Schutzschirm auf: Bestien in ihrer Nähe nehmen 30\u00a0% weniger Schaden. Sie selbst ist nicht geschützt, also zuerst sie erledigen (Zielwahl „Stärkste“ oder Volt).');
     }
     if (this.curses && this.curses.length && !e.chief) {   // Flüche der Tiefe (Endlos)
       const a = this.curseN('armor'), sp = this.curseN('speed'), sh = this.curseN('shield'), rg = this.curseN('regen');
@@ -12258,6 +12266,7 @@ class Game {
     this.particles.update(dt);
     this.updateDrops(dt); this.updateBeacon(dt); this.updateFlares(dt);
     this.updateMeteors(dt); this.updatePods(dt); this.updateIon(dt); this.updateRevives(dt); this.goalTick();
+    { let WS = null; for (const e of this.enemies) if (e.elite === 'ward' && e.alive && !(e.dug > 0)) (WS || (WS = [])).push(e); this.wards = WS; }   // schirmende Elite-Bestien
     for (const tx of this.texts) { tx.life -= dt; tx.y -= 24 * dt; }
     this.texts = this.texts.filter(t => t.life > 0);
     if (this.banner) { this.banner.life -= dt; if (this.banner.life <= 0) this.banner = null; }
@@ -20416,6 +20425,12 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
           const c = CONFIG.elite.kinds[e.elite].color, h = o.model.userData.height || 0.5, pu = 0.7 + 0.3 * Math.sin(this.time * 4 + e.phase);
           this.addGlow(ox, y + 0.06, oz, 1.25, c[0], c[1], c[2], 0.75 * pu); this.addGlow(ox, y + h + 0.3, oz, 0.3 * pu, c[0], c[1], c[2], 1.2);
           for (let i = 0; i < 6; i++) { const a = -this.time * 2.6 + i * TAU / 6; this.addGlow(ox + Math.cos(a) * 0.46, y + 0.12 + (i % 2) * 0.2, oz + Math.sin(a) * 0.46, 0.12, c[0], c[1], c[2], 1.1); }
+          if (e.elite === 'ward') {   // Schutzschirm: Leuchtkranz am Boden und eine flache Kuppel aus Funken
+            const R = CONFIG.elite.kinds.ward.wr, N = 22;
+            for (let i = 0; i < N; i++) { const a = i * TAU / N + this.time * 0.35; this.addGlow(ox + Math.cos(a) * R, y + 0.07, oz + Math.sin(a) * R, 0.24, c[0], c[1], c[2], 0.55 * pu); }
+            for (let i = 0; i < 8; i++) { const a = i * TAU / 8 - this.time * 0.5, rr = R * 0.72, hh = 0.55 + 0.1 * Math.sin(this.time * 2 + i); this.addGlow(ox + Math.cos(a) * rr, y + hh, oz + Math.sin(a) * rr, 0.1, c[0], c[1], c[2], 0.5 * pu); }
+            this.addGlow(ox, y + 0.08, oz, R * 1.9, c[0], c[1], c[2], 0.07 * pu);
+          }
           const D = CONFIG.elite.kinds[e.elite]; if (!game.paused && (this.time * 1.1 + e.phase) % 1 < dt * 1.1) game.particles.ring(e.x, e.y, T * 0.8, D.hex || (D.hex = '#' + c.map(v => Math.round(110 + v * 145).toString(16).padStart(2, '0')).join('')));   // Puls-Ring am Boden
         }
         if (o.jamDish) {
@@ -22115,7 +22130,7 @@ const UI = {
     sec('Endbosse', 'Am Ende eines Kapitels', Object.entries(CONFIG.chiefs).map(([i, c]) => ({ ok: s.includes('chief:' + i) || Meta.campWon(+i), ic: '👑', name: c.name, txt: c.intro + ' (Level ' + (+i + 1) + ')',
       st: c.phases.map(k => CONFIG.chiefPhases[k].icon + ' ' + CONFIG.chiefPhases[k].name).join(' · ') })));
     sec('Wellen-Ereignisse', 'Besondere Wellen, in der Wellenvorschau angekündigt', CONFIG.waveEvents.list.map(v => ({ ok: s.includes('ev:' + v.id), ic: v.icon, name: v.name, txt: v.desc })));
-    const eK = CONFIG.elite.kinds, eT = { armored: k => '+' + k.armor + ' Panzerung', rage: k => Math.round((k.spd - 1) * 100) + ' % schneller', regen: k => 'heilt ' + Math.round(k.regen * 100) + ' % pro Sekunde', brood: k => 'beim Tod ' + k.brood + ' Brütlinge' };
+    const eK = CONFIG.elite.kinds, eT = { armored: k => '+' + k.armor + ' Panzerung', rage: k => Math.round((k.spd - 1) * 100) + ' % schneller', regen: k => 'heilt ' + Math.round(k.regen * 100) + ' % pro Sekunde', brood: k => 'beim Tod ' + k.brood + ' Brütlinge', ward: k => 'Bestien in ihrer Nähe nehmen ' + Math.round(k.ward * 100) + '\u00a0% weniger Schaden' };
     sec('Elite-Bestien', 'Farbige Aura, dreifaches Kopfgeld', Object.entries(eK).map(([k, d]) => ({ ok: s.includes('elite:' + k), ic: d.icon, name: d.name, txt: 'Elite-Bestie mit ' + String(d.hp).replace('.', ',') + '-fachem Leben, ' + (eT[k] ? eT[k](d) : '') + '.' })));
     sec('Reliquien', 'Alle ' + CONFIG.relics.every + ' Wellen eine zur Wahl; violette sind legendär', CONFIG.relics.list.map(r => ({ ok: s.includes('relic:' + r.id), ic: r.icon, name: r.name, txt: r.desc + (r.w < 6 ? ' <b class="ct">Legendär</b>' : '') })));
     sec('Flüche der Tiefe', 'Endlos-Modus: alle 10 Wellen ein Fluch mehr, jeder bringt +20 % Punkte', CONFIG.curses.list.map(c => ({ ok: s.includes('curse:' + c.id), ic: c.icon, name: c.name, txt: c.desc })));
