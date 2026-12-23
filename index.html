@@ -605,6 +605,10 @@
   .ach .rw{margin-left:auto;color:var(--gold);font-weight:900;font-size:13px;white-space:nowrap}
   .ach .tx{min-width:0;flex:1}
   .mode-row{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .curse-pick{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+  .curse-pick .cp{padding:6px 10px;font-size:13px;border:1px solid rgba(255,90,70,.3);background:rgba(60,12,8,.4);color:#e8c8b8}
+  .curse-pick .cp.on{border-color:#ff5a3a;background:rgba(150,26,14,.6);color:#ffe0d2;box-shadow:0 0 12px rgba(255,60,30,.35)}
+  .cp-mul{font-size:12px;color:#ff9a7a;font-weight:700;width:100%}
   .switch{position:relative;width:48px;height:28px;flex:none}
   .switch input{opacity:0;width:0;height:0}
   .switch span{position:absolute;inset:0;border-radius:14px;background:#504334;transition:.2s;cursor:pointer}
@@ -1320,6 +1324,7 @@ body:has(#startScreen:not(.hidden)) #topbar,body:has(#startScreen:not(.hidden)) 
         <label class="switch"><input type="checkbox" id="endlessToggle"><span></span></label>
         <b>Endlos-Modus</b><span class="help">Unendlich viele Wellen, die immer stärker werden. Wie weit kommst du?</span>
       </div>
+      <div class="mode-row" id="curseRow"></div>
     </div>
     <div id="tab-research" class="tab hidden"><div id="researchList"></div></div>
     <div id="tab-codex" class="tab hidden"><div id="codexList"></div></div>
@@ -10148,6 +10153,8 @@ const ACHIEVEMENTS = [
   { id: 'goals5',    icon: '🎯', name: 'Pflichterfüllung',     desc: 'Erfülle 5 Bonusziele in einem Spiel.', test: (p, g) => !!g && (g.stats.goals || 0) >= 5 },
   { id: 'drops5',    icon: '📦', name: 'Nachschubjäger',       desc: 'Öffne 5 Versorgungskapseln in einem Spiel.', test: (p, g) => !!g && (g.stats.drops || 0) >= 5 },
   { id: 'wreck6',    icon: '⚙', name: 'Schrottsammler',       desc: 'Räume 6 Kriegswracks (über alle Spiele).', prog: p => [p.stats.wrecks || 0, 6] },
+  { id: 'codex20',   icon: '📜', name: 'Chronist',             desc: 'Entdecke 20 Einträge im Kodex.', prog: p => [typeof UI !== 'undefined' && UI.codexData ? UI.codexData().got : 0, 20] },
+  { id: 'codexAll',  icon: '📜', name: 'Archivar',             desc: 'Entdecke alle Einträge im Kodex.', stars: 2, prog: p => { const c = typeof UI !== 'undefined' && UI.codexData ? UI.codexData() : { got: 0, all: 1 }; return [c.got, c.all]; } },
   { id: 'hard5',     icon: '👹', name: 'Wagemut',              desc: 'Halte 5 verstärkte Wellen in einem Spiel.', stars: 2, test: (p, g) => !!g && (g.stats.hardWaves || 0) >= 5 },
   { id: 'maze70',    icon: '🧱', name: 'Labyrinth-Architekt',  desc: 'Zwinge die Bestien auf einer offenen Karte auf einen Weg von 70 Feldern.', test: (p, g) => !!g && g.best.route >= 70 },
   { id: 'endless40', icon: '♾️', name: 'Ausdauer',             desc: 'Erreiche Welle 40 im Endlos-Modus.', prog: p => [p.stats.endless, 40] },
@@ -10581,6 +10588,10 @@ class Game {
     this.speed = 1; this.paused = false; this.state = 'playing'; this.time = 0; this.flash = 0; this.banner = null; this.shake = 0;
     this.demo = false; this.coins = [];
     this.hero = null; this.heroSel = false; this.goalW = null; this._goalVis = false; this.hardNext = false; this.curses = []; this.sw = 0; this.swT = -9; this.drops = []; this.dropAt = 0; this.meteors = []; this.metT = 2;
+    if (opts.curses && opts.curses.length && levelIndex === null && !this.daily && !opts.demo) {   // Freies Spiel: freiwillige Flüche von Anfang an (mehr Punkte)
+      this.curses = opts.curses.filter(id => CONFIG.curses.list.some(c => c.id === id)); for (const c of this.curses) Lexicon.mark('curse:' + c);
+      const na = this.curseN('air'); if (na) this.waveOpts = Object.assign({}, this.waveOpts || {}, { airMul: ((this.waveOpts || {}).airMul || 1) * 1.5 ** na });
+    }
     this.barrels = !this.map.open && (levelIndex === null || levelIndex >= 2) ? (this.map.barrels || []).map(b => ({ ...b, ready: true, k: 1 })) : [];
     this.nodes = levelIndex === null || levelIndex >= CONFIG.nodes.from ? (this.map.nodes || []) : [];
     this.wrecks = !this.map.open && (levelIndex === null || levelIndex >= CONFIG.wrecks.from) ? (this.map.wrecks || []).map(w => ({ ...w, gone: false, k: 0 })) : [];
@@ -21039,8 +21050,16 @@ const UI = {
       b.onclick = () => { sel.map = i; SFX.init(); SFX.play('click'); ml.querySelectorAll('.map-card').forEach((x, j) => x.classList.toggle('selected', j === i)); startDemo(); };
       ml.appendChild(b);
     });
+    this.renderCurseRow();
     const et = $('endlessToggle'); et.checked = !!sel.endless;
     et.onchange = () => { sel.endless = et.checked; this.renderFree(); this.renderDiffs(); Thumbs.fill(); };
+  },
+  /** Freies Spiel: Flüche freiwillig wählen – gelten ab Welle 1, jeder +20 % Punkte */
+  renderCurseRow() {
+    const sel = menuSelection, cr = $('curseRow'), cs = sel.curses || (sel.curses = []); if (!cr) return;
+    cr.innerHTML = `<b>Flüche</b><span class="help">Freiwillig schwerer, dafür zählt jeder Fluch +20 % Punkte</span><div class="curse-pick">` + CONFIG.curses.list.map(c => `<button class="cp${cs.includes(c.id) ? ' on' : ''}" data-c="${c.id}" title="${c.desc}">${c.icon} ${c.name}</button>`).join('') + '</div>'
+      + `<span class="cp-mul">${cs.length ? 'Punkte ×' + (1 + cs.length * CONFIG.curses.score).toFixed(1).replace('.', ',') + ' · ' + cs.map(id => CONFIG.curses.list.find(c => c.id === id).desc).join(' · ') : 'Kein Fluch gewählt'}</span>`;
+    cr.querySelectorAll('.cp').forEach(b => b.onclick = () => { const id = b.dataset.c, i = cs.indexOf(id); if (i >= 0) cs.splice(i, 1); else cs.push(id); SFX.init(); SFX.play('click'); this.renderCurseRow(); });
   },
   renderDiffs() {
     const sel = menuSelection, weekly = sel.tab === 'camp' && sel.sub === 'weekly', daily = sel.tab === 'camp' && (sel.sub === 'daily' || weekly);
@@ -21162,7 +21181,7 @@ const UI = {
   },
   startSelected() {
     const s = menuSelection; SFX.init();
-    if (s.tab === 'free') startGame(s.map, s.diff, null, { endless: !!s.endless });
+    if (s.tab === 'free') startGame(s.map, s.diff, null, { endless: !!s.endless, curses: (s.curses || []).slice() });
     else if (s.sub === 'daily') startGame(0, 'normal', null, { daily: Meta.dailyDef() });
     else if (s.sub === 'weekly') startGame(0, 'normal', null, { daily: Meta.weeklyDef() });
     else { if (!Meta.unlocked(s.level)) return; if (s.chal && Meta.campWon(s.level)) startGame(0, 'normal', s.level, { chal: Meta.chalDef(s.level).rule }); else startGame(0, s.diff, s.level); }
