@@ -6954,6 +6954,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 2, items: [
+    { v: 2, icon: '❄️', kind: 'Türme', name: 'Volllast mit Eigenart', text: 'Frostfeld auf Volllast wird zum Eissturm: Bestien fast gestoppt und alle 1,4\u00a0s kurz eingefroren. Die Blitzspule springt auf Volllast zweimal weiter.' },
     { v: 2, icon: '🧟', kind: 'Endlos', name: 'Fluch „Totentanz“', text: 'Neuer Fluch der Tiefe im Endlos-Modus: Jede sechste gefallene Bestie steht einmal wieder auf, außer sie brennt.' },
     { v: 2, icon: '🏆', kind: 'Erfolge', name: 'Drei neue Erfolge', text: '„Flammenmeer“ (12 Bestien mit einer Brandwalze), „Schirmbrecher“ (5 schirmende Eliten) und „Meister der Kombos“ (alle 8 Kombos in einem Spiel).' },
     { v: 2, icon: '🔥', kind: 'Spezialwaffe', name: 'Brandwalze', text: 'Neue Spezialwaffe (Taste V): Eine Feuerwalze rollt den Weg entlang und lässt 6\u00a0s lang einen Flammenteppich zurück. Hält auch Wiedergänger unten. Zwei Verbesserungen in der Forschung.' },
@@ -9772,10 +9773,14 @@ class Tower {
       case 'aura': {
         this.pulse = (this.pulse + dt / 1.4) % 1;
         const range = this.range; let any = false;
+        const storm = this.ovT > 0 && this.type === 'frost', frz = storm && (this.frzT = (this.frzT || 0) - dt) <= 0;   // Volllast des Frostfelds: Eissturm
+        if (frz) { this.frzT = 1.4; game.particles.ring(this.x, this.y, range, '#dff7ff', 0.55); game.particles.ring(this.x, this.y, range * 0.6, '#9fe8ff', 0.4); game.sfx('stasis', this.x); }
+        if (storm && Math.random() < dt * 14) { const a = Math.random() * TAU, rr0 = Math.random() * range; game.particles.burst(this.x + Math.cos(a) * rr0, this.y + Math.sin(a) * rr0, { count: 2, colors: ['#ffffff', '#dff7ff', '#bfeaff'], speed: 40, life: 0.9, size: 2.6, type: 'glow', z: T * (0.4 + Math.random() * 0.8) }); }
         for (const e of game.enemies) {
           if (!e.alive || e.flying) continue;
           if (dist2(this.x, this.y, e.x, e.y) <= (range + e.radius * 0.5) ** 2) {
-            e.applySlow(s.slow, 0.15); e.frostBy = this;
+            e.applySlow(storm ? Math.max(s.slow, 0.8) : s.slow, 0.15); e.frostBy = this;
+            if (frz) { e.stunT = Math.max(e.stunT || 0, e.boss || e.chief ? 0.25 : 0.6); game.particles.burst(e.x, e.y, { count: 5, colors: ['#ffffff', '#cfefff'], speed: 70, life: 0.5, size: 2.2, type: 'spark', z: enemyZ(e) }); }
             e.takeDamage(s.damage * this.dm * dt, true, this, game);
             any = true;
             if (Math.random() < dt * 3) game.particles.burst(e.x, e.y, { count: 2, colors: ['#dff7ff', '#9fe8ff'], speed: 25, life: 0.5, size: 2.5, type: 'glow', z: enemyZ(e) });
@@ -9898,14 +9903,14 @@ class Tower {
   /** Blitzspule: Kettenblitz springt von Gegner zu Gegner */
   fireChain(first, game) {
     const s = this.stats, hit = new Set(), pts = [{ x: this.x, y: this.y, z: T * (0.98 + this.level * 0.13) }];
-    let cur = first, dmg = s.damage * this.dm;
-    for (let j = 0; j < s.chains && cur; j++) {
+    let cur = first, dmg = s.damage * this.dm; const NC = s.chains + (this.ovT > 0 ? 2 : 0);   // Volllast: zwei Sprünge mehr
+    for (let j = 0; j < NC && cur; j++) {
       hit.add(cur);
       pts.push({ x: cur.x, y: cur.y, z: enemyZ(cur) });
       cur.takeDamage(dmg, false, this, game);
       game.particles.burst(cur.x, cur.y, { count: 4, colors: ['#ffffff', '#d9c2ff', '#b583ff'], speed: 90, life: 0.25, size: 1.6, type: 'spark', z: enemyZ(cur) });
       if (!(cur.slow > 0)) dmg *= this.cfg.falloff;   // Kombo Supraleiter: auf gebremsten Bestien keine Abschwächung
-      else if (j < s.chains - 1) game.combo('supra', cur.x, cur.y);
+      else if (j < NC - 1) game.combo('supra', cur.x, cur.y);
       let next = null, bd = (s.jump * T) ** 2;
       for (const e of game.enemies) { if (!e.alive || hit.has(e)) continue; const d = dist2(cur.x, cur.y, e.x, e.y); if (d < bd) { bd = d; next = e; } }
       cur = next;
@@ -22620,7 +22625,7 @@ const UI = {
           <button data-action="upgrade" id="upBtn" class="primary">${t.upT > 0 ? '⏳ Ausbau <span id="upPct">0</span> %' : up === null ? '★ Max. Stufe' : '⬆ Ausbau 💰' + up}</button>
           ${game.noSell ? '<button class="danger" disabled title="Herausforderung: kein Verkaufen">🔒 Verkaufen</button>' : `<button data-action="sell" class="danger">Verkaufen +${t.sellValue}</button>`}
         </div>
-        ${c.kind !== 'buff' && c.kind !== 'wall' ? `<div class="actions" style="grid-template-columns:1fr;margin-top:6px"><button data-action="over" id="ovBtn" class="over" title="${CONFIG.over.dur} s lang ${c.kind === 'beam' || c.kind === 'aura' ? Math.round((CONFIG.over.dmg - 1) * 100) + ' % mehr Schaden' : Math.round((CONFIG.over.rate - 1) * 100) + ' % schneller'}, danach kurz überhitzt">🔥 Volllast</button></div>` : ''}
+        ${c.kind !== 'buff' && c.kind !== 'wall' ? `<div class="actions" style="grid-template-columns:1fr;margin-top:6px"><button data-action="over" id="ovBtn" class="over" title="${CONFIG.over.dur} s lang ${t.type === 'frost' ? 'Eissturm: Bestien stark gebremst und alle 1,4 s kurz eingefroren' : c.kind === 'beam' || c.kind === 'aura' ? Math.round((CONFIG.over.dmg - 1) * 100) + ' % mehr Schaden' : Math.round((CONFIG.over.rate - 1) * 100) + ' % schneller' + (c.kind === 'chain' ? ', 2 Sprünge mehr' : '')}, danach kurz überhitzt">🔥 Volllast</button></div>` : ''}
         ${t.nd ? `<div class="note" style="color:${t.nd.color}">◆ Steht auf einem Kraftknoten (${t.nd.name}): ${t.nd.desc}</div>` : ''}
         ${t.podium ? `<div class="note pod">🏛 Steht auf einem Podium: schießt über andere Türme hinweg, +${game.podiumPct} % Reichweite${MODS.podDmg ? ', +' + Math.round(MODS.podDmg * 100) + ' % Schaden' : ''}</div>`
           : t.canPodium ? `<div class="actions" style="grid-template-columns:1fr;margin-top:6px"><button data-action="podium" id="podBtn" class="pod" title="Hochpodest aus Stein: der Turm schießt über andere Türme hinweg und reicht ${game.podiumPct} % weiter">🏛 Auf Podium stellen 💰${game.podiumCost}</button></div>` : ''}`;
@@ -22672,7 +22677,7 @@ const UI = {
     if (!game || !game.selectedTower) return;
     const t = game.selectedTower, up = $('upBtn'), ob = $('ovBtn');
     if (ob) { const O = CONFIG.over; ob.disabled = !(t.ovT > 0) && !game.canOverdrive(t); ob.classList.toggle('on', t.ovT > 0);
-      setText(ob, t.ovT > 0 ? '🔥 Volllast! ' + Math.ceil(t.ovT) + ' s' : t.hotT > 0 ? '♨ Überhitzt' : t.ovCd > 0 ? '♨ Kühlt ab ' + Math.ceil(t.ovCd) + ' s' : '🔥 Volllast (Q) · ' + O.dur + ' s ' + (t.cfg.kind === 'beam' || t.cfg.kind === 'aura' ? 'mehr Schaden' : 'schneller')); }
+      setText(ob, t.ovT > 0 ? '🔥 Volllast! ' + Math.ceil(t.ovT) + ' s' : t.hotT > 0 ? '♨ Überhitzt' : t.ovCd > 0 ? '♨ Kühlt ab ' + Math.ceil(t.ovCd) + ' s' : '🔥 Volllast (Q) · ' + O.dur + ' s ' + (t.type === 'frost' ? 'Eissturm' : t.cfg.kind === 'beam' || t.cfg.kind === 'aura' ? 'mehr Schaden' : t.cfg.kind === 'chain' ? 'schneller, +2 Sprünge' : 'schneller')); }
     if (up) up.disabled = t.upT > 0 || t.upgradeCost === null || game.money < t.upgradeCost;
     const pb = $('podBtn'); if (pb) pb.disabled = game.money < game.podiumCost;
     if (t.upT > 0) { const pc = $('upPct'); if (pc) setText(pc, String(Math.round((1 - t.upT / (t.upMax || 1)) * 100))); else { this.renderInfo(); return; } }
