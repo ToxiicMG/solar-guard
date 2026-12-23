@@ -7380,6 +7380,7 @@ const CONFIG = {
     qualle:   { name: 'Seuchenqualle', art: 'Die', model: 'boss_qualle',   color: '#6dffb0', unlock: 4, hp: 0.9, abil: ['regen'],   intro: 'Heilt sich selbst und alle Bestien in ihrer Nähe – schnell und gebündelt angreifen!' },
     funken:   { name: 'Funkenbrecher', art: 'Der', model: 'boss_funken', mech: true,   color: '#7ad8ff', unlock: 6, hp: 0.85, speed: 1.15, abil: ['emp', 'shield'], intro: 'Legt mit EMP-Stößen Türme lahm, sein Schild lädt sich immer wieder auf.' },
     schatten: { name: 'Schattenweber', art: 'Der', model: 'boss_schatten', color: '#c8d4e0', unlock: 7, hp: 0.8, speed: 1.1, abil: ['cloak', 'dash'], intro: 'Verschwindet immer wieder und springt ruckartig nach vorn. Treffer machen ihn sichtbar.' },
+    spring:   { name: 'Klüftenspringer', art: 'Der', model: 'boss_spring', color: '#d8ff5a', unlock: 10, hp: 0.8, abil: ['leap'], leap: { gap: 4.2, min: 5, max: 10, dur: 1.0, crouch: 0.9, h: 2.0, p: 1, n: 2, quake: 2.3, jam: 2.2 }, intro: 'Duckt sich an Kurven und setzt in gewaltigen Sprüngen über die Schleifen. Seine Landung erschüttert die Türme ringsum.' },
     festung:  { name: 'Schwebefestung', art: 'Die', model: 'boss_festung', mech: true, color: '#ff8a3a', unlock: 9, hp: 1.15, armor: 3, speed: 0.8, abil: ['escort', 'shield'], escort: ['apc', 'gleiter'], intro: 'Schwere Schwebe-Artillerie: setzt laufend Maschinen ab, geschützt von einem Schild.' },
   },
   bossAbil: {
@@ -7392,6 +7393,7 @@ const CONFIG = {
     cloak:  { icon: '👻', name: 'Tarnfeld' },
     dash:   { icon: '💨', name: 'Sprung' },
     escort: { icon: '🛸', name: 'Begleitschutz' },
+    leap:   { icon: '🪨', name: 'Bebensprung' },
   },
   endless: { countCap: 34 },
   // Flüche der Tiefe (nur Endlos): alle 10 Wellen (ab Welle 11) kommt einer dazu – Bestien dauerhaft stärker, Punkte zählen mehr
@@ -8985,7 +8987,7 @@ class Enemy {
         game.addScorch(this.x, this.y, T * 0.42, 0.55, 30); game.sfx('dig', this.x);
         if (this.wave && !this.wave.ambT) { this.wave.ambT = 1; game.floatText(this.x, this.y - 24, '🪨 Hinterhalt!', '#e0b070', 15); game.shakeIt(1.5); } }
     }
-    if (this.cfg.leap && !this.map.open && this.leapUpd(dt, game)) { this.smokeIfDamaged(dt, game); return; }
+    { const LPc = this.cfg.leap || (this.bdef && this.bdef.leap); if (LPc && !this.map.open && this.leapUpd(dt, game, LPc)) { this.smokeIfDamaged(dt, game); return; } }
     if (!this.frenzy && this.wave && this.wave.ev && this.wave.ev.frenzy && !this.chief && this.hp < this.maxHp * 0.5 && !(this.dug > 0)) {   // Raserei: angeschlagen → schneller
       this.frenzy = this.wave.ev.frenzy;
       game.particles.burst(this.x, this.y, { count: 8, colors: ['#ff3a2a', '#ff8a5a', '#7a0a06'], speed: 120, life: 0.4, size: 2.5, type: 'glow', z: enemyZ(this) });
@@ -9028,21 +9030,28 @@ class Enemy {
     this.traveled = 1e5 - (Math.max(0, dg) * T + Math.hypot((this.tgt.c + 0.5) * T - this.x, (this.tgt.r + 0.5) * T - this.y));
   }
   /** Springer: an vorberechneten Stellen (enge Kurven) ducken, dann im Bogen über die Schleife; in der Luft zählt er als Flieger */
-  leapUpd(dt, game) {
-    const LP = this.cfg.leap, J = this.jump;
+  leapUpd(dt, game, LP) {
+    const J = this.jump;
     if (J) {
       if (J.t < 0) { J.t += dt; this.angle = J.ang; if (J.t >= 0) { this.flying = true; game.sfx('leap', this.x); game.particles.burst(this.x, this.y, { count: 8, colors: ['#8a6a48', '#5a4632'], speed: 90, life: 0.45, size: 3, type: 'debris', gravity: 240, drag: 1.6 }); } return true; }
       J.t += dt; const k = Math.min(1, J.t / LP.dur);
       this.x = J.a.x + (J.b.x - J.a.x) * k; this.y = J.a.y + (J.b.y - J.a.y) * k; this.jz = Math.sin(k * Math.PI) * T * LP.h; this.angle = J.ang;
       if (k >= 1) { this.jump = null; this.flying = false; this.jz = 0; this.seg = J.b.seg; this.traveled = J.b.d;
         game.particles.burst(this.x, this.y, { count: 10, colors: ['#8a6a48', '#5a4632', '#b08a60'], speed: 110, life: 0.5, size: 3, type: 'debris', gravity: 260, drag: 1.5 }); game.particles.smoke(this.x, this.y, 7, 0.45, 2, '#7d6e5c');
-        game.addScorch(this.x, this.y, T * 0.3, 0.4, 30); game.sfx('stomp', this.x); }
+        game.addScorch(this.x, this.y, T * 0.3, 0.4, 30); game.sfx('stomp', this.x);
+        if (LP.quake) {   // Bebensprung (Boss): Landung legt die Türme ringsum kurz lahm
+          const R = LP.quake * T; let n = 0;
+          for (const t of game.towers) if (t.type !== 'wall' && dist2(t.x, t.y, this.x, this.y) < R * R) { t.jamT = Math.max(t.jamT || 0, LP.jam); n++; }
+          game.particles.ring(this.x, this.y, R, '#d8ff5a', 0.55); game.particles.ring(this.x, this.y, R * 0.6, '#ffffff', 0.35); game.addScorch(this.x, this.y, T * 0.7, 0.7, 35);
+          for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; game.particles.smoke(this.x + Math.cos(a) * R * 0.5, this.y + Math.sin(a) * R * 0.5, 10, 0.6, 2, '#7d6e5c'); }
+          game.shakeIt(7); game.sfx('bigexplode', this.x); game.floatText(this.x, this.y - 40, n ? '🪨 Beben: ' + n + (n > 1 ? ' Türme' : ' Turm') + ' lahm' : '🪨 Beben!', '#d8ff5a', 15); } }
       return true;
     }
     if ((this.leaps || 0) >= LP.n || this.stunT > 0 || this.dug > 0 || game.demo) return false;
-    for (const l of game.leapsOf(this.wp || this.map.waypoints)) if (this.traveled >= l.a.d - 2 && this.traveled < l.a.d + T * 0.7 && !(this.usedL || (this.usedL = [])).includes(l)) {
+    for (const l of game.leapsOf(this.wp || this.map.waypoints, LP)) if (this.traveled >= l.a.d - 2 && this.traveled < l.a.d + T * 0.7 && !(this.usedL || (this.usedL = [])).includes(l)) {
       this.usedL.push(l);
-      if (Math.random() < LP.p) { this.jump = { a: { x: this.x, y: this.y }, b: l.b, t: -LP.crouch, ang: Math.atan2(l.b.y - this.y, l.b.x - this.x) }; this.leaps = (this.leaps || 0) + 1; return true; }
+      if (Math.random() < LP.p) { this.jump = { a: { x: this.x, y: this.y }, b: l.b, t: -LP.crouch, ang: Math.atan2(l.b.y - this.y, l.b.x - this.x), LP };
+        if (LP.quake && !game.demo) { game.floatText(this.x, this.y - 44, '⚠ Bebensprung!', '#d8ff5a', 16); game.sfx('boss'); } this.leaps = (this.leaps || 0) + 1; return true; }
     }
     return false;
   }
@@ -10788,19 +10797,19 @@ class Game {
     this.particles.ring(egg.x, egg.y, T * 0.7, '#ff8ae0', 0.4);
   }
   /** Sprungstellen eines Weges für Springer: Punkte, die quer nur wenige Felder auseinanderliegen, dem Weg nach aber weit (je Weg einmal berechnet, höchstens 4, ohne Überlappung) */
-  leapsOf(wp) {
-    const C = this._lpC || (this._lpC = new WeakMap()); if (C.has(wp)) return C.get(wp);
+  leapsOf(wp, LP = CONFIG.enemies.leaper.leap) {
+    const C0 = this._lpC || (this._lpC = new WeakMap()), C = C0.get(wp) || (C0.set(wp, new Map()), C0.get(wp)); if (C.has(LP)) return C.get(LP);
     const S = []; let d = 0;
     for (let i = 0; i < wp.length - 1; i++) { const ax = wp[i].x, ay = wp[i].y, bx = wp[i + 1].x, by = wp[i + 1].y, len = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(len / (T * 0.5)));
       for (let k = 0; k < n; k++) S.push({ x: ax + (bx - ax) * k / n, y: ay + (by - ay) * k / n, d: d + len * k / n, seg: i }); d += len; }
-    const tot = d, LP = CONFIG.enemies.leaper.leap, cand = [], out = [];
+    const tot = d, cand = [], out = [];
     for (let a = 0; a < S.length; a++) { if (S[a].d < T * 2) continue; let best = null;
       for (let b = a + 1; b < S.length; b++) { const sk = S[b].d - S[a].d; if (sk < LP.min * T || sk > LP.max * T || tot - S[b].d < T * 5) continue;
         if (Math.hypot(S[b].x - S[a].x, S[b].y - S[a].y) > LP.gap * T) continue; if (!best || sk > best.sk) best = { a: S[a], b: S[b], sk }; }
       if (best) cand.push(best); }
     cand.sort((p, q) => q.sk - p.sk);
     for (const c of cand) if (out.length < 4 && !out.some(o => !(c.b.d < o.a.d - T || c.a.d > o.b.d + T))) out.push(c);
-    out.sort((p, q) => p.a.d - q.a.d); C.set(wp, out); return out;
+    out.sort((p, q) => p.a.d - q.a.d); C.set(LP, out); return out;
   }
   /** Brutkapsel beladen: die erste Bestie eines Rudels bestimmt Weg und Landepunkt (35–65 % der Strecke), die übrigen steigen mit ein */
   podLoad(e, wave, k) {
@@ -13164,6 +13173,7 @@ const R3D = {
     boss_brut:     { glb: 'sg_monster_splitter', size: 1.75, yaw: 0,           y: 0,    mon: 'walk',  gait: 4,  amp: 0.2,  glow: 2.2, tint: ['#1c2a0c', 0.25], rim: '#9dff5a' },
     boss_qualle:   { glb: 'sg_monster_healer',   size: 1.45, yaw: Math.PI / 2, y: 0.45, mon: 'jelly', gait: 2.2, amp: 0.08, glow: 2.4, tint: ['#0c2a1c', 0.2], rim: '#6dffb0' },
     boss_schatten: { glb: 'sg_monster_stealth',  size: 1.8,  yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 6,  amp: 0.24, glow: 2.6, tint: ['#0a0c14', 0.3], rim: '#c8d4e0' },
+    boss_spring:   { glb: 'sg_monster_fast',     size: 1.75, yaw: Math.PI,     y: 0,    mon: 'walk',  gait: 6,  amp: 0.3,  glow: 2.4, tint: ['#22300a', 0.32], rim: '#d8ff5a' },
     boss_eisen:    { glb: 'legion_juggernaut',   size: 1.7,  yaw: Math.PI / 2,     y: 0,    glow: 0, mech: true, tint: ['#2e2418', 0.35], rim: '#ffb347' },
     boss_funken:   { glb: 'null_emp_fahrzeug',   size: 1.55, yaw: Math.PI / 2,     y: 0,    glow: 0, mech: true, tint: ['#1a1e24', 0.55], rim: '#7ad8ff' },
     boss_festung:  { glb: 'schwebeartillerie',   size: 1.8,  yaw: Math.PI,     y: 0.25, glow: 0, mech: true, hover: true, tint: ['#221c18', 0.62], rim: '#ff8a3a' },
@@ -19673,7 +19683,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         }
         if (e.frenzy) { const q = 0.6 + 0.4 * Math.sin(this.time * 14 + e.phase); this.addGlow(this.X(e.x), 0.08, this.Z(e.y), 0.55 + e.radius / T, 1, 0.12, 0.05, 0.22 * q); this.addGlow(this.X(e.x) + Math.cos(e.angle) * 0.18, enemyZ(e) / T + 0.1, this.Z(e.y) + Math.sin(e.angle) * 0.18, 0.22, 1, 0.15, 0.05, 0.6 * q); }   // Raserei: rot pulsierender Schein, glühende Augen
         if (e.jump) {   // Springer: ducken (leuchtender Bogen zeigt das Ziel), dann im Bogen durch die Luft
-          const J = e.jump, LP = e.cfg.leap;
+          const J = e.jump, LP = J.LP || e.cfg.leap;
           if (J.t < 0) { const q = 1 + J.t / LP.crouch; y -= 0.07 * q; rx = 0; rz = 0.22 * q;
             const ax = this.X(J.a.x), az = this.Z(J.a.y), bx = this.X(J.b.x), bz = this.Z(J.b.y);
             const P = (k) => [ax + (bx - ax) * k, 0.25 + Math.sin(k * Math.PI) * LP.h, az + (bz - az) * k], sh = (this.time * 2.5) % 1;
