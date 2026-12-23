@@ -6953,6 +6953,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 2, items: [
+    { v: 2, icon: '✈️', kind: 'Boss', name: 'Schwingenfürst', text: 'Neuer fliegender Boss ab Level 17: fliegt über alles hinweg und wirft Brut ab. Nur Türme, die Flieger treffen, erreichen ihn.' },
     { v: 2, icon: '🚀', kind: 'Held', name: 'Volt: Raketensalve', text: 'Ab Stufe 4 hat Volt eine zweite Fähigkeit: sechs Raketen auf die zähesten Bestien in seiner Nähe, auch auf Flieger.' },
     { v: 2, icon: '🧟', kind: 'Boss', name: 'Totenrufer', text: 'Neuer Boss ab Level 14: Bestien, die in seiner Nähe fallen, stehen wieder auf. Feuer hält sie unten.' },
     { v: 2, icon: '🔥', kind: 'Herausforderung', name: 'Drei neue Regeln', text: 'Gewonnene Level gibt es jetzt auch als „Ewige Nacht“, „Elitejagd“ oder „Sturmlauf“, je nach Level. Schalter unter dem Level-Start.' },
@@ -7458,6 +7459,7 @@ const CONFIG = {
     qualle:   { name: 'Seuchenqualle', art: 'Die', model: 'boss_qualle',   color: '#6dffb0', unlock: 4, hp: 0.9, abil: ['regen'],   intro: 'Heilt sich selbst und alle Bestien in ihrer Nähe – schnell und gebündelt angreifen!' },
     funken:   { name: 'Funkenbrecher', art: 'Der', model: 'boss_funken', mech: true,   color: '#7ad8ff', unlock: 6, hp: 0.85, speed: 1.15, abil: ['emp', 'shield'], intro: 'Legt mit EMP-Stößen Türme lahm, sein Schild lädt sich immer wieder auf.' },
     schatten: { name: 'Schattenweber', art: 'Der', model: 'boss_schatten', color: '#c8d4e0', unlock: 7, hp: 0.8, speed: 1.1, abil: ['cloak', 'dash'], intro: 'Verschwindet immer wieder und springt ruckartig nach vorn. Treffer machen ihn sichtbar.' },
+    schwinge: { name: 'Schwingenfürst', art: 'Der', model: 'boss_schwinge', color: '#ff9a5a', unlock: 16, hp: 0.6, speed: 0.9, fly: true, abil: ['fly', 'drop'], drop: { every: 5.5, n: 3 }, intro: 'Fliegt über alles hinweg und wirft Brut auf den Weg. Frostfeld, Kanone, Plasma und Stampfer erreichen ihn nicht: Flak und Raketen bereithalten!' },
     ruf:      { name: 'Totenrufer',    art: 'Der', model: 'boss_ruf',      color: '#5ae0c0', unlock: 13, hp: 0.9, speed: 0.95, abil: ['raise'], raise: { range: 3.0, every: 9, rv: { delay: 2.0, hp: 0.4, reward: 0.3 } }, intro: 'Sein Horn ruft die Gefallenen: Bestien, die in seiner Nähe fallen, stehen wieder auf. Feuer hält sie unten, sonst erledige ihn zuerst.' },
     spring:   { name: 'Klüftenspringer', art: 'Der', model: 'boss_spring', color: '#d8ff5a', unlock: 10, hp: 0.8, abil: ['leap'], leap: { gap: 4.2, min: 5, max: 10, dur: 1.0, crouch: 0.9, h: 2.0, p: 1, n: 2, quake: 2.3, jam: 2.2 }, intro: 'Duckt sich an Kurven und setzt in gewaltigen Sprüngen über die Schleifen. Seine Landung erschüttert die Türme ringsum.' },
     festung:  { name: 'Schwebefestung', art: 'Die', model: 'boss_festung', mech: true, color: '#ff8a3a', unlock: 9, hp: 1.15, armor: 3, speed: 0.8, abil: ['escort', 'shield'], escort: ['apc', 'gleiter'], intro: 'Schwere Schwebe-Artillerie: setzt laufend Maschinen ab, geschützt von einem Schild.' },
@@ -7474,6 +7476,8 @@ const CONFIG = {
     escort: { icon: '🛸', name: 'Begleitschutz' },
     leap:   { icon: '🪨', name: 'Bebensprung' },
     raise:  { icon: '🧟', name: 'Totenruf' },
+    fly:    { icon: '✈️', name: 'Flug' },
+    drop:   { icon: '🥚', name: 'Brutabwurf' },
   },
   endless: { countCap: 34 },
   // Flüche der Tiefe (nur Endlos): alle 10 Wellen (ab Welle 11) kommt einer dazu – Bestien dauerhaft stärker, Punkte zählen mehr
@@ -8971,6 +8975,8 @@ class Enemy {
     if (A.includes('cloak')) this.cloakT = 0;
     if (A.includes('dash')) this.dashCd = 4;
     if (A.includes('raise')) this.raiseT = 4;
+    if (D.fly) this.flying = true;
+    if (A.includes('drop')) this.dropT = 3;
   }
   /** Fähigkeiten der Bosse (laufen ab dem Auftauchen) */
   bossUpdate(dt, game) {
@@ -8990,6 +8996,8 @@ class Enemy {
       else if (!(this.stunT > 0) && (this.dashCd -= dt) <= 0) { this.dashCd = 7 + Math.random() * 2; this.dashT = 0.4;
         P.ring(this.x, this.y, T * 0.9, D.color, 0.35); P.burst(this.x, this.y, { count: 8, colors: ['#c8d4e0', '#6a7480'], speed: 90, life: 0.4, size: 3, type: 'glow', z: enemyZ(this) }); game.sfx('emp'); }
     }
+    if (A.includes('drop') && !(this.stunT > 0) && (this.dropT -= dt) <= 0) { this.dropT = D.drop.every;   // Schwingenfürst: wirft Brütlinge auf den Weg unter sich
+      if (!game.map.open && this.seg < (this.wp || game.map.waypoints).length - 1) { game.dropBrood(this, D.drop.n); game.floatText(this.x, this.y - 44, '🥚 Brut fällt!', D.color, 13); } }
     if (A.includes('raise') && !(this.stunT > 0) && (this.raiseT -= dt) <= 0) { this.raiseT = D.raise.every;   // Totenruf: das Horn dröhnt, ein Puls zeigt den Umkreis, in dem Gefallene wieder aufstehen
       P.ring(this.x, this.y, D.raise.range * T, D.color, 0.8); P.ring(this.x, this.y, D.raise.range * T * 0.55, '#c8fff0', 0.5);
       game.floatText(this.x, this.y - 46, '🧟 Totenruf!', D.color, 14); game.sfx('rise', this.x); }
@@ -12741,7 +12749,7 @@ class Game {
    Fällt WebGL aus, zeichnet das Spiel automatisch in 2D (alter Renderer).
    ===================================================================== */
 const ENEMY_Z = { standard: 0.42, fast: 0.32, tank: 0.2, flyer: 1.25, boss: 0.7, splitter: 0.42, mini: 0.32, shield: 0.45, healer: 0.4, stealth: 0.3, jammer: 0.62 };   // Körperhöhe in Feldern (für Partikel & Balken)
-function enemyZ(e) { return (ENEMY_Z[e.type] || 0.3) * T * (e.dv ? 1 + e.dv * 0.085 : 1); }   // dv: Aasschlinger ist durch Fressen gewachsen
+function enemyZ(e) { return (e.bdef && e.bdef.fly ? 1.7 : ENEMY_Z[e.type] || 0.3) * T * (e.dv ? 1 + e.dv * 0.085 : 1); }   // dv: Aasschlinger ist durch Fressen gewachsen
 
 /** Handy (Touch + kleiner Bildschirm): etwas niedrigere Startauflösung, damit es flüssig läuft */
 const PHONE = (() => { try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; } catch (e) { return false; } })();
@@ -13639,6 +13647,7 @@ const R3D = {
     boss_brut:     { glb: 'sg_monster_splitter', size: 1.75, yaw: 0,           y: 0,    mon: 'walk',  gait: 4,  amp: 0.2,  glow: 2.2, tint: ['#1c2a0c', 0.25], rim: '#9dff5a' },
     boss_qualle:   { glb: 'sg_monster_healer',   size: 1.45, yaw: Math.PI / 2, y: 0.45, mon: 'jelly', gait: 2.2, amp: 0.08, glow: 2.4, tint: ['#0c2a1c', 0.2], rim: '#6dffb0' },
     boss_schatten: { glb: 'sg_monster_stealth',  size: 1.8,  yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 6,  amp: 0.24, glow: 2.6, tint: ['#0a0c14', 0.3], rim: '#c8d4e0' },
+    boss_schwinge: { glb: 'sg_monster_flyer',    size: 2.3,  yaw: Math.PI / 2, y: 1.55, mon: 'fly',   gait: 3.2, amp: 0.5, glow: 2.6, tint: ['#2a0e06', 0.45], rim: '#ff9a5a' },
     boss_ruf:      { glb: 'sg_monster_jammer',   size: 1.6,  yaw: 0,           y: 0,    mon: 'walk',  gait: 4.5, amp: 0.2, glow: 2.4, tint: ['#0a1a16', 0.5], rim: '#5ae0c0' },
     boss_spring:   { glb: 'sg_monster_fast',     size: 1.75, yaw: Math.PI,     y: 0,    mon: 'walk',  gait: 6,  amp: 0.3,  glow: 2.4, tint: ['#22300a', 0.32], rim: '#d8ff5a' },
     boss_eisen:    { glb: 'legion_juggernaut',   size: 1.7,  yaw: Math.PI / 2,     y: 0,    glow: 0, mech: true, tint: ['#2e2418', 0.35], rim: '#ffb347' },
