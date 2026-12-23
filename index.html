@@ -6953,6 +6953,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 2, items: [
+    { v: 2, icon: '🚀', kind: 'Held', name: 'Volt: Raketensalve', text: 'Ab Stufe 4 hat Volt eine zweite Fähigkeit: sechs Raketen auf die zähesten Bestien in seiner Nähe, auch auf Flieger.' },
     { v: 2, icon: '🧟', kind: 'Boss', name: 'Totenrufer', text: 'Neuer Boss ab Level 14: Bestien, die in seiner Nähe fallen, stehen wieder auf. Feuer hält sie unten.' },
     { v: 2, icon: '🔥', kind: 'Herausforderung', name: 'Drei neue Regeln', text: 'Gewonnene Level gibt es jetzt auch als „Ewige Nacht“, „Elitejagd“ oder „Sturmlauf“, je nach Level. Schalter unter dem Level-Start.' },
     { v: 2, icon: '🧟', kind: 'Bestie', name: 'Wiedergänger', text: 'Steht nach dem Tod einmal wieder auf. Brennend erlegt (Plasma, Ölbrand) bleibt er liegen.' },
@@ -7206,7 +7207,7 @@ const CONFIG = {
                desc: 'Auf den Weg legen: explodiert, sobald eine Bodenbestie darüberfährt, und trifft alle Bodenbestien im Umkreis. Hält nur einmal.' },
     oil:     { trap: true, icon: '🛢', name: 'Ölfleck', key: 'K', color: '#c9a64a', role: 'Bremst stark', cost: 70, cooldown: 3, radius: 0.8, slow: 0.55, time: 40, max: 4, burn: 5, fireDps: 20,
                desc: 'Rutschiger Ölfleck auf dem Weg: Bodenbestien darauf sind 55 % langsamer (Bosse die Hälfte). Trocknet nach 40 s Kampf.' },
-    barricade: { trap: true, icon: '🧱', name: 'Sperrwall', key: 'N', color: '#d8a24a', role: 'Hält Bestien auf', cost: 120, cooldown: 3, radius: 0.5, hp: 300, max: 2,
+    barricade: { trap: true, icon: '🧱', name: 'Sperrwall', key: 'W', color: '#d8a24a', role: 'Hält Bestien auf', cost: 120, cooldown: 3, radius: 0.5, hp: 300, max: 2,
                desc: 'Quer über den Weg: Bodenbestien bleiben davor stehen und hacken sich durch, die Meute staut sich. Hält mehr aus, je weiter die Wellen sind. Bosse brechen sofort durch.' },
     fence:   { trap: true, icon: '🔌', name: 'Elektrozaun', key: 'G', color: '#7ad8ff', role: 'Strom + Lähmung', cost: 110, cooldown: 3, radius: 0.65, damage: 16, stun: 0.5, time: 30, max: 4,
                desc: 'Quer über den Weg: Stromschläge (Schaden pro Sekunde) für alle Bodenbestien darin und alle 1,5 s eine kurze Lähmung. Hält 30 s Kampf.' },
@@ -7220,6 +7221,7 @@ const CONFIG = {
           damage: 11, range: 2.5, fireRate: 2.0, perLevel: { damage: 0.4, fireRate: 0.05, range: 0.06 }, near: 3.5, teamXp: 0.35,
           xp: [0, 60, 150, 280, 450, 670, 940, 1260, 1650, 2100],
           ability: { name: 'Überladung', icon: '⚡', cooldown: 24, radius: 2.0, damage: 45, stun: 1.5 },
+          ability2: { name: 'Raketensalve', icon: '🚀', cooldown: 28, level: 4, rockets: 6, damage: 55, splash: 0.8, range: 4.5 },   // zweite Fähigkeit ab Stufe level
           desc: 'Dein Held-Roboter. Tippe ihn an und dann auf die Karte, um ihn dorthin zu schicken. Er schießt auf alles und wird mit jedem Abschuss in seiner Nähe stärker.' },
   /* Spezialisierung auf der letzten Stufe: zwei Richtungen je Turm (einmalig, nicht umkehrbar außer durch Verkaufen).
      mul = Werte malnehmen, add = dazuzählen, set = festsetzen. Preis = specCost × Kosten der letzten Stufe. */
@@ -8171,7 +8173,7 @@ const Settings = {
 /** Tastenbelegung: Standard aus CONFIG bzw. fest, eigene Belegung in Settings.keys */
 const Keys = {
   capturing: null,
-  FIXED: { next: ['N', 'Nächste Welle'], pause: [' ', 'Pause'], hero: ['H', 'Held auswählen'], heroAb: ['Q', 'Held-Fähigkeit · bei gewähltem Turm: Volllast'], upgrade: ['U', 'Verbessern'], sell: ['Delete', 'Verkaufen'], mute: ['M', 'Ton an/aus'], view: ['0', 'Kamera zurücksetzen'], rotL: [',', 'Kamera nach links drehen'], rotR: ['.', 'Kamera nach rechts drehen'] },
+  FIXED: { next: ['N', 'Nächste Welle'], pause: [' ', 'Pause'], hero: ['H', 'Held auswählen'], heroAb: ['Q', 'Held-Fähigkeit · bei gewähltem Turm: Volllast'], heroAb2: ['R', 'Held: Raketensalve (ab Stufe 4)'], upgrade: ['U', 'Verbessern'], sell: ['Delete', 'Verkaufen'], mute: ['M', 'Ton an/aus'], view: ['0', 'Kamera zurücksetzen'], rotL: [',', 'Kamera nach links drehen'], rotR: ['.', 'Kamera nach rechts drehen'] },
   def(id) {
     if (id.startsWith('t:')) { const c = CONFIG.towers[id.slice(2)]; return c ? (c.key0 || c.key) : ''; }
     if (id.startsWith('s:')) { const c = CONFIG.specials[id.slice(2)]; return c ? (c.key0 || c.key) : ''; }
@@ -10093,7 +10095,7 @@ class Hero {
     }
     this.x = this.tx = clamp(x, T * 0.4, W - T * 0.4); this.y = this.ty = clamp(y, T * 0.4, H - T * 0.4);
     this.level = clamp(1 + (this.mods.heroLv || 0), 1, HC.xp.length); this.xp = HC.xp[this.level - 1];
-    this.angle = -Math.PI / 2; this.cd = 0; this.abCd = 0; this.abMax = 1; this.kills = 0; this.damageDealt = 0; this.bonusDealt = 0;
+    this.angle = -Math.PI / 2; this.cd = 0; this.abCd = 0; this.abMax = 1; this.abCd2 = 0; this.abMax2 = 1; this.kills = 0; this.damageDealt = 0; this.bonusDealt = 0;
     this.recoil = 0; this.lvlFx = 0; this.moving = false; this.target = null; this.side = 1; this._s = null;
   }
   get maxLevel() { return CONFIG.hero.xp.length; }
@@ -10119,7 +10121,7 @@ class Hero {
   }
   update(dt, game) {
     const HC = CONFIG.hero;
-    this.cd -= dt; if (this.abCd > 0) this.abCd = Math.max(0, this.abCd - dt);
+    this.cd -= dt; if (this.abCd > 0) this.abCd = Math.max(0, this.abCd - dt); if (this.abCd2 > 0) this.abCd2 = Math.max(0, this.abCd2 - dt);
     if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - dt * (this.type === 'rail' ? 1.6 : this.type === 'cannon' ? 3.5 : 6));
     if (this.lvlFx > 0) this.lvlFx = Math.max(0, this.lvlFx - dt);
     if (this.abFx > 0) this.abFx = Math.max(0, this.abFx - dt * 1.2);
@@ -10162,6 +10164,24 @@ class Hero {
     game.floatText(this.x, this.y - 24, A.name + '!', '#7ff6ff', 15);
     return true;
   }
+  /** Zweite Fähigkeit ab Stufe 4: Raketensalve aus den Schulterwerfern auf die zähesten Bestien in der Nähe (auch Flieger) */
+  useAbility2(game) {
+    const A = CONFIG.hero.ability2;
+    if (this.level < A.level) { game.sfx('error'); game.floatText(this.x, this.y - 22, A.name + ' ab Stufe ' + A.level, '#ff8080', 13); return false; }
+    if (this.abCd2 > 0) { game.sfx('error'); game.floatText(this.x, this.y - 22, 'Lädt noch ' + Math.ceil(this.abCd2) + ' s', '#ff8080', 13); return false; }
+    const R = A.range * T, tg = game.enemies.filter(e => e.alive && !(e.dug > 0) && !e.hidden && dist2(this.x, this.y, e.x, e.y) < R * R).sort((p, q) => q.hp - p.hp);
+    if (!tg.length) { game.sfx('error'); game.floatText(this.x, this.y - 22, 'Keine Bestie in Reichweite', '#ff8080', 13); return false; }
+    const D = this.ability2Damage(game), a = this.angle;
+    for (let k = 0; k < A.rockets; k++) { const t = tg[k % Math.min(tg.length, 3)], side = (k % 2 ? 1 : -1) * T * 0.24;
+      const p = new Projectile(this.x - Math.sin(a) * side, this.y + Math.cos(a) * side, t, { speed: 7.5 * T, damage: D, splash: A.splash * T, color: '#7ff6ff', size: 3, canHitFlying: true, source: this, missile: true, delay: k * 0.12 });
+      p.z = T * 1.1; game.projectiles.push(p); }
+    this.abMax2 = this.abCd2 = A.cooldown * Math.max(0.3, 1 + (this.mods.heroCd || 0)); this.recoil = 1;
+    game.particles.burst(this.x, this.y, { count: 14, colors: ['#ffd8a0', '#ff8a3a', '#7ff6ff'], speed: 140, life: 0.4, size: 2, type: 'spark', z: T * 0.9 });
+    game.particles.smoke(this.x, this.y, 6, 0.6, T * 0.9);
+    game.sfx('rocket', this.x); game.floatText(this.x, this.y - 24, A.name + '!', '#7ff6ff', 15);
+    return true;
+  }
+  ability2Damage(game) { return game.specialDamage(CONFIG.hero.ability2.damage) * (1 + 0.12 * (this.level - 1)) * (1 + (this.mods.heroDmg || 0)); }
   abilityDamage(game) { return game.specialDamage(CONFIG.hero.ability.damage) * (1 + 0.12 * (this.level - 1)) * (1 + (this.mods.heroDmg || 0)); }
   onKill(e, source, game) {
     const HC = CONFIG.hero;
@@ -10181,6 +10201,8 @@ class Hero {
     P.burst(this.x, this.y, { count: 18, colors: ['#ffd84a', '#7ff6ff', '#ffffff'], speed: 150, life: 0.7, size: 2, type: 'spark', z: T * 0.6 });
     game.floatText(this.x, this.y - 26, 'STUFE ' + this.level + '!', '#7ff6ff', 16);
     game.sfx('levelup');
+    { const A2 = CONFIG.hero.ability2; if (this.level >= A2.level && !this.ab2Msg && !game.demo) { this.ab2Msg = true; game.floatText(this.x, this.y - 46, A2.icon + ' Neu: ' + A2.name + '!', '#ffd08a', 15);
+      if (!game.selftest) Lexicon.hint('heroab2', A2.icon, A2.name, 'Volt kann jetzt eine Raketensalve auf die zähesten Bestien in seiner Nähe abfeuern, auch auf Flieger. Volt antippen, dann „' + A2.name + '“ (Taste ' + Keys.label('heroAb2') + ').'); } }
     if (game.heroSel && typeof UI !== 'undefined') UI.renderInfo();
     if (game.meta && this.level >= X.length) Meta.check(game);
   }
@@ -21638,6 +21660,7 @@ const UI = {
       else if (btn.dataset.mode && t) { t.targetMode = btn.dataset.mode; game.sfx('click'); this.renderInfo(); }
       else if (btn.dataset.spec && t) { game.specTower(t, btn.dataset.spec); this.renderInfo(); }
       else if (btn.dataset.action === 'heroAb') this.heroAbility();
+      else if (btn.dataset.action === 'heroAb2') this.heroAbility2();
       else if (btn.dataset.action === 'cancel' || btn.dataset.action === 'close') { game.placingType = null; game.pendingCell = null; game.selectedTower = null; game.aimNuke = false; game.nukeTarget = null; game.heroSel = false; this.renderInfo(); }
     });
     $('nextWaveBtn').addEventListener('click', () => game && game.callNextWave());
@@ -22328,6 +22351,7 @@ const UI = {
     game.heroSel = on; game.sfx('click'); this.renderInfo();
   },
   heroAbility() { if (game && game.hero && game.state === 'playing' && !game.demo) { game.hero.useAbility(game); if (game.heroSel) this.refreshInfo(); } },
+  heroAbility2() { if (game && game.hero && game.state === 'playing' && !game.demo) { game.hero.useAbility2(game); if (game.heroSel) this.refreshInfo(); } },
   toggleSpecial(k) {
     const S = SPC[k];
     if (!game || game.state !== 'playing' || game.demo || !S || (game.noSpecials && !S.trap)) return;
@@ -22388,12 +22412,13 @@ const UI = {
         <div class="xpbar"><i id="hXp" style="width:${Math.round(h.xpFrac * 100)}%"></i><span id="hXpT"></span></div>
         <table><tr><td>Schaden</td><td class="v">${fmt(s.damage)}</td></tr><tr><td>Schüsse/s</td><td class="v">${s.fireRate.toFixed(1).replace('.', ',')}</td></tr>
         <tr><td>Reichweite</td><td class="v">${s.range.toFixed(1).replace('.', ',')}</td></tr><tr><td>Trifft</td><td class="v">Boden + Flieger</td></tr>
-        <tr><td>${A.icon} ${A.name}</td><td class="v">${fmt(h.abilityDamage(game))} · lähmt ${String(A.stun).replace('.', ',')} s</td></tr></table>
+        <tr><td>${A.icon} ${A.name}</td><td class="v">${fmt(h.abilityDamage(game))} · lähmt ${String(A.stun).replace('.', ',')} s</td></tr>
+        <tr><td>${HC.ability2.icon} ${HC.ability2.name}</td><td class="v">${h.level >= HC.ability2.level ? HC.ability2.rockets + ' × ' + fmt(h.ability2Damage(game)) : 'ab Stufe ' + HC.ability2.level}</td></tr></table>
         <div class="muted">Schaden gesamt: <b id="tDmg">0</b> · Abschüsse: <b id="tKills">0</b></div>
         <div class="note">• Tippe auf die Karte, um ${HC.name} dorthin zu schicken.</div>
         <div class="note">• Erfahrung: eigene Abschüsse und alles, was in seiner Nähe abgeschossen wird.</div>
         <p class="muted thint">Karte antippen: ${HC.name} läuft dorthin</p>
-        <div class="actions" style="grid-template-columns:1fr"><button data-action="heroAb" id="heroAbBtn" class="primary">${A.icon} ${A.name} (Q)</button></div>`;
+        <div class="actions" style="grid-template-columns:1fr 1fr"><button data-action="heroAb" id="heroAbBtn" class="primary">${A.icon} ${A.name} (Q)</button><button data-action="heroAb2" id="heroAb2Btn" class="primary">${HC.ability2.icon} ${HC.ability2.name}</button></div>`;
       this.refreshInfo();
       return;
     }
@@ -22492,7 +22517,9 @@ const UI = {
       if (this._heroLv !== h.level) { this.renderInfo(); return; }
       const xb = $('hXp'); if (xb) xb.style.width = Math.round(h.xpFrac * 100) + '%';
       const xt = $('hXpT'); if (xt) setText(xt, h.level >= X.length ? 'Höchste Stufe erreicht' : 'Erfahrung ' + fmt(h.xp - X[h.level - 1]) + ' / ' + fmt(X[h.level] - X[h.level - 1]));
-      if (b) { b.disabled = h.abCd > 0; setText(b, h.abCd > 0 ? '⏳ ' + A.name + ' ' + Math.ceil(h.abCd) + ' s' : A.icon + ' ' + A.name + ' (Q)'); }
+      if (b) { b.disabled = h.abCd > 0; setText(b, h.abCd > 0 ? '⏳ ' + A.name + ' ' + Math.ceil(h.abCd) + ' s' : A.icon + ' ' + A.name + ' (' + Keys.label('heroAb') + ')'); }
+      const b2 = $('heroAb2Btn'), A2 = CONFIG.hero.ability2;
+      if (b2) { const lk = h.level < A2.level; b2.disabled = lk || h.abCd2 > 0; setText(b2, lk ? '🔒 ' + A2.name + ' ab Stufe ' + A2.level : h.abCd2 > 0 ? '⏳ ' + A2.name + ' ' + Math.ceil(h.abCd2) + ' s' : A2.icon + ' ' + A2.name + ' (' + Keys.label('heroAb2') + ')'); }
       const d = $('tDmg'), k = $('tKills'); if (d) setText(d, fmt(h.damageDealt)); if (k) setText(k, String(h.kills));
       return;
     }
@@ -23134,6 +23161,7 @@ window.addEventListener('keydown', e => {
   if (shopKey) { UI.selectShop(shopKey[0]); return; }
   if (Keys.is(e, 'next')) game.callNextWave();
   if (Keys.is(e, 'hero')) UI.selectHero();
+  if (Keys.is(e, 'heroAb2')) { UI.heroAbility2(); return; }
   if (Keys.is(e, 'heroAb')) { if (game && game.selectedTower && !game.heroSel) { game.overdrive(game.selectedTower); UI.refreshInfo(); } else UI.heroAbility(); }
   for (const k of Object.keys(CONFIG.specials)) if (Keys.is(e, 's:' + k)) UI.toggleSpecial(k);
   if (e.key === 'Home' || Keys.is(e, 'view')) R3D.resetView();
