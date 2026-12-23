@@ -6953,6 +6953,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 2, items: [
+    { v: 2, icon: '🧟', kind: 'Boss', name: 'Totenrufer', text: 'Neuer Boss ab Level 14: Bestien, die in seiner Nähe fallen, stehen wieder auf. Feuer hält sie unten.' },
     { v: 2, icon: '🔥', kind: 'Herausforderung', name: 'Drei neue Regeln', text: 'Gewonnene Level gibt es jetzt auch als „Ewige Nacht“, „Elitejagd“ oder „Sturmlauf“, je nach Level. Schalter unter dem Level-Start.' },
     { v: 2, icon: '🧟', kind: 'Bestie', name: 'Wiedergänger', text: 'Steht nach dem Tod einmal wieder auf. Brennend erlegt (Plasma, Ölbrand) bleibt er liegen.' },
     { v: 2, icon: '⛈️', kind: 'Wellen-Ereignis', name: 'Ionensturm', text: 'Blitze schlagen ins Feld und lähmen Bestien. Ein Blitz in einen Turm gibt ihm gratis Volllast, Blitzspulen entladen ihn auf die Meute.' },
@@ -7455,6 +7456,7 @@ const CONFIG = {
     qualle:   { name: 'Seuchenqualle', art: 'Die', model: 'boss_qualle',   color: '#6dffb0', unlock: 4, hp: 0.9, abil: ['regen'],   intro: 'Heilt sich selbst und alle Bestien in ihrer Nähe – schnell und gebündelt angreifen!' },
     funken:   { name: 'Funkenbrecher', art: 'Der', model: 'boss_funken', mech: true,   color: '#7ad8ff', unlock: 6, hp: 0.85, speed: 1.15, abil: ['emp', 'shield'], intro: 'Legt mit EMP-Stößen Türme lahm, sein Schild lädt sich immer wieder auf.' },
     schatten: { name: 'Schattenweber', art: 'Der', model: 'boss_schatten', color: '#c8d4e0', unlock: 7, hp: 0.8, speed: 1.1, abil: ['cloak', 'dash'], intro: 'Verschwindet immer wieder und springt ruckartig nach vorn. Treffer machen ihn sichtbar.' },
+    ruf:      { name: 'Totenrufer',    art: 'Der', model: 'boss_ruf',      color: '#5ae0c0', unlock: 13, hp: 0.9, speed: 0.95, abil: ['raise'], raise: { range: 3.0, every: 9, rv: { delay: 2.0, hp: 0.4, reward: 0.3 } }, intro: 'Sein Horn ruft die Gefallenen: Bestien, die in seiner Nähe fallen, stehen wieder auf. Feuer hält sie unten, sonst erledige ihn zuerst.' },
     spring:   { name: 'Klüftenspringer', art: 'Der', model: 'boss_spring', color: '#d8ff5a', unlock: 10, hp: 0.8, abil: ['leap'], leap: { gap: 4.2, min: 5, max: 10, dur: 1.0, crouch: 0.9, h: 2.0, p: 1, n: 2, quake: 2.3, jam: 2.2 }, intro: 'Duckt sich an Kurven und setzt in gewaltigen Sprüngen über die Schleifen. Seine Landung erschüttert die Türme ringsum.' },
     festung:  { name: 'Schwebefestung', art: 'Die', model: 'boss_festung', mech: true, color: '#ff8a3a', unlock: 9, hp: 1.15, armor: 3, speed: 0.8, abil: ['escort', 'shield'], escort: ['apc', 'gleiter'], intro: 'Schwere Schwebe-Artillerie: setzt laufend Maschinen ab, geschützt von einem Schild.' },
   },
@@ -7469,6 +7471,7 @@ const CONFIG = {
     dash:   { icon: '💨', name: 'Sprung' },
     escort: { icon: '🛸', name: 'Begleitschutz' },
     leap:   { icon: '🪨', name: 'Bebensprung' },
+    raise:  { icon: '🧟', name: 'Totenruf' },
   },
   endless: { countCap: 34 },
   // Flüche der Tiefe (nur Endlos): alle 10 Wellen (ab Welle 11) kommt einer dazu – Bestien dauerhaft stärker, Punkte zählen mehr
@@ -8965,6 +8968,7 @@ class Enemy {
     if (A.includes('regen')) this.regT = 1.5;
     if (A.includes('cloak')) this.cloakT = 0;
     if (A.includes('dash')) this.dashCd = 4;
+    if (A.includes('raise')) this.raiseT = 4;
   }
   /** Fähigkeiten der Bosse (laufen ab dem Auftauchen) */
   bossUpdate(dt, game) {
@@ -8984,6 +8988,9 @@ class Enemy {
       else if (!(this.stunT > 0) && (this.dashCd -= dt) <= 0) { this.dashCd = 7 + Math.random() * 2; this.dashT = 0.4;
         P.ring(this.x, this.y, T * 0.9, D.color, 0.35); P.burst(this.x, this.y, { count: 8, colors: ['#c8d4e0', '#6a7480'], speed: 90, life: 0.4, size: 3, type: 'glow', z: enemyZ(this) }); game.sfx('emp'); }
     }
+    if (A.includes('raise') && !(this.stunT > 0) && (this.raiseT -= dt) <= 0) { this.raiseT = D.raise.every;   // Totenruf: das Horn dröhnt, ein Puls zeigt den Umkreis, in dem Gefallene wieder aufstehen
+      P.ring(this.x, this.y, D.raise.range * T, D.color, 0.8); P.ring(this.x, this.y, D.raise.range * T * 0.55, '#c8fff0', 0.5);
+      game.floatText(this.x, this.y - 46, '🧟 Totenruf!', D.color, 14); game.sfx('rise', this.x); }
     if (A.includes('regen')) {
       if (this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.01 * dt * (this.burnT > 0 ? 0.5 : 1));
       this.regT -= dt;
@@ -11807,24 +11814,25 @@ class Game {
   igniteNear(x, y, r) { if (!this.traps || !this.traps.length) return; for (const tr of this.traps) if (tr.k === 'oil' && !(tr.fire > 0) && dist2(x, y, tr.x, tr.y) <= (r + SPC.oil.radius * T * 0.8) ** 2) this.igniteOil(tr); }
   /** Aasschlinger in der Nähe frisst die gefallene Bestie: mehr Leben (auch geheilt), wächst, wird träger, später gepanzert */
   /** Wiedergänger: brennend erlegt zerfällt er, gefressen bleibt nichts übrig; sonst glimmt die Leiche und er steht nach kurzer Zeit wieder auf */
-  reviveOrAsh(e) {
+  raiser(e) { return this.enemies.some(b => b.alive && b.bdef && b.bdef.raise && dist2(b.x, b.y, e.x, e.y) < (b.bdef.raise.range * T) ** 2); }
+  reviveOrAsh(e, RV = e.cfg.revive) {
     if (e.burnT > 0 || e.eaten) {
       if (e.burnT > 0) { this.particles.burst(e.x, e.y, { count: 14, colors: ['#3a3430', '#6a625a', '#ff8a3a', '#1a1614'], speed: 60, life: 1.1, size: 2.6, type: 'debris', gravity: -30, drag: 1.2 }); this.particles.smoke(e.x, e.y, 8, 0.7, 3, '#4a4440');
-        this.floatText(e.x, e.y - 24, '🔥 Verbrannt!', '#ffb070', 12); if (!this.selftest) { this.stats.ashed = (this.stats.ashed || 0) + 1; if (this.stats.ashed === 8) Meta.check(this); } }
+        this.floatText(e.x, e.y - 24, '🔥 Verbrannt!', '#ffb070', 12); if (!this.selftest && e.cfg.revive) { this.stats.ashed = (this.stats.ashed || 0) + 1; if (this.stats.ashed === 8) Meta.check(this); } }
       return;
     }
     (this.revives || (this.revives = [])).push({ type: e.type, x: e.x, y: e.y, seg: e.seg, traveled: e.traveled, angle: e.angle, wp: e.wp, ri: e.ri, tgt: e.tgt ? { ...e.tgt } : null, pdc: e.pdc, pdr: e.pdr, wave: e.wave,
-      maxHp: e.maxHp, reward: e.reward, armor: e.armor, speed: e.speed, t: 0, dur: e.cfg.revive.delay, ph: Math.random() * TAU });
+      maxHp: e.maxHp, reward: e.reward, armor: e.armor, speed: e.speed, t: 0, dur: RV.delay, hpK: RV.hp, rwK: RV.reward, ph: Math.random() * TAU });
     if (e.wave) e.wave.alive++;   // die Welle bleibt offen, bis er wieder steht
-    if (!this.selftest) Lexicon.hint('revenant', '🧟', 'Wiedergänger', 'Er steht nach dem Tod noch einmal auf, die glimmende Leiche zeigt wo. Brennend erlegt (Plasma, Ölbrand, Glutregen) bleibt er liegen.');
+    if (!this.selftest && e.cfg.revive) Lexicon.hint('revenant', '🧟', 'Wiedergänger', 'Er steht nach dem Tod noch einmal auf, die glimmende Leiche zeigt wo. Brennend erlegt (Plasma, Ölbrand, Glutregen) bleibt er liegen.');
   }
   updateRevives(dt) {
     const R = this.revives; if (!R || !R.length) return;
     for (const r of R) {
       r.t += dt; if (r.t < r.dur || r.done) continue;
-      r.done = true; const RV = CONFIG.enemies[r.type].revive, m = new Enemy(r.type, r.wave ? r.wave.number : this.waveNumber, this);
+      r.done = true; const m = new Enemy(r.type, r.wave ? r.wave.number : this.waveNumber, this);
       Object.assign(m, { x: r.x, y: r.y, seg: r.seg, traveled: r.traveled, angle: r.angle, wp: r.wp, ri: r.ri, tgt: r.tgt, pdc: r.pdc, pdr: r.pdr, wave: r.wave });
-      m.maxHp = r.maxHp; m.hp = m.hpShown = Math.max(1, Math.round(r.maxHp * RV.hp)); m.armor = r.armor; m.speed = r.speed; m.reward = Math.max(1, Math.round(r.reward * RV.reward));
+      m.maxHp = r.maxHp; m.hp = m.hpShown = Math.max(1, Math.round(r.maxHp * r.hpK)); m.armor = r.armor; m.speed = r.speed; m.reward = Math.max(1, Math.round(r.reward * r.rwK));
       m.revived = true; m.rise = true; m.digK = 1; m.stunT = 0.9;
       this.enemies.push(m);   // zählt schon in der Welle (beim Tod wieder dazugezählt)
       this.particles.burst(r.x, r.y, { count: 12, colors: ['#5ae0c0', '#2a5a4a', '#5a4632', '#1a2a24'], speed: 110, life: 0.6, size: 3, type: 'debris', gravity: 260, drag: 1.5 });
@@ -11875,6 +11883,7 @@ class Game {
     if (!this.demo && !e.boss && !e.chief && e.type !== 'egg' && !e.cfg.devour && !e.dvc) this.devour(e);
     if (e.cfg.drop && !this.demo && !this.map.open && e.seg < (e.wp || this.map.waypoints).length - 1) { this.dropBrood(e, e.cfg.drop.death); this.floatText(e.x, e.y - 22, 'Brut fällt!', '#d07bff', 13); }
     if (e.cfg.revive && !e.revived && !this.demo) this.reviveOrAsh(e);
+    else if (!e.revived && !e.boss && !e.chief && e.type !== 'egg' && e.type !== 'mini' && !this.demo && this.raiser(e)) this.reviveOrAsh(e, CONFIG.bosses.ruf.raise.rv);   // im Umkreis des Totenrufers
     if (e.lit && !this.demo && !this.selftest) { this.stats.litKills = (this.stats.litKills || 0) + 1; if (this.stats.litKills === 15) Meta.check(this); }   // im Licht einer Leuchtfackel erlegt
     if (e.cfg.mirror && !this.demo) {   // Spiegelkäfer zerspringt in Scherben; mit gesprungenem Spiegel erlegt zählt für „Scherbenhaufen“
       this.particles.burst(e.x, e.y, { count: 16, colors: ['#ffffff', '#d8f2ff', '#9fc8e6', '#6f8ca6'], speed: 230, life: 0.65, size: 2.2, type: 'debris', gravity: 420, drag: 1.2, z: enemyZ(e) }); this.sfx('mirror');
@@ -13608,6 +13617,7 @@ const R3D = {
     boss_brut:     { glb: 'sg_monster_splitter', size: 1.75, yaw: 0,           y: 0,    mon: 'walk',  gait: 4,  amp: 0.2,  glow: 2.2, tint: ['#1c2a0c', 0.25], rim: '#9dff5a' },
     boss_qualle:   { glb: 'sg_monster_healer',   size: 1.45, yaw: Math.PI / 2, y: 0.45, mon: 'jelly', gait: 2.2, amp: 0.08, glow: 2.4, tint: ['#0c2a1c', 0.2], rim: '#6dffb0' },
     boss_schatten: { glb: 'sg_monster_stealth',  size: 1.8,  yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 6,  amp: 0.24, glow: 2.6, tint: ['#0a0c14', 0.3], rim: '#c8d4e0' },
+    boss_ruf:      { glb: 'sg_monster_jammer',   size: 1.6,  yaw: 0,           y: 0,    mon: 'walk',  gait: 4.5, amp: 0.2, glow: 2.4, tint: ['#0a1a16', 0.5], rim: '#5ae0c0' },
     boss_spring:   { glb: 'sg_monster_fast',     size: 1.75, yaw: Math.PI,     y: 0,    mon: 'walk',  gait: 6,  amp: 0.3,  glow: 2.4, tint: ['#22300a', 0.32], rim: '#d8ff5a' },
     boss_eisen:    { glb: 'legion_juggernaut',   size: 1.7,  yaw: Math.PI / 2,     y: 0,    glow: 0, mech: true, tint: ['#2e2418', 0.35], rim: '#ffb347' },
     boss_funken:   { glb: 'null_emp_fahrzeug',   size: 1.55, yaw: Math.PI / 2,     y: 0,    glow: 0, mech: true, tint: ['#1a1e24', 0.55], rim: '#7ad8ff' },
@@ -20241,7 +20251,9 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
           for (let k = 1; k <= 3; k++) this.addGlow(ex - ca * k * 0.14, 0.12, ez - sa * k * 0.14, 0.32 - k * 0.05, 1, 0.22, 0.08, 0.3 * q * (1 - k * 0.22)); }
         if (e.cfg.cry) { const rk = e.roarT > 0 ? Math.sin((1 - e.roarT / 0.7) * Math.PI) : 0, hx = this.X(e.x + Math.cos(e.angle) * e.radius * 0.8), hz = this.Z(e.y + Math.sin(e.angle) * e.radius * 0.8);   // Schlund glüht, beim Schrei weit offen
           this.addGlow(hx, enemyZ(e) / T * 0.6, hz, 0.22 + rk * 0.5, 1, 0.35, 0.15, 0.35 + rk * 0.6); o.body.scale.set(1 + rk * 0.08, 1 + rk * 0.12, 1 + rk * 0.08); rx -= rk * 0.25; }
-        if (e.cfg.revive) { const pu = 0.65 + 0.35 * Math.sin(this.time * 3.2 + e.phase), ex = this.X(e.x), ez = this.Z(e.y), hy = enemyZ(e) / T * 0.7;   // Wiedergänger: grünliches Glimmen, im zweiten Leben stärker und mit Schwaden
+        if (e.bdef && e.bdef.raise) { const R = e.bdef.raise.range, ex = this.X(e.x), ez = this.Z(e.y), n = PHONE ? 18 : 28, pu = 0.6 + 0.4 * Math.sin(this.time * 2 + e.phase);   // Totenrufer: Kreis aus Grünlicht am Boden zeigt, wo Gefallene wieder aufstehen
+          for (let i = 0; i < n; i++) { const a = i / n * TAU + this.time * 0.25; this.addGlow(ex + Math.cos(a) * R, 0.07, ez + Math.sin(a) * R, 0.38, 0.15, 0.85, 0.65, 0.24 * pu); } }
+        if (e.cfg.revive || e.revived) { const pu = 0.65 + 0.35 * Math.sin(this.time * 3.2 + e.phase), ex = this.X(e.x), ez = this.Z(e.y), hy = enemyZ(e) / T * 0.7;   // Wiedergänger: grünliches Glimmen, im zweiten Leben stärker und mit Schwaden
           this.addGlow(ex, 0.08, ez, e.revived ? 0.7 : 0.5, 0.35, 0.95, 0.8, (e.revived ? 0.3 : 0.14) * pu);
           if (e.revived) { const wc = this._rvC || (this._rvC = new THREE.Color('#5ae0c0')); for (let i = 0; i < 2; i++) { const h = (this.time * 0.9 + i * 0.5 + e.phase) % 1; this.addSmoke(ex - Math.cos(e.angle) * h * 0.4, hy + h * 0.5, ez - Math.sin(e.angle) * h * 0.4, 0.2 + h * 0.25, wc, 0.22 * (1 - h)); } } }
         if (e.plateT > 0) this.addGlow(this.X(e.x + Math.cos(e.angle) * e.radius * 1.05), enemyZ(e) / T * 0.55, this.Z(e.y + Math.sin(e.angle) * e.radius * 1.05), 0.45, 1, 0.72, 0.4, e.plateT * 4);   // Rammschild: Treffer funkt an der Platte
