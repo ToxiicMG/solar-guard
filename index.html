@@ -6675,6 +6675,7 @@ const CONFIG = {
   startLives: 20,
   losR: 0.52,            // Schusslinie: Breite (in Feldern) um andere Türme, die Direktfeuer blockiert
   podium: { cost: 600, h: 0.34, range: 0.15 },
+  eclipse: { flares: 3, life: 9, radius: 3, dmg: 1.25 },   // Sonnenfinsternis (Wellen-Ereignis): Leuchtfackeln je Welle, Brenndauer s, Lichtkreis (Felder), Schaden im Licht
   beacon: { hp: 100, range: 1.15, dps: 3, heavy: 6, boss: 20, money: 40, perWave: 6 },   // Peilsender (Wellen-Ereignis): Leben, Angriffsradius (Felder), Schaden/s je Bestie (schwer, Boss), Belohnung
   weak: { first: 6, every: 10, jitter: 4, open: 3.2, dmg: 0.07, chief: 0.035, stun: 1.0 },   // Boss-Schwachstelle: erstes Mal nach first s, dann alle every…+jitter s für open s; Treffer = dmg·Leben (Endboss chief), Betäubung stun s   // Hochpodest: teuer, Turm darauf schießt über andere Türme hinweg, etwas mehr Reichweite
   sellRefund: 0.7,       // 70 % des investierten Geldes beim Verkauf
@@ -7248,6 +7249,7 @@ const CONFIG = {
       { id: 'swarm',  icon: '🐝', name: 'Schwarmflut',  desc: 'Fast doppelt so viele Bestien, dafür nur halb so zäh. Flächenschaden lohnt sich', swarm: true, hp: 0.55, reward: 0.8 },
       { id: 'beacon', icon: '📡', name: 'Peilsender',   desc: 'Eine Peilkapsel landet am Weg. Bestien in ihrer Nähe zerlegen sie. Hält sie bis zum Ende der Welle, gibt es Nachschub: Geld und geladene Spezialwaffen.', beacon: true, fixed: true },
       { id: 'pods',   icon: '🥚', name: 'Brutkapseln',  desc: 'Kapseln stürzen vom Himmel und platzen mitten auf dem Weg auf: ein Teil der Welle landet weit vorne. +50 % Kopfgeld', pods: true, reward: 1.5, fixed: true },
+      { id: 'eclipse', icon: '🌑', name: 'Sonnenfinsternis', desc: 'Der Mond schiebt sich vor die Sonne: Türme sehen 30 % weniger weit. Tippe auf den Weg für eine Leuchtfackel (3 je Welle): in ihrem Licht sehen die Türme voll, und Bestien nehmen 25 % mehr Schaden. +40 % Kopfgeld', range: 0.7, eclipse: true, reward: 1.4, fixed: true },
       { id: 'frenzy', icon: '💢', name: 'Raserei',      desc: 'Angeschlagene Bestien drehen durch: unter halbem Leben 45 % schneller. Schwere Treffer lohnen sich. +35 % Kopfgeld', frenzy: 1.45, reward: 1.35 },
     ],
   },
@@ -8364,6 +8366,7 @@ const SFX = {
         case 'ev_swarm': this.tone('sawtooth', 140, 152, 1.3, 0.022, D); this.tone('sawtooth', 147, 139, 1.3, 0.022, D); this.burst(1.3, 0.05, 700, 1100, 'bandpass', D); break;   // Summen eines Schwarms
         case 'ev_beacon': [0, 0.16, 0.32].forEach((d, i) => this.tone('square', 1180 - i * 120, 1180 - i * 120, 0.07, 0.025, D + d)); this.tone('sine', 220, 220, 0.6, 0.03, D + 0.5); break;   // Funkpiepen
         case 'ev_pods': this.tone('sine', 1900, 280, 1.15, 0.035, D); this.tone('sine', 1500, 230, 1.15, 0.02, D + 0.15); s2('boomLow1', 0.3, 0.8, 1.15); break;   // Pfeifen, dann Einschlag
+        case 'ev_eclipse': this.tone('sine', 150, 52, 2.4, 0.09, D); this.tone('triangle', 75, 38, 2.8, 0.05, D + 0.25); this.burst(2.2, 0.03, 220, 120, 'lowpass', D + 0.3); break;   // Licht erlischt: tiefes Absinken
         case 'ev_frenzy': this.burst(0.55, 0.12, 280, 900, 'bandpass', D); this.tone('sawtooth', 92, 68, 0.7, 0.06, D); s2('crunch3', 0.12, 0.6, 0.1); break;   // Fauchen
       }
       return true;
@@ -8454,6 +8457,7 @@ const SFX = {
         case 'weak': if (this.gate(name, 400)) { this.tone('sine', 1320, 1320, 0.09, 0.05); this.tone('sine', 1760, 1760, 0.12, 0.045, 0.1); } break;   // heller Doppelton: Schwachstelle offen
         case 'weakhit': if (this.gate(name, 150)) { this.tone('sine', 140, 40, 0.45, 0.2); this.burst(0.35, 0.18, 4000, 300, 'lowpass'); this.tone('square', 900, 300, 0.12, 0.04); } break;   // Wucht-Treffer
         case 'ignite': if (this.gate(name, 200)) { this.burst(0.7, 0.14, 250, 2200, 'bandpass'); this.tone('sine', 70, 40, 0.5, 0.1); this.burst(1.2, 0.05, 900, 500, 'lowpass', 0.3); } break;   // Wusch, dann Prasseln
+        case 'flare': if (this.gate(name, 150)) { this.tone('sawtooth', 240, 980, 0.4, 0.025); this.burst(0.45, 0.07, 1600, 2600, 'bandpass'); this.tone('sine', 1300, 620, 0.14, 0.05, 0.42); this.burst(1.4, 0.03, 3000, 5000, 'highpass', 0.45); } break;   // Zischen nach oben, Plopp, Knistern
         case 'mirror': if (this.gate(name, 300)) { this.tone('sine', 2600, 2350, 0.35, 0.045); this.tone('triangle', 3900, 3700, 0.22, 0.025, 0.012); this.tone('sine', 1300, 1250, 0.4, 0.03, 0.02); } break;   // Spiegelpanzer: gläsernes Klingen
         case 'gulp': if (this.gate(name, 220)) { this.tone('sine', 180, 60, 0.22, 0.1); this.burst(0.2, 0.1, 500, 120, 'lowpass'); this.tone('sine', 90, 50, 0.18, 0.08, 0.12); } break;   // Schlucken
         case 'hatch': if (this.gate(name, 150)) { this.tone('sine', 320, 95, 0.14, 0.07); this.burst(0.18, 0.12, 1600, 300, 'lowpass'); this.tone('triangle', 900, 1400, 0.06, 0.02, 0.05); } break;   // Platzen, dann kurzes Fiepen
@@ -9142,6 +9146,7 @@ class Enemy {
     if (this.cfg.stealth || this.cloaked) this.revealT = Math.max(this.revealT || 0, 1.2);   // getroffen = aufgedeckt
     this.regT = 0;
     if (MODS.bossDmg && source && (this.boss || this.chief)) amount *= 1 + MODS.bossDmg;   // Forschung „Bossjäger“
+    if (this.lit && source) amount *= CONFIG.eclipse.dmg;   // im Licht einer Leuchtfackel
     if (game.relCrit && source instanceof Tower && Math.random() < 0.1) {   // Reliquie „Todesmarke“: kritischer Treffer
       amount *= 3;
       if (game.time - (game.critFT || -9) > 0.35 && !game.demo) { game.critFT = game.time; game.floatText(this.x + 8, this.y - 22, 'KRITISCH', '#ff5a3a', 13);
@@ -9539,7 +9544,7 @@ class Tower {
   get canSpec() { return !this.spec && !(this.upT > 0) && this.level === this.maxLevel && !!CONFIG.specs[this.type]; }
   /** Kraftknoten unter dem Turm (fest, einmal nachgeschlagen) */
   get nd() { if (this._nd === undefined) { const g = this.g || game; this._nd = g && g.nodeAt ? g.nodeAt(this.col, this.row) : null; } return this._nd; }
-  get range() { return this.stats.range * T * (this.nd && this.nd.rng ? 1 + this.nd.rng : 1) * (this.cfg.kind === 'buff' ? 1 : (this.rngMul || 1) * (game && game.evRange || 1)) * (this.podium ? 1 + CONFIG.podium.range + (MODS.podRange || 0) : 1); }
+  get range() { return this.stats.range * T * (this.nd && this.nd.rng ? 1 + this.nd.rng : 1) * (this.cfg.kind === 'buff' ? 1 : (this.rngMul || 1) * (game && !this.lit && game.evRange || 1)) * (this.podium ? 1 + CONFIG.podium.range + (MODS.podRange || 0) : 1); }
   /** Podium möglich: nur für schießende Türme (keine Wand, kein Verstärker, kein Frostfeld, kein Stampfer) */
   /** Höhe des Podiums in Pixeln (für Anzeigen über dem Turm) */
   get liftPx() { return this.podium ? CONFIG.podium.h * T : 0; }
@@ -10324,6 +10329,7 @@ const ACHIEVEMENTS = [
   { id: 'beacon2',   icon: '📡', name: 'Funkdisziplin',        desc: 'Halte in einem Spiel zwei Peilsender bis zum Ende ihrer Welle.', test: (p, g) => !!g && (g.stats.beacons || 0) >= 2 },
   { id: 'weak3',     icon: '🎯', name: 'Präzisionsarbeit',     desc: 'Triff in einem Spiel dreimal die Schwachstelle eines Bosses.', test: (p, g) => !!g && (g.stats.weak || 0) >= 3 },
   { id: 'combos',    icon: '🔗', name: 'Kombinierer',          desc: 'Löse in einem Spiel vier verschiedene Turm-Kombos aus.', test: (p, g) => !!g && Object.keys(g.stats.cmb || {}).length >= 4 },
+  { id: 'flare15',   icon: '🔥', name: 'Leuchtfeuer',          desc: 'Erlege in einem Spiel 15 Bestien im Licht deiner Leuchtfackeln.', test: (p, g) => !!g && (g.stats.litKills || 0) >= 15 },
   { id: 'shatter',   icon: '🪞', name: 'Scherbenhaufen',       desc: 'Erlege in einem Spiel drei Spiegelkäfer, während ihr Spiegel nach einem Stampfer-Stoß gesprungen ist.', test: (p, g) => !!g && (g.stats.shatter || 0) >= 3 },
   { id: 'feast',     icon: '🥩', name: 'Schlachtfest',         desc: 'Erlege einen vollgefressenen Aasschlinger.', test: (p, g) => !!g && !!g.stats.fatKill },
   { id: 'skeet',     icon: '🎯', name: 'Tontaubenschütze',     desc: 'Hol einen Springer mitten im Sprung vom Himmel.', test: (p, g) => !!g && !!g.stats.leapKill },
@@ -10746,6 +10752,7 @@ class Game {
     this.selectedTower = null; this.placingType = null; this.hoverCell = null; this.pendingCell = null; this.hoverTower = null;
     this.speed = 1; this.paused = false; this.state = 'playing'; this.time = 0; this.flash = 0; this.banner = null; this.shake = 0;
     this.demo = false; this.coins = [];
+    this.flares = []; this.flaresLeft = 0; this._litOn = false;
     this.hero = null; this.heroSel = false; this.goalW = null; this._goalVis = false; this.hardNext = false; this.curses = []; this.sw = 0; this.swT = -9;  document.body.classList.remove('bossbar'); this.beacon = null; this.drops = []; this.dropAt = 0; this.pods = []; this.meteors = []; this.metT = 2;
     if (opts.curses && opts.curses.length && levelIndex === null && !this.daily && !opts.demo) {   // Freies Spiel: freiwillige Flüche von Anfang an (mehr Punkte)
       this.curses = opts.curses.filter(id => CONFIG.curses.list.some(c => c.id === id)); for (const c of this.curses) Lexicon.mark('curse:' + c);
@@ -10964,6 +10971,21 @@ class Game {
     if (!cand.length) return;
     const [c, r] = cand[Math.floor(Math.random() * cand.length)], B = CONFIG.beacon;
     this.beacon = { c, r, x: (c + 0.5) * T, y: (r + 0.5) * T, t: 0, hp: B.hp, max: B.hp, w, ph: Math.random() * TAU, hitT: 0, up: 0 };
+  }
+  /** Sonnenfinsternis: Leuchtfackel steigt auf, zündet und sinkt langsam herab. In ihrem Lichtkreis sehen Türme voll, Bestien nehmen mehr Schaden */
+  fireFlare(x, y) {
+    const F = CONFIG.eclipse; this.flaresLeft--; this.flares.push({ x, y, t: 0, life: F.life, ph: Math.random() * TAU });
+    this.sfx('flare'); this.floatText(x, y - 30, 'Leuchtfackel' + (this.flaresLeft > 0 ? ' · noch ' + this.flaresLeft : ' · die letzte'), '#ffe0b8', 14);
+    this.stats.flares = (this.stats.flares || 0) + 1;
+  }
+  updateFlares(dt) {
+    if (!this.flares.length) { if (this._litOn) { for (const t of this.towers) t.lit = false; for (const e of this.enemies) e.lit = false; this._litOn = false; } return; }
+    const R2 = (CONFIG.eclipse.radius * T) ** 2; this._litOn = true;
+    for (const f of this.flares) f.t += dt;
+    this.flares = this.flares.filter(f => f.t < f.life);
+    const on = this.flares.filter(f => f.t > 0.45);   // erst nach dem Zünden oben in der Luft
+    for (const t of this.towers) { t.lit = false; for (const f of on) if (dist2(t.x, t.y, f.x, f.y) < R2) { t.lit = true; break; } }
+    for (const e of this.enemies) { e.lit = false; if (!e.alive) continue; for (const f of on) if (dist2(e.x, e.y, f.x, f.y) < R2) { e.lit = true; break; } }
   }
   updateBeacon(dt) {
     const b = this.beacon; if (!b) return;
@@ -11537,6 +11559,8 @@ class Game {
     } else this.sfx(w.hasBoss ? 'boss' : 'wave');
     if (w.ev && !this.demo && !this.selftest) this.sfx('ev_' + w.ev.id);
     if (w.ev && w.ev.beacon && !this.map.open && !this.demo && !this.beacon) this.spawnBeacon(w);
+    if (w.ev && w.ev.eclipse && !this.demo) { this.flaresLeft = CONFIG.eclipse.flares;
+      if (!this.selftest) Lexicon.hint('eclipse', '🌑', 'Sonnenfinsternis', 'Tippe auf den Weg, um eine Leuchtfackel abzufeuern. In ihrem Licht sehen die Türme wieder voll, und Bestien nehmen 25 % mehr Schaden. Drei Fackeln pro Welle, also dorthin, wo es eng wird.'); }
     if (w.hasBoss) this.shakeIt(4);
     if (newCurse) { const C = CONFIG.curses.list.find(c => c.id === this.curses[this.curses.length - 1]); this.banner = { text: '♾ FLUCH DER TIEFE: ' + C.icon + ' ' + C.name.toUpperCase(), sub: 'Welle ' + this.waveNumber + ' · ab jetzt: ' + C.desc + '  ·  Punkte ×' + (1 + this.curses.length * CONFIG.curses.score).toFixed(1).replace('.', ','), life: 3.6, max: 3.6, boss: true }; }
     if (this.endless) Meta.onWave(this);
@@ -11664,6 +11688,7 @@ class Game {
     this.addScore(e.reward * CONFIG.score.killMul);
     if (!this.demo && !e.boss && !e.chief && e.type !== 'egg' && !e.cfg.devour && !e.dvc) this.devour(e);
     if (e.cfg.drop && !this.demo && !this.map.open && e.seg < (e.wp || this.map.waypoints).length - 1) { this.dropBrood(e, e.cfg.drop.death); this.floatText(e.x, e.y - 22, 'Brut fällt!', '#d07bff', 13); }
+    if (e.lit && !this.demo && !this.selftest) { this.stats.litKills = (this.stats.litKills || 0) + 1; if (this.stats.litKills === 15) Meta.check(this); }   // im Licht einer Leuchtfackel erlegt
     if (e.cfg.mirror && !this.demo) {   // Spiegelkäfer zerspringt in Scherben; mit gesprungenem Spiegel erlegt zählt für „Scherbenhaufen“
       this.particles.burst(e.x, e.y, { count: 16, colors: ['#ffffff', '#d8f2ff', '#9fc8e6', '#6f8ca6'], speed: 230, life: 0.65, size: 2.2, type: 'debris', gravity: 420, drag: 1.2, z: enemyZ(e) }); this.sfx('mirror');
       if (e.crackT > 0 && !this.selftest) { this.stats.shatter = (this.stats.shatter || 0) + 1; this.floatText(e.x, e.y - 34, '💥 Zersplittert!', '#bfe8ff', 14); if (this.stats.shatter >= 3) Meta.check(this); }
@@ -11964,7 +11989,7 @@ class Game {
     for (const z of this.zaps) z.life -= dt;
     if (this.zaps.length) this.zaps = this.zaps.filter(z => z.life > 0);
     this.particles.update(dt);
-    this.updateDrops(dt); this.updateBeacon(dt);
+    this.updateDrops(dt); this.updateBeacon(dt); this.updateFlares(dt);
     this.updateMeteors(dt); this.updatePods(dt);
     for (const tx of this.texts) { tx.life -= dt; tx.y -= 24 * dt; }
     this.texts = this.texts.filter(t => t.life > 0);
@@ -18643,6 +18668,29 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     const lamp = new THREE.Mesh(this.g('swBall'), M.lampBulb); lamp.scale.setScalar(0.022); lamp.position.y = 0.98; inner.add(lamp);
     g.userData.head = head; return g;
   },
+  /** Leuchtfackeln: Leuchtspur nach oben, Zündblitz, dann gleißende Magnesiumflamme, die pendelnd herabsinkt, mit Rauchfahne und tropfenden Funken */
+  syncFlares(game, dt) {
+    const sm = this._flSm || (this._flSm = new THREE.Color('#8a8580')), RL = this.plights[this.plights.length - 1];
+    const P = this._flPool || (this._flPool = []); for (const m of P) m.visible = false;
+    if (!game.flares.length) { if (RL.res) { RL.res = false; RL.l.intensity = 0; } return; }
+    RL.res = true; RL.life = 0; RL.frame = false; RL.l.intensity = 0; let best = 0, np = 0;
+    for (const f of game.flares) {
+      const x0 = this.X(f.x), z0 = this.Z(f.y), up = 0.45;
+      if (f.t < up) { const k = f.t / up, h = 2.6 * (1 - (1 - k) * (1 - k));
+        for (let i = 0; i < 5; i++) this.addGlow(x0, h - i * 0.18 * k, z0, 0.22 - i * 0.03, 1, 0.7, 0.4, 0.9 - i * 0.16);
+        if (!game.paused) this.addSmoke(x0, h - 0.2, z0, 0.25, sm, 0.35); continue; }
+      const k = (f.t - up) / (f.life - up), fl = 0.82 + 0.18 * Math.sin(this.time * 31 + f.ph) * Math.sin(this.time * 17), fade = Math.min(1, (f.life - f.t) / 1.2), pop = Math.max(0, 1 - (f.t - up) / 0.25);
+      const h = 2.6 - 1.7 * k, x = x0 + Math.sin(f.t * 1.3 + f.ph) * 0.16, z = z0 + Math.cos(f.t * 1.1 + f.ph) * 0.12;
+      this.addGlow(x, h, z, 0.42 + pop * 1.6, 1, 0.97, 0.9, fl * fade); this.addGlow(x, h, z, 1.5 + pop * 2, 1, 0.75, 0.5, 0.32 * fl * fade);
+      let pm = P[np]; if (!pm || pm.parent !== this.world) { if (pm && pm.parent) pm.parent.remove(pm);   // Lichtkreis am Boden: zeigt auch, wie weit die Fackel hilft
+        pm = P[np] = new THREE.Mesh(this.g('flPool', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ map: this.texGlow, color: '#ffc68a', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+        pm.renderOrder = 3; this.world.add(pm); }
+      np++; pm.visible = true; pm.position.set(x, 0.035, z); pm.scale.setScalar(CONFIG.eclipse.radius * 2.2 * (1 + pop * 0.15)); pm.material.opacity = (0.55 + pop * 0.4) * fl * fade;
+      const pw = (16 + pop * 14) * fl * fade; if (pw > best) { best = pw; RL.l.position.set(x, h, z); RL.l.color.set('#ffe6c8'); RL.l.distance = 8; RL.l.intensity = pw; }   // Lichtkreis am Boden: eigenes, reserviertes Licht
+      if (!game.paused) { this.addSmoke(x, h + 0.18, z, 0.4, sm, 0.22 * fade);
+        if (Math.random() < dt * 16) game.particles.burst(f.x + (Math.random() - 0.5) * 6, f.y, { count: 1, colors: ['#fff4e0', '#ffd27a', '#ff9a4a'], speed: 25, life: 0.8, size: 1.5, type: 'spark', gravity: 260, z: h * T }); }
+    }
+  },
   syncBeacon(game, dt) {
     const b = game.beacon; let m = this.beaconObj;
     if (!b) { if (m) m.visible = false; return; }
@@ -18682,6 +18730,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
   applyWaveEvent(id, k) {
     const L = this.look; if (!L) return; const c = this._evC || (this._evC = new THREE.Color()), F = this.scene.fog, G = this.grade && this._gB, u = this.grade && this.grade.uniforms;
     this.sun.color.set(L.sun); this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.gnd); F.color.set(L.bg); F.near = L.fog[0]; F.far = L.fog[1];
+    this.sun.intensity = L.sunI; if (this._hemiBase) this.hemi.intensity = this._hemiBase;
     if (G) { u.uShadow.value.copy(G.sh); u.uHigh.value.copy(G.hi); u.uSat.value = G.sat; }
     const E = k > 0 && ({   // sh/hi = Farbton der Schatten/Lichter im Bild (Farbkorrektur), sat = Sättigung
       blood: { sun: '#ff2a14', sky: '#9a2018', gnd: '#3a0a08', fog: '#4a0a08', m: 0.7, sh: [0.95, 0.32, 0.3], hi: [1.3, 0.62, 0.5], sat: 1.15 },
@@ -18691,6 +18740,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       meteor: { sun: '#ff7a30', sky: '#8a3a14', gnd: '#2a0e06', fog: '#3a1608', m: 0.45, sh: [1.0, 0.62, 0.48], hi: [1.2, 0.85, 0.6], sat: 1.05 },
       ambush: { sun: '#e0b884', fog: '#4a3a28', m: 0.35, sh: [0.95, 0.84, 0.7], hi: [1.12, 1.0, 0.82], sat: 0.85 },
       frenzy: { sun: '#ff5a3a', sky: '#8a2a1a', fog: '#3a0c08', m: 0.35, sh: [1.0, 0.68, 0.62], hi: [1.2, 0.86, 0.78], sat: 1.12 },
+      eclipse: { sun: '#3a4466', sky: '#1c2438', gnd: '#060608', fog: '#05070c', m: 0.8, sh: [0.5, 0.56, 0.82], hi: [0.86, 0.88, 1.02], sat: 0.62, dim: 0.72, hdim: 0.55 },
       beacon: { sun: '#b8e4ff', fog: '#1a2a34', m: 0.3, sh: [0.86, 0.95, 1.05], hi: [1.0, 1.05, 1.12], sat: 0.95 },
       pods:   { sun: '#ff9ad8', sky: '#7a3a6a', fog: '#2a1426', m: 0.38, sh: [0.95, 0.72, 0.92], hi: [1.15, 0.92, 1.1], sat: 1.0 },
       swarm:  { sun: '#cfe27a', sky: '#6a8a3a', fog: '#2a3a14', m: 0.4, sh: [0.78, 0.95, 0.62], hi: [1.05, 1.14, 0.8], sat: 1.05 },
@@ -18702,6 +18752,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     if (E.gnd) this.hemi.groundColor.lerp(c.set(E.gnd), m);
     if (E.fog) F.color.lerp(c.set(E.fog), m);
     if (E.near) { F.near = L.fog[0] + (E.near - L.fog[0]) * k; F.far = L.fog[1] + (E.far - L.fog[1]) * k; }
+    if (E.dim) { this.sun.intensity = L.sunI * (1 - E.dim * k); if (this._hemiBase) this.hemi.intensity = this._hemiBase * (1 - E.hdim * k); }   // Finsternis: Sonne und Himmel verlöschen
   },
   /** Weiche: je Ast eine Schranke (Pfosten mit Warnlampe, gelb-schwarzer Schlagbaum nach einer Seite), am Abzweig ein Stellkasten mit Hebel
       und ein pulsierender Ring am Boden, bis die Weiche das erste Mal umgelegt wurde */
@@ -20713,7 +20764,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
           this.addSmoke(x, 0.25 + (i % 4) * 0.18, z, 3.2 + (i % 5) * 0.7, mc, 0.26 * this.evK * Math.min(1, (14 - Math.abs(x)) / 3)); }
       }
     }
-    if (game) { this.syncDrops(game, dt); this.syncBeacon(game, dt); }
+    if (game) { this.syncDrops(game, dt); this.syncBeacon(game, dt); this.syncFlares(game, dt); }
     if (game && game.meteors && game.meteors.length) {   // Glutregen: glühender Brocken mit Feuerschweif von schräg oben, darunter ein wachsender roter Warnkreis
       const smk = this._metSmk || (this._metSmk = new THREE.Color('#2a2420'));
       for (const m of game.meteors) {
@@ -20800,6 +20851,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     this.flushFX();
     // Lichtpool abklingen lassen
     for (const L of this.plights) {
+      if (L.res) continue;   // für Leuchtfackeln reserviert
       if (L.life > 0) { L.life -= dt; L.l.intensity = L.power * Math.max(0, L.life / L.max); }
       else if (L.frame) { L.frame = false; } else L.l.intensity = 0;
     }
@@ -20911,10 +20963,10 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     if (this.nkFlash > 0) { this.nkFlash = Math.max(0, this.nkFlash - dt * 2.2); const fk = Settings.get('flash') ? 1 : 0.25; this.renderer.toneMappingExposure = this._expBase * (1 + this.nkFlash * this.nkFlash * 1.3 * fk); }
   },
   /** Kurzes Punktlicht aus dem Pool (life 0 = nur für diesen Frame) */
-  light(x, y, z, color, power, life) {
-    let L = this.plights.find(l => l.life <= 0 && !l.frame);
-    if (!L) { L = this.plights.reduce((a, b) => (a.power * a.life < b.power * b.life ? a : b)); }
-    L.l.position.set(x, y, z); L.l.color.set(color);
+  light(x, y, z, color, power, life, dist) {
+    let L = this.plights.find(l => !l.res && l.life <= 0 && !l.frame);
+    if (!L) { L = this.plights.reduce((a, b) => (b.res || a.power * a.life < b.power * b.life ? a : b)); }
+    L.l.position.set(x, y, z); L.l.color.set(color); L.l.distance = dist || 3.2;
     if (life > 0) { L.life = life; L.max = life; L.power = power; L.l.intensity = power; }
     else { L.frame = true; L.life = 0; L.l.intensity = power; }
   },
@@ -22660,6 +22712,8 @@ function handleTap(e) {
   { const b = !game.aimNuke && !game.placingType && game.barrelAt(p.c, p.r); if (b) {   // Sprengfass zünden
     if (b.ready) game.fireBarrel(b); else game.floatText(b.x - 30, b.y - 24, 'Nächste Welle wieder voll', '#c0a080', 12);
     game.selectedTower = null; BuildPop.close(); UI.renderInfo(); return; } }
+  if (!game.aimNuke && !game.placingType && game.flaresLeft > 0 && game.evNow && game.evNow.eclipse && game.map.isPath(p.c, p.r) && !game.towerAt(p.c, p.r)) {   // Sonnenfinsternis: Leuchtfackel auf den Weg
+    const w = eventToWorld(e) || p; game.fireFlare(w.x, w.y); game.selectedTower = null; BuildPop.close(); UI.renderInfo(); return; }
   { const w = !game.aimNuke && !game.placingType && game.wreckAt(p.c, p.r); if (w) { game.tapWreck(w); game.selectedTower = null; BuildPop.close(); UI.renderInfo(); return; } }   // Kriegswrack räumen
   if (game.aimNuke) {
     if (p.c < 0 || p.c >= COLS || p.r < 0 || p.r >= ROWS) return;
