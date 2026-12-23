@@ -6953,6 +6953,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 2, items: [
+    { v: 2, icon: '🔗', kind: 'Taktik', name: 'Zwei neue Kombos', text: '„Sprödbruch“: Railgun gegen gebremste Bestien +35\u00a0%. „Zielmarkierung“: Raketen gegen vom Laser angestrahlte Bestien +30\u00a0%.' },
     { v: 2, icon: '🎯', kind: 'Bonusziele', name: 'Drei neue Bonusziele', text: '„Halbe Strecke“ (eine Leuchtlinie zeigt die Wegmitte), „Luftsperre“ gegen Flieger und Abschüsse mit Fallen.' },
     { v: 2, icon: '🗓️', kind: 'Wochen-Event', name: 'Totenwoche und Spiegelwoche', text: 'Zwei neue Wochenregeln: früh und viele Wiedergänger, oder doppelt so viele Spiegelkäfer.' },
     { v: 2, icon: '✈️', kind: 'Boss', name: 'Schwingenfürst', text: 'Neuer fliegender Boss ab Level 17: fliegt über alles hinweg und wirft Brut ab. Nur Türme, die Flieger treffen, erreichen ihn.' },
@@ -9806,7 +9807,7 @@ class Tower {
           this.aimAt(t, dt, true);
           const lens = t.burnT > 0 ? 1.4 : 1, bd = s.damage * this.dm * this.heat * dt * lens;   // Kombo Brennglas: brennende Bestien
           if (lens > 1) game.combo('lens', t.x, t.y);
-          t.takeDamage(bd + (s.pct || 0) * t.maxHp * (t.boss ? 0.5 : 1) * this.dm * this.heat * dt * lens, true, this, game);
+          t.takeDamage(bd + (s.pct || 0) * t.maxHp * (t.boss ? 0.5 : 1) * this.dm * this.heat * dt * lens, true, this, game); t.markT = game.time;   // Kombo Zielmarkierung für Raketen
           // Durchschlag: der Strahl brennt auch durch Bodenbestien, die auf der Linie zum Ziel stehen
           if (this.cfg.pierce && !t.flying) {
             const ax = this.x, ay = this.y, dx = t.x - ax, dy = t.y - ay, L2 = dx * dx + dy * dy || 1;
@@ -9921,7 +9922,9 @@ class Tower {
       const perp = Math.abs(px * -cy + py * cx);
       if (perp <= e.radius + T * 0.18) {
         hits++;
-        e.takeDamage(s.damage * this.dm, true, this, game);
+        const br = e.slow > 0;   // Kombo Sprödbruch: gebremste (vereiste) Bestien splittern
+        e.takeDamage(s.damage * this.dm * (br ? 1.35 : 1), true, this, game);
+        if (br) { game.particles.burst(e.x, e.y, { count: 7, colors: ['#ffffff', '#d8f6ff', '#9fe4ff'], speed: 160, life: 0.4, size: 2, type: 'spark', z: enemyZ(e) }); game.combo('brittle', e.x, e.y); }
         game.particles.burst(e.x, e.y, { count: 6, colors: ['#ffffff', '#9ffbe6', '#2fe8c0'], speed: 140, life: 0.3, size: 1.8, type: 'spark', z: enemyZ(e) });
       }
     }
@@ -10049,6 +10052,7 @@ class Projectile {
           game.particles.burst(e.x, e.y, { count: 8, colors: ['#ffffff', '#bff4ff', '#7dfcff'], speed: 130, life: 0.45, size: 2.2, type: 'spark', z: enemyZ(e) });
           game.combo('thermo', e.x, e.y);
         }
+        if (this.missile && e.markT != null && game.time - e.markT < 1.5) { e.takeDamage(this.damage * 0.3, false, this.source, game); game.combo('mark', e.x, e.y); if (!e.alive) continue; }   // Kombo Zielmarkierung
         e.takeDamage(this.damage * (e.flying && this.airBonus ? this.airBonus : 1), !!this.pierce, this.source, game);
         if (this.burn && e.alive) { e.burn = Math.max(e.burn || 0, this.burn); e.burnT = Math.max(e.burnT || 0, this.burnTime); e.burnSrc = this.source; }
       }
@@ -10340,6 +10344,8 @@ const COMBOS = {
   oil:    ['🔥', 'Ölbrand', 'Explosionen, Plasma oder eine brennende Bestie entzünden einen Ölfleck: 5 s Flammenteppich, alles darauf brennt.', '#ff9a3a'],
   lens:   ['🔆', 'Brennglas', 'Der Laser brennt brennende Bestien (Plasma, Ölbrand) 40 % stärker.', '#ff8fd0'],
   chainl: ['⚡', 'Kettenlaser', 'Laser im Umkreis eines Verstärkers schlagen Kettenblitze.', '#d9c2ff', true],
+  brittle: ['🧊', 'Sprödbruch', 'Die Railgun trifft gebremste Bestien (Frostfeld, Stampfer): +35\u00a0% Schaden.', '#bfe8ff'],
+  mark:   ['🎯', 'Zielmarkierung', 'Vom Laser angestrahlte Bestien bleiben 1,5\u00a0s markiert: Raketen treffen sie mit +30\u00a0% Schaden.', '#ffb070'],
   supra:  ['⚡', 'Supraleiter', 'Der Blitz der Blitzspule schwächt sich auf gebremsten Bestien nicht ab.', '#b583ff', true],
 };
 function eliteName(k) {
@@ -21645,15 +21651,15 @@ function towerNotesBase(type) {
   if (c.kind === 'wall') return ['Flieger fliegen einfach darüber', 'Den Weg ganz zu versperren ist nicht erlaubt'];
   if (c.kind === 'buff') return ['Stärkt alle Türme im Umkreis', 'Mehrere Verstärker zählen nicht doppelt', '🔗 Kombo: Laser im Umkreis schlagen Kettenblitze'];
   if (c.kind === 'chain') return ['Springt auf nahe Gegner über', 'Trifft auch Flieger', '🔗 Kombo Supraleiter: auf gebremsten Bestien schwächt sich der Blitz nicht ab'];
-  if (c.kind === 'missile') return ['Zielsuchend, kleine Explosion', '+50 % Schaden gegen Flieger'];
-  if (c.kind === 'rail') return ['Durchschlägt alle Gegner in einer Linie', 'Ignoriert Panzerung', '🎯 Braucht freie Schusslinie: schießt nicht durch andere Türme (außer auf einem 🏛 Podium)'];
+  if (c.kind === 'missile') return ['Zielsuchend, kleine Explosion', '+50 % Schaden gegen Flieger', '🔗 Kombo Zielmarkierung: vom Laser angestrahlte Bestien nehmen +30\u00a0% Raketenschaden'];
+  if (c.kind === 'rail') return ['Durchschlägt alle Gegner in einer Linie', 'Ignoriert Panzerung', '🔗 Kombo Sprödbruch: gebremste Bestien (Frostfeld, Stampfer) nehmen +35\u00a0% Schaden', '🎯 Braucht freie Schusslinie: schießt nicht durch andere Türme (außer auf einem 🏛 Podium)'];
   if (type === 'flak') return ['Schießt nur auf Flieger', '2,5× Schaden gegen Flieger (Wert oben schon eingerechnet)'];
   if (type === 'pulse') return ['🔗 Kombo Panzerbruch: erschütterte Bestien haben 2,5 s lang 3 Panzerung weniger und nehmen +15 % Schaden von allen anderen Türmen', 'Trifft alle Bestien im Umkreis gleichzeitig, auch Flieger', 'Erschütterung: zusätzlich 0,3 % der Lebenspunkte je Stampfer (Bosse 0,12 %) – bleibt in späten Wellen stark', 'Bodenbestien stolpern: 0,8 s lang halb so schnell', 'Am besten an Kurven und Kreuzungen, wo sich Bestien stauen'];
   if (type === 'plasma') return ['Ignoriert Panzerung, setzt Bestien in Brand', 'Trifft keine Flieger', '🔗 Kombo Thermoschock: gebremste Bestien (Frostfeld, Stampfer) nehmen +60 % Schaden', '🔗 Kombo Ölbrand: Plasma entzündet Ölflecken (wie jede Explosion) – 5 s Flammenteppich'];
   if (!c.canHitFlying) n.push(c.kind === 'aura' ? 'Wirkt nicht auf Flieger' : 'Trifft keine Flieger');
   if (c.kind === 'beam' || c.kind === 'aura') n.push('Ignoriert Panzerung');
-  if (type === 'frost') n.push('🔗 Kombo: Plasma und Blitzspule wirken auf gebremste Bestien stärker');
-  if (type === 'laser') { n.push('🔗 Kombo Brennglas: brennende Bestien (Plasma, Ölbrand) nehmen 40 % mehr Laserschaden'); n.push('⚡ Durchschlag: Bestien in der Strahllinie bekommen 45 % des Schadens ab'); n.push('🔥 Brennt sich durch: zusätzlich ' + c.levels.map(l => String(+(l.pct * 100).toFixed(1)).replace('.', ',')).join(' / ') + ' % der Lebenspunkte des Ziels pro Sekunde (mal Hitze, je Stufe) – bleibt auch in hohen Wellen stark'); n.push('🔗 Kombo Kettenlaser: mit Verstärker springen Blitze auf Nachbarn über'); }
+  if (type === 'frost') n.push('🔗 Kombo: Plasma, Railgun und Blitzspule wirken auf gebremste Bestien stärker');
+  if (type === 'laser') { n.push('🔗 Kombo Brennglas: brennende Bestien (Plasma, Ölbrand) nehmen 40 % mehr Laserschaden'); n.push('🔗 Kombo Zielmarkierung: angestrahlte Bestien nehmen 1,5\u00a0s lang +30\u00a0% Raketenschaden'); n.push('⚡ Durchschlag: Bestien in der Strahllinie bekommen 45 % des Schadens ab'); n.push('🔥 Brennt sich durch: zusätzlich ' + c.levels.map(l => String(+(l.pct * 100).toFixed(1)).replace('.', ',')).join(' / ') + ' % der Lebenspunkte des Ziels pro Sekunde (mal Hitze, je Stufe) – bleibt auch in hohen Wellen stark'); n.push('🔗 Kombo Kettenlaser: mit Verstärker springen Blitze auf Nachbarn über'); }
   if (type === 'laser' || type === 'blaster' || type === 'rail') n.push('🎯 Braucht freie Schusslinie: schießt nicht durch andere Türme (außer auf einem 🏛 Podium)');
   return n;
 }
