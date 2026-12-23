@@ -7167,6 +7167,8 @@ const CONFIG = {
                desc: 'Auf den Weg legen: explodiert, sobald eine Bodenbestie darüberfährt, und trifft alle Bodenbestien im Umkreis. Hält nur einmal.' },
     oil:     { trap: true, icon: '🛢', name: 'Ölfleck', key: 'K', color: '#c9a64a', role: 'Bremst stark', cost: 70, cooldown: 3, radius: 0.8, slow: 0.55, time: 40, max: 4, burn: 5, fireDps: 20,
                desc: 'Rutschiger Ölfleck auf dem Weg: Bodenbestien darauf sind 55 % langsamer (Bosse die Hälfte). Trocknet nach 40 s Kampf.' },
+    barricade: { trap: true, icon: '🧱', name: 'Sperrwall', key: 'N', color: '#d8a24a', role: 'Hält Bestien auf', cost: 120, cooldown: 3, radius: 0.5, hp: 300, max: 2,
+               desc: 'Quer über den Weg: Bodenbestien bleiben davor stehen und hacken sich durch, die Meute staut sich. Hält mehr aus, je weiter die Wellen sind. Bosse brechen sofort durch.' },
     fence:   { trap: true, icon: '🔌', name: 'Elektrozaun', key: 'G', color: '#7ad8ff', role: 'Strom + Lähmung', cost: 110, cooldown: 3, radius: 0.65, damage: 16, stun: 0.5, time: 30, max: 4,
                desc: 'Quer über den Weg: Stromschläge (Schaden pro Sekunde) für alle Bodenbestien darin und alle 1,5 s eine kurze Lähmung. Hält 30 s Kampf.' },
   },
@@ -9067,6 +9069,11 @@ class Enemy {
     }
     let move = this.stunT > 0 ? 0 : this.speed * (1 - this.slow) * dt * (this.dashT > 0 ? 6 : 1) * (this.dug > 0 ? (BU ? BU.spd : 2.4) : 1) * (this.frenzy || 1) * (this.cryT > 0 ? this.crySpd : 1);
     if (this.stunT > 0) this.stunT -= dt;
+    if (move > 0 && game.traps.length && !this.flying && !(this.dug > 0) && !(this.jump && this.jump.t >= 0) && this.type !== 'egg') {   // Sperrwall: stehen bleiben und durchhacken
+      const B = game.barrierFor(this);
+      if (B) { move = 0; this.barT = 0.2; if (this.boss || this.chief) B.dmg = (B.dmg || 0) + B.hp + 1; else B.dmg = (B.dmg || 0) + (5 + this.maxHp * 0.025) * (this.cryT > 0 ? 1.3 : 1) * dt; }
+    }
+    if (this.barT > 0) this.barT -= dt;
     if (this.map.open && !this.flying) { this.moveOpen(move, dt, game); this.smokeIfDamaged(dt, game); return; }
     let wp = this.wp || this.map.waypoints; const L = this.boss || this.chief || this.bdef ? 0 : this.lane || 0, AL = this.map.alt;
     while (move > 0 && this.seg < wp.length - 1) {
@@ -10660,7 +10667,7 @@ const SaveGame = {
     const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily && !g.weekly ? Meta.today() : null, weekly: g.weekly ? g.daily.week : null, chal: g.chal || null, ct: g.chalTypes && g.chalTypes.length ? g.chalTypes : undefined,
       money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], ls: g.lastStand ? 1 : 0, wr: (g.wrecks || []).map(w => w.gone ? 1 : 0), cont: g.cont || 0,
       towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined, pd: t.podium ? 1 : undefined })),
-      traps: g.traps.map(t => ({ k: t.k, c: t.c, r: t.r, t: Math.round(t.t * 10) / 10, h: t.horiz ? 1 : 0 })),
+      traps: g.traps.map(t => ({ k: t.k, c: t.c, r: t.r, t: Math.round(t.t * 10) / 10, h: t.horiz ? 1 : 0, hp: t.hp ? Math.round(t.hp) : undefined, hm: t.hpMax })),
       hero: g.hero ? { l: g.hero.level, xp: Math.round(g.hero.xp), x: Math.round(g.hero.x), y: Math.round(g.hero.y), k: g.hero.kills, d: Math.round(g.hero.damageDealt) } : null };
     try { localStorage.setItem(this.KEY, JSON.stringify(d)); return true; } catch (e) { return false; }
   },
@@ -10688,7 +10695,7 @@ const SaveGame = {
       t.level = Math.min(q.l, t.maxLevel); t.invested = q.inv; t.targetMode = q.m || 'first'; t.damageDealt = q.dmg || 0; t.bonusDealt = q.bd || 0; t.kills = q.k || 0; t.spec = q.sp || null; t.podium = !!q.pd; t.dropAnim = 0; t.vet = CONFIG.vet.kills.filter(k => t.kills >= k).length;
       g.towers.push(t); if (g.map.open) g.map.setBlocked(q.c, q.r, true);
     }
-    for (const q of d.traps || []) if (SPC[q.k] && g.trapCellOk(q.c, q.r)) g.traps.push({ k: q.k, c: q.c, r: q.r, x: (q.c + 0.5) * T, y: (q.r + 0.5) * T, t: q.t, max: SPC[q.k].time || 0, horiz: !!q.h, seed: Math.random() });
+    for (const q of d.traps || []) if (SPC[q.k] && g.trapCellOk(q.c, q.r)) g.traps.push({ k: q.k, c: q.c, r: q.r, x: (q.c + 0.5) * T, y: (q.r + 0.5) * T, t: q.t, max: SPC[q.k].time || 0, horiz: !!q.h, seed: Math.random(), hp: q.hp, hpMax: q.hm });
     if (d.hero && g.hero) { const h = g.hero; h.level = clamp(d.hero.l, 1, h.maxLevel); h.xp = d.hero.xp; h.x = h.tx = d.hero.x; h.y = h.ty = d.hero.y; h.kills = d.hero.k || 0; h.damageDealt = d.hero.d || 0; }
     g.nextWaveTimer = Math.max(CONFIG.waves.breakTime, 8);
     g.banner = d.cont && d.fresh ? { text: 'ZWEITE CHANCE', sub: 'Zurück vor Welle ' + (d.wave + 1) + ' · baue um und halte die Stellung', life: 3.5, max: 3.5 }
@@ -11328,6 +11335,7 @@ class Game {
       // Zaun quer zum Weg: verläuft der Weg links-rechts, steht der Zaun senkrecht dazu
       const m = this.map, nx = m.open ? m.nextCell(c, r) : null, horiz = m.open ? !!nx && nx.r === r : (m.isPath(c - 1, r) || m.isPath(c + 1, r)) && !(m.isPath(c, r - 1) || m.isPath(c, r + 1));
       this.traps.push({ k, c, r, x: (c + 0.5) * T, y: (r + 0.5) * T, t: S.time || 0, max: S.time || 0, horiz, seed: Math.random() });
+      if (S.hp) { const tb = this.traps[this.traps.length - 1]; tb.hp = tb.hpMax = Math.round(this.specialDamage(S.hp)); if (!this.selftest) Lexicon.hint('barricade', '🧱', 'Sperrwall', 'Bodenbestien bleiben vor dem Wall stehen und hacken sich durch. Die Meute staut sich davor: ideal für Kanone, Raketen und Stampfer. Bosse brechen sofort durch.'); }
       this.particles.ring((c + 0.5) * T, (r + 0.5) * T, T * 0.6, S.color, 0.4); this.sfx('build');
       return true;
     }
@@ -11369,6 +11377,7 @@ class Game {
         }
         continue;
       }
+      if (tr.k === 'barricade') { this.updateBarricade(tr, dt); continue; }
       if (tr.fire > 0) { tr.fire -= dt; if (tr.fire <= 0) { tr.dead = true; this.particles.smoke(tr.x, tr.y, 8, 0.7, 6, '#2a2624'); this.particles.smoke(tr.x + 6, tr.y - 4, 6, 0.5, 6, '#3a3430'); continue; } }   // Ölbrand: brennt aus
       else if (fight) tr.t -= dt;
       if (tr.t <= 0) { tr.dead = true; this.particles.smoke(tr.x, tr.y, 6, 0.6); continue; }
@@ -11392,6 +11401,25 @@ class Game {
     }
     this.dmgSrc = null;
     if (this.traps.some(t => t.dead)) this.traps = this.traps.filter(t => !t.dead);
+  }
+  /** Sperrwall: hält Bodenbestien auf, die sich durchhacken (Schaden sammelt Enemy.update in tr.dmg); bricht er, fliegen Trümmer */
+  updateBarricade(tr, dt) {
+    if (tr.hitT > 0) tr.hitT -= dt;
+    if (tr.dmg > 0) { tr.hp -= tr.dmg; tr.dmg = 0; tr.hitT = 0.12;
+      if (!(tr.chipT > this.time)) { tr.chipT = this.time + 0.22; this.particles.burst(tr.x + (Math.random() - 0.5) * T * 0.6, tr.y + (Math.random() - 0.5) * T * 0.3, { count: 3, colors: ['#8a8278', '#5a544c', '#ffcf7a'], speed: 110, life: 0.4, size: 2.2, type: 'debris', gravity: 300, drag: 1.5, z: T * 0.3 }); this.sfx('plate'); } }
+    if (tr.hp <= 0) { tr.dead = true;
+      this.particles.burst(tr.x, tr.y, { count: 22, colors: ['#8a8278', '#5a544c', '#3a3632', '#ffb347'], speed: 200, life: 0.8, size: 3.2, type: 'debris', gravity: 300, drag: 1.4, z: T * 0.3 });
+      this.particles.smoke(tr.x, tr.y, 14, 0.7, T * 0.3, '#6a625a'); this.addScorch(tr.x, tr.y, T * 0.6, 0.35, 20); this.shakeIt(3); this.sfx('explode', tr.x);
+      this.floatText(tr.x, tr.y - 26, 'Sperrwall bricht!', '#ffcf7a', 13); }
+  }
+  /** Steht ein Sperrwall direkt vor dieser Bodenbestie? (nur in Laufrichtung, Flieger/Wühler/Springer kommen vorbei) */
+  barrierFor(e) {
+    for (const tr of this.traps) {
+      if (tr.k !== 'barricade' || tr.dead) continue;
+      const dx = tr.x - e.x, dy = tr.y - e.y; if (dx * dx + dy * dy > (T * 0.55 + e.radius * 0.6) ** 2) continue;
+      if (dx * Math.cos(e.angle) + dy * Math.sin(e.angle) > -T * 0.05) return tr;
+    }
+    return null;
   }
   /** Große 3D-Effekte nur im echten Spiel (nicht im Selbsttest) */
   fx3d(fn, ...a) { if (typeof R3D !== 'undefined' && R3D.ok && !this.selftest && !this.demo) R3D[fn](...a); }
@@ -12265,6 +12293,10 @@ class Game {
       c.save(); c.fillStyle = 'rgba(8,12,18,0.85)'; rr(c, p.x - w / 2 - 2, p.y - 2, w + 4, h + 4, 4); c.fill();
       c.fillStyle = f > 0.5 ? '#5cc8ff' : f > 0.25 ? '#ffb347' : '#ff5a3a'; if (b.hitT > 0 && Math.sin(this.time * 30) > 0) c.fillStyle = '#ffffff'; rr(c, p.x - w / 2, p.y, w * f, h, 3); c.fill();
       c.font = '700 11px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.lineWidth = 3; c.strokeStyle = 'rgba(6,8,12,0.85)'; c.strokeText('📡', p.x, p.y - 2); c.fillStyle = '#e8faff'; c.fillText('📡', p.x, p.y - 2); c.restore(); }
+    for (const tb of this.traps) if (tb.k === 'barricade' && tb.hpMax && tb.hp < tb.hpMax) {   // Sperrwall: Haltbarkeit, sobald er Schaden nimmt
+      const p = R3D.project(tb.x, tb.y, T * 0.85), f = clamp(tb.hp / tb.hpMax, 0, 1), w = clamp(tp * 0.8, 30, 54), h = 5;
+      c.save(); c.fillStyle = 'rgba(8,12,18,0.85)'; rr(c, p.x - w / 2 - 2, p.y - 2, w + 4, h + 4, 4); c.fill();
+      c.fillStyle = f > 0.5 ? '#d8a24a' : f > 0.25 ? '#ff8a3a' : '#ff4a2a'; if (tb.hitT > 0 && Math.sin(this.time * 30) > 0) c.fillStyle = '#ffffff'; rr(c, p.x - w / 2, p.y, w * f, h, 3); c.fill(); c.restore(); }
     // Boss-Schwachstelle: pulsierender Leuchtpunkt, Ring läuft mit der verbleibenden Zeit ab
     if (!this.demo) for (const e of this.enemies) { if (!e.alive || !(e.wpOpen > 0)) continue;
       const q = this.weakPos(e), p = R3D.project(q.x, q.y, q.h), W0 = CONFIG.weak.open, k = clamp(e.wpOpen / W0, 0, 1), pu = 0.5 + 0.5 * Math.sin(this.time * 12), R0 = clamp(tp * 0.5, 22, 46);
@@ -19610,6 +19642,17 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         const d = new THREE.Mesh(K.drop, o.mat); d.scale.setScalar(s); d.rotation.x = -Math.PI / 2; d.position.set(Math.cos(a) * r, 0.018, Math.sin(a) * r); d.renderOrder = 3; p.add(d); d.rotation.x = 0; d.position.set(Math.cos(a) * r, Math.sin(a) * r, 0);
       }
       o.obj.renderOrder = 3;
+    } else if (tr.k === 'barricade') {
+      // Betonklötze an beiden Wegrändern, dazwischen drei verschweißte Stahlträger quer über den Weg, Warnstreifen und ein Bündel Bewehrungsstahl
+      const conc = M.barConc || (M.barConc = this.grimeMat('#6e6a62', 0.05, 0.9, { rustMix: 0.25 })), steel = M.barSteel || (M.barSteel = this.grimeMat('#4a4540', 0.85, 0.45, { rustMix: 0.85 }));
+      const blk = K.barBlk || (K.barBlk = new THREE.BoxGeometry(0.17, 0.34, 0.24)), beam = K.barBeam || (K.barBeam = new THREE.BoxGeometry(0.98, 0.07, 0.06)), web = K.barWeb || (K.barWeb = new THREE.BoxGeometry(0.98, 0.025, 0.11));
+      o.beams = new THREE.Group(); g.add(o.beams);
+      for (const sx of [-0.44, 0.44]) { add(blk, conc, sx, 0.17, 0); add(K.stripe, K.band, sx, 0.3, 0.125).scale.set(1.8, 0.8, 0.1); }
+      for (const [h, tz, rz] of [[0.09, 0.02, 0.02], [0.2, -0.02, -0.035], [0.31, 0.015, 0.05]]) {
+        const b = new THREE.Mesh(beam, steel); b.position.set(0, h, tz); b.rotation.z = rz; b.castShadow = true; o.beams.add(b);
+        const w = new THREE.Mesh(web, steel); w.position.set(0, h, tz); w.rotation.z = rz; w.castShadow = true; o.beams.add(w); }
+      for (let i = 0; i < 5; i++) { const r = add(K.wireG, M.dark, -0.3 + i * 0.15, 0.26 + (i % 2) * 0.05, 0.07); r.scale.set(0.7, 0.16, 0.7); r.rotation.set(0.5 + i * 0.2, 0, 0.3 - i * 0.12); }   // abstehende Moniereisen
+      g.rotation.y = tr.horiz ? Math.PI / 2 : 0;
     } else if (tr.k === 'fence') {
       // zwei Pfosten am Wegrand, drei leuchtende Drähte quer über den Weg
       const half = 0.44;
@@ -19944,6 +19987,9 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
             game.particles.fire(tr.x + Math.cos(a) * rr, tr.y + Math.sin(a) * rr, T * (0.22 + Math.random() * 0.14), 1, 3); }
           if (!game.paused && Math.random() < dt * 3 * k) game.particles.smoke(tr.x + (Math.random() - 0.5) * T * 0.6, tr.y + (Math.random() - 0.5) * T * 0.6, 7, 0.45, T * 0.5, '#2a2422', 1.4, 1.3);
         }
+      } else if (tr.k === 'barricade') {   // getroffen: wackelt, Träger biegen sich mit sinkender Haltbarkeit
+        const q = clamp((tr.hp || 0) / (tr.hpMax || 1), 0, 1), sh = tr.hitT > 0 ? (Math.random() - 0.5) * 0.03 : 0;
+        o.obj.position.x += sh; o.beams.rotation.x = (1 - q) * 0.22; o.beams.position.y = -(1 - q) * 0.04;
       } else if (tr.k === 'fence') {
         const zap = game.enemies.some(e => e.alive && !e.flying && dist2(e.x, e.y, tr.x, tr.y) < (SPC.fence.radius * T + e.radius * 0.3) ** 2);
         const fl = Math.random() < (zap ? 0.5 : 0.06) ? 2.2 : 1;
@@ -22154,6 +22200,7 @@ const UI = {
       const k = game.aimNuke, N = SPC[k] || SPC.nuke, D = N.damage ? fmt(game.specialDamage(N.damage)) : '';
       const rows = k === 'mine' ? [['Schaden', D], ['Radius', N.radius.toFixed(1)], ['Trifft', 'Bodenbestien, einmal']]
         : k === 'oil' ? [['Bremst', Math.round(N.slow * 100) + ' %'], ['Hält', N.time + ' s Kampf'], ['Trifft', 'Bodenbestien']]
+        : k === 'barricade' ? [['Hält', fmt(game.specialDamage(N.hp)) + ' Schaden'], ['Bosse', 'brechen sofort durch'], ['Trifft', 'Bodenbestien']]
         : k === 'fence' ? [['Schaden/s', D], ['Lähmung', String(N.stun).replace('.', ',') + ' s alle 1,5 s'], ['Hält', N.time + ' s Kampf']]
         : k === 'emp' ? [['Lähmung', N.stun + ' s'], ['Radius', N.radius.toFixed(1)], ['Schaden', D]]
         : k === 'air' ? [['Bomben', N.bombs + ' × ' + D], ['Länge', N.length + ' Felder'], ['Trifft', 'Bodenbestien']]
