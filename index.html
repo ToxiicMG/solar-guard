@@ -6954,6 +6954,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 2, items: [
+    { v: 2, icon: '📡', kind: 'Held', name: 'Volt: Kommandoaura', text: 'Ab Stufe 7 feuern Türme in 2,6 Feldern um Volt 12\u00a0% schneller. Ein feiner Leuchtkreis zeigt die Reichweite.' },
     { v: 2, icon: '❄️', kind: 'Türme', name: 'Volllast mit Eigenart', text: 'Frostfeld auf Volllast wird zum Eissturm: Bestien fast gestoppt und alle 1,4\u00a0s kurz eingefroren. Blitzspule: zwei Sprünge mehr, Raketenwerfer: eine Rakete mehr, Kanone und Plasma: größere Explosion.' },
     { v: 2, icon: '🧟', kind: 'Endlos', name: 'Fluch „Totentanz“', text: 'Neuer Fluch der Tiefe im Endlos-Modus: Jede sechste gefallene Bestie steht einmal wieder auf, außer sie brennt.' },
     { v: 2, icon: '🏆', kind: 'Erfolge', name: 'Drei neue Erfolge', text: '„Flammenmeer“ (12 Bestien mit einer Brandwalze), „Schirmbrecher“ (5 schirmende Eliten) und „Meister der Kombos“ (alle 8 Kombos in einem Spiel).' },
@@ -7236,6 +7237,7 @@ const CONFIG = {
           xp: [0, 60, 150, 280, 450, 670, 940, 1260, 1650, 2100],
           ability: { name: 'Überladung', icon: '⚡', cooldown: 24, radius: 2.0, damage: 45, stun: 1.5 },
           ability2: { name: 'Raketensalve', icon: '🚀', cooldown: 28, level: 4, rockets: 6, damage: 55, splash: 0.8, range: 4.5 },   // zweite Fähigkeit ab Stufe level
+          aura: { name: 'Kommandoaura', icon: '📡', level: 7, radius: 2.6, rate: 0.12 },   // ab Stufe level: Türme in radius Feldern um Volt feuern rate schneller
           desc: 'Dein Held-Roboter. Tippe ihn an und dann auf die Karte, um ihn dorthin zu schicken. Er schießt auf alles und wird mit jedem Abschuss in seiner Nähe stärker.' },
   /* Spezialisierung auf der letzten Stufe: zwei Richtungen je Turm (einmalig, nicht umkehrbar außer durch Verkaufen).
      mul = Werte malnehmen, add = dazuzählen, set = festsetzen. Preis = specCost × Kosten der letzten Stufe. */
@@ -9724,7 +9726,7 @@ class Tower {
   }
   update(dt, game) {
     const s = this.stats;
-    this.cooldown -= dt * (this.ovT > 0 ? CONFIG.over.rate : 1) * (this.nd && this.nd.rate ? 1 + this.nd.rate : 1);
+    this.cooldown -= dt * (this.ovT > 0 ? CONFIG.over.rate : 1) * (this.nd && this.nd.rate ? 1 + this.nd.rate : 1) * (this.cmd ? 1 + CONFIG.hero.aura.rate : 1);
     if (this.ovCd > 0) this.ovCd -= dt;
     if (this.ovT > 0) { this.ovT -= dt; if (this.ovT <= 0) { this.ovT = 0; this.hotT = this.ovFree ? 0 : CONFIG.over.heat; this.ovFree = false; } }
     if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - dt * (this.type === 'rail' ? 1.6 : this.type === 'cannon' ? 3.5 : 6));
@@ -10164,6 +10166,10 @@ class Hero {
   update(dt, game) {
     const HC = CONFIG.hero;
     this.cd -= dt; if (this.abCd > 0) this.abCd = Math.max(0, this.abCd - dt); if (this.abCd2 > 0) this.abCd2 = Math.max(0, this.abCd2 - dt);
+    if ((this.auT = (this.auT || 0) - dt) <= 0) { this.auT = 0.25;   // Kommandoaura: Türme in der Nähe feuern schneller
+      const AU = HC.aura, on = this.level >= AU.level, R2 = (AU.radius * T) ** 2; let n = 0;
+      for (const t of game.towers) { t.cmd = on && t.cfg.kind !== 'wall' && t.cfg.kind !== 'buff' && dist2(t.x, t.y, this.x, this.y) <= R2; if (t.cmd) n++; }
+      this.auN = n; }
     if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - dt * (this.type === 'rail' ? 1.6 : this.type === 'cannon' ? 3.5 : 6));
     if (this.lvlFx > 0) this.lvlFx = Math.max(0, this.lvlFx - dt);
     if (this.abFx > 0) this.abFx = Math.max(0, this.abFx - dt * 1.2);
@@ -10245,6 +10251,8 @@ class Hero {
     game.sfx('levelup');
     { const A2 = CONFIG.hero.ability2; if (this.level >= A2.level && !this.ab2Msg && !game.demo) { this.ab2Msg = true; game.floatText(this.x, this.y - 46, A2.icon + ' Neu: ' + A2.name + '!', '#ffd08a', 15);
       if (!game.selftest) Lexicon.hint('heroab2', A2.icon, A2.name, 'Volt kann jetzt eine Raketensalve auf die zähesten Bestien in seiner Nähe abfeuern, auch auf Flieger. Volt antippen, dann „' + A2.name + '“ (Taste ' + Keys.label('heroAb2') + ').'); } }
+    { const AU = CONFIG.hero.aura; if (this.level >= AU.level && !this.auMsg && !game.demo) { this.auMsg = true; game.floatText(this.x, this.y - 46, AU.icon + ' Neu: ' + AU.name + '!', '#9ff8ff', 15);
+      if (!game.selftest) Lexicon.hint('heroaura', AU.icon, AU.name, 'Türme in ' + String(AU.radius).replace('.', ',') + ' Feldern um Volt feuern ' + Math.round(AU.rate * 100) + '\u00a0% schneller. Der Leuchtkreis um ihn zeigt die Reichweite: schick ihn zu deinen wichtigsten Türmen.'); } }
     if (game.heroSel && typeof UI !== 'undefined') UI.renderInfo();
     if (game.meta && this.level >= X.length) Meta.check(game);
   }
@@ -20244,6 +20252,11 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         if (rig) { obj.add(rig.holder); return { obj, kind: 'hero', rig, legYaw: h.angle }; }
         const m = this.makeHeroModel(); obj.add(m); return { obj, kind: 'hero', model: m, u: m.userData, tier: -1, legYaw: h.angle, lean: 0, spin: [0, 0], vel: [0, 0], fired: 0 };
       });
+      if (h.level >= CONFIG.hero.aura.level) {   // Kommandoaura: feiner Leuchtkreis um Volt
+        const R = CONFIG.hero.aura.radius, hx = this.X(h.x), hz = this.Z(h.y), g0 = this.groundH ? this.groundH(hx, hz) : 0, N = 48, pu = 0.75 + 0.25 * Math.sin(time * 2.2), y = g0 + 0.16;
+        for (let i = 0; i < N; i++) { const a0 = i * TAU / N, a1 = (i + 1) * TAU / N; this.addLine(hx + Math.cos(a0) * R, y, hz + Math.sin(a0) * R, hx + Math.cos(a1) * R, y, hz + Math.sin(a1) * R, 0.35, 0.95, 1, 0.55 * pu, 0.55 * pu); }
+        for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + time * 0.4; this.addGlow(hx + Math.cos(a) * R, y + 0.04, hz + Math.sin(a) * R, 0.26, 0.3, 0.95, 1, 0.75 * pu); }   // wandernde Lichtpunkte auf dem Kreis
+      }
       if (o.rig && o.rig.walker) this.syncHeroWalker(o, h, dt, time);
       else if (o.rig) this.syncHeroRig(o, h, dt, time);
       else {
@@ -22573,7 +22586,8 @@ const UI = {
         <table><tr><td>Schaden</td><td class="v">${fmt(s.damage)}</td></tr><tr><td>Schüsse/s</td><td class="v">${s.fireRate.toFixed(1).replace('.', ',')}</td></tr>
         <tr><td>Reichweite</td><td class="v">${s.range.toFixed(1).replace('.', ',')}</td></tr><tr><td>Trifft</td><td class="v">Boden + Flieger</td></tr>
         <tr><td>${A.icon} ${A.name}</td><td class="v">${fmt(h.abilityDamage(game))} · lähmt ${String(A.stun).replace('.', ',')} s</td></tr>
-        <tr><td>${HC.ability2.icon} ${HC.ability2.name}</td><td class="v">${h.level >= HC.ability2.level ? HC.ability2.rockets + ' × ' + fmt(h.ability2Damage(game)) : 'ab Stufe ' + HC.ability2.level}</td></tr></table>
+        <tr><td>${HC.ability2.icon} ${HC.ability2.name}</td><td class="v">${h.level >= HC.ability2.level ? HC.ability2.rockets + ' × ' + fmt(h.ability2Damage(game)) : 'ab Stufe ' + HC.ability2.level}</td></tr>
+        <tr><td>${HC.aura.icon} ${HC.aura.name}</td><td class="v">${h.level >= HC.aura.level ? '+' + Math.round(HC.aura.rate * 100) + '\u00a0% Feuerrate' : 'ab Stufe ' + HC.aura.level}</td></tr></table>
         <div class="muted">Schaden gesamt: <b id="tDmg">0</b> · Abschüsse: <b id="tKills">0</b></div>
         <div class="note">• Tippe auf die Karte, um ${HC.name} dorthin zu schicken.</div>
         <div class="note">• Erfahrung: eigene Abschüsse und alles, was in seiner Nähe abgeschossen wird.</div>
