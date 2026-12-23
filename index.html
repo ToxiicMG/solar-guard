@@ -6953,6 +6953,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 2, items: [
+    { v: 2, icon: '🧟', kind: 'Endlos', name: 'Fluch „Totentanz“', text: 'Neuer Fluch der Tiefe im Endlos-Modus: Jede sechste gefallene Bestie steht einmal wieder auf, außer sie brennt.' },
     { v: 2, icon: '🏆', kind: 'Erfolge', name: 'Drei neue Erfolge', text: '„Flammenmeer“ (12 Bestien mit einer Brandwalze), „Schirmbrecher“ (5 schirmende Eliten) und „Meister der Kombos“ (alle 8 Kombos in einem Spiel).' },
     { v: 2, icon: '🔥', kind: 'Spezialwaffe', name: 'Brandwalze', text: 'Neue Spezialwaffe (Taste V): Eine Feuerwalze rollt den Weg entlang und lässt 6\u00a0s lang einen Flammenteppich zurück. Hält auch Wiedergänger unten. Zwei Verbesserungen in der Forschung.' },
     { v: 2, icon: '🔰', kind: 'Elite', name: 'Schirmende Elite', text: 'Ab Welle 10 kann eine Elite einen rosa Schutzschirm tragen: Bestien darunter nehmen 30\u00a0% weniger Schaden. Sie zuerst erledigen.' },
@@ -7506,6 +7507,7 @@ const CONFIG = {
     { id: 'shield', icon: '💠', name: 'Kristallhaut', desc: 'Alle Bestien tragen einen Kristallschild (12 % ihres Lebens)' },
     { id: 'feast',  icon: '🥩', name: 'Fressgier',    desc: 'Kriecher fressen gefallene Bestien in ihrer Nähe und wachsen dabei (je Fluch zwei Mahlzeiten)' },
     { id: 'leap',   icon: '⤴️', name: 'Sprungbrut',   desc: 'Hetzer springen an engen Kurven über die Wegschleife wie Springer' },
+    { id: 'undead', icon: '🧟', name: 'Totentanz',    desc: 'Jede sechste gefallene Bestie steht einmal wieder auf (je Fluch öfter). Feuer hält sie unten', p: 0.17, rv: { delay: 2.2, hp: 0.4, reward: 0.3 } },
   ] },   // Endlos-Modus: ab dieser Welle wächst nur noch die Stärke der Bestien, nicht ihre Anzahl
 
   /* ---------------- KAMPAGNE ----------------
@@ -8461,6 +8463,7 @@ const SFX = {
       case 'stomp': if (!ok('metal0')) return false; if (this.gate(name, 90)) { const f = this.fat(name); S(P('metal0', 'metal3'), SFXV.stomp * f, 0.8); S('boomLow1', SFXV.stomp * 0.8 * f); } return true;
       case 'emp': if (!ok('force0')) return false; S('force0', SFXV.emp); S('laserL1', SFXV.emp * 0.5, 0.6); this.burst(0.5, 0.1, 6000, 500, 'highpass'); return true;
       case 'jet': if (!ok('thrust1')) return false; S('thrust1', SFXV.jet); return true;
+      case 'napalm': if (!ok('thrust1')) return false; S('thrust1', SFXV.jet * 0.75, 0.55); S('boomLow1', SFXV.explode * 0.7, 0.75); this.burst(1.1, 0.07, 300, 2400, 'bandpass'); this.burst(2.2, 0.035, 1600, 700, 'lowpass', 0.5); return true;   // Feuerwalze: Fauchen, dumpfes Wummern, Knistern
       case 'orbital': if (!ok('force2')) return false; S('force2', SFXV.orb, 1.2); S('laserL1', SFXV.orb, 0.55, 0.3); this.tone('sawtooth', 70, 70, 3.4, 0.035, 0.3); this.burst(3.4, 0.07, 2000, 2000, 'bandpass', 0.3); S('crunch4', SFXV.orb, 0.9, 3.3); return true;
       case 'nuke': if (!ok('boomLow0')) return false; S('boomLow0', SFXV.nuke); S('crunch4', SFXV.nuke * 0.85, 0.8); S('crunch3', SFXV.nuke * 0.6, 0.7, 0.15); this.tone('sine', 60, 18, 2.2, 0.35); return true;
       case 'herozap': if (!ok('laserS3')) return false; if (this.gate(name, 110)) { const f = this.fat(name, 2.5); S(P('laserS3', 'laserS0'), SFXV.hero * f, 0.62, 0, 1700); this.tone('triangle', 520, 250, 0.06, 0.012 * f); } return true;
@@ -8529,6 +8532,7 @@ const SFX = {
         case 'bigexplode': this.burst(1.2, 0.5, 1500, 40); this.tone('sine', 70, 25, 1.0, 0.4); this.tone('sawtooth', 120, 30, 0.8, 0.08); break;
         case 'stomp': if (this.gate(name, 90)) { this.tone('sine', 120, 34, 0.26, 0.22); this.burst(0.16, 0.12, 700, 80); } break;
         case 'nukefall': this.tone('sine', 1500, 260, 1.05, 0.05); this.tone('triangle', 900, 180, 1.05, 0.03); break;
+        case 'napalm': if (this.gate(name, 600)) { this.burst(1.0, 0.15, 300, 2600, 'bandpass'); this.tone('sine', 80, 38, 1.0, 0.12); this.burst(2.0, 0.05, 1800, 800, 'lowpass', 0.4); } break;
         case 'meteor': if (this.gate(name, 400)) { this.burst(1.15, 0.13, 3200, 260, 'bandpass'); this.tone('sine', 140, 46, 1.2, 0.05); } break;   // heranrauschender Brocken
         case 'stasis': if (this.gate(name, 800)) { this.tone('sine', 1320, 660, 0.7, 0.045); this.tone('triangle', 1980, 990, 0.8, 0.025, 0.06); this.tone('sine', 220, 110, 0.9, 0.06); this.burst(0.6, 0.05, 7000, 1500, 'highpass'); } break;   // Zeitbann: gläsernes Abwärtsflirren
         case 'dig': if (this.gate(name, 250)) { this.tone('sine', 110, 38, 0.32, 0.13); this.burst(0.35, 0.15, 700, 90, 'lowpass'); } break;   // Erde bricht auf
@@ -11515,7 +11519,7 @@ class Game {
       this.sfx('jet');
     } else if (k === 'orbital') { this.strikes.push({ k, x, y, t: 0, dur: S.time, tick: 0 }); this.sfx('orbital'); }
     else if (k === 'napalm') { const Q = this.napalmPts(x, y), pts = Q.map((p, j) => { const a = Q[Math.max(0, j - 1)], b = Q[Math.min(Q.length - 1, j + 1)]; return { x: p.x, y: p.y, a: Math.atan2(b.y - a.y, b.x - a.x) || 0, s: Math.random() * 100 }; });
-      this.strikes.push({ k, x, y, pts, t: 0, dur: S.time + 0.7, tick: 0.1 }); this.sfx('ignite', x); this.shakeIt(2); this.stats.napalm = (this.stats.napalm || 0) + 1; }
+      this.strikes.push({ k, x, y, pts, t: 0, dur: S.time + 0.7, tick: 0.1 }); this.sfx('napalm', x); this.sfx('ignite', x); this.shakeIt(2); this.stats.napalm = (this.stats.napalm || 0) + 1; }
     return true;
   }
   /* ---------- Fallen ---------- */
@@ -12009,6 +12013,8 @@ class Game {
     if (e.cfg.drop && !this.demo && !this.map.open && e.seg < (e.wp || this.map.waypoints).length - 1) { this.dropBrood(e, e.cfg.drop.death); this.floatText(e.x, e.y - 22, 'Brut fällt!', '#d07bff', 13); }
     if (e.cfg.revive && !e.revived && !this.demo) this.reviveOrAsh(e);
     else if (!e.revived && !e.boss && !e.chief && e.type !== 'egg' && e.type !== 'mini' && !this.demo && this.raiser(e)) this.reviveOrAsh(e, CONFIG.bosses.ruf.raise.rv);   // im Umkreis des Totenrufers
+    else if (!e.revived && !e.boss && !e.chief && e.type !== 'egg' && e.type !== 'mini' && !this.demo && this.curses && this.curses.length) {   // Endlos-Fluch „Totentanz“
+      const n = this.curseN('undead'), CD = n && CONFIG.curses.list.find(c => c.id === 'undead'); if (n && Math.random() < 1 - Math.pow(1 - CD.p, n)) this.reviveOrAsh(e, CD.rv); }
     if (e.elite === 'ward' && !this.demo) {   // Schirm bricht: rosa Ring läuft aus
       this.particles.ring(e.x, e.y, CONFIG.elite.kinds.ward.wr * T, '#ff8fc0', 0.5); this.particles.ring(e.x, e.y, T * 0.8, '#ffffff', 0.3);
       if (!this.selftest) { this.floatText(e.x, e.y - 30, '🔰 Schirm gebrochen', '#ffa8cc', 14); this.stats.wardKills = (this.stats.wardKills || 0) + 1; if (this.stats.wardKills >= 5) Meta.check(this); } }
