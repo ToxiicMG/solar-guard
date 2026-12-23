@@ -6686,6 +6686,8 @@ const CONFIG = {
       if (n >= sw && (n - sw) % (o.stealthEvery || 3) === 0) g.push({ type: 'stealth', count: 1 + Math.floor((c - sw) / 5), interval: 1.8 });
       const bw = o.burrow || 9;
       if (n >= bw && (n - bw) % 3 === 1) g.push({ type: 'burrower', count: 2 + Math.floor((c - bw) / 5), interval: 1.5 });
+      const mw = o.mother || 15;
+      if (n >= mw && (n - mw) % 4 === 0) g.push({ type: 'broodmother', count: 1 + Math.floor((c - mw) / 12), interval: 4 });
       if (o.jammer && n >= o.jammer && (n - o.jammer) % 3 === 0) g.push({ type: 'jammer', count: 1 + Math.floor((c - o.jammer) / 10), interval: 2.6 });
       // Maschinen: Brutschlepper (lädt Kriecher ab), Sturzgleiter (gepanzerte Flieger), Kettenpanzer (schießt Türme lahm)
       const mf = o.mech || 12;
@@ -6865,6 +6867,9 @@ const CONFIG = {
     stealth:  { name: 'Schleicher', desc: 'Für Türme unsichtbar, bis er nah ist', hp: 120, speed: 1.1, reward: 15, armor: 2, lives: 1, radius: 0.36, color: '#6a7a8a', shape: 'tank', stealth: true },
     burrower: { name: 'Wühler', desc: 'Gräbt sich ein und taucht weiter vorn wieder auf', hp: 95, speed: 1.1, reward: 13, armor: 1, lives: 1, radius: 0.34, color: '#9a7048', shape: 'tank',
                 burrow: { first: 2.2, every: 4.2, dur: 2.0, spd: 1.7 } },
+    broodmother: { name: 'Brutmutter', desc: 'Legt unterwegs Brut-Eier ab, aus denen Brütlinge schlüpfen', hp: 300, speed: 0.8, reward: 26, armor: 2, lives: 2, radius: 0.42, color: '#8a3a72', shape: 'splitter',
+                lay: { first: 2.2, every: 3.4 } },
+    egg:      { name: 'Brutei', desc: 'Schlüpft nach kurzer Zeit: zwei Brütlinge', hp: 38, speed: 0, reward: 2, armor: 0, lives: 0, radius: 0.3, color: '#5a2a4a', shape: 'egg', hatch: { time: 4.5, n: 2 } },
     // Maschinen der Brut: erbeutete Kriegsgeräte, von der Schrottbrut gesteuert
     panzer:   { name: 'Kettenpanzer', desc: 'Maschine: dick gepanzert, schießt Türme kurz lahm', hp: 250, speed: 0.72, reward: 20, armor: 6, lives: 2, radius: 0.42, color: '#7a6a4a', shape: 'tank', mech: true,
                 jam: { range: 2.6, time: 2.2, every: 6.5, charge: 0.9, first: 2.5, max: 1, shell: true } },   // Kanonenschuss: der nächste Turm im Umkreis feuert time s nicht
@@ -6886,6 +6891,8 @@ const CONFIG = {
     gleiter:  { good: 'Fliegt und ist gepanzert: kleine Schüsse prallen ab.', bad: 'Wenig Leben für eine Maschine.', tip: 'Flak macht 2,5-fachen Schaden gegen Flieger, Raketen durchschlagen die Panzerung.' },
     stealth:  { good: 'Türme sehen ihn erst, wenn er nah an einem Turm ist oder getroffen wird.', bad: 'Einmal sichtbar, kämpft er wie jede andere Bestie.', tip: 'Frostfeld, Stampfer und Explosionen machen ihn sichtbar. Türme direkt am Weg entdecken ihn früh.' },
     burrower: { good: 'Gräbt sich alle paar Sekunden ein: unter der Erde ist er für Türme unsichtbar, nimmt keinen Schaden und ist schneller.', bad: 'Oben kämpft er wie eine normale Bestie, Staubspur und Erdhügel verraten ihn.', tip: 'Türme ans Wegende und an Stellen, wo er gerade wieder auftaucht. Frostfeld bremst ihn auch beim Auftauchen.' },
+    broodmother: { good: 'Zäh und gepanzert; legt alle paar Sekunden ein Brutei auf den Weg.', bad: 'Langsam. Die Eier bewegen sich nicht und sind schwach.', tip: 'Eier zerschießen, bevor sie schlüpfen: Flächenschaden (Kanone, Raketen, Plasma) erwischt sie im Vorbeigehen. Die Mutter selbst mit Railgun oder Laser.' },
+    egg:      { good: 'Schlüpft nach 4,5 Sekunden: zwei flinke Brütlinge.', bad: 'Bewegt sich nicht, wenig Leben, pocht kurz vor dem Schlüpfen immer schneller.', tip: 'Ein Turm am Weg hinter der Mutter räumt die Eier ab, bevor sie aufplatzen.' },
   },
 
   /* ---------------- KARTEN ----------------
@@ -8843,6 +8850,12 @@ class Enemy {
     if (this.maxShield) { this.shieldT += dt; if (this.shieldT > 2 && this.shield < this.maxShield) this.shield = Math.min(this.maxShield, this.shield + this.maxShield * 0.3 * dt); }
     this.hpShown += (this.hp - this.hpShown) * Math.min(1, dt * 3);
     this.phase += dt * 6;
+    const LY = this.cfg.lay, HT = this.cfg.hatch;
+    if (LY && !game.demo && !(this.stunT > 0) && (this.layT = (this.layT === undefined ? LY.first : this.layT) - dt) <= 0) {   // Brutmutter: Ei ablegen
+      this.layT = LY.every * (0.85 + Math.random() * 0.3);
+      if (this.seg < (this.wp || this.map.waypoints).length - 2) game.layEgg(this);
+    }
+    if (HT && (this.hatchT = (this.hatchT || 0) + dt) >= HT.time && this.alive) game.hatchEgg(this);   // Brutei schlüpft
     const BU = this.cfg.burrow;
     if (BU && !game.demo) {   // Wühler: gräbt sich ein (unsichtbar, unverwundbar, schneller) und bricht ein Stück weiter wieder hervor
       const wl = (this.wp || this.map.waypoints).length;
@@ -10533,6 +10546,29 @@ class Game {
     this.explosion(b.x, b.y, R, true); this.particles.fire(b.x, b.y, R * 0.8, 12); this.shakeIt(6); this.sfx('explode');
     this.floatText(b.x - 10, b.y - 30, '🛢️ BUMM!', '#ff9a4a', 19); this.stats.barrels = (this.stats.barrels || 0) + 1; this.q('barrel');
     return true;
+  }
+  /** Brutmutter legt ein Ei an ihre Stelle auf dem Weg (bewegt sich nicht, schlüpft nach kurzer Zeit) */
+  layEgg(e) {
+    const m = new Enemy('egg', e.wave ? e.wave.number : this.waveNumber, this);
+    Object.assign(m, { x: e.x - Math.cos(e.angle) * e.radius * 0.6, y: e.y - Math.sin(e.angle) * e.radius * 0.6, seg: e.seg, traveled: e.traveled - 6, angle: e.angle + (Math.random() - 0.5), wp: e.wp, ri: e.ri, tgt: e.tgt ? { ...e.tgt } : null, pdc: e.pdc, pdr: e.pdr, wave: e.wave, lane: 0 });
+    if (e.wave) e.wave.alive++;
+    this.enemies.push(m); Lexicon.check(this, 'egg');
+    this.particles.burst(m.x, m.y, { count: 8, colors: ['#c05aa8', '#5a2a4a', '#ff8ae0'], speed: 70, life: 0.45, size: 2.5, type: 'debris', gravity: 200, drag: 1.6 });
+    this.particles.smoke(m.x, m.y, 6, 0.4, 2, '#4a2a40', 0.3);
+  }
+  hatchEgg(egg) {
+    egg.alive = false; if (egg.wave) egg.wave.alive--;
+    const n = egg.cfg.hatch.n;
+    for (let i = 0; i < n; i++) {
+      const m = new Enemy('mini', egg.wave ? egg.wave.number : this.waveNumber, this);
+      Object.assign(m, { x: egg.x + (Math.random() - 0.5) * T * 0.3, y: egg.y + (Math.random() - 0.5) * T * 0.3, seg: egg.seg, traveled: egg.traveled - i * 4, angle: egg.angle, wp: egg.wp, ri: egg.ri, tgt: egg.tgt ? { ...egg.tgt } : null, pdc: egg.pdc, pdr: egg.pdr, wave: egg.wave });
+      m.speed *= 0.95 + i * 0.1;
+      if (egg.wave) egg.wave.alive++;
+      this.enemies.push(m);
+    }
+    this.floatText(egg.x, egg.y - 20, 'Geschlüpft!', '#ff8ae0', 13);
+    this.particles.burst(egg.x, egg.y, { count: 16, colors: ['#ff8ae0', '#9dff5a', '#5a2a4a'], speed: 140, life: 0.55, size: 3, type: 'debris', gravity: 260, drag: 1.4 });
+    this.particles.ring(egg.x, egg.y, T * 0.7, '#ff8ae0', 0.4);
   }
   /** Glutregen: alle 1,4–3 s stürzt ein Brocken auf eine Bestie (meist knapp vor sie) oder auf einen Turm; roter Kreis am Boden warnt vorher */
   updateMeteors(dt) {
@@ -12764,6 +12800,7 @@ const R3D = {
     boss:     { glb: 'sg_monster_standard', size: 1.85, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 4,  amp: 0.22, glow: 2.6, tint: ['#4a0a06', 0.3] },
     healer:   { glb: 'sg_monster_healer',   size: 0.74, yaw: Math.PI / 2, y: 0.3,  mon: 'jelly', gait: 3,  amp: 0.1,  glow: 1.4 },
     burrower: { glb: 'sg_monster_tank',     size: 0.9,  yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 8,  amp: 0.3,  glow: 1.4, tint: ['#4a3018', 0.4] },
+    broodmother: { glb: 'sg_monster_splitter', size: 1.1, yaw: 0,         y: 0,    mon: 'walk',  gait: 4,  amp: 0.2,  glow: 2.2, tint: ['#3a0a34', 0.45], rim: '#ff6ad0' },
     stealth:  { glb: 'sg_monster_stealth',  size: 0.98, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 11, amp: 0.28, glow: 2.0 },
     jammer:   { glb: 'sg_monster_jammer',   size: 0.66, yaw: 0,           y: 0,    mon: 'walk',  gait: 6,  amp: 0.22, glow: 1.6, own: true, core: [0.25, 0.86] },
     // Maschinen (Markus' Fahrzeugmodelle): kein Lauf-Shader, sie rollen, schaukeln und schweben
@@ -14104,6 +14141,15 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       b.add(this.glowMat('#7dff9a', 4), this.g('spGlow', () => new THREE.SphereGeometry(0.05, 10, 8)), 0, 0.1, 0);
       b.add(M.eyeRed, this.g('dEye'), 0.22, 0.02, 0);
       for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 1; b.add(M.dark, this.g('spLink', () => new THREE.BoxGeometry(0.2, 0.025, 0.03)), Math.cos(a) * 0.08, -0.03, Math.sin(a) * 0.08, 0, -a, 0); }
+    } else if (type === 'egg') {
+      // Brutgelege: drei ledrige, längliche Eier auf einem Schleimfleck, je eine glühende Pore oben, feine Glutadern
+      const egg = this.g('eggB', () => new THREE.SphereGeometry(0.085, 14, 10)), vein = this.glowMat('#ff4ac8', 2.6);
+      b.add(M.dark, this.g('eggGoo', () => new THREE.SphereGeometry(0.2, 16, 6, 0, TAU, 0, Math.PI / 2)), 0, -0.1, 0, 0, 0, 0, 1, 0.12, 1);
+      [[0.06, 0, 0.02, 1.0], [-0.05, 0.04, -0.03, 0.9], [-0.03, -0.06, 0.05, 0.82]].forEach(([x, z, t, k]) => {
+        b.add(paint, egg, x, -0.02 + 0.03 * k, z, t, 0, -t, k, k * 1.45, k);
+        b.add(vein, this.g('eggPore', () => new THREE.SphereGeometry(0.022, 8, 6)), x + t * 0.02, 0.09 * k + 0.0, z, 0, 0, 0);
+        for (let j = 0; j < 2; j++) { const a = j * 2.4 + x * 20; b.add(vein, this.g('eggVein', () => new THREE.BoxGeometry(0.008, 0.11, 0.008)), x + Math.cos(a) * 0.08 * k, 0.01, z + Math.sin(a) * 0.08 * k, Math.sin(a) * 0.25, 0, -Math.cos(a) * 0.25); }
+      });
     } else if (type === 'mini') {
       b.add(paint, this.g('spPod'), 0, 0, 0, 0.4, 0.3, 0);
       b.add(M.eyeRed, this.g('fEye'), 0.12, 0.02, 0);
@@ -19191,6 +19237,12 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         o.lane = 0;   // die Spur hält jetzt die Spiellogik selbst (Enemy.lane), Geschosse treffen dort, wo das Tier zu sehen ist
         // Trefferwirkung: kurz zurückzucken (Kopf hoch, Körper nach hinten), schwere Tiere weniger
         if (e.hitFlash > 0 && !e.boss && !e.chief) { const hk = Math.min(1, e.hitFlash / 0.08) * (e.type === 'tank' ? 0.5 : 1); rz += 0.16 * hk; y += 0.015 * hk; }
+        if (e.cfg.lay) { const q = 0.5 + 0.5 * Math.sin(this.time * 2.4 + e.phase); this.addGlow(this.X(e.x), 0.08, this.Z(e.y), 1.7, 1, 0.3, 0.8, 0.2 + 0.12 * q); this.addGlow(this.X(e.x), 0.7, this.Z(e.y), 0.6, 1, 0.4, 0.85, 0.1 + 0.1 * q); }   // Brutmutter: rosa Brutschein
+        if (e.cfg.hatch) {   // Brutei: pocht, kurz vor dem Schlüpfen immer schneller und heller
+          const k = clamp((e.hatchT || 0) / e.cfg.hatch.time, 0, 1), pz = 1 + (0.03 + 0.09 * k * k) * Math.sin(this.time * (4 + 16 * k) + e.phase);
+          o.body.scale.set(pz, pz * (1 + 0.06 * k), pz); y = 0.02; rx = 0; rz = 0;
+          this.addGlow(this.X(e.x), 0.12, this.Z(e.y), 0.5 + 0.5 * k, 1, 0.3, 0.8, 0.12 + 0.35 * k * (0.6 + 0.4 * Math.sin(this.time * (4 + 16 * k))));
+        }
         if (e.cfg.burrow) {   // Wühler: taucht ab (Körper sinkt in den Boden), unter der Erde wandert ein Staub- und Erdhügel mit
           e.digK = clamp((e.digK || 0) + (e.dug > 0 ? 1 : -1) * dt * 4, 0, 1);
           if (e.digK > 0) { y -= e.digK * 0.75; rz += Math.sin(e.digK * Math.PI) * 0.4;
