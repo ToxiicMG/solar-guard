@@ -181,6 +181,7 @@
   .actions button.over{background:linear-gradient(180deg,#5a4a12,#3a2e0a);border-color:#c9a23a;color:#ffe9a8}
   .actions button.over.on{background:linear-gradient(180deg,#d8a420,#8a6410);color:#1a1205;box-shadow:0 0 14px rgba(255,200,80,.55)}
   #wavePrev .gt.ev{background:rgba(150,30,60,.28);border-color:rgba(255,80,110,.55);color:#ffc0cc}
+  #wavePrev .gt.goal{background:rgba(40,120,70,.22);border-color:rgba(110,230,150,.5);color:#bff5cf}
   #wavePrev .gt.warn{background:rgba(255,70,40,.22);border-color:rgba(255,90,60,.6);color:#ffd0b8}
   #wavePrev .ch em{width:12px;height:12px;border-radius:50%;display:inline-block;margin:0 2px}
   #wavePrev .ch b{color:#fff;font-size:12px}
@@ -7198,6 +7199,11 @@ const CONFIG = {
       { id: 'hero',   icon: '⚔️', text: 'Erledige {n} Bestien mit dem Helden',  n: [25, 50],        ev: 'heroKill' },
       { id: 'early',  icon: '⏩', text: 'Rufe {n} Wellen vorzeitig',            n: [5, 10],         ev: 'early' },
       { id: 'gold',   icon: '💰', text: 'Erlege {n} Goldträger',                n: [3, 6, 10],      ev: 'gold' },
+      { id: 'elite',  icon: '⭐', text: 'Erlege {n} Elite-Bestien',            n: [3, 6, 10],      ev: 'elite' },
+      { id: 'barrel', icon: '🛢️', text: 'Zünde {n} Sprengfässer',             n: [3, 6, 10],      ev: 'barrel' },
+      { id: 'drop',   icon: '📦', text: 'Öffne {n} Versorgungskapseln',        n: [2, 4, 6],       ev: 'drop' },
+      { id: 'over',   icon: '⚡', text: 'Überlade Türme {n}-mal',              n: [3, 6, 10],      ev: 'over' },
+      { id: 'goal',   icon: '🎯', text: 'Erfülle {n} Bonusziele',              n: [2, 4, 6],       ev: 'goal' },
     ],
   },
   relics: {
@@ -7220,6 +7226,15 @@ const CONFIG = {
       { id: 'hero',   icon: '⚔️', name: 'Heldenschwur',       desc: 'Held: +30 % Schaden', w: 5, hero: 0.3, once: true },
     ],
   },
+  // Bonusziele: manche Wellen stellen eine Zusatzaufgabe (oben in der Mitte angezeigt); geschafft = Extrageld
+  goals: { from: 3, every: 3, base: 30, per: 6, list: [
+    { id: 'clean',   icon: '🛡️', text: 'Lass keine Bestie durch',                         short: 'Makellos',     k: 1.0 },
+    { id: 'nobuild', icon: '🔒', text: 'Bau und verbessere nichts, bis die Welle fällt',   short: 'Bausperre',    k: 1.25 },
+    { id: 'nospc',   icon: '🚫', text: 'Keine Spezialwaffen und Fallen einsetzen',         short: 'Ohne Spezial', k: 0.8 },
+    { id: 'barrel',  icon: '🛢️', text: 'Erledige {n} Bestien mit Sprengfässern',           short: '{n}× Fass',    k: 1.1, need: 'barrels', n: [3, 0.1, 8] },
+    { id: 'hero',    icon: '⚔️', text: 'Dein Held erledigt {n} Bestien',                   short: 'Held: {n}',    k: 1.0, need: 'hero', n: [5, 0.17, 14] },
+    { id: 'streak',  icon: '🩸', text: 'Schaffe eine Serie von {n} Abschüssen',            short: 'Serie {n}',    k: 1.0, n: [8, 0.35, 25] },
+  ] },
   streaks: { window: 1.5, tiers: [[5, 'GEMETZEL', 2, '#ffc350'], [10, 'BLUTBAD', 4, '#ff8a3a'], [16, 'VERNICHTUNG', 8, '#ff4a3a'], [25, 'APOKALYPSE', 15, '#d05cff']] },
   /** Veteranen: Türme steigen mit ihren Abschüssen im Rang auf, je Rang etwas mehr Schaden */
   vet: { kills: [25, 75, 180], dmg: 0.03, names: ['Veteran', 'Elite', 'Legende'] },
@@ -10443,7 +10458,7 @@ class Game {
     this.selectedTower = null; this.placingType = null; this.hoverCell = null; this.pendingCell = null; this.hoverTower = null;
     this.speed = 1; this.paused = false; this.state = 'playing'; this.time = 0; this.flash = 0; this.banner = null; this.shake = 0;
     this.demo = false; this.coins = [];
-    this.hero = null; this.heroSel = false; this.sw = 0; this.swT = -9; this.drops = []; this.dropAt = 0;
+    this.hero = null; this.heroSel = false; this.goalW = null; this._goalVis = false; this.sw = 0; this.swT = -9; this.drops = []; this.dropAt = 0;
     this.barrels = !this.map.open && (levelIndex === null || levelIndex >= 2) ? (this.map.barrels || []).map(b => ({ ...b, ready: true, k: 1 })) : [];
     this.spCd = {}; this.nukes = []; this.strikes = []; this.traps = []; this.scorches = []; this.aimNuke = false; this.nukeTarget = null; this.hoverPt = null;   // aimNuke = Schlüssel der Spezialwaffe beim Zielen
     const rnd = seededRandom(hashStr(this.mapDef.id) + 3);
@@ -10483,7 +10498,7 @@ class Game {
     const O = CONFIG.over; t.ovT = O.dur; t.hotT = 0; t.ovCd = O.dur + O.heat + O.cd;
     this.floatText(t.x - 26, t.y - 34, '⚡ Überladen!', '#ffe27a', 17); this.sfx('upgrade', t.x);
     this.particles.ring(t.x, t.y, T * 1.1, t.cfg.color, 0.5); this.particles.burst(t.x, t.y, { count: 16, colors: ['#fff3b0', t.cfg.color], speed: 160, life: 0.45, size: 2.5, type: 'spark', z: T * 0.8 });
-    this.stats.overdrives = (this.stats.overdrives || 0) + 1;
+    this.stats.overdrives = (this.stats.overdrives || 0) + 1; this.q('over');
     return true;
   }
   barrelAt(c, r) { return this.barrels && this.barrels.find(b => b.c === c && b.r === r); }
@@ -10495,7 +10510,7 @@ class Game {
     for (const e of this.enemies) if (e.alive && !e.flying && dist2(e.x, e.y, b.x, b.y) < R * R) { e.takeDamage(dmg, false, null, this); if (e.alive) { e.burn = Math.max(e.burn || 0, dmg * 0.12); e.burnT = Math.max(e.burnT || 0, 2.5); } }
     this.dmgSrc = null;
     this.explosion(b.x, b.y, R, true); this.particles.fire(b.x, b.y, R * 0.8, 12); this.shakeIt(6); this.sfx('explode');
-    this.floatText(b.x - 10, b.y - 30, '🛢️ BUMM!', '#ff9a4a', 19); this.stats.barrels = (this.stats.barrels || 0) + 1;
+    this.floatText(b.x - 10, b.y - 30, '🛢️ BUMM!', '#ff9a4a', 19); this.stats.barrels = (this.stats.barrels || 0) + 1; this.q('barrel');
     return true;
   }
   /** Versorgungskapsel abwerfen: auf ein freies Feld nahe am Weg (kein Turm, keine Falle) */
@@ -10530,7 +10545,7 @@ class Game {
       for (let i = 0; i < 6 && this.coins.length < 48; i++) this.coins.push({ x: d.x + (Math.random() - 0.5) * T * 0.6, y: d.y + (Math.random() - 0.5) * T * 0.6, tx: 40, ty: -10, t: i * 0.04 }); }
     this.floatText(d.x - 20, d.y - 30, txt, '#ffd27a', 19); this.sfx('bonus');
     this.particles.burst(d.x, d.y, { count: 24, colors: ['#ffd27a', '#fff0c0', '#ffa040'], speed: 200, life: 0.6, size: 3, type: 'glow' }); this.particles.ring(d.x, d.y, T * 1.1, '#ffd27a');
-    this.stats.drops = (this.stats.drops || 0) + 1;
+    this.stats.drops = (this.stats.drops || 0) + 1; this.q('drop');
   }
   /** Wellen-Ereignis der Welle n: fest nach Karte und Welle (die Vorschau stimmt schon vorher), nie in Boss-, Endboss- oder Durchbruchwellen */
   waveEvent(n) {
@@ -10540,6 +10555,34 @@ class Game {
     const h = hashStr(this.map.def.id) % C.every; if ((n + h) % C.every) return null;
     if (CONFIG.waves.composition(n, this.waveOpts || {}).some(q => CONFIG.enemies[q.type].boss)) return null;
     return C.list[(Math.floor((n + h) / C.every) + h) % C.list.length];
+  }
+  /** Bonusziel einer Welle (fest je Karte und Welle, damit die Vorschau es ansagen kann); nicht bei Ereignis-, Durchbruch- und Schlusswellen */
+  waveGoal(n) {
+    const C = CONFIG.goals; if (this.demo || this.selftest || n < C.from) return null;
+    if (!this.endless && n >= this.totalWaves) return null;
+    if ((this.map.entries || []).some(e => e.late === n) || this.waveEvent(n)) return null;
+    const id = this.map.def.id, h = hashStr(id) % CONFIG.waveEvents.every + 1; if ((n + h) % C.every) return null;   // versetzt zu den Ereignis-Wellen
+    const L = C.list.filter(d => (d.need !== 'barrels' || (this.barrels && this.barrels.length)) && (d.need !== 'hero' || this.hero) && !(d.id === 'nospc' && this.noSpecials));
+    const R = seededRandom(hashStr('g' + id)), P = L.map(d => [R(), d]).sort((x, y) => x[0] - y[0]).map(x => x[1]);   // je Karte gemischt, dann reihum: keine Wiederholung
+    const d = P[Math.floor((n + h) / C.every) % P.length], k = d.n ? Math.min(d.n[2], d.n[0] + Math.floor(n * d.n[1])) : 0;
+    return { d, n: k, reward: Math.max(10, Math.round((C.base + C.per * n) * d.k * this.diff.rewardMul)) };
+  }
+  goalText(G, short) { return (short ? G.d.short : G.d.text).replace('{n}', G.n); }
+  /** Fortschritt oder Verstoß melden: Zähler-Ziele zählen hoch, Verbots-Ziele scheitern sofort */
+  goalHit(id, v = 1, max = false) {
+    const w = this.goalW, G = w && w.gl; if (!G || G.st || w.completed || G.d.id !== id) return;
+    if (id === 'clean' || id === 'nobuild' || id === 'nospc') { this.goalEnd(w, false); return; }
+    G.prog = max ? Math.max(G.prog, v) : G.prog + v;
+    if (G.prog >= G.n) this.goalEnd(w, true);
+  }
+  goalEnd(w, ok) {
+    const G = w.gl; if (!G || G.st) return;
+    G.st = ok ? 1 : -1; G.t = this.time;
+    if (ok) {
+      this.earn(G.reward); this.addScore(G.reward * 3); this.stats.goals = (this.stats.goals || 0) + 1; this.q('goal');
+      this.floatText(W / 2, H / 2 - 40, '🎯 BONUSZIEL ERFÜLLT  ·  +' + G.reward, '#9dffb0', 19); this.sfx('bonus');
+      for (let i = 0; i < 6 && this.coins.length < 48; i++) this.coins.push({ x: W / 2 + (Math.random() - 0.5) * T, y: H / 2 - 40, tx: 40, ty: -10, t: i * 0.05 });
+    } else this.floatText(W / 2, H / 2 - 40, '✗ Bonusziel verfehlt', '#ff9a8a', 15);
   }
   /** Weiche umlegen: die nächsten Bestien laufen über den anderen Ast (Bestien hinter dem Abzweig bleiben auf ihrem) */
   toggleSwitch() {
@@ -10624,7 +10667,7 @@ class Game {
     if (this.money < cost) { this.floatText((c + 0.5) * T, (r + 0.5) * T, 'Zu wenig Geld', '#ff8080', 13); this.sfx('error'); return false; }
     const newType = this.chal === 'tower3' && type !== 'wall' && !this.chalTypes.includes(type);
     if (newType && this.chalTypes.length >= 3) { this.floatText((c + 0.5) * T, (r + 0.5) * T, 'Herausforderung: nur 3 Turmtypen', '#ff9a6a', 12); this.sfx('error'); return false; }
-    this.money -= cost;
+    this.money -= cost; this.goalHit('nobuild');
     const t = new Tower(type, c, r); t.g = this; t.angle = t.pathAngle(this);   // landet schon mit Blick auf den Weg
     this.towers.push(t); this.stats.built++;
     if (newType) { this.chalTypes.push(type); this.applyChalTypes(); this.floatText((c + 0.5) * T, (r + 0.5) * T - 22, '🎲 Turmtyp ' + this.chalTypes.length + '/3: ' + CONFIG.towers[type].name, '#ffb070', 13); }
@@ -10655,7 +10698,7 @@ class Game {
   upgradeTower(t) {
     const cost = t.upgradeCost;
     if (cost === null || t.upT > 0 || this.money < cost) { this.sfx('error'); return false; }
-    this.money -= cost; t.invested += cost; this.stats.upgrades++; this.q('up');
+    this.money -= cost; t.invested += cost; this.stats.upgrades++; this.q('up'); this.goalHit('nobuild');
     t.upTo = t.level + 1; t.upSpec = null;
     const dur = this.upgradeDuration(t.upTo, cost);
     if (dur > 0) { t.upT = t.upMax = dur; this.particles.ring(t.x, t.y, T * 0.7, '#8fd8ff', 0.4); this.sfx('build'); return true; }
@@ -10701,7 +10744,7 @@ class Game {
     const cost = this.podiumCost;
     if (!t || !t.canPodium) { this.sfx('error'); return false; }
     if (this.money < cost) { this.floatText(t.x, t.y - 22, 'Zu wenig Geld (' + cost + ')', '#ff8080', 13); this.sfx('error'); return false; }
-    this.money -= cost; t.invested += cost; t.podium = true; t._blk0 = 0; this.q('up');
+    this.money -= cost; t.invested += cost; t.podium = true; t._blk0 = 0; this.q('up'); this.goalHit('nobuild');
     this.particles.burst(t.x, t.y, { count: 18, colors: ['#8a7f72', '#5d554c', '#c9a25a'], speed: 110, life: 0.8, size: 3.2, type: 'debris', gravity: 180 });
     for (let i = 0; i < 6; i++) this.particles.smoke(t.x + (Math.random() - 0.5) * T * 0.9, t.y + (Math.random() - 0.5) * T * 0.9, 6);
     this.particles.ring(t.x, t.y, T * 0.95, '#ffcf7a', 0.45);
@@ -10738,14 +10781,14 @@ class Game {
       const c = Math.floor(x / T), r = Math.floor(y / T);
       if (!this.trapCellOk(c, r)) { this.floatText(x, y, this.map.open ? 'Nur auf freie Felder' : 'Fallen nur auf den Weg', '#ff8080', 13); this.sfx('error'); return false; }
       if (this.traps.filter(t => t.k === k).length >= S.max) { this.floatText(x, y, 'Höchstens ' + S.max + '× ' + S.name, '#ff8080', 13); this.sfx('error'); return false; }
-      this.money -= S.cost; this.spCd[k] = S.cooldown; this.aimNuke = false; this.nukeTarget = null; this.stats.traps = (this.stats.traps || 0) + 1;
+      this.money -= S.cost; this.spCd[k] = S.cooldown; this.aimNuke = false; this.nukeTarget = null; this.stats.traps = (this.stats.traps || 0) + 1; this.goalHit('nospc');
       // Zaun quer zum Weg: verläuft der Weg links-rechts, steht der Zaun senkrecht dazu
       const m = this.map, nx = m.open ? m.nextCell(c, r) : null, horiz = m.open ? !!nx && nx.r === r : (m.isPath(c - 1, r) || m.isPath(c + 1, r)) && !(m.isPath(c, r - 1) || m.isPath(c, r + 1));
       this.traps.push({ k, c, r, x: (c + 0.5) * T, y: (r + 0.5) * T, t: S.time || 0, max: S.time || 0, horiz, seed: Math.random() });
       this.particles.ring((c + 0.5) * T, (r + 0.5) * T, T * 0.6, S.color, 0.4); this.sfx('build');
       return true;
     }
-    this.money -= S.cost; this.spCd[k] = S.cooldown; this.aimNuke = false; this.nukeTarget = null; this.stats.specials = (this.stats.specials || 0) + 1;
+    this.money -= S.cost; this.spCd[k] = S.cooldown; this.aimNuke = false; this.nukeTarget = null; this.stats.specials = (this.stats.specials || 0) + 1; this.goalHit('nospc');
     if (k === 'nuke') { this.nukes.push({ x, y, t: 0 }); this.stats.nukes = (this.stats.nukes || 0) + 1; this.sfx('nukefall'); }
     else if (k === 'emp') this.detonateEmp(x, y);
     else if (k === 'air') {
@@ -10940,6 +10983,8 @@ class Game {
     const w = new Wave(this.waveNumber, this);
     w.gate = this.gatePlan(this.waveNumber);
     w.ev = w.hasBoss || w.chief ? null : this.waveEvent(this.waveNumber);
+    { const G = this.waveGoal(this.waveNumber); if (G) { w.gl = { ...G, prog: 0, st: 0, t: this.time }; this.goalW = w;
+      if (!this.selftest) Lexicon.hint('goal', '🎯', 'Bonusziele', 'Manche Wellen stellen ein Bonusziel, oben in der Mitte angezeigt. Schaffst du es, gibt es Extrageld; verfehlt kostet es nichts.'); } }
     for (const b of this.barrels) if (!b.ready) { b.ready = true; b.k = 0; }   // Sprengfässer neu aufgefüllt
     if (this.barrels.length && !this.demo && !this.selftest && this.waveNumber === 1) Lexicon.hint('barrel', '🛢️', 'Sprengfässer', 'Die roten Fässer am Weg antippen, wenn Bestien daneben laufen: großer Feuerball. Jede Welle werden sie neu aufgefüllt.');
     if (!this.demo && !this.selftest && this.waveNumber >= CONFIG.drop.from && !this.dropAt && Math.random() < CONFIG.drop.chance) this.dropAt = this.time + 4 + Math.random() * 10;   // Versorgungsabwurf mitten in der Welle
@@ -10959,6 +11004,7 @@ class Game {
     if (w.ev && !this.demo) { this.banner = { text: w.ev.icon + ' ' + w.ev.name.toUpperCase(), sub: 'Welle ' + this.waveNumber + ': ' + w.ev.desc, life: 3.2, max: 3.2, boss: true }; this.shakeIt(2.5); }
     if (w.gate && w.gate.mode !== 'mix' && !w.chief && this.banner) this.banner.sub += '  ·  ' + this.gatePlanText(w.gate);   // Torplan ansagen
     if (this.map.alt && !this.swUsed && this.waveNumber <= 2 && this.banner && !this.demo) this.banner.sub += '  ·  Tipp: Weiche am Abzweig antippen';
+    if (w.gl && this.banner && !this.demo) this.banner.sub += '  ·  🎯 ' + this.goalText(w.gl);
     if (brk.length && !this.demo) {
       const tun = this.map.entries[brk[0]].side === 'I';
       this.banner = { text: tun ? '⚠ DIE BRUT BRICHT DURCH DEN BODEN' : '⚠ FLANKENTOR BRICHT AUF', sub: (w.hasBoss ? 'Boss-Welle ' : 'Welle ') + this.waveNumber + ' kommt ' + (w.gate && w.gate.mode === 'focus' ? 'ganz ' : 'auch ') + this.gateVia(brk[0]) + '  ·  danach aus allen Eingängen', life: 3.4, max: 3.4, boss: true };
@@ -11018,7 +11064,7 @@ class Game {
     }
     this.earn(e.reward);
     this.addScore(e.reward * CONFIG.score.killMul);
-    this.stats.kills++; this.q('kill'); if (source && source === this.hero) this.q('heroKill');
+    this.stats.kills++; this.q('kill'); if (source && source === this.hero) { this.q('heroKill'); this.goalHit('hero'); } if (this.dmgSrc === 'barrel') this.goalHit('barrel');
     Meta.onKill(this, e);
     if (source) source.kills++;
     if (this.meta && !this.demo && !this.selftest) Meta.mstCredit(this, source, e);
@@ -11051,7 +11097,7 @@ class Game {
     if (this.coins.length < 40) this.coins.push({ x: e.x, y: e.y, tx: 40, ty: -10, t: 0 });
     if (e.elite) { const c = CONFIG.elite.kinds[e.elite].color, hx = '#' + c.map(v => Math.round(120 + v * 135).toString(16).padStart(2, '0')).join('');
       this.particles.burst(e.x, e.y, { count: 22, colors: [hx, '#ffffff', hx], speed: 190, life: 0.6, size: 3, type: 'glow', z: enemyZ(e) }); this.particles.ring(e.x, e.y, T * 1.1, hx);
-      this.floatText(e.x - 24, e.y - 34, '⭐ Elite +' + e.reward, '#ffe08a', 17); this.stats.elites = (this.stats.elites || 0) + 1; }
+      this.floatText(e.x - 24, e.y - 34, '⭐ Elite +' + e.reward, '#ffe08a', 17); this.stats.elites = (this.stats.elites || 0) + 1; this.q('elite'); }
     if (e.gold) {
       const G = CONFIG.goldCarrier, bonus = Math.max(G.min, Math.round(e.reward * G.mul));
       this.earn(bonus); this.addScore(bonus * 5); this.stats.goldKills = (this.stats.goldKills || 0) + 1; this.q('gold');
@@ -11068,6 +11114,7 @@ class Game {
     K.n++; K.t = this.time;
     if (K.n > (this.stats.bestStreak || 0)) this.stats.bestStreak = K.n;
     if (K.n >= 10) this.q('streak', K.n);
+    this.goalHit('streak', K.n, true);
     let tier = 0; for (let i = 0; i < S.tiers.length; i++) if (K.n >= S.tiers[i][0]) tier = i + 1;
     if (tier > K.tier) {
       const [, name, b0] = S.tiers[tier - 1], paid = K.paid || (K.paid = {}), pk = this.waveNumber + ':' + tier, bonus = paid[pk] ? 0 : b0;
@@ -11193,6 +11240,7 @@ class Game {
     const lost = e.chief ? CONFIG.chiefLives : e.cfg.lives;
     (this.stats.leakT || (this.stats.leakT = {}))[e.type] = (this.stats.leakT[e.type] || 0) + lost;   // Endboss im Ziel kostet viele Leben
     if (!this.demo) { this.lives = Math.max(0, this.lives - lost); this.waveRec(e.wave ? e.wave.number : this.waveNumber).leaked += lost; }
+    if (e.wave && e.wave === this.goalW) this.goalHit('clean');
     this.flash = 0.4;
     this.particles.burst(e.x, e.y, { count: 16, colors: ['#ff4d4d', '#ffd84a'], speed: 140, life: 0.5, size: 2, type: 'spark' });
     this.particles.flash(e.x, e.y, T, '#ff4d4d', 0.3);
@@ -11213,6 +11261,7 @@ class Game {
     this.earn(bonus);
     this.addScore(CONFIG.score.perWave * w.number);
     this.stats.wavesCleared++; this.q('wave');
+    if (w.gl && !w.gl.st) this.goalEnd(w, ['clean', 'nobuild', 'nospc'].includes(w.gl.d.id) && !(w.gl.d.id === 'clean' && this.waveRec(w.number).leaked));
     this.floatText(W / 2, H / 2 + 50, 'WELLE ' + w.number + ' GEHALTEN  ·  +' + bonus, '#ffc350', 20);
     this.sfx('wavedone');
     // Makellos-Serie: Wellen ohne verlorenes Leben hintereinander bringen wachsenden Zusatzbonus (+10 % je Welle, höchstens +50 %)
@@ -11434,6 +11483,7 @@ class Game {
     c.restore();
 
     this.drawBossBar(c);
+    this.drawGoal(c);
     this.drawCountdown(c);
     this.drawStreak(c);
     if (this.banner && !this.demo && (this.state !== 'over' || (this.finale && $('endScreen').classList.contains('hidden'))) && !(this.paused && !this.storyHold && this.state === 'playing')) this.drawBanner(c);
@@ -11551,6 +11601,7 @@ class Game {
       this.label(c, 'Nochmal tippen zum Bauen', p.x, p.y, '#ffffff', 13 * ks);
     }
     this.drawBossBar(c, SW);
+    this.drawGoal(c, SW);
     this.drawCountdown(c, SH);
     this.drawStreak(c, SW);
     // große Pause-Schrift nur ohne offenes Menü (sonst scheint sie durchs Glas-Panel)
@@ -11683,6 +11734,33 @@ class Game {
     if (D) { const n = D.phases.length; c.fillStyle = 'rgba(255,255,255,0.85)'; for (let k = 1; k <= n; k++) c.fillRect(x + w * (1 - k / (n + 1)) - 1, y + 12, 2, 14); }
     c.textAlign = 'center';
   }
+  /** Bonusziel oben in der Mitte (unter der Boss-Leiste): Aufgabe, Fortschritt, Belohnung; nach Erfolg/Verfehlen kurz grün/rot, dann weg */
+  drawGoal(c, SW = W) {
+    this._goalVis = false;
+    const w = this.goalW, G = w && w.gl; if (!G || this.demo || this.state !== 'playing') return;
+    const age = G.st ? this.time - G.t : 0; if (G.st && age > 4) return;
+    this._goalVis = true;
+    const a = G.st ? clamp((4 - age) / 0.6, 0, 1) : 1, pop = G.st ? clamp(1 - age * 2.5, 0, 1) : clamp(1 - (this.time - G.t) * 2, 0, 1);
+    const boss = this.enemies.some(e => (e.boss || e.chief) && e.alive), lt = SW < 980 && document.getElementById('lexToast');
+    let y = boss ? 86 : 12; if (lt && lt.offsetHeight && lt.offsetLeft < SW / 2 + 200) y = Math.max(y, lt.offsetTop + lt.offsetHeight + 6);   // schmal: nicht unter dem Hinweis verschwinden
+    y = this._goalY = this._goalY == null || Math.abs(this._goalY - y) > 300 ? y : this._goalY + (y - this._goalY) * 0.15;   // weich nachrücken
+    const sc = clamp(SW / 1150, 0.74, 1) * (1 + pop * 0.12);
+    const col = G.st > 0 ? '#7ef0a0' : G.st < 0 ? '#ff8a7a' : '#ffc860';
+    const prog = G.d.n ? '  ' + Math.min(G.prog, G.n) + '/' + G.n : '';
+    const tail = G.st > 0 ? '✓ +' + G.reward : G.st < 0 ? '✗ verfehlt' : '+' + G.reward;
+    c.save(); c.globalAlpha = a; c.translate(SW / 2, y); c.scale(sc, sc); c.textBaseline = 'middle';
+    c.font = '800 13px system-ui, sans-serif'; const txt = G.d.icon + ' ' + this.goalText(G) + prog, tw = c.measureText(txt).width;
+    c.font = '900 13px system-ui, sans-serif'; const rw = c.measureText(tail).width;
+    c.font = '900 10px system-ui, sans-serif'; const lw = c.measureText('BONUSZIEL').width;
+    const wd = lw + tw + rw + 46, x0 = -wd / 2;
+    c.fillStyle = 'rgba(12,15,20,0.84)'; rr(c, x0, 0, wd, 28, 6); c.fill();
+    c.strokeStyle = col; c.globalAlpha = a * (G.st ? 0.9 : 0.55); c.lineWidth = 1.4; c.stroke(); c.globalAlpha = a;
+    if (G.d.n && !G.st) { c.fillStyle = 'rgba(255,200,96,0.22)'; rr(c, x0 + 2, 24, (wd - 4) * clamp(G.prog / G.n, 0, 1), 2.5, 1); c.fill(); }
+    c.textAlign = 'left'; c.fillStyle = col; c.fillText('BONUSZIEL', x0 + 10, 14.5);
+    c.font = '800 13px system-ui, sans-serif'; c.fillStyle = G.st < 0 ? '#c8b8b4' : '#eef2f6'; c.fillText(txt, x0 + 18 + lw, 14.5);
+    c.font = '900 13px system-ui, sans-serif'; c.fillStyle = col; c.textAlign = 'right'; c.fillText(tail, x0 + wd - 10, 14.5);
+    c.restore(); c.textAlign = 'center';
+  }
   drawCountdown(c, SH = H) {
     this._cdRect = null;
     if (this.nextWaveTimer === null || this.waveNumber >= this.totalWaves || this.demo) return;
@@ -11703,7 +11781,7 @@ class Game {
     const S = CONFIG.streaks, a = clamp(1 - (this.time - K.t - S.window) / 0.7, 0, 1); if (a <= 0) return;
     const pop = clamp(1 - (this.time - K.popT) * 3, 0, 1), col = S.tiers[K.tier - 1][3];
     const tst = document.getElementById('toast'), tOff = tst && tst.classList.contains('show') ? tst.offsetHeight + 18 : 0;   // Erfolgs-Hinweis oben nicht überdecken
-    const y = (this.enemies.some(e => e.boss && e.alive) ? 112 : 64) + tOff, sc = (1 + pop * pop * 0.7) * clamp(SW / 1150, 0.68, 1);
+    const y = (this.enemies.some(e => e.boss && e.alive) ? 112 : 64) + tOff + (this._goalVis ? 34 : 0), sc = (1 + pop * pop * 0.7) * clamp(SW / 1150, 0.68, 1);
     const SERIF = '"SGHead", "SGCond", system-ui, sans-serif';
     c.save(); c.globalAlpha = a; c.translate(SW / 2, y); c.scale(sc, sc);
     if (pop > 0) { const rg = c.createRadialGradient(0, 0, 4, 0, 0, 120); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = a * pop * 0.45; c.fillStyle = rg; c.fillRect(-140, -60, 280, 120); c.globalAlpha = a; }
@@ -20900,7 +20978,8 @@ const UI = {
       return `<span class="ch${e.boss ? ' boss' : ''}" title="${e.name}">${this.enemyImg(k)}<b>${c}</b>${e.flying ? '<i>✈</i>' : ''}</span>`; }).join('')
       + (() => {   // Eingänge der nächsten Welle: Durchbruch, alles durch einen Eingang, Stoßtrupps
         const E = g.map.entries || [], br = E.findIndex(e => e.late === n), P = g.gatePlan(n), EV = g.waveEvent(n);
-        const evs = EV ? `<span class="gt ev" title="${EV.desc}">${EV.icon} ${EV.name}</span>` : '';
+        const GL = g.waveGoal(n), evs = (EV ? `<span class="gt ev" title="${EV.desc}">${EV.icon} ${EV.name}</span>` : '')
+          + (GL ? `<span class="gt goal" title="Bonusziel: ${g.goalText(GL)} (+${GL.reward})">🎯 ${g.goalText(GL, true)}</span>` : '');
         return evs + (() => {
         if (br >= 0) return `<span class="gt warn" title="${E[br].side === 'I' ? 'Die Brut bricht durch den Boden' : 'Ein Flankentor bricht auf'}">⚠ ${E[br].side === 'I' ? 'Tunnel bricht auf' : 'Tor bricht auf'}</span>`;
         if (P && P.mode === 'focus') return `<span class="gt" title="Die ganze Welle kommt ${g.gateVia(P.gate)}">⇢ ${g.gateVia(P.gate).replace(/^durch(s| den) /, '')}</span>`;
