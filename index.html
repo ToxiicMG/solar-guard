@@ -6689,7 +6689,8 @@ const CONFIG = {
   startLives: 20,
   losR: 0.52,            // Schusslinie: Breite (in Feldern) um andere Türme, die Direktfeuer blockiert
   podium: { cost: 600, h: 0.34, range: 0.15 },
-  eclipse: { flares: 3, life: 9, radius: 3, dmg: 1.25 },   // Sonnenfinsternis (Wellen-Ereignis): Leuchtfackeln je Welle, Brenndauer s, Lichtkreis (Felder), Schaden im Licht
+  eclipse: { flares: 3, life: 9, radius: 3, dmg: 1.25 },
+  ion: { every: [1.5, 2.5], tower: 0.3, teslaTower: 0.5, warn: 0.85, radius: 1.05, dmg: 30, dmgW: 15, boss: 0.35, stun: 0.6, arcs: 6, arcK: 0.8 },   // Ionensturm (Wellen-Ereignis): Takt s, Anteil Turm-Einschläge (mit/ohne Blitzspule), Warnzeit, Radius (Felder), Schaden + je Welle, Faktor für Bosse, Lähmung s, Entladungs-Bögen der Blitzspule und ihr Schadensanteil   // Sonnenfinsternis (Wellen-Ereignis): Leuchtfackeln je Welle, Brenndauer s, Lichtkreis (Felder), Schaden im Licht
   beacon: { hp: 100, range: 1.15, dps: 3, heavy: 6, boss: 20, money: 40, perWave: 6 },   // Peilsender (Wellen-Ereignis): Leben, Angriffsradius (Felder), Schaden/s je Bestie (schwer, Boss), Belohnung
   weak: { first: 6, every: 10, jitter: 4, open: 3.2, dmg: 0.07, chief: 0.035, stun: 1.0 },   // Boss-Schwachstelle: erstes Mal nach first s, dann alle every…+jitter s für open s; Treffer = dmg·Leben (Endboss chief), Betäubung stun s   // Hochpodest: teuer, Turm darauf schießt über andere Türme hinweg, etwas mehr Reichweite
   sellRefund: 0.7,       // 70 % des investierten Geldes beim Verkauf
@@ -6947,7 +6948,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 1, items: [
+  news: { v: 2, items: [
+    { v: 2, icon: '⛈️', kind: 'Wellen-Ereignis', name: 'Ionensturm', text: 'Blitze schlagen ins Feld und lähmen Bestien. Ein Blitz in einen Turm gibt ihm gratis Volllast, Blitzspulen entladen ihn auf die Meute.' },
     { v: 1, icon: '🧱', kind: 'Falle', name: 'Sperrwall', text: 'Quer über den Weg legen: Bestien stauen sich davor und hacken sich durch. Perfekt für Kanone, Raketen und Stampfer.' },
     { v: 1, icon: '📣', kind: 'Bestie', name: 'Heulschlund', text: 'Sein Kriegsschrei treibt die Meute in der Nähe kurz an. Zuerst erledigen.' },
     { v: 1, icon: '🛡️', kind: 'Bestie', name: 'Rammschild', text: 'Eisenplatte vorn: Treffer von vorn prallen ab. Türme an Kurven und dahinter treffen voll.' },
@@ -7291,6 +7293,7 @@ const CONFIG = {
       { id: 'beacon', icon: '📡', name: 'Peilsender',   desc: 'Eine Peilkapsel landet am Weg. Bestien in ihrer Nähe zerlegen sie. Hält sie bis zum Ende der Welle, gibt es Nachschub: Geld und geladene Spezialwaffen.', beacon: true, fixed: true },
       { id: 'pods',   icon: '🥚', name: 'Brutkapseln',  desc: 'Kapseln stürzen vom Himmel und platzen mitten auf dem Weg auf: ein Teil der Welle landet weit vorne. +50 % Kopfgeld', pods: true, reward: 1.5, fixed: true },
       { id: 'eclipse', icon: '🌑', name: 'Sonnenfinsternis', desc: 'Der Mond schiebt sich vor die Sonne: Türme sehen 30 % weniger weit. Tippe auf den Weg für eine Leuchtfackel (3 je Welle): in ihrem Licht sehen die Türme voll, und Bestien nehmen 25 % mehr Schaden. +40 % Kopfgeld', range: 0.7, eclipse: true, reward: 1.4, fixed: true },
+      { id: 'ion',    icon: '⛈️', name: 'Ionensturm',   desc: 'Blitze schlagen ins Feld: Bestien unter dem Einschlag nehmen schweren Schaden und sind kurz gelähmt. Ein Blitz in einen Turm gibt ihm gratis Volllast, Blitzspulen ziehen Blitze an und entladen sie auf Bestien in Reichweite. Der Sturm stört die Zielerfassung: Türme sehen 15 % weniger weit. +30 % Kopfgeld', range: 0.85, ion: true, reward: 1.3 },
       { id: 'frenzy', icon: '💢', name: 'Raserei',      desc: 'Angeschlagene Bestien drehen durch: unter halbem Leben 45 % schneller. Schwere Treffer lohnen sich. +35 % Kopfgeld', frenzy: 1.45, reward: 1.35 },
     ],
   },
@@ -8408,6 +8411,7 @@ const SFX = {
         case 'ev_beacon': [0, 0.16, 0.32].forEach((d, i) => this.tone('square', 1180 - i * 120, 1180 - i * 120, 0.07, 0.025, D + d)); this.tone('sine', 220, 220, 0.6, 0.03, D + 0.5); break;   // Funkpiepen
         case 'ev_pods': this.tone('sine', 1900, 280, 1.15, 0.035, D); this.tone('sine', 1500, 230, 1.15, 0.02, D + 0.15); s2('boomLow1', 0.3, 0.8, 1.15); break;   // Pfeifen, dann Einschlag
         case 'ev_eclipse': this.tone('sine', 150, 52, 2.4, 0.09, D); this.tone('triangle', 75, 38, 2.8, 0.05, D + 0.25); this.burst(2.2, 0.03, 220, 120, 'lowpass', D + 0.3); break;   // Licht erlischt: tiefes Absinken
+        case 'ev_ion': this.burst(0.12, 0.2, 7000, 2000, 'highpass', D); s2('rumble2', 0.28, 0.7, 0.1); this.burst(2.8, 0.2, 420, 35, 'lowpass', D + 0.1); this.tone('sine', 52, 30, 2.4, 0.1, D + 0.15); this.burst(0.07, 0.1, 6000, 3000, 'highpass', D + 0.6); this.burst(0.07, 0.08, 6000, 3000, 'highpass', D + 0.75); break;   // Donnerschlag, dann Grollen und Knistern
         case 'ev_frenzy': this.burst(0.55, 0.12, 280, 900, 'bandpass', D); this.tone('sawtooth', 92, 68, 0.7, 0.06, D); s2('crunch3', 0.12, 0.6, 0.1); break;   // Fauchen
       }
       return true;
@@ -8504,6 +8508,7 @@ const SFX = {
         case 'mirror': if (this.gate(name, 300)) { this.tone('sine', 2600, 2350, 0.35, 0.045); this.tone('triangle', 3900, 3700, 0.22, 0.025, 0.012); this.tone('sine', 1300, 1250, 0.4, 0.03, 0.02); } break;   // Spiegelpanzer: gläsernes Klingen
         case 'gulp': if (this.gate(name, 220)) { this.tone('sine', 180, 60, 0.22, 0.1); this.burst(0.2, 0.1, 500, 120, 'lowpass'); this.tone('sine', 90, 50, 0.18, 0.08, 0.12); } break;   // Schlucken
         case 'hatch': if (this.gate(name, 150)) { this.tone('sine', 320, 95, 0.14, 0.07); this.burst(0.18, 0.12, 1600, 300, 'lowpass'); this.tone('triangle', 900, 1400, 0.06, 0.02, 0.05); } break;   // Platzen, dann kurzes Fiepen
+        case 'ion': if (this.gate(name, 160)) { this.burst(0.08, 0.3, 9000, 2400, 'highpass'); this.burst(0.22, 0.24, 3000, 500, 'lowpass', 0.015); this.burst(1.7, 0.22, 380, 38, 'lowpass', 0.1); this.tone('sine', 58, 30, 1.3, 0.12, 0.08); } break;   // Einschlag: scharfer Knall, dann Grollen
         case 'thunder': this.burst(0.35, 0.22, 2600, 400, 'lowpass', 0.5); this.burst(3.2, 0.3, 420, 40, 'lowpass', 0.6); this.tone('sine', 48, 28, 2.4, 0.14, 0.65); break;
         case 'emp': this.tone('sawtooth', 1800, 60, 0.6, 0.08); this.tone('square', 90, 40, 0.5, 0.1); this.burst(0.5, 0.2, 6000, 500, 'highpass'); this.burst(0.8, 0.15, 900, 100, 'lowpass', 0.05); break;
         case 'jet': this.burst(2.2, 0.16, 300, 2400, 'bandpass'); this.burst(1.6, 0.12, 2600, 400, 'bandpass', 0.7); break;
@@ -10388,6 +10393,8 @@ const ACHIEVEMENTS = [
   { id: 'beacon2',   icon: '📡', name: 'Funkdisziplin',        desc: 'Halte in einem Spiel zwei Peilsender bis zum Ende ihrer Welle.', test: (p, g) => !!g && (g.stats.beacons || 0) >= 2 },
   { id: 'weak3',     icon: '🎯', name: 'Präzisionsarbeit',     desc: 'Triff in einem Spiel dreimal die Schwachstelle eines Bosses.', test: (p, g) => !!g && (g.stats.weak || 0) >= 3 },
   { id: 'combos',    icon: '🔗', name: 'Kombinierer',          desc: 'Löse in einem Spiel vier verschiedene Turm-Kombos aus.', test: (p, g) => !!g && Object.keys(g.stats.cmb || {}).length >= 4 },
+  { id: 'ion20',     icon: '⛈️', name: 'Blitzableiter',        desc: 'Erlege in einem Spiel 20 Bestien mit Blitzen aus dem Ionensturm.', test: (p, g) => !!g && (g.stats.ionKills || 0) >= 20 },
+  { id: 'barjam',    icon: '🧱', name: 'Stau vor dem Wall',    desc: 'Halte mit einem Sperrwall zehn Bestien gleichzeitig auf.', test: (p, g) => !!g && !!g.stats.barJam },
   { id: 'flare15',   icon: '🔥', name: 'Leuchtfeuer',          desc: 'Erlege in einem Spiel 15 Bestien im Licht deiner Leuchtfackeln.', test: (p, g) => !!g && (g.stats.litKills || 0) >= 15 },
   { id: 'shatter',   icon: '🪞', name: 'Scherbenhaufen',       desc: 'Erlege in einem Spiel drei Spiegelkäfer, während ihr Spiegel nach einem Stampfer-Stoß gesprungen ist.', test: (p, g) => !!g && (g.stats.shatter || 0) >= 3 },
   { id: 'feast',     icon: '🥩', name: 'Schlachtfest',         desc: 'Erlege einen vollgefressenen Aasschlinger.', test: (p, g) => !!g && !!g.stats.fatKill },
@@ -10812,7 +10819,7 @@ class Game {
     this.speed = 1; this.paused = false; this.state = 'playing'; this.time = 0; this.flash = 0; this.banner = null; this.shake = 0;
     this.demo = false; this.coins = [];
     this.flares = []; this.flaresLeft = 0; this._litOn = false;
-    this.hero = null; this.heroSel = false; this.goalW = null; this._goalVis = false; this.hardNext = false; this.curses = []; this.sw = 0; this.swT = -9;  document.body.classList.remove('bossbar'); this.beacon = null; this.drops = []; this.dropAt = 0; this.pods = []; this.meteors = []; this.metT = 2;
+    this.hero = null; this.heroSel = false; this.goalW = null; this._goalVis = false; this.hardNext = false; this.curses = []; this.sw = 0; this.swT = -9;  document.body.classList.remove('bossbar'); this.beacon = null; this.drops = []; this.dropAt = 0; this.pods = []; this.meteors = []; this.metT = 2; this.ions = []; this.ionT = 1.5;
     if (opts.curses && opts.curses.length && levelIndex === null && !this.daily && !opts.demo) {   // Freies Spiel: freiwillige Flüche von Anfang an (mehr Punkte)
       this.curses = opts.curses.filter(id => CONFIG.curses.list.some(c => c.id === id)); for (const c of this.curses) Lexicon.mark('curse:' + c);
       const na = this.curseN('air'); if (na) this.waveOpts = Object.assign({}, this.waveOpts || {}, { airMul: ((this.waveOpts || {}).airMul || 1) * 1.5 ** na });
@@ -11019,6 +11026,47 @@ class Game {
       this.explosion(m.x, m.y, R, false); this.particles.fire(m.x, m.y, R * 0.7, 8); this.addScorch(m.x, m.y, R * 0.55, 0.7, 35); this.shakeIt(3.5);
     }
     if (M.some(m => m.hit)) this.meteors = M.filter(m => !m.hit);
+  }
+  /** Ionensturm: im Takt schlägt ein Blitz ein, meist knapp vor eine Bestie (flackernder Warnkreis vorher), sonst in einen Turm:
+      der bekommt gratis Volllast; Blitzspulen ziehen Blitze an und entladen den Einschlag als Bögen auf Bestien in Reichweite */
+  updateIon(dt) {
+    const B = this.ions || (this.ions = []), I = CONFIG.ion;
+    if (this.evNow && this.evNow.ion && this.state === 'playing' && !this.demo && (this.ionT -= dt) <= 0) {
+      this.ionT = I.every[0] + Math.random() * (I.every[1] - I.every[0]);
+      const en = this.enemies.filter(e => e.alive && !(e.dug > 0)), tw = this.towers.filter(t => t.cfg.kind !== 'wall' && t.cfg.kind !== 'buff' && !(t.upT > 0)), ts = tw.filter(t => t.type === 'tesla');
+      let b = null;
+      if (tw.length && (Math.random() < (ts.length ? I.teslaTower : I.tower) || !en.length)) { const L = ts.length && Math.random() < 0.75 ? ts : tw, t = L[Math.floor(Math.random() * L.length)]; b = { x: t.x, y: t.y, tw: t }; }
+      else if (en.length) { const e = en[Math.floor(Math.random() * en.length)], v = e.speed * T * 0.75; b = { x: e.x + Math.cos(e.angle || 0) * v, y: e.y + Math.sin(e.angle || 0) * v }; }
+      if (b) { if (!b.tw) { b.x = clamp(b.x, T * 0.5, W - T * 0.5); b.y = clamp(b.y, T * 0.5, H - T * 0.5); } Object.assign(b, { t: 0, dur: I.warn, seed: Math.random() * 1000, hit: false }); B.push(b); }
+    }
+    for (const b of B) {
+      b.t += dt;
+      if (!b.hit && b.t < b.dur && (b.rT = (b.rT || 0) - dt) <= 0) { b.rT = 0.26; this.particles.ring(b.x, b.y, T * (b.tw ? 0.75 : I.radius * (0.55 + 0.45 * b.t / b.dur)), '#9fc8ff', 0.3); }   // Warnkreis pulsiert
+      if (b.t < b.dur || b.hit) continue;
+      b.hit = true; const dmg = I.dmg + this.waveNumber * I.dmgW, R = T * I.radius; let kills = 0;
+      const hitE = (e, k) => { e.takeDamage(dmg * k * (e.boss || e.chief ? I.boss : 1), false, null, this); if (e.alive) e.stunT = Math.max(e.stunT || 0, I.stun * k); else kills++; };
+      this.dmgSrc = 'ion';
+      const t = b.tw && this.towers.includes(b.tw) ? b.tw : null;
+      if (!t) for (const e of this.enemies) if (e.alive && !(e.dug > 0) && dist2(e.x, e.y, b.x, b.y) < (R + e.radius * 0.4) ** 2) hitE(e, 1);
+      if (t) {
+        t.ovT = Math.max(t.ovT || 0, CONFIG.over.dur); t.hotT = 0; t.ovFree = true; t.flash = 0.3;
+        this.particles.ring(t.x, t.y, T * 0.9, '#9fd8ff', 0.4); this.floatText(t.x, t.y - 44, '⚡ Aufgeladen!', '#9fd8ff', 13);
+        if (t.type === 'tesla') {   // Blitzspule: der Einschlag springt als Bögen auf die nächsten Bestien in Reichweite über
+          const top = { x: t.x, y: t.y, z: T * (0.98 + t.level * 0.13) + (t.liftPx || 0) }, rr = t.range * 1.2;
+          const near = this.enemies.filter(e => e.alive && !(e.dug > 0) && dist2(e.x, e.y, t.x, t.y) < rr * rr).sort((p, q) => dist2(p.x, p.y, t.x, t.y) - dist2(q.x, q.y, t.x, t.y)).slice(0, I.arcs);
+          for (const e of near) { this.zaps.push({ kind: 'chain', pts: [top, { x: e.x, y: e.y, z: enemyZ(e) }], life: 0.4, max: 0.4, seed: Math.random() * 1000 });
+            this.particles.burst(e.x, e.y, { count: 5, colors: ['#ffffff', '#d9c2ff', '#9fc8ff'], speed: 110, life: 0.3, size: 1.8, type: 'spark', z: enemyZ(e) }); hitE(e, I.arcK); }
+          if (near.length) { this.floatText(t.x, t.y - 62, '⚡ Entladung ×' + near.length, '#d9c2ff', 14); this.sfx('tesla', t.x); }
+        }
+      }
+      this.dmgSrc = null;
+      if (kills && !this.selftest) { const k0 = this.stats.ionKills || 0; this.stats.ionKills = k0 + kills; if (k0 < 20 && k0 + kills >= 20) Meta.check(this); }
+      this.particles.flash(b.x, b.y, T * 1.7, '#cfe4ff', 0.22);
+      this.particles.burst(b.x, b.y, { count: 16, colors: ['#ffffff', '#cfe4ff', '#8ab8ff'], speed: 230, life: 0.35, size: 2, type: 'spark' });
+      if (!t) { this.particles.ring(b.x, b.y, R, '#9fc8ff', 0.35); this.addScorch(b.x, b.y, R * 0.5, 0.6, 30); this.particles.smoke(b.x, b.y, 6, 0.5, 4, '#5a6070'); }
+      this.shakeIt(t ? 1.6 : 2.4); this.sfx('ion', b.x);
+    }
+    if (B.some(b => b.hit && b.t > b.dur + 0.5)) this.ions = B.filter(b => !(b.hit && b.t > b.dur + 0.5));
   }
   /** Peilsender: landet auf einem freien Feld direkt am Weg, etwa in der Mitte der Strecke */
   spawnBeacon(w) {
@@ -11434,6 +11482,9 @@ class Game {
   /** Sperrwall: hält Bodenbestien auf, die sich durchhacken (Schaden sammelt Enemy.update in tr.dmg); bricht er, fliegen Trümmer */
   updateBarricade(tr, dt) {
     if (tr.hitT > 0) tr.hitT -= dt;
+    if (tr.dmg > 0 && !this.demo && !this.selftest && !this.stats.barJam && (tr.jamCk = (tr.jamCk || 0) - dt) <= 0) { tr.jamCk = 0.5;   // Erfolg „Stau vor dem Wall“: 10 Bestien gleichzeitig aufgehalten
+      const n = this.enemies.filter(e => e.alive && e.barT > 0 && dist2(e.x, e.y, tr.x, tr.y) < (T * 2.2) ** 2).length;
+      if (n >= 10) { this.stats.barJam = 1; this.floatText(tr.x, tr.y - 40, '🧱 Stau vor dem Wall!', '#ffcf7a', 15); Meta.check(this); } }
     if (tr.dmg > 0) { tr.hp -= tr.dmg; tr.dmg = 0; tr.hitT = 0.12;
       if (!(tr.chipT > this.time)) { tr.chipT = this.time + 0.22; this.particles.burst(tr.x + (Math.random() - 0.5) * T * 0.6, tr.y + (Math.random() - 0.5) * T * 0.3, { count: 3, colors: ['#8a8278', '#5a544c', '#ffcf7a'], speed: 110, life: 0.4, size: 2.2, type: 'debris', gravity: 300, drag: 1.5, z: T * 0.3 }); this.sfx('plate'); } }
     if (tr.hp <= 0) { tr.dead = true;
@@ -11639,6 +11690,7 @@ class Game {
     } else this.sfx(w.hasBoss ? 'boss' : 'wave');
     if (w.ev && !this.demo && !this.selftest) this.sfx('ev_' + w.ev.id);
     if (w.ev && w.ev.beacon && !this.map.open && !this.demo && !this.beacon) this.spawnBeacon(w);
+    if (w.ev && w.ev.ion && !this.demo && !this.selftest) Lexicon.hint('ion', '⛈️', 'Ionensturm', 'Blitze schlagen ins Feld und lähmen Bestien. Trifft ein Blitz einen Turm, läuft er gratis auf Volllast. Blitzspulen ziehen Blitze an und entladen sie auf Bestien in der Nähe.');
     if (w.ev && w.ev.eclipse && !this.demo) { this.flaresLeft = CONFIG.eclipse.flares;
       if (!this.selftest) Lexicon.hint('eclipse', '🌑', 'Sonnenfinsternis', 'Tippe auf den Weg, um eine Leuchtfackel abzufeuern. In ihrem Licht sehen die Türme wieder voll, und Bestien nehmen 25 % mehr Schaden. Drei Fackeln pro Welle, also dorthin, wo es eng wird.'); }
     if (w.hasBoss) this.shakeIt(4);
@@ -12080,7 +12132,7 @@ class Game {
     if (this.zaps.length) this.zaps = this.zaps.filter(z => z.life > 0);
     this.particles.update(dt);
     this.updateDrops(dt); this.updateBeacon(dt); this.updateFlares(dt);
-    this.updateMeteors(dt); this.updatePods(dt);
+    this.updateMeteors(dt); this.updatePods(dt); this.updateIon(dt);
     for (const tx of this.texts) { tx.life -= dt; tx.y -= 24 * dt; }
     this.texts = this.texts.filter(t => t.life > 0);
     if (this.banner) { this.banner.life -= dt; if (this.banner.life <= 0) this.banner = null; }
@@ -15096,6 +15148,39 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     line(S.pts, 0.038, 1); for (const b of S.br) line(b, 0.018, 0.6);
     this.addGlow(S.x, S.y + 0.25, S.z, 2.6, 0.65, 0.75, 1, 0.9 * k); this.addGlow(S.x, S.y + 0.1, S.z, 1.0, 1, 1, 1, k);
     this.light(S.x, S.y + 1.2, S.z, '#b8ccff', 45 * k, 0);
+  },
+  /** Ionensturm: flackernder Warnkreis am Boden, kurz vorher tastende Vorentladungen; dann zackiger Kanal aus den Wolken
+      bis zum Boden oder in die Turmspitze, mit Verästelungen, grellem Licht und Nachglühen */
+  drawIon(game, zap) {
+    for (const b of game.ions) {
+      const x = this.X(b.x), z = this.Z(b.y), g0 = this.groundH ? this.groundH(x, z) : 0, tw = b.tw, yT = tw ? g0 + 0.98 + tw.level * 0.13 + (tw.liftPx || 0) / T : g0 + 0.05;
+      if (!b.hit) {
+        const k = clamp(b.t / b.dur, 0, 1), fl = 0.65 + 0.35 * Math.sin(this.time * 31 + b.seed) * Math.sin(this.time * 13);
+        this.addGlow(x, g0 + 0.06, z, (tw ? 1.3 : 1.3 + 1.3 * k), 0.55, 0.75, 1, (0.2 + 0.55 * k) * fl);
+        if (tw) this.addGlow(x, yT, z, 0.5 + 0.6 * k, 0.75, 0.85, 1, (0.25 + 0.6 * k) * fl);
+        if (k > 0.45) {   // Vorentladung: dünner Faden tastet sich von oben herunter
+          const rnd = seededRandom(((b.seed | 0) + Math.floor(this.time * 24)) >>> 0), q = (k - 0.45) / 0.55, top = yT + 9, N = 10;
+          let px = x + 1.0, py = top, pz = z - 1.4;
+          for (let i = 1; i <= N * q; i++) { const t = i / N, nx = x + 1.0 * (1 - t) + (rnd() - 0.5) * 0.6, ny = top + (yT - top) * t, nz = z - 1.4 * (1 - t) + (rnd() - 0.5) * 0.45;
+            zap(px, py, pz, nx, ny, nz, 0.06, 0.25 * q, 0.35 * q, 0.75 * q); zap(px, py, pz, nx, ny, nz, 0.02, 0.9 * q, 1.0 * q, 1.6 * q); px = nx; py = ny; pz = nz; }
+        }
+        continue;
+      }
+      const a = b.t - b.dur; if (a > 0.5) continue;
+      const fade = 1 - a / 0.5, k = (a < 0.07 ? 1 : fade * (Math.sin(a * 70) > -0.3 ? 1 : 0.35)) * (Settings.get('flash') ? 1 : 0.6);
+      const rnd = seededRandom(((b.seed | 0) + Math.floor(a * 14)) >>> 0), top = yT + 16, N = 16, pts = [];
+      for (let i = 0; i <= N; i++) { const t = i / N, j = i === 0 || i === N ? 0 : 0.55 * Math.sin(t * Math.PI) + 0.1;
+        pts.push([x + 1.6 * (1 - t) + (rnd() - 0.5) * j, top + (yT - top) * t, z - 2.2 * (1 - t) + (rnd() - 0.5) * j * 0.7]); }
+      const line = (P, w, f) => { for (let i = 0; i < P.length - 1; i++) { const p = P[i], q = P[i + 1];
+        zap(p[0], p[1], p[2], q[0], q[1], q[2], w * 3.4, 0.3 * k * f, 0.42 * k * f, 1.2 * k * f); zap(p[0], p[1], p[2], q[0], q[1], q[2], w, 1.9 * k * f, 2.0 * k * f, 2.5 * k * f); } };
+      line(pts, 0.045, 1);
+      for (let n = 0; n < 3; n++) { const s = pts[4 + Math.floor(rnd() * 9)], br = [s.slice()], dx = (rnd() - 0.5) * 2.2, L = 1.6 + rnd() * 2.6;
+        for (let i = 1; i <= 5; i++) { const q = br[i - 1]; br.push([q[0] + dx / 5 + (rnd() - 0.5) * 0.3, q[1] - L / 5, q[2] + (rnd() - 0.5) * 0.25]); }
+        line(br, 0.02, 0.55); }
+      this.addGlow(x, yT + 0.1, z, 2.8, 0.7, 0.8, 1, 0.85 * k); this.addGlow(x, yT, z, 1.0, 1, 1, 1, k);
+      this.addGlow(x, g0 + 0.05, z, 2.2 + a * 3, 0.55, 0.7, 1, 0.35 * fade);
+      if (a < 0.3) this.light(x, yT + 1.4, z, '#c4d6ff', 70 * k, 0, 10);
+    }
   },
   clearWorld() {
     this.strike = null; this.searchL = [];
@@ -18843,6 +18928,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       hunt:  { sun: '#ffa040', fog: '#5a3010', m: 0.35, sh: [1.0, 0.72, 0.5], hi: [1.22, 0.92, 0.6], sat: 1.1 },
       meteor: { sun: '#ff7a30', sky: '#8a3a14', gnd: '#2a0e06', fog: '#3a1608', m: 0.45, sh: [1.0, 0.62, 0.48], hi: [1.2, 0.85, 0.6], sat: 1.05 },
       ambush: { sun: '#e0b884', fog: '#4a3a28', m: 0.35, sh: [0.95, 0.84, 0.7], hi: [1.12, 1.0, 0.82], sat: 0.85 },
+      ion:    { sun: '#a8c0ff', sky: '#33416e', gnd: '#08090f', fog: '#0e1326', m: 0.7, sh: [0.6, 0.7, 1.05], hi: [0.88, 0.95, 1.18], sat: 0.66, dim: 0.45, hdim: 0.35 },
       frenzy: { sun: '#ff5a3a', sky: '#8a2a1a', fog: '#3a0c08', m: 0.35, sh: [1.0, 0.68, 0.62], hi: [1.2, 0.86, 0.78], sat: 1.12 },
       eclipse: { sun: '#3a4466', sky: '#1c2438', gnd: '#060608', fog: '#05070c', m: 0.8, sh: [0.5, 0.56, 0.82], hi: [0.86, 0.88, 1.02], sat: 0.62, dim: 0.72, hdim: 0.55 },
       beacon: { sun: '#b8e4ff', fog: '#1a2a34', m: 0.3, sh: [0.86, 0.95, 1.05], hi: [1.0, 1.05, 1.12], sat: 0.95 },
@@ -20423,6 +20509,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       fx.zaps.setMatrixAt(nz, dummy.matrix); fx.zaps.setColorAt(nz, col.setRGB(r, g, b)); nz++;
     };
     if (this.strike) this.drawStrike(zap, dt);
+    if (game.ions && game.ions.length) this.drawIon(game, zap);
     for (const zp of game.zaps) {
       const k = clamp(zp.life / zp.max, 0, 1);
       if (zp.kind === 'chain') {
@@ -22460,6 +22547,7 @@ const UI = {
     }
     if (key === 'barrel') return { name: 'Sprengfässer', sub: 'Am Weg', em: '🛢️', color: '#ff6a3a' };
     if (key === 'meteor') return { name: 'Glutregen', sub: 'Wellen-Ereignis', em: '☄️', color: '#ff8a3a' };
+    if (key === 'ion') return { name: 'Ionensturm', sub: 'Wellen-Ereignis', em: '⛈️', color: '#9fc8ff' };
     if (key === 'chain') return { name: 'Kettenreaktion', sub: 'Reliquie', em: '⛓️', color: '#ff9a3a' };
     const S = SPC[key.slice(3)];
     if (S) return { name: S.name, sub: S.trap ? 'Falle' : 'Spezialwaffe', em: S.icon, color: S.color };
