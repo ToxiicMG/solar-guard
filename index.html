@@ -178,6 +178,7 @@
   #wavePrev .ch.boss{background:rgba(220,40,50,.35);box-shadow:inset 0 0 0 1px rgba(255,90,90,.6)}
   #wavePrev .ch img{width:24px;height:24px}
   #wavePrev .gt{padding:2px 7px;border-radius:8px;background:rgba(255,140,60,.14);border:1px solid rgba(255,150,80,.35);color:#ffb27a;font-weight:800;white-space:nowrap}
+  #wavePrev .gt.ev{background:rgba(150,30,60,.28);border-color:rgba(255,80,110,.55);color:#ffc0cc}
   #wavePrev .gt.warn{background:rgba(255,70,40,.22);border-color:rgba(255,90,60,.6);color:#ffd0b8}
   #wavePrev .ch em{width:12px;height:12px;border-radius:50%;display:inline-block;margin:0 2px}
   #wavePrev .ch b{color:#fff;font-size:12px}
@@ -7147,6 +7148,32 @@ const CONFIG = {
   /* Reliquien: nach jeder 5. Welle eine von drei wählen. cfg wirkt auf die Turmwerte (all = alle Türme, tower = einzelne, add = plus, up = Verbesserungen billiger) */
   /** Goldträger: ab Welle 3 trägt eine Bestie je Welle Beute – zäher und schneller, beim Abschuss ein Vielfaches ihres Kopfgelds */
   goldCarrier: { from: 3, hp: 2.0, speed: 1.12, mul: 3, min: 10 },
+  /* Elite-Bestien: ab Welle from bekommen pro Welle mit Wahrscheinlichkeit chance ein bis zwei normale Bestien eine Eigenschaft
+     (leuchtende Aura in ihrer Farbe, dreifaches Kopfgeld). hp/spd = Faktor, armor = Panzerung extra, regen = Anteil LP pro Sekunde
+     ohne Treffer, brood = Brütlinge beim Tod */
+  elite: {
+    from: 4, chance: 0.6, reward: 3,
+    kinds: {
+      armored: { icon: '🛡️', name: 'Gepanzert', color: [0.45, 0.7, 1.0], hp: 1.5, armor: 4 },
+      rage:    { icon: '💢', name: 'Rasend',    color: [1.0, 0.3, 0.1], hp: 1.4, spd: 1.35 },
+      regen:   { icon: '🧬', name: 'Zählebig',  color: [0.3, 1.0, 0.45], hp: 1.7, regen: 0.06 },
+      brood:   { icon: '🥚', name: 'Brütend',   color: [0.85, 0.4, 1.0], hp: 1.5, brood: 4, from: 8 },
+    },
+  },
+  /* Versorgungsabwurf: ab Welle from mit Wahrscheinlichkeit chance pro Welle schlägt eine Kapsel neben dem Weg ein. Antippen öffnet sie
+     (Geld, Spezialwaffen sofort bereit oder Leben), nach life Sekunden sprengt sie sich selbst. */
+  drop: { from: 3, chance: 0.4, life: 14, money: [30, 8] },
+  /* Wellen-Ereignisse: ab Welle from etwa jede every-te Welle eine angesagte Sonderwelle (nie Boss-, Endboss- oder Durchbruchwelle).
+     spd = Tempo, reward = Kopfgeld, range = Reichweite der Türme, armor = Panzerung extra (+1 je 12 Wellen), fast = Kriecher werden zu Hetzern */
+  waveEvents: {
+    from: 5, every: 6,
+    list: [
+      { id: 'blood', icon: '🩸', name: 'Blutmond',      desc: 'Bestien 20 % schneller, doppeltes Kopfgeld', spd: 1.2, reward: 2 },
+      { id: 'fog',   icon: '🌫️', name: 'Nebelbank',     desc: 'Türme sehen 20 % weniger weit, +50 % Kopfgeld', range: 0.8, reward: 1.5 },
+      { id: 'hunt',  icon: '🐺', name: 'Hetzjagd',      desc: 'Statt Kriechern kommen flinke Hetzer, +30 % Kopfgeld', fast: true, reward: 1.3 },
+      { id: 'iron',  icon: '⛓️', name: 'Eiserne Front', desc: 'Alle Bestien gepanzert und 15 % langsamer, +60 % Kopfgeld', armor: 2, spd: 0.85, reward: 1.6 },
+    ],
+  },
   quests: {
     reward: 1, bonus: 1,
     list: [
@@ -8641,6 +8668,11 @@ class Enemy {
   get hidden() { return (!!this.cfg.stealth || !!this.cloaked) && !(this.revealT > 0); }
   /** Zum Endboss machen (letzte Welle eines Kapitels) */
   /** Goldträger: zäher, schneller, glänzt golden */
+  makeElite(k) {
+    const D = CONFIG.elite.kinds[k]; if (!D) return; this.elite = k;
+    this.maxHp = Math.round(this.maxHp * D.hp); this.hp = this.hpShown = this.maxHp; this.speed *= D.spd || 1; this.armor += D.armor || 0;
+    this.reward = Math.round(this.reward * CONFIG.elite.reward); this.regT = 0;
+  }
   makeGold() { const G = CONFIG.goldCarrier; this.gold = true; this.maxHp = Math.round(this.maxHp * G.hp); this.hp = this.hpShown = this.maxHp; this.speed *= G.speed; }
   makeChief(def) {
     this.chief = def; this.cphase = 0; this.cact = [];
@@ -8758,6 +8790,7 @@ class Enemy {
     if (this.flashCd > 0) this.flashCd -= dt;
     if (this.pingCd > 0) this.pingCd -= dt;
     if (this.bloodCd > 0) this.bloodCd -= dt;
+    if (this.elite === 'regen' && this.hp < this.maxHp && (this.regT = (this.regT || 0) + dt) > 1.2) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * CONFIG.elite.kinds.regen.regen * dt);   // Zählebig: heilt, wenn eine Weile kein Treffer kommt
     if (this.maxShield) { this.shieldT += dt; if (this.shieldT > 2 && this.shield < this.maxShield) this.shield = Math.min(this.maxShield, this.shield + this.maxShield * 0.3 * dt); }
     this.hpShown += (this.hp - this.hpShown) * Math.min(1, dt * 3);
     this.phase += dt * 6;
@@ -8828,6 +8861,7 @@ class Enemy {
     if (!this.alive) return 0;
     if (this.invulnT > 0) return 0;   // Endboss wechselt gerade die Phase
     if (this.cfg.stealth || this.cloaked) this.revealT = Math.max(this.revealT || 0, 1.2);   // getroffen = aufgedeckt
+    this.regT = 0;
     if (MODS.bossDmg && source && (this.boss || this.chief)) amount *= 1 + MODS.bossDmg;   // Forschung „Bossjäger“
     let dmg = amount;
     if (!ignoreArmor && this.armor > 0) {
@@ -9215,7 +9249,7 @@ class Tower {
   get specDef() { return this.spec && CONFIG.specs[this.type] ? CONFIG.specs[this.type].find(x => x.id === this.spec) : null; }
   get specCost() { const L = this.cfg.levels; return Math.round(L[L.length - 1].cost * CONFIG.specCost * (1 + (MODS.specCost || 0)) / 5) * 5; }
   get canSpec() { return !this.spec && !(this.upT > 0) && this.level === this.maxLevel && !!CONFIG.specs[this.type]; }
-  get range() { return this.stats.range * T * (this.cfg.kind === 'buff' ? 1 : (this.rngMul || 1)) * (this.podium ? 1 + CONFIG.podium.range + (MODS.podRange || 0) : 1); }
+  get range() { return this.stats.range * T * (this.cfg.kind === 'buff' ? 1 : (this.rngMul || 1) * (game && game.evRange || 1)) * (this.podium ? 1 + CONFIG.podium.range + (MODS.podRange || 0) : 1); }
   /** Podium möglich: nur für schießende Türme (keine Wand, kein Verstärker, kein Frostfeld, kein Stampfer) */
   /** Höhe des Podiums in Pixeln (für Anzeigen über dem Turm) */
   get liftPx() { return this.podium ? CONFIG.podium.h * T : 0; }
@@ -10378,7 +10412,7 @@ class Game {
     this.selectedTower = null; this.placingType = null; this.hoverCell = null; this.pendingCell = null; this.hoverTower = null;
     this.speed = 1; this.paused = false; this.state = 'playing'; this.time = 0; this.flash = 0; this.banner = null; this.shake = 0;
     this.demo = false; this.coins = [];
-    this.hero = null; this.heroSel = false; this.sw = 0; this.swT = -9;
+    this.hero = null; this.heroSel = false; this.sw = 0; this.swT = -9; this.drops = []; this.dropAt = 0;
     this.spCd = {}; this.nukes = []; this.strikes = []; this.traps = []; this.scorches = []; this.aimNuke = false; this.nukeTarget = null; this.hoverPt = null;   // aimNuke = Schlüssel der Spezialwaffe beim Zielen
     const rnd = seededRandom(hashStr(this.mapDef.id) + 3);
     this.clouds = Array.from({ length: 4 }, (_, i) => ({ x: rnd() * W * 1.4 - W * 0.2, y: rnd() * H, s: 1.2 + rnd() * 1.2, v: 6 + rnd() * 6 }));
@@ -10409,6 +10443,49 @@ class Game {
     if (k === 3) return { mode: 'pack', pack: 5 + (n % 3) };
     if (k === 4 && n > 6) return { mode: 'focus', gate: open[(Math.floor((n + h) / 5) + 1) % open.length] };
     return { mode: 'mix' };
+  }
+  /** Versorgungskapsel abwerfen: auf ein freies Feld nahe am Weg (kein Turm, keine Falle) */
+  spawnDrop() {
+    const M = this.map, cand = [];
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (M.cells[r][c] === 'build' && !this.towerAt(c, r) && !this.trapAt(c, r) && !this.drops.some(d => d.c === c && d.r === r)) cand.push([c, r]);
+    if (!cand.length) return;
+    const [c, r] = cand[Math.floor(Math.random() * cand.length)];
+    this.drops.push({ c, r, x: (c + 0.5) * T, y: (r + 0.5) * T, t: 0, life: CONFIG.drop.life, ph: Math.random() * TAU });
+  }
+  updateDrops(dt) {
+    if (this.dropAt && this.time >= this.dropAt) { this.dropAt = 0; if (this.state === 'playing') this.spawnDrop(); }
+    for (const d of this.drops) {
+      if (d.t < 1) { d.t = Math.min(1, d.t + dt / 0.9); if (d.t >= 1) {   // Einschlag
+        this.particles.burst(d.x, d.y, { count: 22, colors: ['#8a7a68', '#5a4e42', '#ffb347'], speed: 170, life: 0.7, size: 3.5, type: 'debris', gravity: 260, drag: 1.4 });
+        this.particles.flash(d.x, d.y, T * 1.2, '#ffc070', 0.3); this.addScorch(d.x, d.y, T * 0.55, 0.4, 25); this.shakeIt(2.5); this.sfx('explode');
+        this.floatText(d.x, d.y - 30, '📦 Versorgung! Antippen', '#ffd27a', 15);
+        if (!this.selftest) Lexicon.hint('drop', '📦', 'Versorgungsabwurf', 'Ab und zu schlägt eine Kapsel neben dem Weg ein. Tippe sie an, bevor sie sich selbst sprengt: Geld, sofort geladene Spezialwaffen oder Leben.'); } continue; }
+      d.life -= dt;
+      if (d.life <= 0) { d.gone = true; this.particles.burst(d.x, d.y, { count: 14, colors: ['#ff8a3a', '#3a3530'], speed: 120, life: 0.5, size: 3, type: 'debris', gravity: 240, drag: 1.5 }); this.particles.smoke(d.x, d.y, 14, 0.9, 3); this.floatText(d.x, d.y - 24, 'Kapsel gesprengt', '#c09070', 12); }
+    }
+    if (this.drops.some(d => d.gone)) this.drops = this.drops.filter(d => !d.gone);
+  }
+  dropHit(p) { return p && this.drops.find(d => d.t >= 1 && !d.gone && dist2(d.x, d.y, p.x, p.y) < (T * 0.75) ** 2); }
+  collectDrop(d) {
+    d.gone = true; this.drops = this.drops.filter(q => !q.gone);
+    const cd = Object.values(this.spCd || {}).some(v => v > 1), rl = Math.random();
+    let txt;
+    if (cd && rl < 0.35) { this.spCd = {}; txt = '📦 Spezialwaffen geladen!'; }
+    else if (rl > 0.86 && !this.endless) { this.lives += 2; txt = '📦 +2 Leben'; }
+    else { const a = Math.round(CONFIG.drop.money[0] + this.waveNumber * CONFIG.drop.money[1]); this.earn(a); this.addScore(a * 2); txt = '📦 +' + a;
+      for (let i = 0; i < 6 && this.coins.length < 48; i++) this.coins.push({ x: d.x + (Math.random() - 0.5) * T * 0.6, y: d.y + (Math.random() - 0.5) * T * 0.6, tx: 40, ty: -10, t: i * 0.04 }); }
+    this.floatText(d.x - 20, d.y - 30, txt, '#ffd27a', 19); this.sfx('bonus');
+    this.particles.burst(d.x, d.y, { count: 24, colors: ['#ffd27a', '#fff0c0', '#ffa040'], speed: 200, life: 0.6, size: 3, type: 'glow' }); this.particles.ring(d.x, d.y, T * 1.1, '#ffd27a');
+    this.stats.drops = (this.stats.drops || 0) + 1;
+  }
+  /** Wellen-Ereignis der Welle n: fest nach Karte und Welle (die Vorschau stimmt schon vorher), nie in Boss-, Endboss- oder Durchbruchwellen */
+  waveEvent(n) {
+    const C = CONFIG.waveEvents; if (this.demo || this.selftest || n < C.from) return null;
+    if (!this.endless && n >= this.totalWaves) return null;
+    if ((this.map.entries || []).some(e => e.late === n)) return null;
+    const h = hashStr(this.map.def.id) % C.every; if ((n + h) % C.every) return null;
+    if (CONFIG.waves.composition(n, this.waveOpts || {}).some(q => CONFIG.enemies[q.type].boss)) return null;
+    return C.list[(Math.floor((n + h) / C.every) + h) % C.list.length];
   }
   /** Weiche umlegen: die nächsten Bestien laufen über den anderen Ast (Bestien hinter dem Abzweig bleiben auf ihrem) */
   toggleSwitch() {
@@ -10466,7 +10543,7 @@ class Game {
   }
   /* ---------- Türme ---------- */
   towerAt(c, r) { return this.towers.find(t => t.col === c && t.row === r) || null; }
-  canPlaceAt(c, r) { return this.map.canBuild(c, r) && !this.towerAt(c, r) && !this.trapAt(c, r) && (!this.map.open || !this.blocksPath(c, r)); }
+  canPlaceAt(c, r) { return this.map.canBuild(c, r) && !this.towerAt(c, r) && !this.trapAt(c, r) && !(this.drops && this.drops.some(d => d.c === c && d.r === r)) && (!this.map.open || !this.blocksPath(c, r)); }
   /** Offene Karte: würde ein Turm auf (c, r) den Weg versperren oder auf einer Bestie landen? */
   blocksPath(c, r) {
     const m = this.map, idx = r * COLS + c;
@@ -10808,13 +10885,22 @@ class Game {
     if (typeof UI !== 'undefined' && UI._repT) UI.hideWaveReport();
     const w = new Wave(this.waveNumber, this);
     w.gate = this.gatePlan(this.waveNumber);
+    w.ev = w.hasBoss || w.chief ? null : this.waveEvent(this.waveNumber);
+    if (!this.demo && !this.selftest && this.waveNumber >= CONFIG.drop.from && !this.dropAt && Math.random() < CONFIG.drop.chance) this.dropAt = this.time + 4 + Math.random() * 10;   // Versorgungsabwurf mitten in der Welle
+    if (w.ev && w.ev.fast) for (const q of w.queue) if (q.type === 'standard') q.type = 'fast';
     this.activeWaves.push(w);
     // Flankentor: bricht in seiner Welle auf (Banner, Beben, das Tor sprengt seine Riegel)
     const brk = (this.map.entries || []).map((e, i) => e.late === this.waveNumber ? i : -1).filter(i => i >= 0);
     if (!this.demo && this.waveNumber >= CONFIG.goldCarrier.from) { const cand = w.queue.filter(q => q.type !== 'boss' && q.type !== 'mini' && !q.chief); if (cand.length) cand[Math.floor(cand.length * (0.25 + Math.random() * 0.6))].gold = true; }
+    if (!this.demo && !this.selftest && this.waveNumber >= CONFIG.elite.from && Math.random() < CONFIG.elite.chance) {   // Elite-Bestien
+      const cand = w.queue.filter(q => !CONFIG.enemies[q.type].boss && q.type !== 'mini' && !q.chief && !q.gold), n = Math.min(cand.length, 1 + (this.waveNumber >= 12 && Math.random() < 0.35 ? 1 : 0));
+      const ks = Object.keys(CONFIG.elite.kinds).filter(k => this.waveNumber >= (CONFIG.elite.kinds[k].from || 0));
+      for (let i = 0; i < n; i++) { const q = cand.splice(Math.floor(cand.length * (0.2 + Math.random() * 0.7)), 1)[0]; if (q) q.elite = ks[Math.floor(Math.random() * ks.length)]; }
+    }
     this.nextWaveTimer = null;
     this.banner = w.chief ? { text: '⚠ FINALE WELLE ' + this.waveNumber, sub: 'Am Ende kommt der Endboss: ' + w.chief.name, life: 2.8, max: 2.8, boss: true }
       : { text: (w.hasBoss ? '⚠ BOSS-WELLE ' : 'WELLE ') + this.waveNumber, sub: w.hasBoss ? bossWaveText(w) : w.queue.length + ' Bestien im Anmarsch', life: 2.4, max: 2.4, boss: w.hasBoss };
+    if (w.ev && !this.demo) { this.banner = { text: w.ev.icon + ' ' + w.ev.name.toUpperCase(), sub: 'Welle ' + this.waveNumber + ': ' + w.ev.desc, life: 3.2, max: 3.2, boss: true }; this.shakeIt(2.5); }
     if (w.gate && w.gate.mode !== 'mix' && !w.chief && this.banner) this.banner.sub += '  ·  ' + this.gatePlanText(w.gate);   // Torplan ansagen
     if (this.map.alt && !this.swUsed && this.waveNumber <= 2 && this.banner && !this.demo) this.banner.sub += '  ·  Tipp: Weiche am Abzweig antippen';
     if (brk.length && !this.demo) {
@@ -10840,6 +10926,15 @@ class Game {
     }
     if (q && q.chief) { e.makeChief(q.chief); this.chiefE = e; this.shakeIt(8); this.sfx('boss'); this.banner = { text: '⚠ ENDBOSS: ' + q.chief.name.toUpperCase(), sub: q.chief.intro, life: 3, max: 3, boss: true }; }
     if (q && q.gold && !q.chief) { e.makeGold(); this.floatText(e.x + 6, e.y - 26, '💰 Goldträger!', '#ffd84a', 15); this.sfx('bonus'); if (!this.selftest) Lexicon.hint('gold', '💰', 'Goldträger', 'Golden leuchtende Bestie: zäher und schneller. Erlege sie für Extra-Beute!'); }
+    if (q && q.elite && !q.chief && !e.boss) {
+      e.makeElite(q.elite); const D = CONFIG.elite.kinds[q.elite];
+      this.floatText(e.x + 6, e.y - 26, D.icon + ' Elite: ' + D.name, '#' + D.color.map(v => Math.round(160 + v * 95).toString(16).padStart(2, '0')).join(''), 15);
+      if (!this.selftest) Lexicon.hint('elite', '⭐', 'Elite-Bestien', 'Bestien mit farbiger Aura haben eine Eigenschaft: gepanzert, rasend, zählebig (heilt sich) oder brütend. Sie sind zäher, bringen aber dreifaches Kopfgeld.');
+    }
+    const EV = wave.ev; if (EV && !e.chief) {   // Wellen-Ereignis
+      if (EV.spd) e.speed *= EV.spd; if (EV.reward) e.reward = Math.max(1, Math.round(e.reward * EV.reward));
+      if (EV.armor) e.armor += EV.armor + Math.floor(wave.number / 12);
+    }
     e.wave = wave; wave.alive++;
     this.enemies.push(e);
     // Kamerafahrt zum Endboss (immer) und zum ersten Koloss eines Spiels, dazu kurz Zeitlupe
@@ -10851,7 +10946,7 @@ class Game {
     e.alive = false;
     if (e.wave) e.wave.alive--;
     // Panzerkäfer ab Welle 8: Brut im Bauch – beim Abschuss krabbeln Brütlinge heraus (Überraschung, auf Schwer mehr)
-    const nSplit = e.cfg.splits || (e.bdef && e.bdef.brood ? e.bdef.brood.death : 0) || (e.type === 'tank' && !e.chief && (e.wave ? e.wave.number : this.waveNumber) >= 8 ? (this.diff.brood || 0) : 0);
+    const nSplit = e.cfg.splits || (e.bdef && e.bdef.brood ? e.bdef.brood.death : 0) || (e.elite === 'brood' ? CONFIG.elite.kinds.brood.brood : 0) || (e.type === 'tank' && !e.chief && (e.wave ? e.wave.number : this.waveNumber) >= 8 ? (this.diff.brood || 0) : 0);
     if (nSplit && e.cfg.splitType && !this.demo) { this.floatText(e.x, e.y - 20, 'Ladung!', '#ffb070', 13); this.particles.burst(e.x, e.y, { count: 16, colors: ['#ffb347', '#ff6a2a', '#3a3530'], speed: 150, life: 0.6, size: 3, type: 'debris', gravity: 260, drag: 1.5 }); }
     if (nSplit && !e.cfg.splits && !this.demo) { this.floatText(e.x, e.y - 20, 'Brut!', '#9dff5a', 13); this.particles.burst(e.x, e.y, { count: 14, colors: ['#9dff5a', '#4cc96a', '#2a3a1e'], speed: 130, life: 0.6, size: 3, type: 'debris', gravity: 260, drag: 1.5 }); }
     if (nSplit) {
@@ -10898,6 +10993,9 @@ class Game {
     }
     this.floatText(e.x, e.y - 12, '+' + e.reward, '#ffd84a', 12);
     if (this.coins.length < 40) this.coins.push({ x: e.x, y: e.y, tx: 40, ty: -10, t: 0 });
+    if (e.elite) { const c = CONFIG.elite.kinds[e.elite].color, hx = '#' + c.map(v => Math.round(120 + v * 135).toString(16).padStart(2, '0')).join('');
+      this.particles.burst(e.x, e.y, { count: 22, colors: [hx, '#ffffff', hx], speed: 190, life: 0.6, size: 3, type: 'glow', z: enemyZ(e) }); this.particles.ring(e.x, e.y, T * 1.1, hx);
+      this.floatText(e.x - 24, e.y - 34, '⭐ Elite +' + e.reward, '#ffe08a', 17); this.stats.elites = (this.stats.elites || 0) + 1; }
     if (e.gold) {
       const G = CONFIG.goldCarrier, bonus = Math.max(G.min, Math.round(e.reward * G.mul));
       this.earn(bonus); this.addScore(bonus * 5); this.stats.goldKills = (this.stats.goldKills || 0) + 1; this.q('gold');
@@ -11131,6 +11229,7 @@ class Game {
     for (const z of this.zaps) z.life -= dt;
     if (this.zaps.length) this.zaps = this.zaps.filter(z => z.life > 0);
     this.particles.update(dt);
+    this.updateDrops(dt);
     for (const tx of this.texts) { tx.life -= dt; tx.y -= 24 * dt; }
     this.texts = this.texts.filter(t => t.life > 0);
     if (this.banner) { this.banner.life -= dt; if (this.banner.life <= 0) this.banner = null; }
@@ -11144,6 +11243,7 @@ class Game {
 
     for (const w of this.activeWaves) if (!w.completed && w.doneSpawning && w.alive <= 0) this.waveCompleted(w);
     this.activeWaves = this.activeWaves.filter(w => !w.completed);
+    { let ev = null; for (const w of this.activeWaves) if (w.ev) ev = w.ev; this.evNow = ev; this.evRange = ev && ev.range || 1; }
 
     if (this.activeWaves.length === 0 && this.nextWaveTimer === null) {
       if (this.waveNumber >= this.totalWaves) { if (this.enemies.length === 0) this.endGame(true); }
@@ -14102,7 +14202,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     (this.uRim || (this.uRim = { value: new THREE.Color() })).value.setRGB(...(L.rim || [0.1, 0.12, 0.16]));
     if (this.rimT) for (const t in this.rimT) this.updEnemyRim(t);
     this.lavaS = L.g ? Math.max(1, 0.82 / L.g[0]) : 1;   // Lava gegen Entsättigung (Gewitter) nachsättigen
-    if (this.grade && L.g) { const u = this.grade.uniforms; u.uSat.value = L.g[0]; u.uCon.value = L.g[1]; u.uShadow.value.set(L.g[2]).lerp(new THREE.Color(1, 1, 1), (this.bright - 1) * 0.8); u.uHigh.value.set(L.g[3]); u.uGrain.value = PHONE ? 0 : L.g[4]; u.uVig.value = 0.22 - (this.bright - 1) * 0.25; }
+    if (this.grade && L.g) { const u = this.grade.uniforms; u.uSat.value = L.g[0]; u.uCon.value = L.g[1]; u.uShadow.value.set(L.g[2]).lerp(new THREE.Color(1, 1, 1), (this.bright - 1) * 0.8); u.uHigh.value.set(L.g[3]); u.uGrain.value = PHONE ? 0 : L.g[4]; u.uVig.value = 0.22 - (this.bright - 1) * 0.25; this._gB = { sh: u.uShadow.value.clone(), hi: u.uHigh.value.clone(), sat: u.uSat.value }; }
     { const gm = B.floor ? this.texFlagF() : B.snow ? this.texGrass : (this.texWaste || this.texGrass); if (this.matGround.map !== gm) { this.matGround.map = gm; this.matGround.bumpMap = B.snow ? null : B.floor ? gm : this.texWaste; this.matGround.needsUpdate = true; } }
     if (this.uSkyW) this.uSkyW.value.set(L.sky).multiplyScalar(L === this.LOOKS.night ? 0.16 : 0.3);
     this.setDeepW();
@@ -17602,6 +17702,58 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     this.portal = this.portals.find(P => !P.tunnel) || this.portals[0]; this.core = this.cores[0];
     this.sw3 = map.alt ? this.buildSwitch(W3, map) : null;
   },
+  /** Versorgungskapsel: dunkler Stahlzylinder mit Warnband, Kegelkappe, drei Leitwerksflossen und Signallampe */
+  buildDropPod() {
+    const M = this.M, b = this.builder(), warnY = M.warnY || (M.warnY = this.std('#d8a420', 0.3, 0.5));
+    const cyl = this.g('podCyl', () => new THREE.CylinderGeometry(1, 1, 1, 12)), cone = this.g('podCone', () => new THREE.CylinderGeometry(0.35, 1, 1, 12)), box = this.g('swBox', () => new THREE.BoxGeometry(1, 1, 1));
+    b.add(M.dark, cyl, 0, 0.24, 0, 0, 0, 0, 0.18, 0.46, 0.18);
+    b.add(warnY, cyl, 0, 0.3, 0, 0, 0, 0, 0.186, 0.07, 0.186);
+    b.add(M.metal, cyl, 0, 0.12, 0, 0, 0, 0, 0.19, 0.04, 0.19);
+    b.add(M.metal, cone, 0, 0.53, 0, 0, 0, 0, 0.18, 0.13, 0.18);
+    for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; b.add(M.rustDark, box, Math.cos(a) * 0.2, 0.1, Math.sin(a) * 0.2, 0, -a, 0, 0.1, 0.18, 0.02); }
+    const g = new THREE.Group(), inner = new THREE.Group(); inner.add(b.build('dropPod')); inner.scale.setScalar(1.55); g.add(inner);
+    const lamp = new THREE.Mesh(this.g('swBall', () => new THREE.SphereGeometry(1, 12, 8)), M.lampBulb); lamp.scale.setScalar(0.04); lamp.position.y = 0.61; inner.add(lamp);
+    return g;
+  },
+  /** Versorgungskapseln: schräger Einschlag aus dem Himmel mit Glut- und Rauchspur, danach Signallicht und Puls-Ring (blinkt schnell kurz vor der Selbstsprengung) */
+  syncDrops(game, dt) {
+    const D = game.drops || [], P = this.dropPool || (this.dropPool = []);
+    for (let i = 0; i < Math.max(D.length, P.length); i++) {
+      let m = P[i];
+      if (i >= D.length) { if (m) m.visible = false; continue; }
+      if (!m || m.parent !== this.world) { if (m && m.parent) m.parent.remove(m); m = P[i] = this.buildDropPod(); this.world.add(m); }
+      const d = D[i], x = this.X(d.x), z = this.Z(d.y), f = 1 - d.t, h = 10 * f * f, dx = f * 3, dz = -f * 1.6;
+      m.visible = true; m.position.set(x + dx, h - (d.t >= 1 ? 0.05 : 0), z + dz); m.rotation.set(0.14 + f * 0.25, d.ph, -0.1 - f * 0.35);
+      if (d.t < 1) {
+        for (let k = 0; k < 6; k++) this.addGlow(x + dx + k * 0.32, h + 0.3 + k * 0.5, z + dz - k * 0.17, 0.34 - k * 0.04, 1, 0.55 + k * 0.05, 0.18, 0.9 - k * 0.13);
+        const smk = this._podSmk || (this._podSmk = new THREE.Color('#3a3632'));
+        for (let k = 1; k < 5; k++) this.addSmoke(x + dx + k * 0.45, h + 0.4 + k * 0.7, z + dz - k * 0.24, 0.3 + k * 0.12, smk, 0.35 - k * 0.06);
+      } else {
+        const bl = d.life < 4 ? (Math.sin(this.time * 16) > 0 ? 1 : 0.15) : 0.65 + 0.35 * Math.sin(this.time * 4 + d.ph);
+        this.addGlow(x, 0.98, z, 0.4, 1, 0.75, 0.3, 1.2 * bl); this.addGlow(x, 0.06, z, 1.3, 1, 0.72, 0.3, 0.5 * bl);
+        if (!game.paused && (this.time * 0.9 + d.ph) % 1 < dt * 0.9) game.particles.ring(d.x, d.y, T * 0.9, '#ffd27a');
+      }
+    }
+  },
+  /** Licht/Nebel des Wellen-Ereignisses über den Grundlook der Karte legen (k = 0 stellt den Grundlook wieder her) */
+  applyWaveEvent(id, k) {
+    const L = this.look; if (!L) return; const c = this._evC || (this._evC = new THREE.Color()), F = this.scene.fog, G = this.grade && this._gB, u = this.grade && this.grade.uniforms;
+    this.sun.color.set(L.sun); this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.gnd); F.color.set(L.bg); F.near = L.fog[0]; F.far = L.fog[1];
+    if (G) { u.uShadow.value.copy(G.sh); u.uHigh.value.copy(G.hi); u.uSat.value = G.sat; }
+    const E = k > 0 && ({   // sh/hi = Farbton der Schatten/Lichter im Bild (Farbkorrektur), sat = Sättigung
+      blood: { sun: '#ff2a14', sky: '#9a2018', gnd: '#3a0a08', fog: '#4a0a08', m: 0.7, sh: [0.95, 0.32, 0.3], hi: [1.3, 0.62, 0.5], sat: 1.15 },
+      fog:   { fog: '#8f989e', sky: '#b4bcc2', m: 0.75, near: 6, far: 34, sh: [0.95, 1.0, 1.05], hi: [1.0, 1.02, 1.05], sat: 0.6 },
+      iron:  { sun: '#a8c8ff', sky: '#7090c0', fog: '#26324a', m: 0.5, sh: [0.66, 0.8, 1.05], hi: [0.88, 0.98, 1.18], sat: 0.75 },
+      hunt:  { sun: '#ffa040', fog: '#5a3010', m: 0.35, sh: [1.0, 0.72, 0.5], hi: [1.22, 0.92, 0.6], sat: 1.1 },
+    })[id];
+    if (!E) return; const m = E.m * k;
+    if (G) { u.uShadow.value.lerp(c.setRGB(...E.sh), k * 0.8); u.uHigh.value.lerp(c.setRGB(...E.hi), k * 0.8); u.uSat.value = G.sat * (1 + (E.sat - 1) * k); }
+    if (E.sun) this.sun.color.lerp(c.set(E.sun), m);
+    if (E.sky) this.hemi.color.lerp(c.set(E.sky), m);
+    if (E.gnd) this.hemi.groundColor.lerp(c.set(E.gnd), m);
+    if (E.fog) F.color.lerp(c.set(E.fog), m);
+    if (E.near) { F.near = L.fog[0] + (E.near - L.fog[0]) * k; F.far = L.fog[1] + (E.far - L.fog[1]) * k; }
+  },
   /** Weiche: je Ast eine Schranke (Pfosten mit Warnlampe, gelb-schwarzer Schlagbaum nach einer Seite), am Abzweig ein Stellkasten mit Hebel
       und ein pulsierender Ring am Boden, bis die Weiche das erste Mal umgelegt wurde */
   buildSwitch(W3, map) {
@@ -18848,6 +19000,13 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
           this.addGlow(ox, y + 0.06, oz, 1.0, 1, 0.68, 0.12, 0.32); this.addGlow(ox, gy, oz, 0.36 * pu, 1, 0.8, 0.25, 0.95);
           for (let i = 0; i < 3; i++) { const a = this.time * 3.2 + i * TAU / 3; this.addGlow(ox + Math.cos(a) * 0.36, y + 0.25 + Math.sin(this.time * 2 + i) * 0.08, oz + Math.sin(a) * 0.36, 0.09, 1, 0.85, 0.35, 0.95); }
         }
+        if (e.elite) {
+          // Elite: Aura am Boden, Leuchtpunkt über dem Kopf und vier kreisende Funken in der Farbe der Eigenschaft
+          const c = CONFIG.elite.kinds[e.elite].color, h = o.model.userData.height || 0.5, pu = 0.7 + 0.3 * Math.sin(this.time * 4 + e.phase);
+          this.addGlow(ox, y + 0.06, oz, 1.25, c[0], c[1], c[2], 0.75 * pu); this.addGlow(ox, y + h + 0.3, oz, 0.3 * pu, c[0], c[1], c[2], 1.2);
+          for (let i = 0; i < 6; i++) { const a = -this.time * 2.6 + i * TAU / 6; this.addGlow(ox + Math.cos(a) * 0.46, y + 0.12 + (i % 2) * 0.2, oz + Math.sin(a) * 0.46, 0.12, c[0], c[1], c[2], 1.1); }
+          const D = CONFIG.elite.kinds[e.elite]; if (!game.paused && (this.time * 1.1 + e.phase) % 1 < dt * 1.1) game.particles.ring(e.x, e.y, T * 0.8, D.hex || (D.hex = '#' + c.map(v => Math.round(110 + v * 145).toString(16).padStart(2, '0')).join('')));   // Puls-Ring am Boden
+        }
         if (o.jamDish) {
           // Störsender: Schüssel dreht schneller, je näher der Impuls; Sender glüht auf
           const ch = e.jamCharge || 0, stun = e.stunT > 0;
@@ -18861,6 +19020,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
           else if (fr) { mt.emissive.setRGB(0.18, 0.5, 1); mt.emissiveIntensity = 0.16; }
           else if (e.burnT > 0 && !mt.emissiveMap) { mt.emissive.setRGB(1, 0.22, 0.03); mt.emissiveIntensity = 0.06 + 0.04 * Math.sin(this.time * 19 + e.phase * 3); }   // Brand: Glut flackert auf der Haut
           else if (e.chief && !mt.emissiveMap && e.cact.includes('rage')) { mt.emissive.set(e.chief.color); mt.emissiveIntensity = 0.14 + 0.08 * Math.sin(this.time * 12); }
+          else if (e.elite && !mt.emissiveMap) { const c = CONFIG.elite.kinds[e.elite].color; mt.emissive.setRGB(c[0], c[1], c[2]); mt.emissiveIntensity = 0.22 + 0.1 * Math.sin(this.time * 5 + e.phase); }   // Elite: Haut glimmt in ihrer Farbe
           else if (mt.emissiveIntensity !== 0 && !mt.emissiveMap) mt.emissiveIntensity = 0;
           else if (mt.emissiveMap) { mt.emissive.setRGB(1, 1, 1); mt.emissiveIntensity = 1; }
         }
@@ -19507,6 +19667,13 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       if (CO.beam) { const bw = dim * (1 + fl * 1.6); CO.beam.scale.set(bw, 1, bw); CO.beam.visible = dim > 0.06; }
       const g = CO.g.position; this.addGlow(g.x, CO.orb.position.y, g.z, (cg ? 0.62 + pu * 0.08 : 0.8 + pu * 0.12) * (1 + fl * 1.4), 1, 0.65, 0.2, (cg ? 0.22 : 0.45) * dim + fl * 0.6);
     }
+    {   // Wellen-Ereignis: Licht und Nebel blenden weich über (Blutmond rot, Nebelbank dichter Dunst, Eiserne Front kaltes Stahllicht)
+      const EV = game && !game.demo && game.evNow, k0 = this.evK || 0;
+      if (EV) this.evId = EV.id;
+      this.evK = clamp(k0 + (EV && EV.id === this.evId ? 1 : -1) * dt * 0.6, 0, 1);
+      if (this.evK > 0 || k0 > 0) this.applyWaveEvent(this.evId, this.evK);
+    }
+    if (game) this.syncDrops(game, dt);
     const SW = this.sw3; if (SW && game) {   // Weiche: Schlagbaum des gestellten Asts hoch, Lampe grün; Hebel kippt zum gestellten Ast
       const s = game.sw || 0, k = Math.min(1, dt * 7);
       SW.arms.forEach((a, i) => { a.rotation.z += ((i === s ? 1.3 : 0) - a.rotation.z) * k; SW.lamps[i].material = i === s ? SW.green : SW.red; });
@@ -20621,12 +20788,14 @@ const UI = {
     el.innerHTML = `<span class="wl">Welle ${n}:</span>` + Object.entries(cnt).map(([k, c]) => { const e = CONFIG.enemies[k];
       return `<span class="ch${e.boss ? ' boss' : ''}" title="${e.name}">${this.enemyImg(k)}<b>${c}</b>${e.flying ? '<i>✈</i>' : ''}</span>`; }).join('')
       + (() => {   // Eingänge der nächsten Welle: Durchbruch, alles durch einen Eingang, Stoßtrupps
-        const E = g.map.entries || [], br = E.findIndex(e => e.late === n), P = g.gatePlan(n);
+        const E = g.map.entries || [], br = E.findIndex(e => e.late === n), P = g.gatePlan(n), EV = g.waveEvent(n);
+        const evs = EV ? `<span class="gt ev" title="${EV.desc}">${EV.icon} ${EV.name}</span>` : '';
+        return evs + (() => {
         if (br >= 0) return `<span class="gt warn" title="${E[br].side === 'I' ? 'Die Brut bricht durch den Boden' : 'Ein Flankentor bricht auf'}">⚠ ${E[br].side === 'I' ? 'Tunnel bricht auf' : 'Tor bricht auf'}</span>`;
         if (P && P.mode === 'focus') return `<span class="gt" title="Die ganze Welle kommt ${g.gateVia(P.gate)}">⇢ ${g.gateVia(P.gate).replace(/^durch(s| den) /, '')}</span>`;
         if (P && P.mode === 'pack') return `<span class="gt" title="Stoßtrupps abwechselnd aus allen Eingängen">⇄ Stoßtrupps</span>`;
         return '';
-      })()
+      })(); })()
       + `<span class="go" title="Nächste Welle sofort starten – bringt Bonusgeld">▶ Start <small id="wpBonus"></small></span>`;
     el.classList.add('on');
   },
@@ -21304,6 +21473,7 @@ function handleTap(e) {
       return;
     }
   }
+  { const d = !game.aimNuke && game.dropHit(eventToWorld(e) || p); if (d) { game.collectDrop(d); UI.renderInfo(); return; } }   // Versorgungskapsel öffnen
   if (game.aimNuke) {
     if (p.c < 0 || p.c >= COLS || p.r < 0 || p.r >= ROWS) return;
     if (SPC[game.aimNuke] && SPC[game.aimNuke].trap) { p.x = (p.c + 0.5) * T; p.y = (p.r + 0.5) * T; }
