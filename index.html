@@ -8333,6 +8333,9 @@ const SFX = {
         case 'bigexplode': this.burst(1.2, 0.5, 1500, 40); this.tone('sine', 70, 25, 1.0, 0.4); this.tone('sawtooth', 120, 30, 0.8, 0.08); break;
         case 'stomp': if (this.gate(name, 90)) { this.tone('sine', 120, 34, 0.26, 0.22); this.burst(0.16, 0.12, 700, 80); } break;
         case 'nukefall': this.tone('sine', 1500, 260, 1.05, 0.05); this.tone('triangle', 900, 180, 1.05, 0.03); break;
+        case 'meteor': if (this.gate(name, 400)) { this.burst(1.15, 0.13, 3200, 260, 'bandpass'); this.tone('sine', 140, 46, 1.2, 0.05); } break;   // heranrauschender Brocken
+        case 'lay': if (this.gate(name, 200)) { this.tone('sine', 190, 70, 0.12, 0.05); this.burst(0.1, 0.05, 900, 200, 'lowpass'); } break;   // feuchtes Plumpsen
+        case 'hatch': if (this.gate(name, 150)) { this.tone('sine', 320, 95, 0.14, 0.07); this.burst(0.18, 0.12, 1600, 300, 'lowpass'); this.tone('triangle', 900, 1400, 0.06, 0.02, 0.05); } break;   // Platzen, dann kurzes Fiepen
         case 'thunder': this.burst(0.35, 0.22, 2600, 400, 'lowpass', 0.5); this.burst(3.2, 0.3, 420, 40, 'lowpass', 0.6); this.tone('sine', 48, 28, 2.4, 0.14, 0.65); break;
         case 'emp': this.tone('sawtooth', 1800, 60, 0.6, 0.08); this.tone('square', 90, 40, 0.5, 0.1); this.burst(0.5, 0.2, 6000, 500, 'highpass'); this.burst(0.8, 0.15, 900, 100, 'lowpass', 0.05); break;
         case 'jet': this.burst(2.2, 0.16, 300, 2400, 'bandpass'); this.burst(1.6, 0.12, 2600, 400, 'bandpass', 0.7); break;
@@ -8428,16 +8431,7 @@ class GameMap {
         && !this.entries.some(e => Math.abs(e.x / T - 0.5 - c) + Math.abs(e.y / T - 0.5 - r) < 4) && !this.goals.some(g => Math.abs(g.x / T - 0.5 - c) + Math.abs(g.y / T - 0.5 - r) < 4)) cand.push([c, r, br()]);
       cand.sort((a, b) => a[2] - b[2]);
       for (const [c, r] of cand) { if (this.barrels.length >= 3) break; if (this.barrels.every(b => Math.max(Math.abs(b.c - c), Math.abs(b.r - r)) >= 5)) this.barrels.push({ c, r, x: (c + 0.5) * T, y: (r + 0.5) * T }); } }
-    // Kraftknoten: drei Baufelder mit viel Weg im Umkreis von zwei Feldern (je eins Schaden, Reichweite, Feuerrate), weit auseinander, nicht auf Fässern
-    this.nodes = [];
-    { const nr = seededRandom(hashStr(def.id) + 131), cand = [], isP = (c, r) => c >= 0 && c < COLS && r >= 0 && r < ROWS && this.cells[r][c] === 'path';
-      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { if (this.cells[r][c] !== 'build' || this.barrels.some(b => b.c === c && b.r === r)) continue;
-        let n = 0; for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) if (isP(c + dc, r + dr)) n++;
-        if (n >= 5 && !this.goals.some(g => Math.abs(g.x / T - 0.5 - c) + Math.abs(g.y / T - 0.5 - r) < 3)) cand.push([c, r, nr() + n * 0.04]); }
-      cand.sort((a, b) => b[2] - a[2]);
-      const ks = Object.keys(CONFIG.nodes.kinds);
-      for (const [c, r] of cand) { if (this.nodes.length >= ks.length) break; if (this.nodes.every(q => Math.max(Math.abs(q.c - c), Math.abs(q.r - r)) >= 5) && this.barrels.every(b => Math.max(Math.abs(b.c - c), Math.abs(b.r - r)) >= 2))
-        this.nodes.push({ c, r, x: (c + 0.5) * T, y: (r + 0.5) * T, k: ks[(this.nodes.length + (hashStr(def.id) % ks.length)) % ks.length] }); } }
+    this.pickNodes(def);
     const rnd = seededRandom(hashStr(def.id));
     this.decor = [];
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
@@ -8484,6 +8478,25 @@ class GameMap {
     for (const k of this.rocks) this.blocked[k.r * COLS + k.c] = 1;
     this.flowVersion = 0;
     this.dist = this.computeFlow();
+    this.barrels = []; this.pickNodes(def);
+  }
+  /** Kraftknoten: drei Baufelder (je eins Schaden, Reichweite, Feuerrate), weit auseinander, nicht auf Fässern; feste Karten: viel Weg im Umkreis von zwei Feldern, offene Karten: nahe der Luftlinie Tor–Kern */
+  pickNodes(def) {
+    this.nodes = [];
+    { const nr = seededRandom(hashStr(def.id) + 131), cand = [], isP = (c, r) => c >= 0 && c < COLS && r >= 0 && r < ROWS && this.cells[r][c] === 'path';
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { if (this.cells[r][c] !== 'build' || this.barrels.some(b => b.c === c && b.r === r)) continue;
+        let n = 0; for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) if (isP(c + dc, r + dr)) n++;
+        if (def.open) {   // offene Karte: Felder nahe der Luftlinie vom Tor zum Kern (dort entsteht das Labyrinth)
+          const E0 = this.entries[0], G0 = this.goals[0]; if (!E0 || !G0) continue;
+          const ax = E0.x / T, ay = E0.y / T, bx = G0.x / T, by = G0.y / T, px = c + 0.5, py = r + 0.5, L2 = (bx - ax) ** 2 + (by - ay) ** 2 || 1;
+          const u = clamp(((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / L2, 0, 1), d = Math.hypot(px - ax - u * (bx - ax), py - ay - u * (by - ay));
+          if (d <= 2.2 && u > 0.18 && u < 0.82) cand.push([c, r, nr() + (2.2 - d) * 0.1]); continue;
+        }
+        if (n >= 5 && !this.goals.some(g => Math.abs(g.x / T - 0.5 - c) + Math.abs(g.y / T - 0.5 - r) < 3)) cand.push([c, r, nr() + n * 0.04]); }
+      cand.sort((a, b) => b[2] - a[2]);
+      const ks = Object.keys(CONFIG.nodes.kinds);
+      for (const gap of [5, 4]) for (const [c, r] of cand) { if (this.nodes.length >= ks.length) break; if (this.nodes.every(q => Math.max(Math.abs(q.c - c), Math.abs(q.r - r)) >= gap) && this.barrels.every(b => Math.max(Math.abs(b.c - c), Math.abs(b.r - r)) >= 2))
+        this.nodes.push({ c, r, x: (c + 0.5) * T, y: (r + 0.5) * T, k: ks[(this.nodes.length + (hashStr(def.id) % ks.length)) % ks.length] }); } }
   }
   /** Breitensuche vom Ziel aus: Schrittzahl jedes freien Feldes bis zum Ziel (-1 = abgeschnitten) */
   computeFlow(extraBlock = -1) {
@@ -10492,7 +10505,7 @@ class Game {
     this.demo = false; this.coins = [];
     this.hero = null; this.heroSel = false; this.goalW = null; this._goalVis = false; this.sw = 0; this.swT = -9; this.drops = []; this.dropAt = 0; this.meteors = []; this.metT = 2;
     this.barrels = !this.map.open && (levelIndex === null || levelIndex >= 2) ? (this.map.barrels || []).map(b => ({ ...b, ready: true, k: 1 })) : [];
-    this.nodes = !this.map.open && (levelIndex === null || levelIndex >= CONFIG.nodes.from) ? (this.map.nodes || []) : [];
+    this.nodes = levelIndex === null || levelIndex >= CONFIG.nodes.from ? (this.map.nodes || []) : [];
     this.spCd = {}; this.nukes = []; this.strikes = []; this.traps = []; this.scorches = []; this.aimNuke = false; this.nukeTarget = null; this.hoverPt = null;   // aimNuke = Schlüssel der Spezialwaffe beim Zielen
     const rnd = seededRandom(hashStr(this.mapDef.id) + 3);
     this.clouds = Array.from({ length: 4 }, (_, i) => ({ x: rnd() * W * 1.4 - W * 0.2, y: rnd() * H, s: 1.2 + rnd() * 1.2, v: 6 + rnd() * 6 }));
@@ -10552,7 +10565,7 @@ class Game {
     const m = new Enemy('egg', e.wave ? e.wave.number : this.waveNumber, this);
     Object.assign(m, { x: e.x - Math.cos(e.angle) * e.radius * 0.6, y: e.y - Math.sin(e.angle) * e.radius * 0.6, seg: e.seg, traveled: e.traveled - 6, angle: e.angle + (Math.random() - 0.5), wp: e.wp, ri: e.ri, tgt: e.tgt ? { ...e.tgt } : null, pdc: e.pdc, pdr: e.pdr, wave: e.wave, lane: 0 });
     if (e.wave) e.wave.alive++;
-    this.enemies.push(m); Lexicon.check(this, 'egg');
+    this.enemies.push(m); Lexicon.check(this, 'egg'); this.sfx('lay', m.x);
     this.particles.burst(m.x, m.y, { count: 8, colors: ['#c05aa8', '#5a2a4a', '#ff8ae0'], speed: 70, life: 0.45, size: 2.5, type: 'debris', gravity: 200, drag: 1.6 });
     this.particles.smoke(m.x, m.y, 6, 0.4, 2, '#4a2a40', 0.3);
   }
@@ -10566,7 +10579,7 @@ class Game {
       if (egg.wave) egg.wave.alive++;
       this.enemies.push(m);
     }
-    this.floatText(egg.x, egg.y - 20, 'Geschlüpft!', '#ff8ae0', 13);
+    this.floatText(egg.x, egg.y - 20, 'Geschlüpft!', '#ff8ae0', 13); this.sfx('hatch', egg.x);
     this.particles.burst(egg.x, egg.y, { count: 16, colors: ['#ff8ae0', '#9dff5a', '#5a2a4a'], speed: 140, life: 0.55, size: 3, type: 'debris', gravity: 260, drag: 1.4 });
     this.particles.ring(egg.x, egg.y, T * 0.7, '#ff8ae0', 0.4);
   }
@@ -10579,7 +10592,7 @@ class Game {
       let x, y;
       if (tw.length && (Math.random() < 0.28 || !en.length)) { const t = tw[Math.floor(Math.random() * tw.length)]; x = t.x + (Math.random() - 0.5) * T * 0.6; y = t.y + (Math.random() - 0.5) * T * 0.6; }
       else if (en.length) { const e = en[Math.floor(Math.random() * en.length)], v = e.speed * T * 0.9; x = e.x + Math.cos(e.angle || 0) * v; y = e.y + Math.sin(e.angle || 0) * v; }
-      if (x !== undefined) M.push({ x: clamp(x, T * 0.5, W - T * 0.5), y: clamp(y, T * 0.5, H - T * 0.5), t: 0, dur: 1.25, ph: Math.random() * TAU });
+      if (x !== undefined) { M.push({ x: clamp(x, T * 0.5, W - T * 0.5), y: clamp(y, T * 0.5, H - T * 0.5), t: 0, dur: 1.25, ph: Math.random() * TAU }); this.sfx('meteor', x); }
     }
     for (const m of M) {
       m.t += dt; if (m.t < m.dur || m.hit) continue;
