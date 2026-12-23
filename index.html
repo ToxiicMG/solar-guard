@@ -503,6 +503,19 @@
   .login-card.hidden{display:none!important}
   .quest-card{display:flex;align-items:stretch;gap:10px;padding:8px 10px;margin-bottom:10px;border:1px solid rgba(150,170,200,.28);background:linear-gradient(90deg,rgba(30,40,56,.5),rgba(20,18,14,.55));clip-path:var(--cut)}
   .quest-card.hidden{display:none!important}
+  .news-card{border-color:rgba(226,190,110,.5);background:linear-gradient(90deg,rgba(70,52,20,.5),rgba(20,18,14,.55))}
+  .news-card .kicker{color:#ffd27a!important}
+  .news-card .qc-head .nw-ok{margin-top:7px;padding:6px 10px;font-size:12px;align-self:flex-start}
+  .nw-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:6px;flex:1;min-width:0;align-content:start}
+  .nw-i{display:flex;gap:7px;align-items:flex-start;padding:5px 7px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.08);font-size:11.5px;color:#e2d6bc;min-width:0}
+  .nw-i .ic{font-size:18px;line-height:1.1;flex:none}
+  .nw-i .tx{display:flex;flex-direction:column;min-width:0}
+  .nw-i .tx b{color:#ffe7b0;font-size:12.5px;line-height:1.2}
+  .nw-i .tx small{color:#9fd0ff;font-size:9.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+  .nw-i .tx span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#bfb29a;line-height:1.25}
+  .news-card:not(.all) .nw-i.more{display:none}
+  .nw-all{grid-column:1/-1;padding:4px;font-size:11.5px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.12);color:#e2d6bc}
+  @media (max-width:700px){.nw-list{grid-template-columns:1fr 1fr;gap:4px}.nw-i{padding:4px 5px;font-size:10.5px}.nw-i .tx b{font-size:11.5px}}
   .quest-card .qc-head{display:flex;flex-direction:column;justify-content:center;min-width:150px}
   .quest-card .kicker{color:#9fd0ff;font-size:11px;font-weight:900;letter-spacing:.14em}
   .quest-card .qc-head small{color:#bfb29a;font-size:11px;margin-top:2px}
@@ -1314,6 +1327,7 @@ body:has(#startScreen:not(.hidden)) #topbar,body:has(#startScreen:not(.hidden)) 
       <button data-tab="codex">📜 Kodex <span class="cnt" id="codexCount"></span></button>
     </div>
     <div id="tab-camp" class="tab">
+      <div id="newsCard" class="quest-card news-card hidden"></div>
       <div id="loginCard" class="login-card hidden"></div>
       <div id="questCard" class="quest-card hidden"></div>
       <div id="dailyCard"></div>
@@ -6932,6 +6946,21 @@ const CONFIG = {
     apc:      { name: 'Brutschlepper', desc: 'Maschine: lädt beim Abschuss 4 Kriecher ab', hp: 160, speed: 1.15, reward: 14, armor: 3, lives: 1, radius: 0.4, color: '#6a7a4a', shape: 'tank', mech: true, splits: 4, splitType: 'standard' },
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
+  /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
+  news: { v: 1, items: [
+    { v: 1, icon: '🧱', kind: 'Falle', name: 'Sperrwall', text: 'Quer über den Weg legen: Bestien stauen sich davor und hacken sich durch. Perfekt für Kanone, Raketen und Stampfer.' },
+    { v: 1, icon: '📣', kind: 'Bestie', name: 'Heulschlund', text: 'Sein Kriegsschrei treibt die Meute in der Nähe kurz an. Zuerst erledigen.' },
+    { v: 1, icon: '🛡️', kind: 'Bestie', name: 'Rammschild', text: 'Eisenplatte vorn: Treffer von vorn prallen ab. Türme an Kurven und dahinter treffen voll.' },
+    { v: 1, icon: '🌑', kind: 'Wellen-Ereignis', name: 'Sonnenfinsternis', text: 'Die Karte wird finster, Türme sehen weniger weit. Tippe auf den Weg für Leuchtfackeln.' },
+    { v: 1, icon: '🪞', kind: 'Bestie', name: 'Spiegelkäfer', text: 'Chrompanzer lenkt Laser, Tesla und Plasma ab, Querschläger treffen andere Bestien.' },
+    { v: 1, icon: '📡', kind: 'Wellen-Ereignis', name: 'Peilsender', text: 'Eine Kapsel landet am Weg. Hält sie die Welle durch, gibt es Geld und geladene Spezialwaffen.' },
+    { v: 1, icon: '🎯', kind: 'Bosse', name: 'Schwachstellen', text: 'Bei Bossen leuchtet ab und zu ein Punkt auf: antippen für einen harten Treffer.' },
+    { v: 1, icon: '🔥', kind: 'Taktik', name: 'Turm-Kombos', text: 'Ölbrand, Brennglas und Panzerbruch: Türme und Fallen verstärken sich gegenseitig.' },
+    { v: 1, icon: '🐝', kind: 'Bestie', name: 'Schwarmträger', text: 'Großer Flieger, der unterwegs Brütlinge auf den Weg wirft.' },
+    { v: 1, icon: '🥩', kind: 'Bestie', name: 'Aasschlinger', text: 'Frisst gefallene Bestien und wird dabei größer und zäher.' },
+    { v: 1, icon: '♾', kind: 'Endlos', name: 'Neue Flüche', text: 'Fressgier und Sprungbrut machen die Tiefe noch gemeiner.' },
+    { v: 1, icon: '📱', kind: 'Bedienung', name: 'Wellenvorschau antippen', text: 'Bestie, Ereignis oder Bonusziel unten links antippen erklärt es.' },
+  ] },
   /* Gegner-Lexikon: erscheint beim ersten Treffen mit einer Bestie (Stärken, Schwächen, Tipp) */
   lexicon: {
     fast:     { good: 'Sehr schnell und kommt in Gruppen.', bad: 'Wenig Leben, keine Panzerung.', tip: 'Frostfeld bremst sie aus, die Blitzspule trifft mehrere auf einmal.' },
@@ -21634,6 +21663,20 @@ const UI = {
     }
     return `<img src="${this._ti[type]}" title="${CONFIG.towers[type].name}" alt="">`;
   },
+  /** „Neu im Spiel“: was seit dem letzten Besuch dazugekommen ist (CONFIG.news, gesehen-Stand in localStorage). Neue Spieler sehen die Liste nicht. */
+  renderNews() {
+    const el = $('newsCard'); if (!el) return; const N = CONFIG.news, K = 'solarguard_news';
+    let seen = 0; try { seen = +(localStorage.getItem(K) || 0); } catch (e) {}
+    if (!(Meta.load().stats.games >= 1)) { try { localStorage.setItem(K, String(N.v)); } catch (e) {} el.classList.add('hidden'); return; }
+    const items = N.items.filter(i => i.v > seen); if (!items.length) { el.classList.add('hidden'); return; }
+    const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    el.innerHTML = `<div class="qc-head"><span class="kicker">✨ NEU IM SPIEL</span><small>${items.length} Neuerungen seit deinem letzten Besuch</small><button id="newsOk" class="primary nw-ok">Gesehen ✓</button></div><div class="nw-list">`
+      + items.map((i, n) => `<div class="nw-i${n >= 6 ? ' more' : ''}" title="${esc(i.text)}"><span class="ic">${i.icon}</span><span class="tx"><small>${i.kind}</small><b>${i.name}</b><span>${esc(i.text)}</span></span></div>`).join('')
+      + (items.length > 6 ? `<button class="nw-all" id="newsAll">Alle ${items.length} zeigen</button>` : '') + '</div>';
+    el.classList.remove('hidden'); el.classList.remove('all');
+    $('newsOk').onclick = () => { try { localStorage.setItem(K, String(N.v)); } catch (e) {} el.classList.add('hidden'); SFX.init(); SFX.play('click'); };
+    const a = $('newsAll'); if (a) a.onclick = () => { el.classList.add('all'); a.remove(); };
+  },
   /** Tagesbonus-Leiste (erst ab dem zweiten Spiel, damit der Einstieg aufgeräumt bleibt) */
   renderLogin(got) {
     const el = $('loginCard'); if (!el) return;
@@ -21658,7 +21701,7 @@ const UI = {
     el.classList.remove('hidden');
   },
   renderCampaign() {
-    this.renderLogin(); this.renderQuests();
+    this.renderNews(); this.renderLogin(); this.renderQuests();
     const sel = menuSelection, d = Meta.dailyDef(), done = Meta.dailyDone(), dm = CONFIG.maps.find(m => m.id === d.map);
     const dN = new Date(), dateLbl = dN.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '') + ' ' + dN.getDate() + '.' + (dN.getMonth() + 1) + '.';
     $('dailyCard').innerHTML = `<button class="daily${sel.sub === 'daily' ? ' selected' : ''}" id="dailyBtn"><img data-thumb="${dm.thumb || d.map}" alt="">
