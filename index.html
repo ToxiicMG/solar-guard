@@ -6957,7 +6957,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 3, items: [
+  news: { v: 4, items: [
+    { v: 4, icon: '💠', kind: 'Held', name: 'Volt: Durchschlag', text: 'Auf Stufe 10 wird jeder 4. Schuss von Volt zum Strahl, der alles in der Linie mit dreifachem Schaden durchschlägt. Dazu der Erfolg „Auf einen Streich“.' },
     { v: 3, icon: '🧪', kind: 'Falle', name: 'Gasfalle', text: 'Neue Falle (Taste X): Die erste Bestie öffnet das Ventil, 7 s lang frisst eine Giftwolke durch jede Panzerung. Feuer darin lässt sie verpuffen, Nachbarwolken und Öl zünden mit. Zwei Forschungen dazu.' },
     { v: 3, icon: '🗡️', kind: 'Wellen-Ereignis', name: 'Zweikampf', text: 'Ein Champion der Bestien fordert Volt heraus: Türme kratzen ihn kaum, Volt trifft voll. Gewinnt Volt, gibt es reiche Beute, viel Erfahrung und den Erfolg „Champion gefällt“.' },
     { v: 3, icon: '🦏', kind: 'Bestie', name: 'Hornbock', text: 'Ab Welle 17: Jeder Treffer härtet seine Haut, Blaster-Dauerfeuer prallt bald ab. Laser, Railgun und der Stampfer brechen ihn. Dazu der Erfolg „Krustenbrecher“.' },
@@ -7249,7 +7250,8 @@ const CONFIG = {
           xp: [0, 60, 150, 280, 450, 670, 940, 1260, 1650, 2100],
           ability: { name: 'Überladung', icon: '⚡', cooldown: 24, radius: 2.0, damage: 45, stun: 1.5 },
           ability2: { name: 'Raketensalve', icon: '🚀', cooldown: 28, level: 4, rockets: 6, damage: 55, splash: 0.8, range: 4.5 },   // zweite Fähigkeit ab Stufe level
-          aura: { name: 'Kommandoaura', icon: '📡', level: 7, radius: 2.6, rate: 0.12 },   // ab Stufe level: Türme in radius Feldern um Volt feuern rate schneller
+          aura: { name: 'Kommandoaura', icon: '📡', level: 7, radius: 2.6, rate: 0.12 },
+          cap: { name: 'Durchschlag', icon: '💠', level: 10, every: 4, mul: 3, len: 1.5 },   // auf der Höchststufe: jeder every-te Schuss ein Strahl (len × Reichweite), der alles in der Linie mit mul-fachem Schaden durchschlägt   // ab Stufe level: Türme in radius Feldern um Volt feuern rate schneller
           desc: 'Dein Held-Roboter. Tippe ihn an und dann auf die Karte, um ihn dorthin zu schicken. Er schießt auf alles und wird mit jedem Abschuss in seiner Nähe stärker.' },
   /* Spezialisierung auf der letzten Stufe: zwei Richtungen je Turm (einmalig, nicht umkehrbar außer durch Verkaufen).
      mul = Werte malnehmen, add = dazuzählen, set = festsetzen. Preis = specCost × Kosten der letzten Stufe. */
@@ -7345,13 +7347,13 @@ const CONFIG = {
     list: [
       { id: 'kill',   icon: '🗡️', text: 'Erledige {n} Bestien',                 n: [150, 250, 400], ev: 'kill' },
       { id: 'wave',   icon: '🌊', text: 'Halte {n} Wellen',                     n: [15, 25, 40],    ev: 'wave' },
-      { id: 'boss',   icon: '⚔️', text: 'Besiege {n} {Koloss|Kolosse}',        n: [1, 2, 3],       ev: 'boss' },
+      { id: 'boss',   icon: '🗡️', text: 'Besiege {n} {Koloss|Kolosse}',        n: [1, 2, 3],       ev: 'boss' },
       { id: 'streak', icon: '🩸', text: 'Schaffe eine Abschuss-Serie von {n}',  n: [10, 16, 25],    ev: 'streak', max: true },
       { id: 'relic',  icon: '🏺', text: 'Wähle {n} Reliquien',                  n: [2, 3, 5],       ev: 'relic' },
       { id: 'up',     icon: '🔧', text: 'Verbessere Türme {n}-mal',             n: [10, 20, 30],    ev: 'up' },
       { id: 'win',    icon: '🏆', text: 'Gewinne {n} {Spiel|Spiele}',          n: [1, 2],          ev: 'win' },
       { id: 'earn',   icon: '💰', text: 'Verdiene {n} Geld',                    n: [3000, 6000],    ev: 'earn' },
-      { id: 'hero',   icon: '⚔️', text: 'Erledige {n} Bestien mit dem Helden',  n: [25, 50],        ev: 'heroKill' },
+      { id: 'hero',   icon: '🗡️', text: 'Erledige {n} Bestien mit dem Helden',  n: [25, 50],        ev: 'heroKill' },
       { id: 'early',  icon: '⏩', text: 'Rufe {n} Wellen vorzeitig',            n: [5, 10],         ev: 'early' },
       { id: 'gold',   icon: '💰', text: 'Erlege {n} Goldträger',                n: [3, 6, 10],      ev: 'gold' },
       { id: 'elite',  icon: '⭐', text: 'Erlege {n} Elite-Bestien',            n: [3, 6, 10],      ev: 'elite' },
@@ -7380,7 +7382,7 @@ const CONFIG = {
       { id: 'pierce', icon: '🎯', name: 'Durchschlagskern',   desc: 'Railgun und Laser: +18 % Schaden', w: 6, need: ['rail', 'laser'], once: true, cfg: { tower: { rail: { damage: 1.18 }, laser: { damage: 1.18 } } } },
       { id: 'barrage', icon: '🌩️', name: 'Sperrfeuer',        desc: 'Blaster und Flak: +15 % Feuerrate', w: 6, need: ['blaster', 'flak'], once: true, cfg: { tower: { blaster: { fireRate: 1.15 }, flak: { fireRate: 1.15 } } } },
       { id: 'quake',  icon: '🪨', name: 'Bebenherz',          desc: 'Stampfer: +20 % Schaden und +10 % Wirkradius', w: 6, need: ['pulse'], once: true, cfg: { tower: { pulse: { damage: 1.2, range: 1.1 } } } },
-      { id: 'hero',   icon: '⚔️', name: 'Heldenschwur',       desc: 'Held: +30 % Schaden', w: 5, hero: 0.3, once: true },
+      { id: 'hero',   icon: '🗡️', name: 'Heldenschwur',       desc: 'Held: +30 % Schaden', w: 5, hero: 0.3, once: true },
       // legendär: verändern, wie die Schlacht läuft (selten, je Spiel nur einmal)
       { id: 'chain',  icon: '⛓️', name: 'Kettenreaktion',     desc: 'Erlegte Bestien bersten: 12 % ihres Lebens als Schaden auf alles in der Nähe', w: 3, once: true, flag: 'relChain' },
       { id: 'toll',   icon: '🩸', name: 'Blutzoll',           desc: 'Alle 40 Abschüsse +1 Leben (bei vollen Leben 30 Geld)', w: 3, once: true, flag: 'relToll' },
@@ -7406,7 +7408,7 @@ const CONFIG = {
     { id: 'air',     icon: '✈️', text: 'Lass keinen Flieger durch',                        short: 'Luftsperre',   k: 0.9, ban: true, need: 'air' },
     { id: 'trap',    icon: '💣', text: 'Erledige {n} Bestien mit Fallen',                  short: '{n}× Falle',   k: 1.1, need: 'path', n: [3, 0.1, 10] },
     { id: 'barrel',  icon: '🛢️', text: 'Erledige {n} Bestien mit Sprengfässern',           short: '{n}× Fass',    k: 1.1, need: 'barrels', n: [3, 0.1, 8] },
-    { id: 'hero',    icon: '⚔️', text: 'Dein Held erledigt {n} Bestien',                   short: 'Held: {n}',    k: 1.0, need: 'hero', n: [5, 0.17, 14] },
+    { id: 'hero',    icon: '🗡️', text: 'Dein Held erledigt {n} Bestien',                   short: 'Held: {n}',    k: 1.0, need: 'hero', n: [5, 0.17, 14] },
     { id: 'streak',  icon: '🩸', text: 'Schaffe eine Serie von {n} Abschüssen',            short: 'Serie {n}',    k: 1.0, n: [8, 0.35, 25] },
   ] },
   streaks: { window: 1.5, tiers: [[5, 'GEMETZEL', 2, '#ffc350'], [10, 'BLUTBAD', 4, '#ff8a3a'], [16, 'VERNICHTUNG', 8, '#ff4a3a'], [25, 'APOKALYPSE', 15, '#d05cff']] },
@@ -10217,8 +10219,23 @@ class Hero {
     const lat = WK ? WK.lat : 0.22, fwd = WK ? WK.fwd : 0.3;
     const ox = -Math.sin(a) * T * lat * this.side, oy = Math.cos(a) * T * lat * this.side;
     const mx = this.x + Math.cos(a) * T * fwd + ox, my = this.y + Math.sin(a) * T * fwd + oy;
+    this.shots = (this.shots || 0) + 1; const C = CONFIG.hero.cap;
+    if (this.level >= C.level && this.shots % C.every === 0) { this.fireCap(game, mx, my); this.recoil = 1; this.lastSide = this.side; return; }
     game.projectiles.push(new Projectile(mx, my, this.target, { speed: 13 * T, damage: s.damage, splash: 0, color: '#7ff6ff', size: 2.6, canHitFlying: true, source: this, hero: true }));
-    this.recoil = 1; this.lastSide = this.side; this.shots = (this.shots || 0) + 1; game.sfx('herozap', this.x);
+    this.recoil = 1; this.lastSide = this.side; game.sfx('herozap', this.x);
+  }
+  /** Höchststufe: „Durchschlag“ – ein Strahl durch alles in der Schusslinie (Boden und Luft, ohne Rücksicht auf Panzerung) */
+  fireCap(game, x0, y0) {
+    const C = CONFIG.hero.cap, s = this.stats, t = this.target, a = t ? Math.atan2(t.y - y0, t.x - x0) : this.angle, cx = Math.cos(a), cy = Math.sin(a), len = this.range * C.len; let hits = 0;
+    for (const e of game.enemies) {
+      if (!e.alive || e.hidden || e.dug > 0) continue; const px = e.x - x0, py = e.y - y0, al = px * cx + py * cy;
+      if (al < -e.radius || al > len || Math.abs(px * -cy + py * cx) > e.radius + T * 0.22) continue;
+      e.takeDamage(s.damage * C.mul, true, this, game); hits++;
+      game.particles.burst(e.x, e.y, { count: 6, colors: ['#ffffff', '#bff8ff', '#4cf0ff'], speed: 150, life: 0.3, size: 1.8, type: 'spark', z: enemyZ(e) });
+    }
+    game.zaps.push({ kind: 'rail', pts: [{ x: x0, y: y0, z: T * 0.6 }, { x: x0 + cx * len, y: y0 + cy * len, z: T * 0.6 }], life: 0.35, max: 0.35, src: this });
+    game.particles.flash(x0, y0, T * 0.4, '#4cf0ff', 0.15); game.sfx('rail', this.x); game.shakeIt(1.5);
+    if (hits >= 5 && !game.demo && !game.selftest && !game.stats.capHit) { game.stats.capHit = 1; game.floatText(this.x, this.y - 40, C.icon + ' ' + hits + ' auf einen Streich!', '#9ff8ff', 15); Meta.check(game); }
   }
   /** Fähigkeit: Schockwelle um den Helden */
   useAbility(game) {
@@ -10281,6 +10298,8 @@ class Hero {
     game.sfx('levelup');
     { const A2 = CONFIG.hero.ability2; if (this.level >= A2.level && !this.ab2Msg && !game.demo) { this.ab2Msg = true; game.floatText(this.x, this.y - 46, A2.icon + ' Neu: ' + A2.name + '!', '#ffd08a', 15);
       if (!game.selftest) Lexicon.hint('heroab2', A2.icon, A2.name, 'Volt kann jetzt eine Raketensalve auf die zähesten Bestien in seiner Nähe abfeuern, auch auf Flieger. Volt antippen, dann „' + A2.name + '“ (Taste ' + Keys.label('heroAb2') + ').'); } }
+    { const C = CONFIG.hero.cap; if (this.level >= C.level && !this.capMsg && !game.demo) { this.capMsg = true; game.floatText(this.x, this.y - 62, C.icon + ' Neu: ' + C.name + '!', '#9ff8ff', 15);
+      if (!game.selftest) Lexicon.hint('herocap', C.icon, C.name, 'Höchststufe erreicht: Jeder ' + C.every + '. Schuss von Volt wird zum Strahl, der alles in der Linie durchschlägt, Flieger und Panzer eingeschlossen, mit ' + C.mul + '-fachem Schaden.'); } }
     { const AU = CONFIG.hero.aura; if (this.level >= AU.level && !this.auMsg && !game.demo) { this.auMsg = true; game.floatText(this.x, this.y - 46, AU.icon + ' Neu: ' + AU.name + '!', '#9ff8ff', 15);
       if (!game.selftest) Lexicon.hint('heroaura', AU.icon, AU.name, 'Türme in ' + String(AU.radius).replace('.', ',') + ' Feldern um Volt feuern ' + Math.round(AU.rate * 100) + '\u00a0% schneller. Der Leuchtkreis um ihn zeigt die Reichweite: schick ihn zu deinen wichtigsten Türmen.'); } }
     if (game.heroSel && typeof UI !== 'undefined') UI.renderInfo();
@@ -10519,6 +10538,7 @@ const ACHIEVEMENTS = [
   { id: 'ash8',      icon: '🔥', name: 'Gründliche Arbeit',    desc: 'Verbrenne in einem Spiel acht Wiedergänger, bevor sie wieder aufstehen.', test: (p, g) => !!g && (g.stats.ashed || 0) >= 8 },
   { id: 'ion20',     icon: '⛈️', name: 'Blitzableiter',        desc: 'Erlege in einem Spiel 20 Bestien mit Blitzen aus dem Ionensturm.', test: (p, g) => !!g && (g.stats.ionKills || 0) >= 20 },
   { id: 'napalm12',  icon: '🔥', name: 'Flammenmeer',          desc: 'Erlege mit einer einzigen Brandwalze zwölf Bestien.', test: (p, g) => !!g && !!g.stats.napalm12 },
+  { id: 'cap5',      icon: '💠', name: 'Auf einen Streich',    desc: 'Volt trifft auf der Höchststufe mit einem Durchschlag fünf Bestien auf einmal.', test: (p, g) => !!g && !!g.stats.capHit },
   { id: 'gas3',      icon: '💥', name: 'Kettenreaktion',       desc: 'Lass drei Giftwolken der Gasfalle in einer Kettenreaktion verpuffen.', test: (p, g) => !!g && !!g.stats.gasChain },
   { id: 'duel1',     icon: '🗡️', name: 'Champion gefällt',     desc: 'Lass Volt einen Champion im Zweikampf erlegen.', test: (p, g) => !!g && (g.stats.duelWin || 0) >= 1 },
   { id: 'hornbrk',   icon: '🦏', name: 'Krustenbrecher',       desc: 'Sprenge mit dem Stampfer die fast voll gehärtete Haut eines Hornbocks.', test: (p, g) => !!g && !!g.stats.hornBreak },
@@ -12139,7 +12159,7 @@ class Game {
       if (!this.demo) this.slowmo = 1.5;   // Zeitlupe (echte Sekunden)
       this.explosion(e.x, e.y, T * 1.6, true);
       if (e.organic && !this.demo) { this.particles.burst(e.x, e.y, { count: 30, colors: ['#7a0a06', '#a3160d', '#4e0503', '#2e0302'], speed: 200, life: 1, size: 4, type: 'debris', gravity: 380, drag: 1, z: enemyZ(e) }); this.addBlood(e.x, e.y, e.radius * 1.6, 70); this.addBlood(e.x + T * 0.4, e.y - T * 0.2, e.radius * 0.8, 70); }
-      this.banner = e.chief ? { text: '⚔ ' + e.chief.name.toUpperCase() + ' BESIEGT!', sub: 'Endboss zerstört · +' + e.reward + ' Geld', life: 3, max: 3 } : { text: (e.bdef ? e.bdef.name : 'Koloss').toUpperCase() + ' BESIEGT!', sub: '+' + e.reward + ' Geld', life: 2.2, max: 2.2 };
+      this.banner = e.chief ? { text: '🗡️ ' + e.chief.name.toUpperCase() + ' BESIEGT!', sub: 'Endboss zerstört · +' + e.reward + ' Geld', life: 3, max: 3 } : { text: (e.bdef ? e.bdef.name : 'Koloss').toUpperCase() + ' BESIEGT!', sub: '+' + e.reward + ' Geld', life: 2.2, max: 2.2 };
       if (e.chief) { this.explosion(e.x + T * 0.6, e.y, T * 1.3, true); this.explosion(e.x - T * 0.5, e.y + T * 0.3, T * 1.2, true); this.shakeIt(12); this.stats.chiefs = (this.stats.chiefs || 0) + 1; }
     } else {
       const p = this.particles, col = e.cfg.color;
@@ -22223,7 +22243,7 @@ const UI = {
       if (CONFIG.chiefs[i]) b.dataset.chief = '1';
       const fresh = celebrate && open && i > seenOpen;
       b.className = 'lvl-card' + (open ? '' : ' locked') + (fresh ? ' just-open' : '') + (sel.sub !== 'daily' && sel.sub !== 'weekly' && sel.level === i ? ' selected' : '');
-      b.innerHTML = `<img data-thumb="${m.thumb || m.id}" alt=""><span class="num">${i + 1}</span>${CONFIG.chiefs[i] ? '<span class="chief" title="Endboss: ' + CONFIG.chiefs[i].name + '">⚔</span>' : ''}${open && !fresh ? '' : '<span class="lock">🔒</span>'}${fresh ? '<span class="unl-tag">FREIGESCHALTET</span>' : ''}
+      b.innerHTML = `<img data-thumb="${m.thumb || m.id}" alt=""><span class="num">${i + 1}</span>${CONFIG.chiefs[i] ? '<span class="chief" title="Endboss: ' + CONFIG.chiefs[i].name + '">🗡️</span>' : ''}${open && !fresh ? '' : '<span class="lock">🔒</span>'}${fresh ? '<span class="unl-tag">FREIGESCHALTET</span>' : ''}
         <span class="nm">${m.name}</span><span class="stars">${this.starHTML(c ? c.stars : 0, 3, c && c.master)}${c && c.won ? `<span class="chs${c.ch ? ' on' : ''}" title="Herausforderung${c.ch ? ' geschafft' : ''}">🔥</span>` : ''}</span>
         <span class="new">${nw.length && i > 0 ? 'Neu: ' + nw.map(t => CONFIG.towers[t].name).join(', ') : i === 0 ? 'Einstieg' : m.weather ? CONFIG.weather[m.weather].icon + ' ' + CONFIG.weather[m.weather].name : '&nbsp;'}</span>`;
       b.onclick = () => {
@@ -22725,7 +22745,8 @@ const UI = {
         <tr><td>Reichweite</td><td class="v">${s.range.toFixed(1).replace('.', ',')}</td></tr><tr><td>Trifft</td><td class="v">Boden + Flieger</td></tr>
         <tr><td>${A.icon} ${A.name}</td><td class="v">${fmt(h.abilityDamage(game))} · lähmt ${String(A.stun).replace('.', ',')} s</td></tr>
         <tr><td>${HC.ability2.icon} ${HC.ability2.name}</td><td class="v">${h.level >= HC.ability2.level ? HC.ability2.rockets + ' × ' + fmt(h.ability2Damage(game)) : 'ab Stufe ' + HC.ability2.level}</td></tr>
-        <tr><td>${HC.aura.icon} ${HC.aura.name}</td><td class="v">${h.level >= HC.aura.level ? '+' + Math.round(HC.aura.rate * 100) + '\u00a0% Feuerrate' : 'ab Stufe ' + HC.aura.level}</td></tr></table>
+        <tr><td>${HC.aura.icon} ${HC.aura.name}</td><td class="v">${h.level >= HC.aura.level ? '+' + Math.round(HC.aura.rate * 100) + '\u00a0% Feuerrate' : 'ab Stufe ' + HC.aura.level}</td></tr>
+        <tr><td>${HC.cap.icon} ${HC.cap.name}</td><td class="v">${h.level >= HC.cap.level ? 'jeder ' + HC.cap.every + '. Schuss ×' + HC.cap.mul : 'ab Stufe ' + HC.cap.level}</td></tr></table>
         <div class="muted">Schaden gesamt: <b id="tDmg">0</b> · Abschüsse: <b id="tKills">0</b></div>
         <div class="note">• Tippe auf die Karte, um ${HC.name} dorthin zu schicken.</div>
         <div class="note">• Erfahrung: eigene Abschüsse und alles, was in seiner Nähe abgeschossen wird.</div>
