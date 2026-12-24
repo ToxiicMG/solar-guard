@@ -7003,6 +7003,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 4, items: [
+    { v: 4, icon: '🪨', kind: 'Karten', name: 'Steinschlag', text: 'In den Schluchten lösen sich während der Wellen Brocken vom Hang und poltern auf Bestien nahe der Wand. Das Geröll bremst danach ein paar Sekunden.' },
     { v: 4, icon: '💥', kind: 'Karten', name: 'Feuerunterstützung', text: 'Auf den Bastion-Karten (ab Level 4) schießt die Artillerie der Wacht während der Wellen ab und zu auf dichte Rudel. Ein goldener Kreis zeigt, wo die Granate einschlägt.' },
     { v: 4, icon: '♨️', kind: 'Karten', name: 'Dampfventile', text: 'Auf den Raffinerie- und Gewölbekarten liegen Stahlgitter im Weg. Während der Wellen glühen sie auf und blasen heißen Dampf hoch: Bodenbestien darüber werden verbrüht und gebremst. Ein Sperrwall davor hält sie länger im Dampf.' },
     { v: 4, icon: '📷', kind: 'Neu', name: 'Fotomodus', text: 'Taste C oder „Fotomodus“ im Pausenmenü: Die Oberfläche verschwindet, die Kamera lässt sich neigen und nah heranzoomen, auf Wunsch in Zeitlupe. Filter wie Kino oder Schwarzweiß, das Foto landet über „Teilen“ in deinen Bildern.' },
@@ -7367,6 +7368,10 @@ const CONFIG = {
   /* Feuerunterstützung (Bastion-Karten, Kampagne ab Level from): die Artillerie der Wacht schießt während der Wellen etwa alle every s auf das dichteste
      Rudel (mindestens min Bodenbestien im Umkreis von radius Feldern). Einschlag nach dur s, Schaden dmg + Welle × per im Umkreis blast Felder */
   support: { from: 4, every: 14, min: 3, radius: 1.2, dur: 1.4, dmg: 25, per: 10, blast: 1.1 },
+  /* Steinschlag (Schluchtkarten): während der Wellen löst sich etwa alle every s ein Brocken vom Hang und poltert auf eine Bodenbestie zu, die höchstens
+     near Felder von der Schluchtwand entfernt läuft. Einschlag nach dur s: dmg + per×Welle im Umkreis radius Felder (Bosse 40 %, die übrigen taumeln stun s);
+     der Brocken bleibt rubble s als Geröll liegen und bremst Bodenbestien (slow) */
+  rockfall: { every: 12, near: 4.5, dur: 1.6, dmg: 30, per: 12, radius: 0.85, stun: 0.5, rubble: 7, slow: 0.45 },
   /* Elite-Bestien: ab Welle from bekommen pro Welle mit Wahrscheinlichkeit chance ein bis zwei normale Bestien eine Eigenschaft
      (leuchtende Aura in ihrer Farbe, dreifaches Kopfgeld). hp/spd = Faktor, armor = Panzerung extra, regen = Anteil LP pro Sekunde
      ohne Treffer, brood = Brütlinge beim Tod */
@@ -8645,6 +8650,8 @@ const SFX = {
         case 'drones': if (this.gate(name, 800)) { this.tone('sawtooth', 190, 250, 1.4, 0.018); this.tone('sine', 380, 520, 1.4, 0.03); this.burst(1.4, 0.035, 2600, 900, 'bandpass'); } break;
         case 'droneshot': if (this.gate(name, 75)) { this.tone('square', 900, 380, 0.04, 0.018); this.burst(0.04, 0.035, 5000, 1500, 'highpass'); } break;
         case 'napalm': if (this.gate(name, 600)) { this.burst(1.0, 0.15, 300, 2600, 'bandpass'); this.tone('sine', 80, 38, 1.0, 0.12); this.burst(2.0, 0.05, 1800, 800, 'lowpass', 0.4); } break;
+        case 'rockfall': if (this.gate(name, 900)) { this.burst(1.4, 0.09, 420, 60, 'lowpass'); this.tone('sine', 64, 38, 1.4, 0.05); this.burst(0.9, 0.03, 1800, 600, 'bandpass', 0.3); } break;   // Poltern am Hang, rieselnder Schotter
+        case 'rockhit': if (this.gate(name, 200)) { this.tone('sine', 92, 30, 0.42, 0.2); this.burst(0.45, 0.2, 900, 70, 'lowpass'); this.burst(0.25, 0.06, 2600, 900, 'bandpass', 0.05); } break;   // schwerer Aufschlag, Splitt
         case 'shell': if (this.gate(name, 600)) { this.tone('sine', 1650, 520, 1.3, 0.022); this.tone('sine', 1610, 505, 1.3, 0.014); } break;   // Pfeifen der anfliegenden Granate
         case 'meteor': if (this.gate(name, 400)) { this.burst(1.15, 0.13, 3200, 260, 'bandpass'); this.tone('sine', 140, 46, 1.2, 0.05); } break;   // heranrauschender Brocken
         case 'stasis': if (this.gate(name, 800)) { this.tone('sine', 1320, 660, 0.7, 0.045); this.tone('triangle', 1980, 990, 0.8, 0.025, 0.06); this.tone('sine', 220, 110, 0.9, 0.06); this.burst(0.6, 0.05, 7000, 1500, 'highpass'); } break;   // Zeitbann: gläsernes Abwärtsflirren
@@ -11109,6 +11116,8 @@ class Game {
     this.vents = (this.map.vents || []).map(v => ({ ...v, st: 0, t: 0, tk: 0 }));
     this.support = !this.map.open && (levelIndex === null || levelIndex >= CONFIG.support.from - 1) && typeof R3D !== 'undefined' && R3D.sceneOf && R3D.sceneOf(this.mapDef) === 'bastion';
     this.supT = CONFIG.support.every * 0.5;
+    this.rockfall = !this.map.open && typeof R3D !== 'undefined' && R3D.sceneOf && R3D.sceneOf(this.mapDef) === 'schlucht';
+    this.rockT = CONFIG.rockfall.every * 0.6; this.rubble = [];
     this.nodes = levelIndex === null || levelIndex >= CONFIG.nodes.from ? (this.map.nodes || []) : [];
     this.wrecks = !this.map.open && (levelIndex === null || levelIndex >= CONFIG.wrecks.from) ? (this.map.wrecks || []).map(w => ({ ...w, gone: false, k: 0 })) : [];
     this.spCd = {}; this.nukes = []; this.strikes = []; this.traps = []; this.scorches = []; this.aimNuke = false; this.nukeTarget = null; this.hoverPt = null;   // aimNuke = Schlüssel der Spezialwaffe beim Zielen
@@ -11298,10 +11307,39 @@ class Game {
     for (const e of en) { let n = 0; for (const f of en) if (dist2(e.x, e.y, f.x, f.y) < R2) n++; if (n > bn) { bn = n; best = e; } }
     if (!best || bn < S.min) { this.supT = 1.5; return; }   // kein Rudel beisammen: gleich nochmal schauen
     this.supT = S.every * (0.85 + Math.random() * 0.3);
-    const v = best.speed * S.dur * 0.75;   // speed ist schon in px/s
-    this.meteors.push({ x: clamp(best.x + Math.cos(best.angle || 0) * v, T * 0.5, W - T * 0.5), y: clamp(best.y + Math.sin(best.angle || 0) * v, T * 0.5, H - T * 0.5), t: 0, dur: S.dur, ph: Math.random() * TAU, kind: 'shell' });
+    const a = this.aheadOf(best, best.speed * S.dur * 0.75);   // speed ist schon in px/s; Vorhalt folgt den Kurven des Wegs
+    this.meteors.push({ x: clamp(a.x, T * 0.5, W - T * 0.5), y: clamp(a.y, T * 0.5, H - T * 0.5), t: 0, dur: S.dur, ph: Math.random() * TAU, kind: 'shell' });
     this.sfx('shell');
     if (!this.selftest) Lexicon.hint('support', '💥', 'Feuerunterstützung', 'Auf den Bastion-Karten schießt die Artillerie der Wacht während der Wellen ab und zu auf dichte Rudel. Ein goldener Kreis zeigt, wo die Granate einschlägt.');
+  }
+  /** Punkt, den eine Bodenbestie nach d Pixeln auf ihrem Weg erreicht (folgt den Kurven, Spurversatz bleibt unberücksichtigt) */
+  aheadOf(e, d) {
+    let x = e.x, y = e.y;
+    if (this.map.open) return { x: x + Math.cos(e.angle || 0) * d, y: y + Math.sin(e.angle || 0) * d };
+    const wp = e.wp || this.map.waypoints; let s = e.seg || 0;
+    while (d > 0 && s < wp.length - 1) { const t = wp[s + 1], dx = t.x - x, dy = t.y - y, l = Math.hypot(dx, dy);
+      if (l <= d) { x = t.x; y = t.y; d -= l; s++; } else { x += dx / l * d; y += dy / l * d; d = 0; } }
+    return { x, y };
+  }
+  /** Steinschlag: ein Brocken poltert vom Schluchthang auf eine wandnahe Bodenbestie zu (Einschlag in updateMeteors, kind 'rock'); das Geröll bremst danach */
+  updateRockfall(dt) {
+    const RF = CONFIG.rockfall, G = this.rubble;
+    if (G.length) {
+      const R2 = (RF.radius * T * 0.8) ** 2;
+      for (const g of G) { g.t += dt; if (g.t > RF.rubble) continue;
+        for (const e of this.enemies) if (e.alive && !e.flying && !(e.dug > 0) && dist2(e.x, e.y, g.x, g.y) < R2) e.applySlow(RF.slow, 0.25); }
+      if (G.some(g => g.t > RF.rubble + 1.2)) this.rubble = G.filter(g => g.t <= RF.rubble + 1.2);
+    }
+    if (!this.rockfall || this.state !== 'playing' || this.demo || !(this.activeWaves.length > 0 || this.enemies.length > 0)) return;
+    if ((this.rockT -= dt) > 0) return;
+    const nr = RF.near * T, en = this.enemies.filter(e => e.alive && !e.flying && !(e.dug > 0) && e.x > T && e.x < W - T && Math.min(e.y, H - e.y) < nr);
+    if (!en.length) { this.rockT = 1.5; return; }   // gerade keine Bestie nah an der Wand: gleich nochmal schauen
+    this.rockT = RF.every * (0.8 + Math.random() * 0.4);
+    const e = en[Math.floor(Math.random() * en.length)], a = this.aheadOf(e, e.speed * RF.dur * 0.8);
+    const x = clamp(a.x, T * 0.5, W - T * 0.5), y = clamp(a.y, T * 0.5, H - T * 0.5);
+    this.meteors.push({ x, y, t: 0, dur: RF.dur, ph: Math.random() * TAU, kind: 'rock', side: y < H / 2 ? -1 : 1, off: (Math.random() - 0.5) * 2.4 });
+    this.sfx('rockfall', x);
+    if (!this.selftest) Lexicon.hint('rockfall', '🪨', 'Steinschlag', 'In den Schluchten lösen sich während der Wellen Brocken vom Hang und poltern auf den Weg. Das Geröll bleibt kurz liegen und bremst die Bestien.');
   }
   /** Dampfventile: Ruhe → Glut und Zischen (Warnung) → Dampfstrahl; nur während Wellen, versetzt zueinander */
   updateVents(dt) {
@@ -11347,6 +11385,16 @@ class Game {
         const S = CONFIG.support, R = T * S.blast, dmg = S.dmg + this.waveNumber * S.per; this.dmgSrc = 'shell';
         for (const e of this.enemies) if (e.alive && !e.flying && !(e.dug > 0) && dist2(e.x, e.y, m.x, m.y) < (R + e.radius * 0.5) ** 2) e.takeDamage(e.boss || e.chief ? dmg * 0.5 : dmg, false, null, this);
         this.dmgSrc = null; this.explosion(m.x, m.y, R, false); this.addScorch(m.x, m.y, R * 0.5, 0.65, 35); this.shakeIt(2.5); continue;
+      }
+      if (m.kind === 'rock') {   // Brocken vom Schluchthang: trifft nur Bodenbestien, bleibt als Geröll im Weg liegen
+        const RF = CONFIG.rockfall, R = T * RF.radius, dmg = RF.dmg + this.waveNumber * RF.per; this.dmgSrc = 'rock';
+        for (const e of this.enemies) if (e.alive && !e.flying && !(e.dug > 0) && dist2(e.x, e.y, m.x, m.y) < (R + e.radius * 0.5) ** 2) {
+          const bo = e.boss || e.chief; e.takeDamage(bo ? dmg * 0.4 : dmg, false, null, this); if (e.alive && !bo) e.stunT = Math.max(e.stunT || 0, RF.stun); }
+        this.dmgSrc = null; this.rubble.push({ x: m.x, y: m.y, t: 0, ph: m.ph });
+        this.particles.burst(m.x, m.y, { count: 16, colors: ['#6a625a', '#8a8070', '#4a443e', '#a09484'], speed: 150, life: 0.7, size: 3.5, type: 'debris', gravity: 300, drag: 1.4 });
+        this.particles.smoke(m.x, m.y, 14, 0.75, 3, '#8a7e6e'); this.particles.smoke(m.x, m.y, 10, 0.6, 7, '#6e6458');
+        this.particles.ring(m.x, m.y, R * 1.2, '#b0a490', 0.35);
+        this.shakeIt(3); this.sfx('rockhit', m.x); continue;
       }
       const R = T * 1.25, dmg = 40 + this.waveNumber * 20;
       this.dmgSrc = 'meteor';
@@ -12704,7 +12752,7 @@ class Game {
     if (this.zaps.length) this.zaps = this.zaps.filter(z => z.life > 0);
     this.particles.update(dt);
     this.updateDrops(dt); this.updateBeacon(dt); this.updateFlares(dt);
-    this.updateMeteors(dt); this.updateAcid(dt); this.updateVents(dt); this.updateSupport(dt); this.updatePods(dt); this.updateIon(dt); this.updateTwister(dt); this.updateRevives(dt); this.goalTick();
+    this.updateMeteors(dt); this.updateAcid(dt); this.updateVents(dt); this.updateSupport(dt); this.updateRockfall(dt); this.updatePods(dt); this.updateIon(dt); this.updateTwister(dt); this.updateRevives(dt); this.goalTick();
     { let WS = null; for (const e of this.enemies) if (e.elite === 'ward' && e.alive && !(e.dug > 0)) (WS || (WS = [])).push(e); this.wards = WS; }   // schirmende Elite-Bestien
     for (const tx of this.texts) { tx.life -= dt; tx.y -= 24 * dt; }
     this.texts = this.texts.filter(t => t.life > 0);
@@ -15449,6 +15497,14 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     return root;
   },
   /** Brutkapsel: länglicher, ledriger Chitin-Kokon mit Wülsten, glühenden Adern und vier Deckplatten, die beim Aufplatzen nach außen klappen */
+  /** Felsbrocken für den Steinschlag: kantiger Klippenstein, dazu Splitter, die erst als Geröll sichtbar werden */
+  buildRock() {
+    const root = new THREE.Group(), M = this.M;
+    const add = (geo, mat, s) => { const m = new THREE.Mesh(geo, mat); m.scale.setScalar(s); m.castShadow = true; m.receiveShadow = true; root.add(m); return m; };
+    const body = add(this.g('rfBould', () => this.cliffGeo(41, PHONE ? 1 : 2)), M.cliff, 0.4), lumps = [];
+    for (let i = 0; i < 5; i++) { const l = add(this.g('rock2s', () => this.lumpGeo(0.2, 1, 0.3, 0.42, 1.0, 5, true)), M.rock2, 0.5 + (i % 3) * 0.22); l.visible = false; lumps.push(l); }
+    return { root, body, lumps };
+  },
   buildPod() {
     const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
     const sac = this._podMat || (this._podMat = this.std('#4a2240', 0.05, 0.3)), plate = this._podPl || (this._podPl = this.std('#3e302c', 0.2, 0.42, { side: THREE.DoubleSide })), vein = this._podV || (this._podV = this.glowMat('#ff5ad0', 3.2));
@@ -21896,6 +21952,31 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         }
       }
       for (; pi < PL.length; pi++) PL[pi].root.visible = false; }
+    { const RL = this._rockM || (this._rockM = []); let ri = 0;   // Steinschlag: Brocken poltert in drei Sprüngen vom Hang, Staub bei jedem Aufsetzen; danach Geröll im Weg
+      if (game && (game.rubble && game.rubble.length || game.meteors && game.meteors.some(m => m.kind === 'rock'))) {
+        const RF = CONFIG.rockfall, dc = this._rkD || (this._rkD = new THREE.Color('#8e8270')), gH = (x, z) => this.groundH ? this.groundH(x, z) : 0;
+        const get = () => { let K = RL[ri]; if (!K) { K = RL[ri] = this.buildRock(); this.scene.add(K.root); } ri++; K.root.visible = true; return K; };
+        for (const m of game.meteors) { if (m.kind !== 'rock') continue;
+          const K = get(), k = clamp(m.t / m.dur, 0, 1), x1 = this.X(m.x), z1 = this.Z(m.y), x0 = x1 + m.off, z0 = m.side * (ROWS / 2 + 2.4);
+          const x = x0 + (x1 - x0) * k, z = z0 + (z1 - z0) * k, sn = Math.abs(Math.sin(k * Math.PI * 3)), y = gH(x, z) + 0.24 + sn * (0.95 - 0.6 * k);
+          K.root.position.set(x, y, z); K.root.scale.setScalar(1); K.root.rotation.set(0, 0, 0);
+          K.body.position.set(0, 0, 0); K.body.rotation.set(-m.side * k * Math.abs(z1 - z0) / 0.3, m.ph, (x1 - x0) * k * 1.5);
+          for (const l of K.lumps) l.visible = false;
+          this.addSmoke(x - (x1 - x0) * 0.04, y - 0.1, z - (z1 - z0) * 0.04, 0.35 + 0.2 * k, dc, 0.22);   // Staubfahne hinter dem Brocken
+          const bn = Math.min(2, Math.floor(k * 3 + 1e-4));
+          if (bn > (m.bn || 0)) { m.bn = bn; const gx = (x + COLS / 2) * T, gy = (z + ROWS / 2) * T;   // Aufsetzer: Staubwolke, Splitt
+            game.particles.smoke(gx, gy, 9, 0.5, 2, '#8e8270'); game.particles.burst(gx, gy, { count: 6, colors: ['#6a625a', '#8a8070'], speed: 90, life: 0.5, size: 2.5, type: 'debris', gravity: 280, drag: 1.4 }); }
+          if (k < 0.2) this.addSmoke(x0, gH(x0, z0) + 0.5, z0, 0.9, dc, 0.35 * (1 - k / 0.2));   // Staub, wo er sich vom Hang löst
+        }
+        if (game.rubble) for (const g of game.rubble) {
+          const K = get(), x = this.X(g.x), z = this.Z(g.y), y = gH(x, z), s = clamp(1 - (g.t - RF.rubble) / 1.2, 0, 1);
+          K.root.position.set(x, y - (1 - s) * 0.22, z); K.root.scale.setScalar(0.4 + 0.6 * s); K.root.rotation.set(0, g.ph, 0);
+          K.body.position.set(0, 0.1, 0); K.body.rotation.set(0.5, 0, 0.25);
+          K.lumps.forEach((l, i) => { const a = i * 1.26 + 0.4, r = 0.27 + (i % 3) * 0.08; l.visible = true; l.position.set(Math.cos(a) * r, 0.01, Math.sin(a) * r); l.rotation.set(0, a * 2, 0); });
+          if (g.t < 1.4) this.addSmoke(x, y + 0.25 + g.t * 0.35, z, 0.8 + g.t * 0.6, dc, 0.42 * (1 - g.t / 1.4));   // Staub legt sich
+        }
+      }
+      for (; ri < RL.length; ri++) RL[ri].root.visible = false; }
     if (this.barrel3 && game) this.barrel3.forEach((B, i) => {   // Sprengfässer: Blinklampe, beim Auffüllen wachsen die Fässer hoch, roter Ring wenn Bestien in Reichweite
       const b = game.barrels && game.barrels[i]; B.root.visible = !!b; if (!b) return;
       B.full.visible = b.ready; B.wreck.visible = !b.ready;
@@ -22922,6 +23003,7 @@ const UI = {
     sec('Flüche der Tiefe', 'Endlos-Modus: alle 10 Wellen ein Fluch mehr, jeder bringt +20 % Punkte', CONFIG.curses.list.map(c => ({ ok: s.includes('curse:' + c.id), ic: c.icon, name: c.name, txt: c.desc })));
     sec('Schlachtfeld', 'Was es auf den Karten gibt', [
       ['🛢', 'Sprengfässer', 'Ab Level 3: rote Fässer am Weg. Antippen, wenn Bestien daneben laufen: großer Feuerball. Jede Welle neu aufgefüllt.'],
+      ['🪨', 'Steinschlag', 'Auf den Schluchtkarten: Während der Wellen lösen sich Brocken vom Hang und poltern auf Bestien nahe der Wand. Das Geröll bleibt ein paar Sekunden liegen und bremst.'],
       ['💥', 'Feuerunterstützung', 'Auf den Bastion-Karten (ab Level 4): Die Artillerie der Wacht schießt während der Wellen ab und zu auf dichte Rudel. Ein goldener Kreis zeigt den Einschlag.'],
       ['♨', 'Dampfventile', 'Auf Raffinerie- und Gewölbekarten: Gitter im Weg blasen während der Wellen alle paar Sekunden heißen Dampf hoch. Bodenbestien darüber werden verbrüht und gebremst.'],
       ['◆', 'Kraftknoten', 'Ab Level 5: leuchtende Sechseck-Platten. Der Turm darauf bekommt +25 % Schaden (rot), +20 % Reichweite (blau) oder +20 % Feuerrate (gelb).'],
@@ -23508,6 +23590,7 @@ const UI = {
     }
     if (key === 'barrel') return { name: 'Sprengfässer', sub: 'Am Weg', em: '🛢️', color: '#ff6a3a' };
     if (key === 'vent') return { name: 'Dampfventile', sub: 'Im Weg', em: '♨️', color: '#d8dde0' };
+    if (key === 'rock') return { name: 'Steinschlag', sub: 'Schluchthang', em: '🪨', color: '#c2b49c' };
     if (key === 'shell') return { name: 'Artillerie', sub: 'Feuerunterstützung', em: '💥', color: '#ffc36a' };
     if (key === 'bloat') return { name: 'Glutbäuche', sub: 'Geplatzte Bestien', em: '💥', color: '#ff7a2a' };
     if (key === 'meteor') return { name: 'Glutregen', sub: 'Wellen-Ereignis', em: '☄️', color: '#ff8a3a' };
