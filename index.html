@@ -6958,6 +6958,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 2, items: [
+    { v: 2, icon: '🧪', kind: 'Falle', name: 'Gasfalle', text: 'Neue Falle (Taste X): Die erste Bestie öffnet das Ventil, 7 s lang frisst eine Giftwolke durch jede Panzerung. Feuer darin lässt sie verpuffen, Nachbarwolken und Öl zünden mit.' },
     { v: 2, icon: '🗡️', kind: 'Wellen-Ereignis', name: 'Zweikampf', text: 'Ein Champion der Bestien fordert Volt heraus: Türme kratzen ihn kaum, Volt trifft voll. Gewinnt Volt, gibt es reiche Beute, viel Erfahrung und den Erfolg „Champion gefällt“.' },
     { v: 2, icon: '🦏', kind: 'Bestie', name: 'Hornbock', text: 'Ab Welle 17: Jeder Treffer härtet seine Haut, Blaster-Dauerfeuer prallt bald ab. Laser, Railgun und der Stampfer brechen ihn. Dazu der Erfolg „Krustenbrecher“.' },
     { v: 2, icon: '📡', kind: 'Held', name: 'Volt: Kommandoaura', text: 'Ab Stufe 7 feuern Türme in 2,6 Feldern um Volt 12\u00a0% schneller. Ein feiner Leuchtkreis zeigt die Reichweite.' },
@@ -7232,7 +7233,9 @@ const CONFIG = {
     barricade: { trap: true, icon: '🧱', name: 'Sperrwall', key: 'W', color: '#d8a24a', role: 'Hält Bestien auf', cost: 120, cooldown: 3, radius: 0.5, hp: 300, max: 2,
                desc: 'Quer über den Weg: Bodenbestien bleiben davor stehen und hacken sich durch, die Meute staut sich. Hält mehr aus, je weiter die Wellen sind. Bosse brechen sofort durch.' },
     fence:   { trap: true, icon: '🔌', name: 'Elektrozaun', key: 'G', color: '#7ad8ff', role: 'Strom + Lähmung', cost: 110, cooldown: 3, radius: 0.65, damage: 16, stun: 0.5, time: 30, max: 4,
-               desc: 'Quer über den Weg: Stromschläge (Schaden pro Sekunde) für alle Bodenbestien darin und alle 1,5 s eine kurze Lähmung. Hält 30 s Kampf.' },
+               desc: 'Quer über den Weg: Stromschläge (Schaden pro Sekunde) für alle Bodenbestien darin und alle 1,5 s eine kurze Lähmung. Hält 30 s Kampf.' },
+    gas:     { trap: true, icon: '🧪', name: 'Gasfalle', key: 'X', color: '#a6d84a', role: 'Giftwolke + Verpuffung', cost: 90, cooldown: 4, radius: 1.05, damage: 20, time: 7, boom: 160, max: 3,
+               desc: 'Ein Druckkanister auf dem Weg. Die erste Bodenbestie öffnet das Ventil: 7 s lang frisst eine Giftwolke durch jede Panzerung. Kommt Feuer hinein (brennende Bestie, Explosion, Brandwalze), verpufft die Wolke in einer Explosion.' },
   },
   /* Held-Roboter: einer pro Spiel, schwebt frei über die Karte (antippen, dann Ziel antippen). Schießt selbst auf Boden und
      Flieger und sammelt Erfahrung: eigene Abschüsse und alles, was im Umkreis near (Felder) stirbt, zählt voll, alle anderen
@@ -8464,6 +8467,7 @@ const SFX = {
         case 'ev_pods': this.tone('sine', 1900, 280, 1.15, 0.035, D); this.tone('sine', 1500, 230, 1.15, 0.02, D + 0.15); s2('boomLow1', 0.3, 0.8, 1.15); break;   // Pfeifen, dann Einschlag
         case 'ev_eclipse': this.tone('sine', 150, 52, 2.4, 0.09, D); this.tone('triangle', 75, 38, 2.8, 0.05, D + 0.25); this.burst(2.2, 0.03, 220, 120, 'lowpass', D + 0.3); break;   // Licht erlischt: tiefes Absinken
         case 'ev_ion': this.burst(0.12, 0.2, 7000, 2000, 'highpass', D); s2('rumble2', 0.28, 0.7, 0.1); this.burst(2.8, 0.2, 420, 35, 'lowpass', D + 0.1); this.tone('sine', 52, 30, 2.4, 0.1, D + 0.15); this.burst(0.07, 0.1, 6000, 3000, 'highpass', D + 0.6); this.burst(0.07, 0.08, 6000, 3000, 'highpass', D + 0.75); break;   // Donnerschlag, dann Grollen und Knistern
+        case 'ev_duel': this.tone('sine', 1840, 1810, 1.2, 0.03, D); this.tone('sine', 2770, 2730, 0.9, 0.014, D); this.burst(0.18, 0.1, 3200, 1200, 'bandpass', D); this.tone('sawtooth', 98, 92, 1.3, 0.05, D + 0.1); this.tone('sine', 49, 46, 1.5, 0.1, D + 0.1); break;   // Klingenklang, dann dunkles Horn
         case 'ev_frenzy': this.burst(0.55, 0.12, 280, 900, 'bandpass', D); this.tone('sawtooth', 92, 68, 0.7, 0.06, D); s2('crunch3', 0.12, 0.6, 0.1); break;   // Fauchen
       }
       return true;
@@ -8555,6 +8559,7 @@ const SFX = {
         case 'leap': if (this.gate(name, 250)) { this.burst(0.32, 0.09, 700, 2400, 'bandpass'); this.tone('triangle', 160, 420, 0.22, 0.045); } break;   // Absprung: Fauchen und Zischen nach oben
         case 'weak': if (this.gate(name, 400)) { this.tone('sine', 1320, 1320, 0.09, 0.05); this.tone('sine', 1760, 1760, 0.12, 0.045, 0.1); } break;   // heller Doppelton: Schwachstelle offen
         case 'weakhit': if (this.gate(name, 150)) { this.tone('sine', 140, 40, 0.45, 0.2); this.burst(0.35, 0.18, 4000, 300, 'lowpass'); this.tone('square', 900, 300, 0.12, 0.04); } break;   // Wucht-Treffer
+        case 'gas': if (this.gate(name, 250)) { this.burst(1.1, 0.08, 5200, 2400, 'highpass'); this.burst(0.6, 0.05, 1500, 700, 'bandpass', 0.04); this.tone('sine', 160, 90, 0.12, 0.05); } break;   // Ventil springt auf, Gas zischt
         case 'ignite': if (this.gate(name, 200)) { this.burst(0.7, 0.14, 250, 2200, 'bandpass'); this.tone('sine', 70, 40, 0.5, 0.1); this.burst(1.2, 0.05, 900, 500, 'lowpass', 0.3); } break;   // Wusch, dann Prasseln
         case 'flare': if (this.gate(name, 150)) { this.tone('sawtooth', 240, 980, 0.4, 0.025); this.burst(0.45, 0.07, 1600, 2600, 'bandpass'); this.tone('sine', 1300, 620, 0.14, 0.05, 0.42); this.burst(1.4, 0.03, 3000, 5000, 'highpass', 0.45); } break;   // Zischen nach oben, Plopp, Knistern
         case 'roar': if (this.gate(name, 500)) { this.tone('sawtooth', 118, 66, 0.95, 0.06); this.tone('sawtooth', 124, 60, 0.95, 0.045, 0.03); this.tone('square', 236, 150, 0.5, 0.015, 0.02); this.burst(0.85, 0.11, 520, 160, 'lowpass'); } break;   // Kriegsschrei: rauer, fallender Brüller
@@ -10400,6 +10405,7 @@ const COMBOS = {
   chainl: ['⚡', 'Kettenlaser', 'Laser im Umkreis eines Verstärkers schlagen Kettenblitze.', '#d9c2ff', true],
   brittle: ['🧊', 'Sprödbruch', 'Die Railgun trifft gebremste Bestien (Frostfeld, Stampfer): +35\u00a0% Schaden.', '#bfe8ff'],
   mark:   ['🎯', 'Zielmarkierung', 'Vom Laser angestrahlte Bestien bleiben 1,5\u00a0s markiert: Raketen treffen sie mit +30\u00a0% Schaden.', '#ffb070'],
+  gasfire: ['💥', 'Verpuffung', 'Feuer in der Giftwolke einer Gasfalle (brennende Bestie, Explosion, Brandwalze) lässt sie explodieren. Benachbarte Wolken und Ölflecken zünden mit.', '#c8f07a'],
   supra:  ['⚡', 'Supraleiter', 'Der Blitz der Blitzspule schwächt sich auf gebremsten Bestien nicht ab.', '#b583ff', true],
 };
 function eliteName(k) {
@@ -10825,7 +10831,7 @@ const SaveGame = {
     const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily && !g.weekly ? Meta.today() : null, weekly: g.weekly ? g.daily.week : null, chal: g.chal || null, ct: g.chalTypes && g.chalTypes.length ? g.chalTypes : undefined,
       money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], ls: g.lastStand ? 1 : 0, wr: (g.wrecks || []).map(w => w.gone ? 1 : 0), cont: g.cont || 0,
       towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined, pd: t.podium ? 1 : undefined })),
-      traps: g.traps.map(t => ({ k: t.k, c: t.c, r: t.r, t: Math.round(t.t * 10) / 10, h: t.horiz ? 1 : 0, hp: t.hp ? Math.round(t.hp) : undefined, hm: t.hpMax })),
+      traps: g.traps.map(t => ({ k: t.k, c: t.c, r: t.r, t: Math.round(t.t * 10) / 10, h: t.horiz ? 1 : 0, hp: t.hp ? Math.round(t.hp) : undefined, hm: t.hpMax, o: t.open ? 1 : undefined })),
       hero: g.hero ? { l: g.hero.level, xp: Math.round(g.hero.xp), x: Math.round(g.hero.x), y: Math.round(g.hero.y), k: g.hero.kills, d: Math.round(g.hero.damageDealt) } : null };
     try { localStorage.setItem(this.KEY, JSON.stringify(d)); return true; } catch (e) { return false; }
   },
@@ -10853,7 +10859,7 @@ const SaveGame = {
       t.level = Math.min(q.l, t.maxLevel); t.invested = q.inv; t.targetMode = q.m || 'first'; t.damageDealt = q.dmg || 0; t.bonusDealt = q.bd || 0; t.kills = q.k || 0; t.spec = q.sp || null; t.podium = !!q.pd; t.dropAnim = 0; t.vet = CONFIG.vet.kills.filter(k => t.kills >= k).length;
       g.towers.push(t); if (g.map.open) g.map.setBlocked(q.c, q.r, true);
     }
-    for (const q of d.traps || []) if (SPC[q.k] && g.trapCellOk(q.c, q.r)) g.traps.push({ k: q.k, c: q.c, r: q.r, x: (q.c + 0.5) * T, y: (q.r + 0.5) * T, t: q.t, max: SPC[q.k].time || 0, horiz: !!q.h, seed: Math.random(), hp: q.hp, hpMax: q.hm });
+    for (const q of d.traps || []) if (SPC[q.k] && g.trapCellOk(q.c, q.r)) g.traps.push({ k: q.k, c: q.c, r: q.r, x: (q.c + 0.5) * T, y: (q.r + 0.5) * T, t: q.t, max: SPC[q.k].time || 0, horiz: !!q.h, seed: Math.random(), hp: q.hp, hpMax: q.hm, open: !!q.o });
     if (d.hero && g.hero) { const h = g.hero; h.level = clamp(d.hero.l, 1, h.maxLevel); h.xp = d.hero.xp; h.x = h.tx = d.hero.x; h.y = h.ty = d.hero.y; h.kills = d.hero.k || 0; h.damageDealt = d.hero.d || 0; }
     g.nextWaveTimer = Math.max(CONFIG.waves.breakTime, 8);
     g.banner = d.cont && d.fresh ? { text: 'ZWEITE CHANCE', sub: 'Zurück vor Welle ' + (d.wave + 1) + ' · baue um und halte die Stellung', life: 3.5, max: 3.5 }
@@ -11587,6 +11593,7 @@ class Game {
         continue;
       }
       if (tr.k === 'barricade') { this.updateBarricade(tr, dt); continue; }
+      if (tr.k === 'gas') { this.updateGas(tr, S, R, dt); continue; }
       if (tr.fire > 0) { tr.fire -= dt; if (tr.fire <= 0) { tr.dead = true; this.particles.smoke(tr.x, tr.y, 8, 0.7, 6, '#2a2624'); this.particles.smoke(tr.x + 6, tr.y - 4, 6, 0.5, 6, '#3a3430'); continue; } }   // Ölbrand: brennt aus
       else if (fight) tr.t -= dt;
       if (tr.t <= 0) { tr.dead = true; this.particles.smoke(tr.x, tr.y, 6, 0.6); continue; }
@@ -11610,6 +11617,37 @@ class Game {
     }
     this.dmgSrc = null;
     if (this.traps.some(t => t.dead)) this.traps = this.traps.filter(t => !t.dead);
+  }
+  /** Gasfalle: die erste Bodenbestie öffnet das Ventil, dann frisst eine Giftwolke durch jede Panzerung; Feuer darin lässt sie verpuffen */
+  updateGas(tr, S, R, dt) {
+    if (tr.chain > 0 && (tr.chain -= dt) <= 0) { this.gasBoom(tr, S, R); return; }
+    if (!tr.open) {
+      const hit = this.enemies.find(e => e.alive && !e.flying && !(e.dug > 0) && dist2(e.x, e.y, tr.x, tr.y) < (T * 0.42 + e.radius * 0.5) ** 2);
+      if (!hit) return;
+      tr.open = true; tr.t = tr.max = S.time; this.sfx('gas', tr.x);
+      this.particles.burst(tr.x, tr.y, { count: 10, colors: ['#c8f07a', '#8ab040', '#f0ffd0'], speed: 120, life: 0.5, size: 2.4, type: 'glow', z: T * 0.2 });
+      if (!this.selftest) Lexicon.hint('gas', '🧪', 'Gasfalle', 'Die Giftwolke frisst durch jede Panzerung. Kommt Feuer hinein (eine brennende Bestie, eine Explosion, die Brandwalze), verpufft sie in einer großen Explosion.');
+    }
+    tr.t -= dt; if (tr.t <= 0) { tr.dead = true; this.particles.smoke(tr.x, tr.y, 8, 0.3, T * 0.4, '#6a7a40', 0.6, 1.2); return; }
+    const D = this.specialDamage(S.damage) * dt; let fire = false;
+    for (const e of this.enemies) {
+      if (!e.alive || e.flying || e.dug > 0 || dist2(e.x, e.y, tr.x, tr.y) > (R + e.radius * 0.3) ** 2) continue;
+      if (e.burnT > 0) fire = true;
+      e.takeDamage(D, true, null, this);
+    }
+    if (!this.demo && !this.selftest && Math.random() < dt * 6 && this.particles.list.length < 420) { const a = Math.random() * TAU, rr = Math.random() * R * 0.75;
+      this.particles.smoke(tr.x + Math.cos(a) * rr, tr.y + Math.sin(a) * rr, 10 + Math.random() * 5, 0.26, T * 0.12, Math.random() < 0.5 ? '#7d9a3c' : '#a8b860', 0.2, 1.7); }
+    if (fire) this.gasBoom(tr, S, R);
+  }
+  /** Verpuffung: die Giftwolke zündet (Kettenreaktion zu Nachbarwolken und Ölflecken über explosion → igniteNear) */
+  gasBoom(tr, S, R) {
+    if (tr.dead) return; tr.dead = true;
+    const D = this.specialDamage(S.boom), RB = R * 1.3, src = this.dmgSrc; this.dmgSrc = 'tr:gas';
+    for (const e of this.enemies) if (e.alive && !(e.dug > 0) && dist2(e.x, e.y, tr.x, tr.y) <= (RB + e.radius * 0.5) ** 2) {
+      e.takeDamage(D, true, null, this); if (e.alive && !e.flying) { e.burn = Math.max(e.burn || 0, this.specialDamage(S.damage)); e.burnT = Math.max(e.burnT || 0, 2); } }
+    this.dmgSrc = src;
+    this.explosion(tr.x, tr.y, RB, true); this.fx3d('blastFx', tr.x, tr.y, RB / T); this.particles.fire(tr.x, tr.y, RB * 0.7, 10);
+    this.particles.flash(tr.x, tr.y, RB * 1.3, '#e8ff9a', 0.35); this.shakeIt(6); this.sfx('bigexplode', tr.x); this.sfx('ignite', tr.x); this.combo('gasfire', tr.x, tr.y);
   }
   /** Sperrwall: hält Bodenbestien auf, die sich durchhacken (Schaden sammelt Enemy.update in tr.dmg); bricht er, fliegen Trümmer */
   updateBarricade(tr, dt) {
@@ -11699,7 +11737,7 @@ class Game {
         p.on = true; this.addScorch(p.x, p.y, T * 0.5, 0.6, 40); P.flash(p.x, p.y, T * 0.8, '#ff8a2a', 0.2); P.fire(p.x, p.y, T * 0.5, 7);
         if (P.list.length < 600) P.smoke(p.x, p.y, 6, 0.45, 10, '#3a2a22');
         if (j % 4 === 0) this.sfx('ignite', p.x);
-        for (const tr of this.traps) if (tr.k === 'oil' && !tr.dead && dist2(tr.x, tr.y, p.x, p.y) < (T * 0.9) ** 2) this.igniteOil(tr); }
+        for (const tr of this.traps) if (!tr.dead && dist2(tr.x, tr.y, p.x, p.y) < (T * 0.9) ** 2) { if (tr.k === 'oil') this.igniteOil(tr); else if (tr.k === 'gas' && tr.open && !(tr.chain > 0)) tr.chain = 0.05; } }
       st.tick -= dt;
       if (st.tick <= 0 && st.t < S.time + 0.4) {
         st.tick += 0.2; const Dps = this.specialDamage(S.damage), D = Dps * 0.2;
@@ -11967,7 +12005,9 @@ class Game {
     this.addScorch(tr.x, tr.y, T * 0.5, 0.55, 30); this.sfx('ignite', tr.x); this.combo('oil', tr.x, tr.y);
   }
   /** Explosion in der Nähe eines Ölflecks: entzündet ihn */
-  igniteNear(x, y, r) { if (!this.traps || !this.traps.length) return; for (const tr of this.traps) if (tr.k === 'oil' && !(tr.fire > 0) && dist2(x, y, tr.x, tr.y) <= (r + SPC.oil.radius * T * 0.8) ** 2) this.igniteOil(tr); }
+  igniteNear(x, y, r) { if (!this.traps || !this.traps.length) return; for (const tr of this.traps) {
+    if (tr.k === 'oil' && !(tr.fire > 0) && dist2(x, y, tr.x, tr.y) <= (r + SPC.oil.radius * T * 0.8) ** 2) this.igniteOil(tr);
+    else if (tr.k === 'gas' && tr.open && !tr.dead && !(tr.chain > 0) && dist2(x, y, tr.x, tr.y) <= (r + SPC.gas.radius * T * 0.8) ** 2) tr.chain = 0.12; } }   // Gaswolke zündet einen Herzschlag später
   /** Aasschlinger in der Nähe frisst die gefallene Bestie: mehr Leben (auch geheilt), wächst, wird träger, später gepanzert */
   /** Wiedergänger: brennend erlegt zerfällt er, gefressen bleibt nichts übrig; sonst glimmt die Leiche und er steht nach kurzer Zeit wieder auf */
   raiser(e) { return this.enemies.some(b => b.alive && b.bdef && b.bdef.raise && dist2(b.x, b.y, e.x, e.y) < (b.bdef.raise.range * T) ** 2); }
@@ -20029,6 +20069,19 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         const w = new THREE.Mesh(web, steel); w.position.set(0, h, tz); w.rotation.z = rz; w.castShadow = true; o.beams.add(w); }
       for (let i = 0; i < 5; i++) { const r = add(K.wireG, M.dark, -0.3 + i * 0.15, 0.26 + (i % 2) * 0.05, 0.07); r.scale.set(0.7, 0.16, 0.7); r.rotation.set(0.5 + i * 0.2, 0, 0.3 - i * 0.12); }   // abstehende Moniereisen
       g.rotation.y = tr.horiz ? Math.PI / 2 : 0;
+    } else if (tr.k === 'gas') {
+      // zwei Druckkanister: einer liegt quer mit Ventilrad und Warnband, ein kleinerer steht daneben; grüne Kontrolllampe
+      const tank = M.gasTank || (M.gasTank = this.grimeMat('#55603a', 0.6, 0.48, { rustMix: 0.55 })), cyl = K.gasCyl || (K.gasCyl = new THREE.CylinderGeometry(0.095, 0.095, 0.4, 20));
+      const cap = K.gasCap || (K.gasCap = new THREE.SphereGeometry(0.095, 20, 10, 0, TAU, 0, Math.PI / 2)), neck = K.gasNeck || (K.gasNeck = new THREE.CylinderGeometry(0.026, 0.03, 0.06, 10));
+      const wheel = K.gasWheel || (K.gasWheel = new THREE.TorusGeometry(0.042, 0.011, 6, 16)), ring = K.gasRing || (K.gasRing = new THREE.CylinderGeometry(0.098, 0.098, 0.05, 20, 1, true));
+      const big = new THREE.Group(); big.rotation.z = Math.PI / 2; big.position.set(0.02, 0.1, -0.04); g.add(big);
+      const pb = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; big.add(m); return m; };
+      pb(cyl, tank, 0, 0, 0); pb(cap, tank, 0, 0.2, 0); pb(cap, tank, 0, -0.2, 0).rotation.x = Math.PI; pb(ring, K.band, 0, 0.06, 0); pb(ring, K.band, 0, -0.08, 0).scale.y = 0.6;
+      pb(neck, M.steel, 0, 0.3, 0); o.valve = pb(wheel, M.steel, 0, 0.335, 0); o.valve.rotation.x = Math.PI / 2;
+      const sm = add(cyl, tank, -0.21, 0.13, 0.12); sm.scale.set(0.75, 0.65, 0.75); add(cap, tank, -0.21, 0.26, 0.12).scale.set(0.75, 0.75, 0.75); add(neck, M.steel, -0.21, 0.33, 0.12);
+      o.lamp = this.glowMat('#8aff3a', 3); o.mats.push(o.lamp); add(K.lampG, o.lamp, -0.21, 0.37, 0.12);
+      add(K.mBase, M.dark, 0, 0.012, 0).scale.set(1.5, 0.3, 1.2);
+      g.rotation.y = tr.seed * TAU;
     } else if (tr.k === 'fence') {
       // zwei Pfosten am Wegrand, drei leuchtende Drähte quer über den Weg
       const half = 0.44;
@@ -20371,6 +20424,13 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       } else if (tr.k === 'barricade') {   // getroffen: wackelt, Träger biegen sich mit sinkender Haltbarkeit
         const q = clamp((tr.hp || 0) / (tr.hpMax || 1), 0, 1), sh = tr.hitT > 0 ? (Math.random() - 0.5) * 0.03 : 0;
         o.obj.position.x += sh; o.beams.rotation.x = (1 - q) * 0.22; o.beams.position.y = -(1 - q) * 0.04;
+      } else if (tr.k === 'gas') {
+        if (tr.open) {   // Giftwolke: träge Schwaden über dem Weg, grünlicher Schein, das Ventilrad dreht durch
+          const q = clamp(tr.t / (tr.max || 1), 0, 1), k = Math.min(1, (1 - q) * 8) * Math.min(1, q * 4), R = SPC.gas.radius, gc = this._gasC || (this._gasC = new THREE.Color('#76923a'));
+          this.addGlow(x, 0.08, z, R * 2.2, 0.55, 0.85, 0.2, 0.22 * k);
+          for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + time * 0.25 + tr.seed * 5, rr = R * (0.3 + 0.32 * (0.5 + 0.5 * Math.sin(time * 0.6 + i * 1.3))); this.addSmoke(x + Math.cos(a) * rr, 0.16 + 0.1 * (0.5 + 0.5 * Math.sin(time * 0.8 + i)), z + Math.sin(a) * rr, 0.85 + 0.3 * Math.sin(time * 0.9 + i * 2), gc, 0.42 * k); }
+          o.valve.rotation.z += dt * 9; o.lamp.emissiveIntensity = 3 + 2.5 * Math.sin(time * 14);
+        } else o.lamp.emissiveIntensity = Math.sin(time * 3 + tr.seed * 7) > 0.3 ? 3.5 : 0.4;
       } else if (tr.k === 'fence') {
         const zap = game.enemies.some(e => e.alive && !e.flying && dist2(e.x, e.y, tr.x, tr.y) < (SPC.fence.radius * T + e.radius * 0.3) ** 2);
         const fl = Math.random() < (zap ? 0.5 : 0.06) ? 2.2 : 1;
@@ -22674,6 +22734,7 @@ const UI = {
       const rows = k === 'mine' ? [['Schaden', D], ['Radius', N.radius.toFixed(1)], ['Trifft', 'Bodenbestien, einmal']]
         : k === 'oil' ? [['Bremst', Math.round(N.slow * 100) + ' %'], ['Hält', N.time + ' s Kampf'], ['Trifft', 'Bodenbestien']]
         : k === 'barricade' ? [['Hält', fmt(game.specialDamage(N.hp)) + ' Schaden'], ['Bosse', 'brechen sofort durch'], ['Trifft', 'Bodenbestien']]
+        : k === 'gas' ? [['Gift/s', D + ', durch Panzer'], ['Wolke', N.time + ' s'], ['Verpuffung', fmt(game.specialDamage(N.boom))]]
         : k === 'fence' ? [['Schaden/s', D], ['Lähmung', String(N.stun).replace('.', ',') + ' s alle 1,5 s'], ['Hält', N.time + ' s Kampf']]
         : k === 'emp' ? [['Lähmung', N.stun + ' s'], ['Radius', N.radius.toFixed(1)], ['Schaden', D]]
         : k === 'air' ? [['Bomben', N.bombs + ' × ' + D], ['Länge', N.length + ' Felder'], ['Trifft', 'Bodenbestien']]
