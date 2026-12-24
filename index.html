@@ -986,6 +986,27 @@
   /* ---------- Kamera-Drehknöpfe ---------- */
   #camCtl{position:absolute;right:10px;bottom:10px;z-index:4;display:none;align-items:center;gap:3px;padding:3px;border-radius:999px;background:rgba(19,15,12,.66);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   #camCtl.on{display:flex}
+  /* Fotomodus: Oberfläche weg, nur Bild und eine schmale Leiste unten */
+  body.photo #topbar,body.photo #sidebar,body.photo #wavePrev,body.photo #waveRep,body.photo #wxChip,body.photo #relicBar,body.photo #chChip,body.photo #lexToast,body.photo #coach,body.photo #camCtl{display:none!important}
+  #photoBar{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 10px;max-width:calc(100vw - 16px);border-radius:14px;background:rgba(14,11,9,.72);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#e9e2d6}
+  #photoBar.hidden{display:none}
+  #photoBar .pb-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+  #photoBar .pb-t{font-size:13px;letter-spacing:.06em;margin-right:4px}
+  #photoBar button{min-width:0;padding:6px 10px;font-size:13px;border-radius:9px}
+  #photoBar .pb-seg{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
+  #photoBar .pb-seg button.on{background:rgba(226,172,78,.28);border-color:rgba(226,172,78,.7);color:#ffe2a8}
+  #photoBar .pb-tilt{display:flex;align-items:center;gap:6px;font-size:12px;color:#c9bfae}
+  #photoBar .pb-tilt input{width:110px}
+  #photoBar .pb-help{font-size:11px;color:#a89e8e;text-align:center}
+  #photoFx{position:absolute;inset:0;pointer-events:none;z-index:3;display:none}
+  body.photo #photoFx{display:block}
+  #photoFx.vig{background:radial-gradient(ellipse at center,rgba(0,0,0,0) 52%,rgba(0,0,0,.55) 100%)}
+  #photoFx i{position:absolute;left:0;right:0;height:0;background:#000;transition:height .3s}
+  #photoFx .bt{top:0} #photoFx .bb{bottom:0}
+  #photoFx.bars i{height:var(--bh,0px)}
+  #photoFlash{position:absolute;inset:0;pointer-events:none;z-index:4;background:#fff;opacity:0}
+  #photoFlash.go{animation:pfl .45s ease-out}
+  @keyframes pfl{0%{opacity:.85}100%{opacity:0}}
   #camCtl button{width:32px;height:32px;min-width:0;padding:0;border-radius:50%;font-size:17px;line-height:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:#e9e2d6}
   #camCtl button:hover{background:rgba(255,255,255,.14)}
   #camCtl .cn{position:relative;width:36px;height:36px;background:radial-gradient(circle at 50% 40%,#3e3226,#1b1610);border-color:rgba(226,172,78,.35)}
@@ -1288,6 +1309,7 @@ body:has(#startScreen:not(.hidden)) #topbar,body:has(#startScreen:not(.hidden)) 
   <div id="main">
     <div id="stage"><canvas id="gl"></canvas><canvas id="game"></canvas>
       <div id="wavePrev"></div><div id="waveRep"></div><div id="wxChip"></div><div id="relicBar"></div><div id="chChip"></div><div id="lexToast"></div><div id="coach"></div>
+      <div id="photoFx"><i class="bt"></i><i class="bb"></i></div><div id="photoFlash"></div>
       <div id="camCtl"><button data-z="-1" title="Rauszoomen (−)">−</button><button data-z="1" title="Ranzoomen (+)">+</button><button data-r="-1" title="Kamera nach links drehen (,)">⟲</button><button data-r="0" class="cn" title="Kamera zurücksetzen (0)"><i></i><b>N</b></button><button data-r="1" title="Kamera nach rechts drehen (.)">⟳</button></div>
 </div>
     <aside id="sidebar">
@@ -1373,12 +1395,23 @@ body:has(#startScreen:not(.hidden)) #topbar,body:has(#startScreen:not(.hidden)) 
     <div id="relicOwned" class="rl-owned"></div>
   </div>
 </div>
+<div id="photoBar" class="hidden">
+  <div class="pb-row"><b class="pb-t">📷 Fotomodus</b><div class="pb-seg" id="pbF"></div></div>
+  <div class="pb-row">
+    <div class="pb-seg" id="pbT"><button data-t="0" class="on">⏸ Standbild</button><button data-t="1">🐢 Zeitlupe</button></div>
+    <label class="pb-tilt">Neigung <input type="range" id="pbTilt" min="22" max="76" step="1" aria-label="Kamera-Neigung"></label>
+    <button data-pz="-1" title="Rauszoomen">−</button><button data-pz="1" title="Ranzoomen">+</button><button data-pr="-1" title="Nach links drehen">⟲</button><button data-pr="1" title="Nach rechts drehen">⟳</button>
+    <button id="pbShot" class="primary">📸 Foto</button><button id="pbExit">✕ Zurück</button>
+  </div>
+  <small class="pb-help">Ziehen verschiebt · Mausrad oder zwei Finger zoomen · Leertaste macht ein Foto · C oder Esc beendet</small>
+</div>
 <div id="menuScreen" class="overlay hidden">
   <div class="panel menu-panel">
     <h1>PAUSE</h1>
     <div id="pauseInfo" class="pause-info"></div>
     <button id="resumeBtn" class="primary">▶ Weiterspielen</button>
     <button id="statsBtn">📊 Statistik</button>
+    <button id="photoBtn">📷 Fotomodus</button>
     <button id="setBtn">⚙ Einstellungen</button>
     <button id="restartBtn">↻ Neu starten</button>
     <div class="toggle-row"><button id="menuMuteBtn">🔊 Ton an</button><button id="brightBtn">☀ Hell</button><button id="gfxBtn">🔍 Scharf</button><button id="musicBtn">🎵 Musik an</button><button id="hapBtn" style="display:none">📳 Vibration an</button><button id="lexBtn">🆕 Gegner-Hinweise an</button></div>
@@ -8254,7 +8287,7 @@ const Settings = {
 /** Tastenbelegung: Standard aus CONFIG bzw. fest, eigene Belegung in Settings.keys */
 const Keys = {
   capturing: null,
-  FIXED: { next: ['N', 'Nächste Welle'], pause: [' ', 'Pause'], hero: ['H', 'Held auswählen'], heroAb: ['Q', 'Held-Fähigkeit · bei gewähltem Turm: Volllast'], heroAb2: ['R', 'Held: Raketensalve (ab Stufe 4)'], upgrade: ['U', 'Verbessern'], sell: ['Delete', 'Verkaufen'], mute: ['M', 'Ton an/aus'], view: ['0', 'Kamera zurücksetzen'], rotL: [',', 'Kamera nach links drehen'], rotR: ['.', 'Kamera nach rechts drehen'] },
+  FIXED: { next: ['N', 'Nächste Welle'], pause: [' ', 'Pause'], hero: ['H', 'Held auswählen'], heroAb: ['Q', 'Held-Fähigkeit · bei gewähltem Turm: Volllast'], heroAb2: ['R', 'Held: Raketensalve (ab Stufe 4)'], upgrade: ['U', 'Verbessern'], sell: ['Delete', 'Verkaufen'], mute: ['M', 'Ton an/aus'], view: ['0', 'Kamera zurücksetzen'], rotL: [',', 'Kamera nach links drehen'], rotR: ['.', 'Kamera nach rechts drehen'], photo: ['C', 'Fotomodus'] },
   def(id) {
     if (id.startsWith('t:')) { const c = CONFIG.towers[id.slice(2)]; return c ? (c.key0 || c.key) : ''; }
     if (id.startsWith('s:')) { const c = CONFIG.specials[id.slice(2)]; return c ? (c.key0 || c.key) : ''; }
@@ -20210,7 +20243,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     if (!this.ok || (game && game.demo)) return;
     this.introT = 1;
     const before = this.pick(px, py);
-    this.zoom = clamp(this.zoom * factor, 1, 5);
+    this.zoom = clamp(this.zoom * factor, 1, this.zMax || 5);   // Fotomodus: näher heran
     this.clampPan(); this.snapCamera();
     const after = this.pick(px, py);
     if (before && after) { this.panX += (before.x - after.x) / T; this.panZ += (before.y - after.y) / T; }
@@ -22395,6 +22428,7 @@ const UI = {
     { const G = R3D.GFX[R3D.gfx]; R3D.maxDpr = G.cap; R3D.minDpr = G.floor; $('gfxBtn').textContent = G.label; }
     $('gfxBtn').addEventListener('click', () => { $('gfxBtn').textContent = R3D.cycleGfx(); });
     $('resumeBtn').addEventListener('click', () => this.closeMenu());
+    $('photoBtn').addEventListener('click', () => PhotoMode.enter());
     $('setBtn').addEventListener('click', () => this.openSettings());
     $('setBtnStart').addEventListener('click', () => { SFX.init(); this.openSettings(); });
     $('setBack').addEventListener('click', () => this.closeSettings());
@@ -23844,7 +23878,7 @@ canvas.addEventListener('pointerdown', e => {
   if (e.button === 1) return;
   if (e.button === 2) { if (R3D.ok) { const up = ev => { canvas.removeEventListener('pointerup', up); if (camDrag.moved < 6) deselect(); }; canvas.addEventListener('pointerup', up); return; } deselect(); return; }
   if (R3D.ok && camDrag.pointers.size > 1) { tap.id = null; return; }
-  if (R3D.ok && e.pointerType !== 'mouse') { tap.id = e.pointerId; tap.x = e.clientX; tap.y = e.clientY; tap.pan = false; return; }
+  if (R3D.ok && (e.pointerType !== 'mouse' || PhotoMode.on)) { tap.id = e.pointerId; tap.x = e.clientX; tap.y = e.clientY; tap.pan = false; return; }
   handleTap(e);
 });
 canvas.addEventListener('pointermove', e => {
@@ -23856,7 +23890,7 @@ canvas.addEventListener('pointermove', e => {
 canvas.addEventListener('pointerup', e => {
   if (tap.id !== e.pointerId) return;
   tap.id = null;
-  if (!tap.pan && game && game.state === 'playing' && !game.demo) handleTap(e);
+  if (!tap.pan && game && game.state === 'playing' && !game.demo && !PhotoMode.on) handleTap(e);
 });
 canvas.addEventListener('pointercancel', e => { if (tap.id === e.pointerId) tap.id = null; });
 window.addEventListener('pointerdown', () => SFX.init(), { capture: true });
@@ -23871,6 +23905,15 @@ window.addEventListener('keydown', e => {
   if (!$('statsScreen').classList.contains('hidden')) { if (e.key === 'Escape') UI.closeStats(); return; }
   if (game.state !== 'playing') return;
   if (game.relicOffer && !$('relicScreen').classList.contains('hidden')) { const k = +e.key; if (k >= 1 && k <= game.relicOffer.length) UI.pickRelic(game.relicOffer[k - 1].id); return; }
+  if (PhotoMode.on) {   // Fotomodus: nur Kamera, Foto und Beenden
+    if (e.key === 'Escape' || Keys.is(e, 'photo')) { e.preventDefault(); PhotoMode.exit(); }
+    else if (Keys.is(e, 'pause') || e.key === 'Enter') { e.preventDefault(); PhotoMode.shot(); }
+    else if ((e.key === '+' || e.key === '=') && !e.metaKey && !e.ctrlKey) R3D.zoomAt(R3D.w / 2, R3D.h / 2, 1.25);
+    else if ((e.key === '-' || e.key === '_') && !e.metaKey && !e.ctrlKey) R3D.zoomAt(R3D.w / 2, R3D.h / 2, 1 / 1.25);
+    else if (Keys.is(e, 'rotL')) R3D.rotateBy(-Math.PI / 8, true);
+    else if (Keys.is(e, 'rotR')) R3D.rotateBy(Math.PI / 8, true);
+    return;
+  }
   const menuOpen = !$('menuScreen').classList.contains('hidden');
   if (e.key === 'Escape') {
     if (BuildPop.cell) BuildPop.close();
@@ -23880,6 +23923,7 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (menuOpen) return;
+  if (Keys.is(e, 'photo')) { PhotoMode.enter(); return; }
   if (Keys.is(e, 'pause')) { e.preventDefault(); UI.togglePause(); return; }
   const shopKey = Object.entries(CONFIG.towers).find(([t]) => Keys.is(e, 't:' + t));
   if (shopKey) { UI.selectShop(shopKey[0]); return; }
@@ -23905,6 +23949,7 @@ window.SGBack = {
   handle() {
     if (Story.open || !$('settingsScreen').classList.contains('hidden') && (UI.closeSettings(), true)) return true;
     if (!$('statsScreen').classList.contains('hidden')) { UI.closeStats(); return true; }
+    if (PhotoMode.on) { PhotoMode.exit(); return true; }
     if (!game || game.demo || game.state !== 'playing' || !$('startScreen').classList.contains('hidden')) return false;
     if (game.relicOffer && !$('relicScreen').classList.contains('hidden')) return true;   // Relikt-Wahl bleibt offen
     if (BuildPop.cell) BuildPop.close();
@@ -23934,6 +23979,88 @@ window.addEventListener('pointerdown', () => ScreenOn.sync());
 document.addEventListener('visibilitychange', () => ScreenOn.sync());
 new ResizeObserver(resize).observe($('stage'));
 window.addEventListener('resize', resize);
+
+/** Fotomodus: Spiel steht (oder läuft in Zeitlupe), Oberfläche und Lebensbalken verschwinden, die Kamera lässt sich frei neigen und näher
+    heranzoomen. Filter wirken als CSS-Filter auf das Bild und werden beim Foto mit eingerechnet. Foto: auf dem Handy über „Teilen“
+    (dort „Bild sichern“), sonst als JPG-Datei. */
+const PhotoMode = {
+  on: false, ts: 0, f: 'normal',
+  F: {
+    normal: { name: 'Normal', css: '' },
+    kino:   { name: 'Kino', css: 'contrast(1.12) saturate(0.82) brightness(0.97)', vig: 1, bars: 1 },
+    drama:  { name: 'Dramatisch', css: 'contrast(1.3) saturate(1.2) brightness(0.94)', vig: 1 },
+    sw:     { name: 'Schwarzweiß', css: 'grayscale(1) contrast(1.22) brightness(1.04)', vig: 1 },
+    sepia:  { name: 'Sepia', css: 'sepia(0.78) contrast(1.08) brightness(1.02)', vig: 1 },
+  },
+  init() {
+    const pf = $('pbF'); if (!pf || this._init) return; this._init = true;
+    pf.innerHTML = Object.entries(this.F).map(([k, f]) => `<button data-f="${k}">${f.name}</button>`).join('');
+    pf.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { SFX.play('click'); this.setF(b.dataset.f); } });
+    $('pbT').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; SFX.play('click'); this.ts = +b.dataset.t ? 0.12 : 0; if (game) game.paused = !this.ts; $('pbT').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+    $('pbTilt').addEventListener('input', e => this.tilt(+e.target.value));
+    $('photoBar').addEventListener('click', e => {
+      const z = e.target.closest('[data-pz]'), r = e.target.closest('[data-pr]');
+      if (z) R3D.zoomAt(R3D.w / 2, R3D.h / 2, +z.dataset.pz > 0 ? 1.25 : 1 / 1.25);
+      if (r) R3D.rotateBy(+r.dataset.pr * Math.PI / 8, true);
+    });
+    $('pbShot').addEventListener('click', () => this.shot());
+    $('pbExit').addEventListener('click', () => this.exit());
+    window.addEventListener('resize', () => this.on && this.bars());
+  },
+  enter() {
+    if (this.on || !game || game.demo || game.state !== 'playing' || !R3D.ok) return;
+    this.init();
+    const menu = !$('menuScreen').classList.contains('hidden');
+    this.wasPaused = menu ? !!UI.wasPaused : game.paused; $('menuScreen').classList.add('hidden');
+    if (typeof BuildPop !== 'undefined') BuildPop.close();
+    game.placingType = null; game.pendingCell = null; game.selectedTower = null; game.aimNuke = false; game.nukeTarget = null; game.heroSel = false;
+    try { UI.renderInfo(); } catch (e) {}
+    this.on = true; this.ts = 0; game.paused = true; R3D.zMax = 9;
+    $('pbT').querySelectorAll('button').forEach((x, i) => x.classList.toggle('on', i === 0));
+    document.body.classList.add('photo'); $('photoBar').classList.remove('hidden'); $('pbTilt').value = Math.round(R3D.pitchDeg);
+    this.setF(this.f); resize();
+  },
+  exit() {
+    if (!this.on) return;
+    this.on = false; R3D.zMax = 5; document.body.classList.remove('photo'); $('photoBar').classList.add('hidden');
+    $('gl').style.filter = ''; $('photoFx').className = '';
+    R3D.applyCam(); R3D.zoom = Math.min(R3D.zoom, 5); resize(); R3D.clampPan(); R3D.snapCamera();
+    if (game) game.paused = !!this.wasPaused;
+  },
+  setF(k) {
+    if (!this.F[k]) k = 'normal'; this.f = k; const F = this.F[k];
+    $('gl').style.filter = F.css || ''; $('photoFx').className = (F.vig ? 'vig ' : '') + (F.bars ? 'bars' : '');
+    $('pbF').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.f === k)); this.bars();
+  },
+  bars() { const st = $('stage'), w = st.clientWidth, h = st.clientHeight; $('photoFx').style.setProperty('--bh', Math.max(0, (h - w / 2.39) / 2) + 'px'); },
+  tilt(v) { R3D.pitchDeg = clamp(v, 22, 76); R3D.fitCamera(); R3D.clampPan(); R3D.snapCamera(); },
+  shot() {
+    if (!this.on || !R3D.ok) return;
+    const src = R3D.renderer.domElement, F = this.F[this.f];
+    try {
+      R3D.render(game, 0);   // frisches Bild im Puffer, im selben Schritt auslesen
+      const w = src.width, h = src.height, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+      if (F.css && 'filter' in g) g.filter = F.css;
+      g.drawImage(src, 0, 0); g.filter = 'none';
+      if (F.vig) { const gr = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.38, w / 2, h / 2, Math.hypot(w, h) / 2); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.55)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
+      const bh = F.bars ? Math.max(0, (h - w / 2.39) / 2) : 0; if (bh) { g.fillStyle = '#000'; g.fillRect(0, 0, w, bh); g.fillRect(0, h - bh, w, bh); }
+      g.font = '700 ' + Math.round(h * 0.022) + 'px Barlow, system-ui, sans-serif'; g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,0.5)';
+      g.fillText('SONNENWACHT', w - h * 0.03, h - bh - h * 0.03);
+      // synchron (toDataURL): „Teilen“ braucht auf dem iPhone den Fingertipp noch frisch
+      const url = c.toDataURL('image/jpeg', 0.92), bin = atob(url.split(',')[1]), u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      this.save(new Blob([u8], { type: 'image/jpeg' }));
+    } catch (e) { reportError(e); return; }
+    const fl = $('photoFlash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); SFX.play('click');
+  },
+  save(blob) {
+    const d = new Date(), p = n => String(n).padStart(2, '0'), name = `Sonnenwacht-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
+    let file = null; try { file = new File([blob], name, { type: 'image/jpeg' }); } catch (e) {}
+    if (file && navigator.canShare && matchMedia('(pointer: coarse)').matches && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: 'Sonnenwacht' }).catch(() => {}); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+  },
+};
 
 /* =====================================================================
    12. MAIN-LOOP – requestAnimationFrame + Delta-Time
@@ -23980,7 +24107,7 @@ function frame(now) {
   if (game && game.slowmo > 0) game.slowmo -= realDt;
   if (game && game.state === 'over' && game.finale && !game.finale.done) game.finaleTick(realDt);
   if (game && game.state === 'playing' && !game.paused) {
-    let remaining = realDt * game.speed * slow;
+    let remaining = realDt * (PhotoMode.on ? PhotoMode.ts : game.speed) * slow;
     while (remaining > 1e-6 && game && game.state === 'playing') {
       const step = Math.min(remaining, 1 / 60);
       game.update(step);
@@ -23993,7 +24120,7 @@ function frame(now) {
     if (R3D.ok) {
       ctx.clearRect(0, 0, view.sw, view.sh);
       R3D.render(game, realDt);
-      game.renderOverlay3D(ctx, realDt);
+      if (!PhotoMode.on) game.renderOverlay3D(ctx, realDt);
     } else game.render(ctx, realDt);
     UI.update();
   }
