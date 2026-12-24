@@ -7007,8 +7007,9 @@ const CONFIG = {
     { v: 5, icon: '🌋', kind: 'Ereignis', name: 'Erdbeben', text: 'Neues Wellen-Ereignis: Alle paar Sekunden bebt die Erde. Bodenbestien stolpern, Brocken brechen aus dem Boden, volle Steinbögen stürzen ein. Die Türme setzen bei jedem Stoß kurz aus. +35 % Kopfgeld.' },
     { v: 5, icon: '🧱', kind: 'Karten', name: 'Brüchige Bögen', text: 'Auf den Ruinenkarten spannen sich alte Steinbögen über den Weg. Läuft eine schwere Bestie darunter durch oder bebt ein Stampfer daneben, stürzt der Bogen ein und begräbt alles ringsum.' },
     { v: 5, icon: '🪨', kind: 'Karten', name: 'Steinschlag', text: 'In den Schluchten lösen sich während der Wellen Brocken vom Hang und poltern auf Bestien nahe der Wand, in den offenen Gewölben bröckelt die Decke. Das Geröll bremst danach ein paar Sekunden.' },
-    { v: 5, icon: '💥', kind: 'Karten', name: 'Feuerunterstützung', text: 'Auf den Bastion-Karten (ab Level 5) schießt die Artillerie der Wacht während der Wellen ab und zu auf dichte Rudel. Ein goldener Kreis zeigt, wo die Granate einschlägt.' },
+    { v: 5, icon: '💥', kind: 'Karten', name: 'Feuerunterstützung', text: 'Auf den Bastion-Karten (ab Level 5) schießen die Geschütze im Lager hinter der Mauer während der Wellen ab und zu auf dichte Rudel. Ein goldener Kreis zeigt, wo die Granate einschlägt.' },
     { v: 5, icon: '♨️', kind: 'Karten', name: 'Dampfventile', text: 'Auf den Raffinerie- und Gewölbekarten liegen Stahlgitter im Weg. Während der Wellen glühen sie auf und blasen heißen Dampf hoch: Bodenbestien darüber werden verbrüht und gebremst. Ein Sperrwall davor hält sie länger im Dampf.' },
+    { v: 5, icon: '🗺', kind: 'Karte', name: 'Dünenmeer neu', text: 'Level 15 hat einen neuen Weg: lange Dünengassen statt der engen Zacken, die fast wie Sägezahn aussahen. Ab Welle 9 bricht eine zweite Rotte aus einem Sandloch zwischen den Gassen.' },
     { v: 5, icon: '📷', kind: 'Neu', name: 'Fotomodus', text: 'Taste C oder „Fotomodus“ im Pausenmenü: Die Oberfläche verschwindet, die Kamera lässt sich neigen und nah heranzoomen, auf Wunsch in Zeitlupe. Filter wie Kino oder Schwarzweiß, das Foto landet über „Teilen“ in deinen Bildern.' },
     { v: 5, icon: '🌧', kind: 'Freies Spiel', name: 'Wetter wählen', text: 'Jede Karte (außer den Gewölben) gibt es im freien Spiel jetzt auch im Regen, im Schnee, im Sandsturm oder bei Nacht. Gleicher Weg, anderes Licht, und das Wetter wirkt wie gewohnt auf die Türme.' },
     { v: 5, icon: '🔋', kind: 'Technik', name: 'Läuft kühler', text: 'Höchstens 60 Bilder pro Sekunde, im Menü und in der Pause 30. Das schont Akku und hält iPhone, iPad und Mac kühler. In den Grafik-Einstellungen gibt es zusätzlich einen Sparmodus mit 30 Bildern.' },
@@ -7119,8 +7120,9 @@ const CONFIG = {
     { id: 'gletscherpass', name: 'Gletscherpass', desc: 'Tiefer Schnee bremst die Bodenbestien.', look: 'snow', biome: 'snow', weather: 'snow',
       path: [[-1, 2], [6, 2], [6, 6], [2, 6], [2, 10], [11, 10], [11, 5], [15, 5], [15, 1], [19, 1]] },
     { id: 'duenenmeer', name: 'Dünenmeer', desc: 'Sandsturm: schlechte Sicht, aber Flieger kämpfen gegen den Wind.', look: 'sand', biome: 'desert', weather: 'sand',
-      path: [[-1, 1], [3, 1], [3, 10], [7, 10], [7, 1], [11, 1], [11, 10], [15, 10], [15, 3], [19, 3]],
-      paths: [[[13, 5], [13, 10], [15, 10], [15, 3], [19, 3]]], late: { 1: 9 } },
+      // lange Dünengassen statt Zacken (vorher fast derselbe Verlauf wie Sägezahn); ab Welle 9 bricht eine Rotte aus einem Sandloch zwischen den Gassen
+      path: [[-1, 1], [12, 1], [12, 4], [2, 4], [2, 8], [15, 8], [15, 3], [19, 3]],
+      paths: [[[9, 6], [9, 8], [15, 8], [15, 3], [19, 3]]], late: { 1: 9 } },
     // Kapitel 2–4 der Kampagne
     { id: 'staudamm', name: 'Staudamm', desc: 'Regen peitscht über die Staumauer.', look: 'storm', biome: 'wet', weather: 'rain',
       path: [[-1, 2], [4, 2], [4, 9], [8, 9], [8, 5], [12, 5], [12, 9], [16, 9], [16, 2], [19, 2]],
@@ -11750,6 +11752,7 @@ class Game {
   shakeIt(a) {
     if (this.demo) return;
     this.shake = Math.max(this.shake, a);
+    if (a >= 2.4 && typeof R3D !== 'undefined' && R3D.birds) R3D.scareBirds(a);   // schwere Explosionen schrecken die Krähen auf
     // Handy: kurzes Vibrieren bei schweren Treffern (Leben verloren, Boss, Atombombe) – folgt der Einstellung „Bildschirmwackeln“
     if (a >= 4 && !this.selftest && navigator.vibrate && Settings.get('shake')) { const now = performance.now(); if (now - (this.vibT || 0) > 220) { this.vibT = now; try { navigator.vibrate(Math.round(Math.min(110, a * 7))); } catch (e) {} } }
   }
@@ -17508,18 +17511,22 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       d: new THREE.Object3D(), m: new THREE.Matrix4(), w: new THREE.Matrix4(), q: new THREE.Matrix4(), fz: new THREE.Vector3(1, 1, -1), R };
     this.updBirds(0);
   },
+  /** Krähen aufschrecken: Stärke a wie beim Bildschirmwackeln; mehrere Explosionen kurz hintereinander steigern es */
+  scareBirds(a) { const B = this.birds; if (B) B.st = Math.min(1, (B.st || 0) + a / 6); },
   updBirds(dt) {
     const B = this.birds; if (!B) return;
-    const t = (B.t += Math.min(dt, 0.1)), d = B.d, M = B.m, W = B.w, Q = B.q;
+    const t = (B.t += Math.min(dt, 0.1)), d = B.d, M = B.m, W = B.w, Q = B.q, dd = Math.min(dt, 0.1);
+    // Schreck: steigt schnell an, klingt über einige Sekunden ab – Schwarm flattert hektisch, steigt höher, zieht weitere, schnellere Kreise
+    B.st = Math.max(0, (B.st || 0) - dd * 0.2); B.sc = (B.sc || 0) + (B.st - (B.sc || 0)) * Math.min(1, dd * (B.st > (B.sc || 0) ? 4 : 0.8)); const sc = B.sc;
     B.list.forEach((b, i) => {
       const F = B.flocks[b.f], cx = F.x + Math.sin(t * 0.045 + F.p) * F.dx, cz = F.z + Math.cos(t * 0.037 + F.p) * 0.6;
-      b.a += b.w * Math.min(dt, 0.1);
-      const ry = b.r * 0.8, x = cx + Math.cos(b.a) * b.r, z = cz + Math.sin(b.a) * ry, y = b.h + Math.sin(t * 0.6 + b.ph) * 0.3;
-      const vx = -Math.sin(b.a) * b.r * b.w, vz = Math.cos(b.a) * ry * b.w;
-      // Gleitflug mit seltenem Flügelschlag (kurze Serien), Flügel in leichter V-Stellung
-      b.ft -= Math.min(dt, 0.1); if (b.ft < -b.gl) { b.ft = 0.7 + B.R() * 0.9; b.gl = 2.2 + B.R() * 3.5; }
-      const flap = b.ft > 0, ang = flap ? 0.12 + Math.sin(t * 14 + b.ph) * 0.62 : 0.16 + Math.sin(t * 1.7 + b.ph) * 0.04;
-      d.position.set(x, y + (flap ? Math.sin(t * 14 + b.ph - 1.2) * 0.02 : 0), z);
+      b.a += b.w * dd * (1 + sc * 1.6);
+      const rr = b.r * (1 + sc * 0.45), ry = rr * 0.8, x = cx + Math.cos(b.a) * rr, z = cz + Math.sin(b.a) * ry, y = b.h + sc * (1.6 + (i % 3) * 0.5) + Math.sin(t * (0.6 + sc * 2.4) + b.ph) * (0.3 + sc * 0.25);
+      const vx = -Math.sin(b.a) * rr * b.w, vz = Math.cos(b.a) * ry * b.w;
+      // Gleitflug mit seltenem Flügelschlag (kurze Serien), Flügel in leichter V-Stellung; aufgeschreckt: durchgehend schneller Schlag
+      b.ft -= dd; if (b.ft < -b.gl) { b.ft = 0.7 + B.R() * 0.9; b.gl = 2.2 + B.R() * 3.5; }
+      const flap = b.ft > 0 || sc > 0.25, fq = 14 + sc * 8, ang = flap ? 0.12 + Math.sin(t * fq + b.ph) * 0.62 : 0.16 + Math.sin(t * 1.7 + b.ph) * 0.04;
+      d.position.set(x, y + (flap ? Math.sin(t * fq + b.ph - 1.2) * 0.02 : 0), z);
       d.rotation.set(Math.sign(b.w) * 0.32, Math.atan2(-vz, vx), flap ? 0.06 : -0.04, 'YXZ'); d.scale.setScalar(b.s); d.updateMatrix();
       B.body.setMatrixAt(i, d.matrix);
       M.copy(d.matrix);
