@@ -7003,7 +7003,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 5, items: [
-    { v: 5, icon: '🧱', kind: 'Karten', name: 'Brüchige Bögen', text: 'Auf den Ruinenkarten spannen sich alte Steinbögen über den Weg. Läuft eine schwere Bestie darunter durch, stürzt der Bogen ein und begräbt alles ringsum.' },
+    { v: 5, icon: '🧱', kind: 'Karten', name: 'Brüchige Bögen', text: 'Auf den Ruinenkarten spannen sich alte Steinbögen über den Weg. Läuft eine schwere Bestie darunter durch oder bebt ein Stampfer daneben, stürzt der Bogen ein und begräbt alles ringsum.' },
     { v: 5, icon: '🪨', kind: 'Karten', name: 'Steinschlag', text: 'In den Schluchten lösen sich während der Wellen Brocken vom Hang und poltern auf Bestien nahe der Wand, in den offenen Gewölben bröckelt die Decke. Das Geröll bremst danach ein paar Sekunden.' },
     { v: 5, icon: '💥', kind: 'Karten', name: 'Feuerunterstützung', text: 'Auf den Bastion-Karten (ab Level 5) schießt die Artillerie der Wacht während der Wellen ab und zu auf dichte Rudel. Ein goldener Kreis zeigt, wo die Granate einschlägt.' },
     { v: 5, icon: '♨️', kind: 'Karten', name: 'Dampfventile', text: 'Auf den Raffinerie- und Gewölbekarten liegen Stahlgitter im Weg. Während der Wellen glühen sie auf und blasen heißen Dampf hoch: Bodenbestien darüber werden verbrüht und gebremst. Ein Sperrwall davor hält sie länger im Dampf.' },
@@ -7375,7 +7375,7 @@ const CONFIG = {
   /* Brüchige Bögen (Ruinenkarten, Kampagne ab Level from+1): n alte Steinbögen spannen sich über gerade Wegstücke. Läuft eine schwere Bestie
      (Boss, Anführer, Champion, Panzerkäfer, Kettenpanzer …) darunter durch, stürzt der Bogen nach fall s ein: dmg + per×Welle im Umkreis radius Felder
      (Bosse 40 %, die übrigen taumeln stun s), das Geröll bremst danach wie beim Steinschlag. Jeder Bogen nur einmal */
-  arches: { from: 2, n: 2, fall: 0.45, radius: 1.3, dmg: 50, per: 18, stun: 0.8 },
+  arches: { from: 2, n: 2, fall: 0.45, radius: 1.3, dmg: 50, per: 18, stun: 0.8, quake: 3 },   // quake: so viele Bestien unter dem Bogen, dann bringt ihn auch ein Stampfer-Beben zum Einsturz
   rockfall: { every: 12, near: 4.5, dur: 1.6, dmg: 30, per: 12, radius: 0.85, stun: 0.5, rubble: 7, slow: 0.45 },
   /* Elite-Bestien: ab Welle from bekommen pro Welle mit Wahrscheinlichkeit chance ein bis zwei normale Bestien eine Eigenschaft
      (leuchtende Aura in ihrer Farbe, dreifaches Kopfgeld). hp/spd = Faktor, armor = Panzerung extra, regen = Anteil LP pro Sekunde
@@ -9987,6 +9987,7 @@ class Tower {
           game.addScorch(this.x, this.y, range * 0.42, 0.22, 4);   // Risse im Boden, verblassen schnell
           game.shakeIt(2);
           game.sfx('stomp', this.x);
+          if (game.arches && game.arches.length) game.quakeArches(this.x, this.y, range);   // Beben bringt brüchige Bögen über vollen Wegstücken zum Einsturz
         } else if (!any && this.cooldown < 0) this.cooldown = 0;
         break;
       }
@@ -11380,6 +11381,13 @@ class Game {
     if (deck) Lexicon.hint('ceiling', '🪨', 'Die Decke bröckelt', 'Im Gewölbe lösen sich während der Wellen Brocken aus der Decke. Wo Staub rieselt, schlägt gleich einer ein. Das Geröll bleibt kurz liegen und bremst die Bestien.');
     else Lexicon.hint('rockfall', '🪨', 'Steinschlag', 'In den Schluchten lösen sich während der Wellen Brocken vom Hang und poltern auf den Weg. Das Geröll bleibt kurz liegen und bremst die Bestien.');
   }
+  /** Stampfer-Beben in Reichweite eines Bogens: stehen mindestens quake Bodenbestien darunter, stürzt er ein */
+  quakeArches(x, y, range) {
+    const A = CONFIG.arches, R2 = (T * A.radius) ** 2;
+    for (const a of this.arches) { if (a.st !== 0 || this.demo || dist2(x, y, a.x, a.y) > (range + T * 0.5) ** 2) continue;
+      let n = 0; for (const e of this.enemies) if (e.alive && !e.flying && !(e.dug > 0) && dist2(e.x, e.y, a.x, a.y) < R2) n++;
+      if (n >= A.quake) { a.st = 1; a.t = 0; this.sfx('rockfall', a.x); if (!this.selftest) this.floatText(a.x - 30, a.y - 50, 'Beben!', '#ffb08a', 13); } }
+  }
   /** Brüchige Bögen: eine schwere Bestie darunter bringt den Bogen zum Einsturz; die Trümmer treffen alles ringsum, das Geröll bremst danach */
   updateArches(dt) {
     if (!this.arches.length || this.state !== 'playing') return;
@@ -11387,7 +11395,7 @@ class Game {
     for (const a of this.arches) {
       if (a.st === 0) { if (this.demo) continue;
         if (this.enemies.some(e => e.alive && !e.flying && !(e.dug > 0) && heavy(e) && dist2(e.x, e.y, a.x, a.y) < (T * 0.4) ** 2)) { a.st = 1; a.t = 0; this.sfx('rockfall', a.x);
-          if (!this.selftest) Lexicon.hint('arch', '🧱', 'Brüchige Bögen', 'Die alten Steinbögen über dem Weg halten nicht mehr viel aus. Läuft eine schwere Bestie darunter durch, stürzt der Bogen ein und begräbt alles ringsum.'); }
+          if (!this.selftest) Lexicon.hint('arch', '🧱', 'Brüchige Bögen', 'Die alten Steinbögen über dem Weg halten nicht mehr viel aus. Läuft eine schwere Bestie darunter durch, stürzt der Bogen ein und begräbt alles ringsum. Tipp: Ein Stampfer daneben bringt ihn zum Einsturz, sobald drei Bestien darunter stehen.'); }
       } else if (a.st === 1 && (a.t += dt) >= A.fall) {
         a.st = 2; const R = T * A.radius, dmg = A.dmg + this.waveNumber * A.per; let n = 0, kills = 0; this.dmgSrc = 'arch';
         for (const e of this.enemies) if (e.alive && !e.flying && !(e.dug > 0) && dist2(e.x, e.y, a.x, a.y) < (R + e.radius * 0.5) ** 2) {
@@ -23119,7 +23127,7 @@ const UI = {
     sec('Flüche der Tiefe', 'Endlos-Modus: alle 10 Wellen ein Fluch mehr, jeder bringt +20 % Punkte', CONFIG.curses.list.map(c => ({ ok: s.includes('curse:' + c.id), ic: c.icon, name: c.name, txt: c.desc })));
     sec('Schlachtfeld', 'Was es auf den Karten gibt', [
       ['🛢', 'Sprengfässer', 'Ab Level 3: rote Fässer am Weg. Antippen, wenn Bestien daneben laufen: großer Feuerball. Jede Welle neu aufgefüllt.'],
-      ['🧱', 'Brüchige Bögen', 'Auf den Ruinenkarten (ab Level 4): Alte Steinbögen spannen sich über den Weg. Läuft eine schwere Bestie darunter durch, stürzt der Bogen ein und trifft alles ringsum.'],
+      ['🧱', 'Brüchige Bögen', 'Auf den Ruinenkarten (ab Level 4): Alte Steinbögen spannen sich über den Weg. Läuft eine schwere Bestie darunter durch, stürzt der Bogen ein und trifft alles ringsum. Ein Stampfer in der Nähe bringt ihn auch zum Einsturz, wenn mindestens drei Bestien darunter stehen.'],
       ['🪨', 'Steinschlag', 'Auf den Schluchtkarten: Während der Wellen lösen sich Brocken vom Hang und poltern auf Bestien nahe der Wand. In den offenen Gewölben bröckelt die Decke. Das Geröll bleibt ein paar Sekunden liegen und bremst.'],
       ['💥', 'Feuerunterstützung', 'Auf den Bastion-Karten (ab Level 5): Die Artillerie der Wacht schießt während der Wellen ab und zu auf dichte Rudel. Ein goldener Kreis zeigt den Einschlag.'],
       ['♨', 'Dampfventile', 'Auf Raffinerie- und Gewölbekarten: Gitter im Weg blasen während der Wellen alle paar Sekunden heißen Dampf hoch. Bodenbestien darüber werden verbrüht und gebremst.'],
