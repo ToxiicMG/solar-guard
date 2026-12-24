@@ -17911,6 +17911,12 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       return { root, tops, halves, debris, i: ai };
     });
   },
+  /** Zusatzhöhe für Flieger nahe einem noch stehenden Bogen (weicher Buckel, bis 0,6 Felder) */
+  archLift(x, y, game) {
+    const A = game && game.arches; if (!A || !A.length) return 0; let L = 0;
+    for (const a of A) { if (a.st >= 2) continue; const d = Math.sqrt(dist2(x, y, a.x, a.y)) / T; if (d < 1.2) L = Math.max(L, 0.6 * (1 + Math.cos(Math.PI * d / 1.2)) / 2); }
+    return L;
+  },
   /** Brüchige Bögen je Bild: Bebenstaub beim Einsturz, Sturzhälften klappen herunter, Pfeileroberteile kippen nach außen */
   syncArches(game) {
     const A = CONFIG.arches, dc = this._rkD || (this._rkD = new THREE.Color('#8e8270'));
@@ -18946,7 +18952,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128);
         for (let k = 0; k < 7; k++) { const x = 64 + (r2() - 0.5) * 46, y = 64 + (r2() - 0.5) * 40, r = 16 + r2() * 26, gr = g.createRadialGradient(x, y, r * 0.55, x, y, r); gr.addColorStop(0, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
         const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace;
-        return new THREE.MeshPhysicalMaterial({ color: '#3a3026', roughness: 0.05, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.04, iridescence: 0.7, iridescenceIOR: 1.32, iridescenceThicknessRange: [200, 640], alphaMap: t, opacity: 0.58, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, envMapIntensity: 2.2 }); })());   // Ölfilm schillert statt Tintenklecks
+        return new THREE.MeshPhysicalMaterial({ color: '#3a3026', roughness: 0.05, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.04, iridescence: 0.7, iridescenceIOR: 1.32, iridescenceThicknessMinimum: 200, iridescenceThicknessMaximum: 640, alphaMap: t, opacity: 0.58, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, envMapIntensity: 2.2 }); })());   // Ölfilm schillert statt Tintenklecks
       const pg = this.g('rfOil', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
       let n = 0;
       for (let i = 0; i < 90 && n < 8; i++) { const x = (R() - 0.5) * (COLS + 12), z = -hh + 0.4 + R() * (ROWS + 5.5); if (!ok(x, z, 0.75) || this.inKeep(x, z)) continue;
@@ -20746,7 +20752,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         const a = i / n * TAU, r = R * (1 + 0.16 * Math.sin(3 * a + sd) + 0.09 * Math.sin(5 * a + sd * 1.7) + 0.05 * Math.sin(9 * a + sd * 0.6));
         if (i === 0) sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); else sh.lineTo(Math.cos(a) * r, Math.sin(a) * r);
       }
-      o.mat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: K.oilTex, roughness: 0.08, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03, iridescence: 0.8, iridescenceIOR: 1.32, iridescenceThicknessRange: [180, 620],
+      o.mat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: K.oilTex, roughness: 0.08, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03, iridescence: 0.8, iridescenceIOR: 1.32, iridescenceThicknessMinimum: 180, iridescenceThicknessMaximum: 620,
         envMapIntensity: 2.2, transparent: true, opacity: 0.95, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
       o.mats.push(o.mat);
       const pg = new THREE.ShapeGeometry(sh, 2), pu = pg.attributes.uv, pp = pg.attributes.position;
@@ -21279,6 +21285,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         }
         if (e.tossT > 0) { const q = Math.sin(clamp(1 - e.tossT / CONFIG.twister.stun, 0, 1) * Math.PI); y += q * 0.95; rx += q * 0.5; rz += q * 0.7; }   // Windhose: hochgerissen und gedreht
         if (e.tun && !e.flying && e.traveled < T * 0.9 && !e.parent) { const k = Math.max(0, e.traveled / (T * 0.9)); y -= (1 - k) * (1 - k) * 0.55; rz += (1 - k) * 0.5; }   // klettert aus dem Tunnel: taucht schräg nach oben aus dem Schlund auf
+        if (e.flying && this.arch3 && this.arch3.length) y += this.archLift(e.x, e.y, game);   // Flieger ziehen über stehende Steinbögen hinweg statt durch den Sturz
         const ox = this.X(e.x) - Math.sin(e.angle) * o.lane, oz = this.Z(e.y) + Math.cos(e.angle) * o.lane;
         e.lx = -Math.sin(e.angle) * o.lane * T; e.ly = Math.cos(e.angle) * o.lane * T;   // für Lebensbalken
         o.obj.position.set(ox, y, oz);
@@ -21367,7 +21374,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       }
       const hov = ENEMY_Z[e.type] || 0;
       const bob = e.flying ? Math.sin(e.phase * 0.5) * 0.06 : (e.type === 'standard' || e.type === 'fast') ? Math.sin(e.phase * 0.7) * 0.03 : 0;
-      o.obj.position.set(this.X(e.x), (e.type === 'tank' ? 0.12 : e.boss ? 0.52 : hov) + bob, this.Z(e.y));
+      o.obj.position.set(this.X(e.x), (e.type === 'tank' ? 0.12 : e.boss ? 0.52 : hov) + bob + (e.flying && this.arch3 && this.arch3.length ? this.archLift(e.x, e.y, game) : 0), this.Z(e.y));
       o.obj.rotation.y = -e.angle;
       o.body.rotation.z = e.type === 'fast' ? -0.12 : e.type === 'standard' ? -0.08 : 0;
       o.body.rotation.x = e.flying ? Math.sin(e.phase * 0.33) * 0.1 : 0;
