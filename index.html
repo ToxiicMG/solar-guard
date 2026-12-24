@@ -7375,7 +7375,7 @@ const CONFIG = {
   /* Brüchige Bögen (Ruinenkarten, Kampagne ab Level from+1): n alte Steinbögen spannen sich über gerade Wegstücke. Läuft eine schwere Bestie
      (Boss, Anführer, Champion, Panzerkäfer, Kettenpanzer …) darunter durch, stürzt der Bogen nach fall s ein: dmg + per×Welle im Umkreis radius Felder
      (Bosse 40 %, die übrigen taumeln stun s), das Geröll bremst danach wie beim Steinschlag. Jeder Bogen nur einmal */
-  arches: { from: 2, n: 2, fall: 0.45, radius: 1.3, dmg: 50, per: 18, stun: 0.8, quake: 3 },   // quake: so viele Bestien unter dem Bogen, dann bringt ihn auch ein Stampfer-Beben zum Einsturz
+  arches: { from: 2, n: 2, fall: 0.45, radius: 1.3, dmg: 80, per: 30, hpk: 0.15, stun: 0.8, quake: 3 },   // hpk: dazu dieser Anteil der Lebenspunkte (nicht bei Bossen) – jeder Bogen fällt nur einmal, soll sich lohnen   // quake: so viele Bestien unter dem Bogen, dann bringt ihn auch ein Stampfer-Beben zum Einsturz
   rockfall: { every: 12, near: 4.5, dur: 1.6, dmg: 30, per: 12, radius: 0.85, stun: 0.5, rubble: 7, slow: 0.45 },
   /* Elite-Bestien: ab Welle from bekommen pro Welle mit Wahrscheinlichkeit chance ein bis zwei normale Bestien eine Eigenschaft
      (leuchtende Aura in ihrer Farbe, dreifaches Kopfgeld). hp/spd = Faktor, armor = Panzerung extra, regen = Anteil LP pro Sekunde
@@ -11399,7 +11399,7 @@ class Game {
       } else if (a.st === 1 && (a.t += dt) >= A.fall) {
         a.st = 2; const R = T * A.radius, dmg = A.dmg + this.waveNumber * A.per; let n = 0, kills = 0; this.dmgSrc = 'arch';
         for (const e of this.enemies) if (e.alive && !e.flying && !(e.dug > 0) && dist2(e.x, e.y, a.x, a.y) < (R + e.radius * 0.5) ** 2) {
-          const bo = e.boss || e.chief; e.takeDamage(bo ? dmg * 0.4 : dmg, false, null, this); n++; if (!e.alive) kills++; else if (!bo) e.stunT = Math.max(e.stunT || 0, A.stun); }
+          const bo = e.boss || e.chief; e.takeDamage(bo ? dmg * 0.4 : dmg + e.maxHp * A.hpk, false, null, this); n++; if (!e.alive) kills++; else if (!bo) e.stunT = Math.max(e.stunT || 0, A.stun); }
         this.bestHit('arch', kills, 4);
         this.dmgSrc = null; this.rubble.push({ x: a.x, y: a.y, t: 0, ph: (a.c * 7 + a.r * 3) % 6 });
         this.particles.burst(a.x, a.y, { count: 24, colors: ['#6a625a', '#8a8070', '#4a443e', '#a09484'], speed: 180, life: 0.8, size: 3.8, type: 'debris', gravity: 300, drag: 1.3 });
