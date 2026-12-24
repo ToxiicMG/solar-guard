@@ -6748,9 +6748,9 @@ const CONFIG = {
       const pw = o.prism || 14;   // Spiegelkäfer: zwingt zu Wuchtwaffen statt reiner Energie
       if (n >= pw && (n - pw) % 3 === 1) g.push({ type: 'prism', count: Math.round((1 + Math.floor((c - pw) / 6)) * (o.prismMul || 1)), interval: 1.8 });
       const hb = o.horn || 17;   // Hornbock: härtet unter Dauerfeuer, verlangt Laser, Railgun oder den Stampfer
-      if (n >= hb && (n - hb) % 3 === 0) g.push({ type: 'horn', count: 1 + Math.floor((c - hb) / 6), interval: 2.1 });
+      if (n >= hb && (n - hb) % 3 === 0) g.push({ type: 'horn', count: Math.round((1 + Math.floor((c - hb) / 6)) * (o.hornMul || 1)), interval: 2.1 / Math.sqrt(o.hornMul || 1) });
       const gb = o.bloat || 9;   // Glutbauch: platzt im Tod und reißt die Meute mit, zündet sich an Türmen selbst
-      if (n >= gb && (n - gb) % 3 === 1) g.push({ type: 'bloat', count: 2 + Math.floor((c - gb) / 5), interval: 1.4 });
+      if (n >= gb && (n - gb) % 3 === 1) g.push({ type: 'bloat', count: Math.round((2 + Math.floor((c - gb) / 5)) * (o.bloatMul || 1)), interval: 1.4 / Math.sqrt(o.bloatMul || 1) });
       const cw = o.carrier || 16;   // Schwarmträger: fliegt und wirft Brütlinge auf den Weg
       if (n >= cw && n >= ff && (n - cw) % 4 === 2) g.push({ type: 'carrier', count: 1 + Math.floor((c - cw) / 8), interval: 3 });
       const mw = o.mother || 15;
@@ -7453,6 +7453,8 @@ const CONFIG = {
       { id: 'dead',    icon: '🧟', name: 'Totenwoche',    desc: 'Wiedergänger schon ab Welle 4 und in doppelt so großen Gruppen. Plasma und Ölfleck lohnen sich, +20\u00a0% Kopfgeld', wave: { revenant: 4, revMul: 2 }, reward: 0.2 },
       { id: 'mirror',  icon: '🪞', name: 'Spiegelwoche',  desc: 'Spiegelkäfer schon ab Welle 6 und doppelt so viele: Kanone, Raketen und Stampfer sind gefragt', wave: { prism: 6, prismMul: 2 } },
       { id: 'shields', icon: '🔰', name: 'Schildfront',   desc: 'Schildbestien ab Welle 5, Brutsäcke ab Welle 6', shield: 5, splitter: 6 },
+      { id: 'powder',  icon: '💥', name: 'Pulverwoche',   desc: 'Glutbäuche schon ab Welle 5 und doppelt so viele: hol sie früh vom Weg, mitten in der Meute. +15 % Kopfgeld', wave: { bloat: 5, bloatMul: 2 }, reward: 0.15, from: '2026-W53' },
+      { id: 'horns',   icon: '🦏', name: 'Hornwoche',     desc: 'Hornböcke schon ab Welle 8 und doppelt so viele: Laser, Railgun und Stampfer statt Dauerfeuer', wave: { horn: 8, hornMul: 2 }, from: '2026-W53' },
     ],
   },
   /* Herausforderung: jedes gewonnene Kampagnen-Level lässt sich noch einmal mit einer harten Regel spielen (immer Normal).
@@ -10765,7 +10767,8 @@ const Meta = {
     const W = CONFIG.weekly, rnd = seededRandom(hashStr('solarguard-weekly-' + key)), no = parseInt(key.split('-W')[1], 10) || 1;
     // Karten mit festem Weg, auch die Wetter-Varianten der Kampagne
     const maps = CONFIG.maps.filter(m => !m.open), map = maps[Math.floor(rnd() * maps.length)];
-    const ev = (evId && W.events.find(e => e.id === evId)) || W.events[(no + parseInt(key, 10)) % W.events.length];
+    const EV = W.events.filter(e => !e.from || key >= e.from);   // neue Wochenregeln erst ab ihrer Woche, damit die laufende Woche gleich bleibt
+    const ev = (evId && W.events.find(e => e.id === evId)) || EV[(no + parseInt(key, 10)) % EV.length];
     return { kind: 'weekly', week: key, date: key, map: map.id, waves: W.waves, event: ev, mods: [ev],
       moneyMul: W.money * (1 + (ev.money || 0)), hpMul: W.hpMul * (1 + (ev.hp || 0)), speedMul: 1 + (ev.speed || 0),
       rewardMul: W.kill * (1 + (ev.reward || 0)), bossMul: W.bossMul * (ev.bossMul || 1), lives: ev.lives || 0, towers: null,
