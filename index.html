@@ -998,6 +998,8 @@
   #photoBar .pb-tilt{display:flex;align-items:center;gap:6px;font-size:12px;color:#c9bfae}
   #photoBar .pb-tilt input{width:110px}
   #photoBar .pb-help{font-size:11px;color:#a89e8e;text-align:center}
+  #photoBar.min .pb-row:first-child,#photoBar.min #pbT,#photoBar.min .pb-tilt,#photoBar.min [data-pz],#photoBar.min [data-pr],#photoBar.min .pb-help{display:none}
+  @media (max-height:520px){#photoBar{padding:5px 6px;gap:4px}#photoBar .pb-t,#photoBar .pb-help{display:none}#photoBar button{padding:4px 8px;font-size:12px}#photoBar .pb-tilt input{width:84px}}
   #photoFx{position:absolute;inset:0;pointer-events:none;z-index:3;display:none}
   body.photo #photoFx{display:block}
   #photoFx.vig{background:radial-gradient(ellipse at center,rgba(0,0,0,0) 52%,rgba(0,0,0,.55) 100%)}
@@ -1401,7 +1403,7 @@ body:has(#startScreen:not(.hidden)) #topbar,body:has(#startScreen:not(.hidden)) 
     <div class="pb-seg" id="pbT"><button data-t="0" class="on">⏸ Standbild</button><button data-t="1">🐢 Zeitlupe</button></div>
     <label class="pb-tilt">Neigung <input type="range" id="pbTilt" min="22" max="76" step="1" aria-label="Kamera-Neigung"></label>
     <button data-pz="-1" title="Rauszoomen">−</button><button data-pz="1" title="Ranzoomen">+</button><button data-pr="-1" title="Nach links drehen">⟲</button><button data-pr="1" title="Nach rechts drehen">⟳</button>
-    <button id="pbShot" class="primary">📸 Foto</button><button id="pbExit">✕ Zurück</button>
+    <button id="pbShot" class="primary">📸 Foto</button><button id="pbExit">✕ Zurück</button><button id="pbMin" title="Leiste einklappen">▾</button>
   </div>
   <small class="pb-help">Ziehen verschiebt · Mausrad oder zwei Finger zoomen · Leertaste macht ein Foto · C oder Esc beendet</small>
 </div>
@@ -24008,6 +24010,7 @@ const PhotoMode = {
     });
     $('pbShot').addEventListener('click', () => this.shot());
     $('pbExit').addEventListener('click', () => this.exit());
+    $('pbMin').addEventListener('click', () => { const m = $('photoBar').classList.toggle('min'); $('pbMin').textContent = m ? '▴' : '▾'; $('pbMin').title = m ? 'Leiste ausklappen' : 'Leiste einklappen'; });
     window.addEventListener('resize', () => this.on && this.bars());
   },
   enter() {
@@ -24021,6 +24024,7 @@ const PhotoMode = {
     this.on = true; this.ts = 0; game.paused = true; R3D.zMax = 9;
     $('pbT').querySelectorAll('button').forEach((x, i) => x.classList.toggle('on', i === 0));
     document.body.classList.add('photo'); $('photoBar').classList.remove('hidden'); $('pbTilt').value = Math.round(R3D.pitchDeg);
+    $('photoBar').querySelector('.pb-help').textContent = matchMedia('(pointer: coarse)').matches ? 'Ziehen verschiebt · zwei Finger zoomen und drehen · ▾ klappt die Leiste ein' : 'Ziehen verschiebt · Mausrad oder zwei Finger zoomen · Leertaste macht ein Foto · C oder Esc beendet';
     this.setF(this.f); resize();
   },
   exit() {
