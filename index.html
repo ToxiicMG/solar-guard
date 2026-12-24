@@ -8227,7 +8227,7 @@ const Tutorial = {
 /** Einstellungen (gespeichert): Lautstärken, Kamera, Zugänglichkeit, Tastenbelegung */
 const Settings = {
   KEY: 'solarguard_settings',
-  DEF: { vMaster: 100, vSfx: 100, vMusic: 100, cam: 'tilt', dof: 1, shake: 1, flash: 1, cb: 0, text: 100, story: 1, keys: {} },
+  DEF: { vMaster: 100, vSfx: 100, vMusic: 100, cam: 'tilt', dof: 1, shake: 1, flash: 1, cb: 0, text: 100, story: 1, fps: 60, keys: {} },
   d: null,
   load() {
     if (!this.d) { let s = {}; try { s = JSON.parse(localStorage.getItem(this.KEY)) || {}; } catch (e) {} this.d = Object.assign({}, this.DEF, s); this.d.keys = Object.assign({}, s.keys || {}); }
@@ -22092,7 +22092,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     // greift die Anpassung so nach Sekunden statt erst nach Minuten. Einzelne Hänger (> 1,2 s, z. B. Laden) zählen nicht.
     const now = performance.now(), raw = this._lastNow ? now - this._lastNow : 0; this._lastNow = now;
     if (realDt > 0 && raw > 0 && raw < 1200) { this._fc = (this._fc || 0) + 1; this._wt = (this._wt || 0) + raw; if (raw > 45) this._jk = (this._jk || 0) + 1; }   // Sofort-Bild nach Größenänderung (dt 0) nicht mitzählen
-    if (document.hidden || game.paused || now - (this._mapT || 0) < 4000) { this._fc = 0; this._wt = 0; this._jk = 0; }   // Pause-Menü und verdeckter Tab verfälschen die Messung
+    if (document.hidden || game.paused || (typeof FrameCap !== 'undefined' && FrameCap.menu) || now - (this._mapT || 0) < 4000) { this._fc = 0; this._wt = 0; this._jk = 0; }   // Pause-Menü, Menü-Hintergrund (gedrosselt) und verdeckter Tab verfälschen die Messung
     else if (this._fc >= 240 || (this._wt > 2000 && this._fc >= 8)) {
       const fps = this._fc * 1000 / this._wt, jank = (this._jk || 0) / this._fc; this._fc = 0; this._wt = 0; this._jk = 0; this._ft = 1 / fps;
       // (Schwelle unter 27 Bilder/s: Geräte mit 30-Hz-Sparmodus sollen nicht unscharf werden)
@@ -22891,6 +22891,7 @@ const UI = {
         + (Haptics.ok ? row('Vibration', 'nur auf dem Handy', onoff('hap', Haptics.on)) : '');
     } else if (tab === 'gfx') {
       h = row('Qualität', 'Flüssig hilft auf älteren Geräten', seg('gfx', Object.entries(R3D.GFX).map(([k, g]) => [k, g.label]), R3D.gfx))
+        + row('Bildrate', 'Begrenzt spart Akku und hält das Gerät kühler. Menü und Pause laufen immer sparsam', seg('fps', [[30, '🔋 30 Sparmodus'], [60, '60 Standard'], ['max', 'Maximum']], S.get('fps')))
         + row('Helligkeit', '', seg('bright', R3D.BRIGHT.map(b => [b[0], b[1]]), R3D.bright))
         + row('Kamera', 'Schräg zeigt mehr Tiefe, Steil mehr Übersicht. Drehen: mittlere Maustaste, Shift+Mausrad, Tasten , und . oder zwei Finger', seg('cam', [['tilt', '📐 Schräg'], ['top', '⬇ Steil']], S.get('cam')))
         + row('Tiefenunschärfe', 'Hintergrund hinter dem Spielfeld leicht weich', onoff('dof', S.get('dof')));
@@ -23940,8 +23941,24 @@ window.addEventListener('resize', resize);
    auch bei 3× oder niedriger Framerate nichts "durchtunnelt".
    ===================================================================== */
 let lastTime = performance.now();
+/** Bildrate begrenzen: spart Akku und Wärme. 120-Hz-Bildschirme (iPad Pro, iPhone Pro, MacBook Pro) rechneten sonst doppelt so viele Bilder.
+    Standard 60, Sparmodus 30; Menü, Pause und Endbildschirm laufen immer mit höchstens 30 Bildern/s (dort bewegt sich kaum etwas). */
+const FrameCap = {
+  last: 0, menu: false,
+  cap() {
+    const s = Settings.get('fps'), c = s === 'max' ? 0 : +s === 30 ? 30 : 60;
+    this.menu = !game || game.demo || game.paused || game.state !== 'playing';
+    return this.menu ? (c ? Math.min(c, 30) : 30) : c;
+  },
+  skip(now) {
+    const c = this.cap(); if (!c) { this.last = now; return false; }
+    if (now - this.last < 1000 / c - 3.5 && now >= this.last) return true;   // kleiner Spielraum: Zeitstempel schwanken um eine Millisekunde
+    this.last = now; return false;
+  },
+};
 function loop(now) {
   requestAnimationFrame(loop);   // zuerst neu anmelden: ein Fehler in einem Bild darf das Spiel nie anhalten
+  if (FrameCap.skip(now)) return;
   try { frame(now); } catch (err) { reportError(err); }
 }
 /** Fehler merken und einmal kurz anzeigen (hilft beim Nachvollziehen), das Spiel läuft weiter */
