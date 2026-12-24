@@ -7109,13 +7109,13 @@ const CONFIG = {
       path: [[-1, 6], [3, 6], [3, 1], [8, 1], [8, 10], [13, 10], [13, 1], [18, 1], [18, 10], [16, 10], [16, 4], [11, 4]],
       paths: [[[5, 8], [8, 8], [8, 10], [13, 10], [13, 1], [18, 1], [18, 10], [16, 10], [16, 4], [11, 4]], [[15, 2], [15, 1], [18, 1], [18, 10], [16, 10], [16, 4], [11, 4]]], late: { 1: 12, 2: 25 } },
     // mehrere Tore (paths: weitere Wege vom linken Rand; die Bestien verteilen sich reihum auf die Tore)
-    { id: 'zwillingstor', name: 'Zwillingstor', desc: 'Zwei Tore, ein Kern: zwei Ströme treffen sich in der Mitte.', look: 'dusk', scene: 'bastion',
+    { id: 'zwillingstor', name: 'Zwillingstor', desc: 'Zwei Tore, ein Kern: zwei Ströme treffen sich in der Mitte.', look: 'dusk', scene: 'ruinen', ruin: 'tor',   // eigene Kulisse: zerschossene Stadt mit Triumphtor (vorher wie Level 1)
       path: [[-1, 2], [5, 2], [5, 5], [11, 5], [11, 8], [16, 8], [16, 5], [19, 5]],
       paths: [[[-1, 10], [7, 10], [7, 8], [11, 8], [16, 8], [16, 5], [19, 5]]] },
-    { id: 'gabelfront', name: 'Gabelfront', desc: 'Zwei Tore, zwei Kerne: jede Seite braucht ihre eigene Abwehr.', look: 'night', scene: 'bastion',
+    { id: 'gabelfront', name: 'Gabelfront', desc: 'Zwei Tore, zwei Kerne: jede Seite braucht ihre eigene Abwehr.', look: 'night', scene: 'bastion', camp: 'artillerie',   // Frontstellung mit Geschützen und Suchscheinwerfern
       path: [[-1, 2], [6, 2], [6, 4], [12, 4], [12, 2], [19, 2]],
       paths: [[[-1, 9], [4, 9], [4, 7], [10, 7], [10, 10], [15, 10], [15, 8], [19, 8]]] },
-    { id: 'dreizack', name: 'Dreizack', desc: 'Drei Tore, ein Kern: die Brut kommt von überall zugleich.', look: 'golden', biome: 'autumn', scene: 'bastion',
+    { id: 'dreizack', name: 'Dreizack', desc: 'Drei Tore, ein Kern: die Brut kommt von überall zugleich.', look: 'golden', biome: 'autumn', scene: 'bastion', camp: 'landeplatz',   // Landeplatz mit Transporter statt Heerlager
       path: [[-1, 1], [9, 1], [9, 5], [14, 5], [14, 6], [19, 6]],
       paths: [[[-1, 6], [5, 6], [5, 4], [9, 4], [9, 5], [14, 5], [14, 6], [19, 6]], [[-1, 10], [11, 10], [11, 8], [14, 8], [14, 6], [19, 6]]] },
   ],
