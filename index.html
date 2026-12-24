@@ -15098,6 +15098,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     return m;
   },
   /** Material mit Schmutz-/Rostschlieren für Modelle ohne Textur (Titan-Koloss) */
+  /** Ölfass-Gelb mit Rost, Schmutz und abgeblätterter Farbe (statt des sauberen Warnstreifen-Gelbs) */
+  drumMat() { return this.M.drum || (this.M.drum = this.grimeMat('#94742a', 0.45, 0.62, { rustMix: 0.5, grimeScale: 0.55 })); },
   grimeMat(color, metalness, roughness, extra = {}) {
     const rk = (extra.rustMix ?? 0.55).toFixed(2), sc = (extra.grimeScale ?? 1).toFixed(2); extra = Object.assign({}, extra); delete extra.rustMix; delete extra.grimeScale;
     const m = this.std(color, metalness, roughness, Object.assign({ envMapIntensity: 1.4 }, extra));
@@ -17110,7 +17112,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         if (v < 0.4) sb.add(rnd() < 0.5 ? M.crateA : M.crateB, this.g('scBox', () => new THREE.BoxGeometry(1, 1, 1)), x, 0.1, z, (rnd() - 0.5) * 0.3, rnd() * 3, (rnd() - 0.5) * 0.3, 0.26 + rnd() * 0.2, 0.18 + rnd() * 0.14, 0.22 + rnd() * 0.18);
         else if (v < 0.65) sb.add(M.rubber, this.g('scTire', () => new THREE.TorusGeometry(0.12, 0.05, 6, 14)), x, 0.05, z, Math.PI / 2 + (rnd() - 0.5) * 0.4, 0, rnd() * 3);
         else if (v < 0.85) sb.add(rnd() < 0.5 ? M.rust : M.metal, this.g('scSheet', () => new THREE.BoxGeometry(1, 0.02, 1)), x, 0.06 + rnd() * 0.08, z, (rnd() - 0.5) * 0.9, rnd() * 3, (rnd() - 0.5) * 0.9, 0.42, 1, 0.3);
-        else sb.add(rnd() < 0.5 ? M.hazard : M.rust, this.g('scBarrel', () => new THREE.CylinderGeometry(0.1, 0.1, 0.3, 10)), x, rnd() < 0.5 ? 0.15 : 0.1, z, rnd() < 0.5 ? 0 : Math.PI / 2, rnd() * 3, 0);
+        else sb.add(rnd() < 0.5 ? this.drumMat() : M.rust, this.g('scBarrel', () => new THREE.CylinderGeometry(0.1, 0.1, 0.3, 10)), x, rnd() < 0.5 ? 0.15 : 0.1, z, rnd() < 0.5 ? 0 : Math.PI / 2, rnd() * 3, 0);
       }
     }
     W3.add(sb.build('scrap'));
@@ -17579,7 +17581,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         }
       } else if (SC === 'raffinerie') {
         const ca = Math.cos(ry), sa = Math.sin(ry), P = (u, w) => [x + ca * u + sa * w, z - sa * u + ca * w];
-        if (v < 0.4) { for (const [ox, oz] of [[-0.14, -0.1], [0.12, -0.12], [0, 0.13]]) barrel(x + ox, z + oz, rnd() < 0.5 ? S.pipeR : rnd() < 0.5 ? M.hazard : S.pipeS); if (rnd() < 0.5) barrel(x + 0.3, z + 0.2, S.pipeR, true); }
+        if (v < 0.4) { for (const [ox, oz] of [[-0.14, -0.1], [0.12, -0.12], [0, 0.13]]) barrel(x + ox, z + oz, rnd() < 0.5 ? S.pipeR : rnd() < 0.5 ? this.drumMat() : S.pipeS); if (rnd() < 0.5) barrel(x + 0.3, z + 0.2, S.pipeR, true); }
         else if (v < 0.66) { // Absperrschieber: Rohr mit Flanschen und Schrauben, Schiebergehäuse, Spindel und Handrad mit Speichen
           b.add(M.concreteDark, S.box, x, 0.05, z, 0, ry, 0, 0.66, 0.1, 0.42);
           for (const u of [-0.24, 0.24]) { const [px, pz] = P(u, 0); b.add(M.concreteDark, S.box, px, 0.14, pz, 0, ry, 0, 0.1, 0.1, 0.24); }
@@ -17730,7 +17732,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       for (const [x, z, ry] of [[-10.6, -hh - 4.4, 0.08], [10.4, -hh - 4.6, -0.1]]) tent(x, z, ry);
       stack(-11.6, -hh - 2.4); stack(6.3, -hh - 5.4); stack(-2.4, -hh - 5.0); stack(-6.6, -hh - 5.2); stack(11.8, -hh - 2.3);
       b.add(S.canvas, S.box, 6.3, 0.79, -hh - 5.4, 0, 0.1, 0, 1.5, 0.06, 1.05);
-      for (const [x, z] of [[-6.2, -hh - 2.2], [8.4, -hh - 2.4], [0.6, -hh - 2.0]]) for (let k = 0; k < 4; k++) b.add(k % 2 ? S.pipeR : M.hazard, S.cyl, x + (k % 2) * 0.27, 0.17, z + (k >> 1) * 0.27, 0, 0, 0, 0.12, 0.34, 0.12);
+      for (const [x, z] of [[-6.2, -hh - 2.2], [8.4, -hh - 2.4], [0.6, -hh - 2.0]]) for (let k = 0; k < 4; k++) b.add(k % 2 ? S.pipeR : this.drumMat(), S.cyl, x + (k % 2) * 0.27, 0.17, z + (k >> 1) * 0.27, 0, 0, 0, 0.12, 0.34, 0.12);
     } else if (kind === 'artillerie') {
       // Artilleriestellung: drei schwere Geschütze mit Schutzschild, Granatpyramiden, Munitionskarren, Messturm
       fieldGun(-6.0, -hh - 3.9, -Math.PI / 2 - 0.3); fieldGun(0.2, -hh - 4.5, -Math.PI / 2); fieldGun(6.2, -hh - 3.9, -Math.PI / 2 + 0.3);
@@ -17781,7 +17783,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         b.add(S.tankW, S.cyl, x - 0.35, 0.95, z - 0.05, 0, 0.15, Math.PI / 2, 0.45, 1.9, 0.45); for (const e of [-1.0, 0.1, 1.1]) for (const s of [-1, 1]) b.add(M.dark, S.cyl, x + e * Math.cos(0.15) + s * 0.5 * Math.sin(0.15), 0.28, z - e * Math.sin(0.15) + s * 0.5 * Math.cos(0.15), Math.PI / 2, 0.15, 0, 0.26, 0.16, 0.26);
         b.add(M.dark, this.g('caHose', () => new THREE.TorusGeometry(0.3, 0.04, 6, 16)), x - 1.6, 0.06, z + 0.2, Math.PI / 2, 0, 0); }
       for (const [x, z] of [[-6.0, -hh - 2.3], [-9.0, -hh - 3.8]]) stack(x, z);
-      for (const [x, z] of [[-4.0, -hh - 2.0], [8.9, -hh - 4.4]]) for (let k = 0; k < 4; k++) b.add(k % 2 ? S.pipeR : M.hazard, S.cyl, x + (k % 2) * 0.27, 0.17, z + (k >> 1) * 0.27, 0, 0, 0, 0.12, 0.34, 0.12);
+      for (const [x, z] of [[-4.0, -hh - 2.0], [8.9, -hh - 4.4]]) for (let k = 0; k < 4; k++) b.add(k % 2 ? S.pipeR : this.drumMat(), S.cyl, x + (k % 2) * 0.27, 0.17, z + (k >> 1) * 0.27, 0, 0, 0, 0.12, 0.34, 0.12);
       for (const [x, z] of [[-3.6, -hh - 6.4], [4.4, -hh - 6.2]]) { b.add(S.steel, K.scyl(0.06, 0.1, 4.6, 8), x, 2.3, z); b.add(M.dark, S.box, x, 4.55, z + 0.1, -0.6, 0, 0, 0.5, 0.25, 0.14); this.scFx.push({ k: 'lamp', x, y: 4.5, z: z + 0.25, s: 0.7 }); }
       tent(-11.0, -hh - 4.8, 0.1);
     }
@@ -18348,7 +18350,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         strut(S.corr, -1.4, 3.9, -hh - 5.0, x - 1.0, 6.0, z, 0.38, S.box); for (const t of [0.12, 0.8]) { const gx = -1.4 + (x - 1.0 + 1.4) * t, gy = 3.9 + (6.0 - 3.9) * t, gz = -hh - 5.0 + (z + hh + 5.0) * t; lattice(gx, gz, gy - 0.4, 0.9, 0.6); }
         this.scFx.push({ k: 'blink', x, y: 6.75, z, c: [2, 0.25, 0.1], ph: R() }); }
       tank(12.0, -hh - 8.2, 1.5, 3.0, false);
-      for (const [x, z] of [[-12.6, -hh - 1.9], [-5.6, -hh - 1.9], [0.6, -hh - 2.2], [5.0, -hh - 1.8]]) { if (!ok(x, z, 0.5)) continue; for (let k = 0; k < 4; k++) { const ox = (R() - 0.5) * 1.0, oz = (R() - 0.5) * 0.4; if (R() < 0.5) b.add(R() < 0.4 ? M.hazard : S.pipeR, S.cyl, x + ox, 0.17, z + oz, 0, 0, 0, 0.12, 0.34, 0.12); else b.add(R() < 0.5 ? M.crateA : M.crateB, S.box, x + ox, 0.18, z + oz, 0, R() * 3, 0, 0.42, 0.36, 0.42); } }
+      for (const [x, z] of [[-12.6, -hh - 1.9], [-5.6, -hh - 1.9], [0.6, -hh - 2.2], [5.0, -hh - 1.8]]) { if (!ok(x, z, 0.5)) continue; for (let k = 0; k < 4; k++) { const ox = (R() - 0.5) * 1.0, oz = (R() - 0.5) * 0.4; if (R() < 0.5) b.add(R() < 0.4 ? this.drumMat() : S.pipeR, S.cyl, x + ox, 0.17, z + oz, 0, 0, 0, 0.12, 0.34, 0.12); else b.add(R() < 0.5 ? M.crateA : M.crateB, S.box, x + ox, 0.18, z + oz, 0, R() * 3, 0, 0.42, 0.36, 0.42); } }
     }
     // Kompressorhaus rechts: Wellblech, Pultdach, Lüfter, Tor
     { const x = hw + 3.7, z = 0.2, w = 2.6, d = 4.2, h = 2.3;
@@ -18365,7 +18367,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     // Fässer und Kisten
     const back = kind === 'tank' || kind === 'kugel' || kind === 'kuehl';
     for (const [x, z] of [[-4.6, -hh - 2.9], [5.6, -hh - 2.9], [-12.6, -hh - 2.2], [hw + 2.2, 3.6], [hw + 2.2, -3.7], [0.6, -hh - 3.2]]) { if (!ok(x, z, 0.6) || (!back && z < -hh)) continue;
-      for (let k = 0; k < 5; k++) { const v = R(); const ox = (R() - 0.5) * 1.0, oz = (R() - 0.5) * 0.7; if (v < 0.6) b.add(R() < 0.4 ? M.hazard : R() < 0.5 ? S.pipeR : S.tank, S.cyl, x + ox, 0.17, z + oz, 0, 0, 0, 0.12, 0.34, 0.12); else b.add(R() < 0.5 ? M.crateA : M.crateB, S.box, x + ox, 0.18, z + oz, 0, R() * 3, 0, 0.42, 0.36, 0.42); } }
+      for (let k = 0; k < 5; k++) { const v = R(); const ox = (R() - 0.5) * 1.0, oz = (R() - 0.5) * 0.7; if (v < 0.6) b.add(R() < 0.4 ? this.drumMat() : R() < 0.5 ? S.pipeR : S.tank, S.cyl, x + ox, 0.17, z + oz, 0, 0, 0, 0.12, 0.34, 0.12); else b.add(R() < 0.5 ? M.crateA : M.crateB, S.box, x + ox, 0.18, z + oz, 0, R() * 3, 0, 0.42, 0.36, 0.42); } }
     // Betonplatten unter dem Werksgelände
     if (kind !== 'bahn' && kind !== 'umspann') b.add(M.concreteDark, S.box, 0, 0.015, -hh - 4.6, 0, 0, 0, 30, 0.03, 4.6);
     // Werksboden: Ölpfützen (dunkel, spiegelnd), versunkene Betonplatten mit Fugen und Reifenspuren im Vordergrund
@@ -18866,7 +18868,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         b.add(S.wood, S.box, x - 0.95, y0 + 1.17, z - 0.25, 0, 0.1, 0, 0.36, 0.36, 0.4); b.add(S.wood, S.box, x - 0.92, y0 + 1.12, z + 0.3, 0, -0.15, 0, 0.3, 0.26, 0.32);
         b.add(S.steel, S.cyl8, x + 0.25, y0 + 1.62, z - 0.5, 0, 0, 0, 0.04, 0.7, 0.04); this.stacks.push({ x: x + 0.25, y: y0 + 1.95, z: z - 0.5, v: 0.25, s: 0.25 });
         b.add(K.iron, S.cyl8, x - 0.6, y0 + 2.25, z + 0.5, 0, 0, 0, 0.012, 1.0, 0.012); }
-      for (const [x, z] of [[-8.4, -hh - 1.4], [4.4, -hh - 1.2]]) { const y0 = H(x, z); for (let k = 0; k < 5; k++) b.add(k % 2 ? M.hazard : S.pipeR, S.cyl, x + (k % 3) * 0.3 - 0.3, y0 + 0.17 + (k > 2 ? 0.34 : 0), z + (k % 2) * 0.28, 0, 0, 0, 0.13, 0.34, 0.13); }
+      for (const [x, z] of [[-8.4, -hh - 1.4], [4.4, -hh - 1.2]]) { const y0 = H(x, z); for (let k = 0; k < 5; k++) b.add(k % 2 ? this.drumMat() : S.pipeR, S.cyl, x + (k % 3) * 0.3 - 0.3, y0 + 0.17 + (k > 2 ? 0.34 : 0), z + (k % 2) * 0.28, 0, 0, 0, 0.13, 0.34, 0.13); }
       this.gothicBanner(W3, b, -4.6, H(-4.6, -hh - 1.0) + 2.4, -hh - 0.88, 0, 1.1); b.add(K.iron, S.cyl8, -4.6, H(-4.6, -hh - 1.0) + 1.25, -hh - 1.0, 0, 0, 0, 0.03, 2.5, 0.03); b.add(K.iron, S.box, -4.6, H(-4.6, -hh - 1.0) + 2.41, -hh - 0.94, 0, 0, 0, 0.03, 0.03, 0.12);
     } else if (kind === 'treppe') {
       // in die Klippe gehauene Treppe mit Laternen, Schrein mit Feuer oben auf der Kante
