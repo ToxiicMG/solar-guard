@@ -19004,10 +19004,21 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       if (q < 0.12) { cr *= 0.72; cg *= 0.72; cb *= 0.74; }                 // ölgetränkte Platte
       else if (q < 0.2) { cr *= 1.12; cg *= 1.0; cb *= 0.86; }               // Rostwasser-Spuren
       else if (q < 0.27) { cr *= 1.08; cg *= 1.08; cb *= 1.06; }             // neuere, hellere Platte
-      if (snowyF) { cr *= 1.6; cg *= 1.72; cb *= 1.95; }                     // Eisfeld: bereifter, kalter Stahlbeton
+      if (snowyF) { cr *= 1.12; cg *= 1.22; cb *= 1.42; }                     // Eisfeld: bereifter, kalter Stahlbeton
       plates.setColorAt(i, col.setRGB(cr, cg, cb));
     });
     plates.receiveShadow = true; W3.add(plates);
+    if (snowyF) {   // Eisfeld: lang gezogene Schneeverwehungen über mehrere Platten hinweg, brechen das Fliesenraster auf
+      const tex = this.canvasTex(512, Math.round(512 * ROWS / COLS), (g, w, h) => {
+        const rr = seededRandom(hashStr(map.def.id) + 17); g.clearRect(0, 0, w, h);
+        for (let i = 0; i < 44; i++) { const x = rr() * w, y = rr() * h, r = 14 + rr() * 56, s = 0.5 + rr() * 0.7; g.save(); g.translate(x, y); g.rotate(-0.55 + rr() * 0.3); g.scale(2.0, 0.7);
+          const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, `rgba(255,255,255,${0.5 * s})`); gr.addColorStop(0.45, `rgba(255,255,255,${0.26 * s})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.restore(); }
+        for (let i = 0; i < 1600; i++) { g.fillStyle = `rgba(255,255,255,${0.05 + rr() * 0.14})`; g.fillRect(rr() * w, rr() * h, 1.2, 1.2); }   // Pulverschnee-Körnung
+      }, false, true);
+      const q = new THREE.PlaneGeometry(COLS, ROWS); q.rotateX(-Math.PI / 2);
+      const sm = new THREE.Mesh(q, this.std('#eef3f8', 0, 0.85, { map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      sm.position.y = 0.052; sm.receiveShadow = true; sm.renderOrder = 1; W3.add(sm);
+    }
     // Einbauten in einzelnen Platten: Wartungsluken mit Griff und Bolzen, Abflussgitter, Ankerbolzen an den Ecken
     { const ib = this.builder(), ir = seededRandom(313), M = this.M, top = 0.045;
       const mFrame = snowyF ? (M.frostDark || (M.frostDark = this.std('#56616e', 0.6, 0.5))) : M.dark, mPlate = snowyF ? (M.frostMetal || (M.frostMetal = this.std('#8c99a8', 0.7, 0.42))) : M.metal;
