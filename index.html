@@ -13616,7 +13616,7 @@ const R3D = {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uTime; uniform sampler2D uCloud; uniform vec3 uTint; uniform float uSat; uniform float uSnow;')
         // Schnee: fleckige weiße Decke (vor der Beleuchtung, damit Schatten und Licht erhalten bleiben)
         .replace('#include <color_fragment>', `#include <color_fragment>
-          if (uSnow > 0.0) { float sn = smoothstep(0.18, 0.62, texture2D(uCloud, vWP.xz * 0.13 + 0.37).r); float sk = uSnow * ${snowK.toFixed(2)} * (0.55 + 0.45 * sn);
+          if (uSnow > 0.0) { float sn = smoothstep(0.18, 0.62, texture2D(uCloud, vWP.xz * 0.13 + 0.37).r); float sk = min(1.0, uSnow * ${snowK.toFixed(2)} * 1.3) * (0.72 + 0.28 * sn);   // geschlossene Decke mit wenigen kahlen Stellen (vorher schien zu viel braunes Gras durch: wirkte aus der Nähe wie Sand)
             float sd = texture2D(uCloud, vWP.xz * 0.47 + 0.11).r;
             // Windriffel (Sastrugi), bläuliche Mulden und einzelne Eiskristall-Glitzerpunkte
             float rip = sin(dot(vWP.xz, vec2(0.83, 0.56)) * 6.0 + texture2D(uCloud, vWP.xz * 0.08 + 0.2).r * 10.0);
@@ -14839,6 +14839,7 @@ const R3D = {
       if (prev) prev(sh, r);
       sh.uniforms.uWear = this.uWear || (this.uWear = { value: 1 });
       sh.uniforms.uGore = this.uGore || (this.uGore = { value: 0.3 });
+      Object.assign(sh.uniforms, this.twCoatU());
       // Kanten-Linien sind heller als ihre Umgebung: Texel mit seiner Nachbarschaft (4 Proben, 3 Texel entfernt) vergleichen und den Überstand
       // grauer Linien auf ein Drittel stauchen – Platten, Nieten und farbige Leuchtteile bleiben; ganz dunkle Platten werden leicht angehoben.
       // Gemessen am Texel selbst (vor Materialfarbe und Skin-Tönung)
@@ -14891,7 +14892,7 @@ const R3D = {
     col = mix(col, vec3(0.012, 0.01, 0.009), hole);
     diffuseColor.rgb = mix(diffuseColor.rgb, col, uWear); twWear = vec3(soot + rust * 0.6, chip + rim * 0.6, max(hole, blood * (0.12 + 0.6 * fresh))) * uWear; twBl = blood * uWear; }`)
         .replace('#include <common>', `#include <common>
-varying vec3 vTwP; uniform float uWear; uniform float uGore;
+varying vec3 vTwP; uniform float uWear; uniform float uGore; uniform vec4 uTwC; uniform vec3 uTwP2;
 float twH(vec3 p) { p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float twN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(twH(i), twH(i + vec3(1, 0, 0)), f.x), mix(twH(i + vec3(0, 1, 0)), twH(i + vec3(1, 1, 0)), f.x), f.y),
@@ -14900,11 +14901,18 @@ float twF(vec3 p) { return twN(p) * 0.55 + twN(p * 2.03 + 3.1) * 0.3 + twN(p * 4
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   roughnessFactor = clamp(roughnessFactor * (1.1 + twWear.x * 0.35) - twWear.y * 0.22 - twWear.z * 0.5, 0.12, 1.0);`)
         .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-  metalnessFactor = mix(mix(metalnessFactor, 0.85, twWear.y * 0.7), 0.0, twBl);`);
+  metalnessFactor = mix(mix(metalnessFactor, 0.85, twWear.y * 0.7), 0.0, twBl);`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  if (uTwC.w > 0.0) {   // Auflage je Karte auf nach oben gewandten Flächen (fleckig, Blut bleibt sichtbar)
+    vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+    float cv = smoothstep(0.35, 0.8, dot(normal, upV)) * smoothstep(0.3, 0.62, twN(vTwP * 6.0 + 91.0)) * uTwC.w * (1.0 - twBl);
+    diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.0, uTwP2.y, cv), uTwC.rgb, cv * uTwP2.x);
+    roughnessFactor = mix(roughnessFactor, uTwP2.z, cv); metalnessFactor = mix(metalnessFactor, 0.0, cv * uTwP2.x); }`);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTwP;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTwP = position;');
     };
-    mat.customProgramCacheKey = () => pk + '+tm11'; mat.needsUpdate = true;
+    mat.customProgramCacheKey = () => pk + '+tm12'; mat.needsUpdate = true;
   },
+  twCoatU() { return this._twCoat || (this._twCoat = { uTwC: { value: new THREE.Vector4(0, 0, 0, 0) }, uTwP2: { value: new THREE.Vector3(0, 1, 1) } }); },
   /** Eigene Umgebungs-Spiegelung (sonst gilt nur die schwache Szenen-Stärke und Metall wirkt schwarz) */
   envOn(mt, k) {
     if (!this.scene || !this.scene.environment || !mt.isMeshStandardMaterial) return mt;
@@ -15684,6 +15692,9 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
   },
   applyLook(def) {
     const vault = this.sceneOf(def) === 'gewoelbe', L = this.look = this.LOOKS[vault ? 'vault' : def.look] || this.LOOKS.day, B = this.biome = this.BIOMES[vault ? 'crypt' : def.biome] || this.BIOMES.green;
+    { const U = this.twCoatU(), BI = this.BIOMES;   // Türme tragen die Karte: Schnee auf Dächern und Kanten, Wüstenstaub, Asche, regennass
+      const c = B === BI.snow ? [0.62, 0.66, 0.72, 0.62, 1, 1, 0.85] : B === BI.desert ? [0.36, 0.24, 0.12, 0.45, 1, 1, 0.95] : B === BI.ash ? [0.15, 0.14, 0.135, 0.4, 1, 1, 0.95] : B === BI.wet ? [0, 0, 0, 0.7, 0, 0.8, 0.16] : [0, 0, 0, 0, 0, 1, 1];
+      U.uTwC.value.set(c[0], c[1], c[2], c[3]); U.uTwP2.value.set(c[4], c[5], c[6]); }
     this.sun.color.set(L.sun); this.sun.intensity = L.sunI; this.sun.position.set(L.sunPos[0], L.sunPos[1], L.sunPos[2]);
     this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.gnd); this.hemi.intensity = L.hemiI * this.bright;
     this.skyCol.set(L.bg); this.scene.fog.color.set(L.bg); this.scene.fog.near = L.fog[0]; this.scene.fog.far = L.fog[1];
