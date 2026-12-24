@@ -7004,7 +7004,7 @@ const CONFIG = {
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 5, items: [
     { v: 5, icon: '🧱', kind: 'Karten', name: 'Brüchige Bögen', text: 'Auf den Ruinenkarten spannen sich alte Steinbögen über den Weg. Läuft eine schwere Bestie darunter durch, stürzt der Bogen ein und begräbt alles ringsum.' },
-    { v: 5, icon: '🪨', kind: 'Karten', name: 'Steinschlag', text: 'In den Schluchten lösen sich während der Wellen Brocken vom Hang und poltern auf Bestien nahe der Wand. Das Geröll bremst danach ein paar Sekunden.' },
+    { v: 5, icon: '🪨', kind: 'Karten', name: 'Steinschlag', text: 'In den Schluchten lösen sich während der Wellen Brocken vom Hang und poltern auf Bestien nahe der Wand, in den offenen Gewölben bröckelt die Decke. Das Geröll bremst danach ein paar Sekunden.' },
     { v: 5, icon: '💥', kind: 'Karten', name: 'Feuerunterstützung', text: 'Auf den Bastion-Karten (ab Level 5) schießt die Artillerie der Wacht während der Wellen ab und zu auf dichte Rudel. Ein goldener Kreis zeigt, wo die Granate einschlägt.' },
     { v: 5, icon: '♨️', kind: 'Karten', name: 'Dampfventile', text: 'Auf den Raffinerie- und Gewölbekarten liegen Stahlgitter im Weg. Während der Wellen glühen sie auf und blasen heißen Dampf hoch: Bodenbestien darüber werden verbrüht und gebremst. Ein Sperrwall davor hält sie länger im Dampf.' },
     { v: 5, icon: '📷', kind: 'Neu', name: 'Fotomodus', text: 'Taste C oder „Fotomodus“ im Pausenmenü: Die Oberfläche verschwindet, die Kamera lässt sich neigen und nah heranzoomen, auf Wunsch in Zeitlupe. Filter wie Kino oder Schwarzweiß, das Foto landet über „Teilen“ in deinen Bildern.' },
@@ -11145,7 +11145,8 @@ class Game {
     this.vents = (this.map.vents || []).map(v => ({ ...v, st: 0, t: 0, tk: 0 }));
     this.support = !this.map.open && (levelIndex === null || levelIndex >= CONFIG.support.from - 1) && typeof R3D !== 'undefined' && R3D.sceneOf && R3D.sceneOf(this.mapDef) === 'bastion';
     this.supT = CONFIG.support.every * 0.5;
-    this.rockfall = !this.map.open && typeof R3D !== 'undefined' && R3D.sceneOf && R3D.sceneOf(this.mapDef) === 'schlucht';
+    { const sc = typeof R3D !== 'undefined' && R3D.sceneOf ? R3D.sceneOf(this.mapDef) : '';   // Steinschlag: vom Hang (Schlucht) oder von der Decke (offene Gewölbe)
+      this.rockfall = !this.map.open && sc === 'schlucht' ? 'hang' : this.map.open && sc === 'gewoelbe' ? 'decke' : false; }
     this.rockT = CONFIG.rockfall.every * 0.6; this.rubble = [];
     this.arches = !this.map.open && (levelIndex === null || levelIndex >= CONFIG.arches.from) ? (this.map.arches || []).map(a => ({ ...a, st: 0, t: 0 })) : [];
     this.nodes = levelIndex === null || levelIndex >= CONFIG.nodes.from ? (this.map.nodes || []) : [];
@@ -11367,14 +11368,17 @@ class Game {
     }
     if (!this.rockfall || this.state !== 'playing' || this.demo || !(this.activeWaves.length > 0 || this.enemies.length > 0)) return;
     if ((this.rockT -= dt) > 0) return;
-    const nr = RF.near * T, en = this.enemies.filter(e => e.alive && !e.flying && !(e.dug > 0) && e.x > T && e.x < W - T && Math.min(e.y, H - e.y) < nr);
+    const nr = this.rockfall === 'decke' ? H : RF.near * T, en = this.enemies.filter(e => e.alive && !e.flying && !(e.dug > 0) && e.x > T && e.x < W - T && Math.min(e.y, H - e.y) < nr);
     if (!en.length) { this.rockT = 1.5; return; }   // gerade keine Bestie nah an der Wand: gleich nochmal schauen
+    const deck = this.rockfall === 'decke';
     this.rockT = RF.every * (0.8 + Math.random() * 0.4);
     const e = en[Math.floor(Math.random() * en.length)], a = this.aheadOf(e, e.speed * RF.dur * 0.8);
     const x = clamp(a.x, T * 0.5, W - T * 0.5), y = clamp(a.y, T * 0.5, H - T * 0.5);
-    this.meteors.push({ x, y, t: 0, dur: RF.dur, ph: Math.random() * TAU, kind: 'rock', side: y < H / 2 ? -1 : 1, off: (Math.random() - 0.5) * 2.4 });
+    this.meteors.push({ x, y, t: 0, dur: RF.dur, ph: Math.random() * TAU, kind: 'rock', side: deck ? 0 : y < H / 2 ? -1 : 1, off: deck ? 0 : (Math.random() - 0.5) * 2.4 });
     this.sfx('rockfall', x);
-    if (!this.selftest) Lexicon.hint('rockfall', '🪨', 'Steinschlag', 'In den Schluchten lösen sich während der Wellen Brocken vom Hang und poltern auf den Weg. Das Geröll bleibt kurz liegen und bremst die Bestien.');
+    if (this.selftest) return;
+    if (deck) Lexicon.hint('ceiling', '🪨', 'Die Decke bröckelt', 'Im Gewölbe lösen sich während der Wellen Brocken aus der Decke. Wo Staub rieselt, schlägt gleich einer ein. Das Geröll bleibt kurz liegen und bremst die Bestien.');
+    else Lexicon.hint('rockfall', '🪨', 'Steinschlag', 'In den Schluchten lösen sich während der Wellen Brocken vom Hang und poltern auf den Weg. Das Geröll bleibt kurz liegen und bremst die Bestien.');
   }
   /** Brüchige Bögen: eine schwere Bestie darunter bringt den Bogen zum Einsturz; die Trümmer treffen alles ringsum, das Geröll bremst danach */
   updateArches(dt) {
@@ -22059,6 +22063,16 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         const RF = CONFIG.rockfall, dc = this._rkD || (this._rkD = new THREE.Color('#8e8270')), gH = (x, z) => this.groundH ? this.groundH(x, z) : 0;
         const get = () => { let K = RL[ri]; if (!K) { K = RL[ri] = this.buildRock(); this.scene.add(K.root); } ri++; K.root.visible = true; return K; };
         for (const m of game.meteors) { if (m.kind !== 'rock') continue;
+          if (m.side === 0) {   // Gewölbedecke: Staub rieselt und sammelt sich am Boden, dann fällt der Brocken senkrecht herab
+            const K = get(), k = clamp(m.t / m.dur, 0, 1), x = this.X(m.x), z = this.Z(m.y), g0 = gH(x, z), f = Math.max(0, (k - 0.35) / 0.65), y = g0 + 0.24 + 11 * (1 - f * f);
+            K.root.position.set(x, y, z); K.root.scale.setScalar(1); K.root.rotation.set(0, 0, 0); K.root.visible = k > 0.35;
+            K.body.position.set(0, 0, 0); K.body.rotation.set(f * 5, m.ph, f * 3); for (const l of K.lumps) l.visible = false;
+            const lc = this._rkL || (this._rkL = new THREE.Color('#c4b8a2'));
+            for (let j = 0; j < 14; j++) { const h = (this.time * 1.6 + j / 14) % 1; this.addSmoke(x + Math.sin(j * 2.3) * 0.06 * (1 + h), g0 + 0.1 + (1 - h) * 3.4, z + Math.cos(j * 1.7) * 0.06 * (1 + h), 0.07 + h * 0.14, lc, 0.32 * (1 - k * 0.4)); }   // rieselnder Staub als dünner Faden
+            this.addSmoke(x, g0 + 0.06, z, 0.5 + 0.55 * k, lc, 0.22 + 0.3 * k);   // Staubhäufchen am Boden zeigt die Einschlagstelle
+            if (k > 0.35) { this.addSmoke(x, y + 0.45, z, 0.32, lc, 0.35); this.addSmoke(x, y + 1.0, z, 0.24, lc, 0.2); }
+            continue;
+          }
           const K = get(), k = clamp(m.t / m.dur, 0, 1), x1 = this.X(m.x), z1 = this.Z(m.y), x0 = x1 + m.off, z0 = m.side * (ROWS / 2 + 2.4);
           const x = x0 + (x1 - x0) * k, z = z0 + (z1 - z0) * k, sn = Math.abs(Math.sin(k * Math.PI * 3)), y = gH(x, z) + 0.24 + sn * (0.95 - 0.6 * k);
           K.root.position.set(x, y, z); K.root.scale.setScalar(1); K.root.rotation.set(0, 0, 0);
@@ -23106,7 +23120,7 @@ const UI = {
     sec('Schlachtfeld', 'Was es auf den Karten gibt', [
       ['🛢', 'Sprengfässer', 'Ab Level 3: rote Fässer am Weg. Antippen, wenn Bestien daneben laufen: großer Feuerball. Jede Welle neu aufgefüllt.'],
       ['🧱', 'Brüchige Bögen', 'Auf den Ruinenkarten (ab Level 4): Alte Steinbögen spannen sich über den Weg. Läuft eine schwere Bestie darunter durch, stürzt der Bogen ein und trifft alles ringsum.'],
-      ['🪨', 'Steinschlag', 'Auf den Schluchtkarten: Während der Wellen lösen sich Brocken vom Hang und poltern auf Bestien nahe der Wand. Das Geröll bleibt ein paar Sekunden liegen und bremst.'],
+      ['🪨', 'Steinschlag', 'Auf den Schluchtkarten: Während der Wellen lösen sich Brocken vom Hang und poltern auf Bestien nahe der Wand. In den offenen Gewölben bröckelt die Decke. Das Geröll bleibt ein paar Sekunden liegen und bremst.'],
       ['💥', 'Feuerunterstützung', 'Auf den Bastion-Karten (ab Level 5): Die Artillerie der Wacht schießt während der Wellen ab und zu auf dichte Rudel. Ein goldener Kreis zeigt den Einschlag.'],
       ['♨', 'Dampfventile', 'Auf Raffinerie- und Gewölbekarten: Gitter im Weg blasen während der Wellen alle paar Sekunden heißen Dampf hoch. Bodenbestien darüber werden verbrüht und gebremst.'],
       ['◆', 'Kraftknoten', 'Ab Level 5: leuchtende Sechseck-Platten. Der Turm darauf bekommt +25 % Schaden (rot), +20 % Reichweite (blau) oder +20 % Feuerrate (gelb).'],
