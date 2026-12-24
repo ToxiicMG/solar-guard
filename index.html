@@ -6746,6 +6746,8 @@ const CONFIG = {
       if (n >= rw && (n - rw) % 3 === 2) g.push({ type: 'ram', count: 1 + Math.floor((c - rw) / 6), interval: 2.0 });
       const pw = o.prism || 14;   // Spiegelkäfer: zwingt zu Wuchtwaffen statt reiner Energie
       if (n >= pw && (n - pw) % 3 === 1) g.push({ type: 'prism', count: Math.round((1 + Math.floor((c - pw) / 6)) * (o.prismMul || 1)), interval: 1.8 });
+      const hb = o.horn || 17;   // Hornbock: härtet unter Dauerfeuer, verlangt Laser, Railgun oder den Stampfer
+      if (n >= hb && (n - hb) % 3 === 0) g.push({ type: 'horn', count: 1 + Math.floor((c - hb) / 6), interval: 2.1 });
       const cw = o.carrier || 16;   // Schwarmträger: fliegt und wirft Brütlinge auf den Weg
       if (n >= cw && n >= ff && (n - cw) % 4 === 2) g.push({ type: 'carrier', count: 1 + Math.floor((c - cw) / 8), interval: 3 });
       const mw = o.mother || 15;
@@ -6939,6 +6941,8 @@ const CONFIG = {
                 revive: { delay: 2.4, hp: 0.5, reward: 0.5 } },   // steht nach delay s mit hp-Anteil wieder auf (Kopfgeld beim zweiten Mal × reward)
     ram:      { name: 'Rammschild', desc: 'Trägt eine schwere Platte vor sich her: Treffer von vorn prallen ab', hp: 140, speed: 0.95, reward: 14, armor: 2, lives: 1, radius: 0.38, color: '#8a7a6a', shape: 'tank',
                 front: { block: 0.7, cone: 0.5 } },   // block = Anteil, der von vorn abprallt; cone = cos des halben Öffnungswinkels (0,5 = 120° vorne)
+    horn:     { name: 'Hornbock', desc: 'Jeder Treffer härtet seine Hornhaut: Schnellfeuer prallt ab, Laser und schwere Treffer gehen durch', hp: 150, speed: 0.95, reward: 14, armor: 2, lives: 1, radius: 0.4, color: '#8a6a3a', shape: 'tank',
+                harden: { per: 1.5, max: 12, decay: 3.2 } },   // je Treffer +1 Stufe (max), je Stufe +per Panzerung, baut decay Stufen pro Sekunde ab
     prism:    { name: 'Spiegelkäfer', desc: 'Spiegelpanzer lenkt Laser, Tesla und Plasma ab', hp: 100, speed: 1.05, reward: 13, armor: 1, lives: 1, radius: 0.36, color: '#bcd8ec', shape: 'tank',
                 mirror: { resist: 0.5, bounce: 0.5, range: 2.6, types: ['laser', 'tesla', 'plasma'] } },   // resist = Anteil der Energie, der abprallt, bounce = davon trifft als Querschläger die nächste Bestie (Felder range)
     carrier:  { name: 'Schwarmträger', desc: 'Fliegt und wirft unterwegs Brütlinge auf den Weg', hp: 120, speed: 1.25, reward: 16, armor: 1, lives: 2, radius: 0.4, color: '#a05ad0', shape: 'flyer', flying: true,
@@ -6954,8 +6958,9 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 2, items: [
+    { v: 2, icon: '🦏', kind: 'Bestie', name: 'Hornbock', text: 'Ab Welle 17: Jeder Treffer härtet seine Haut, Blaster-Dauerfeuer prallt bald ab. Laser, Railgun und der Stampfer brechen ihn. Dazu der Erfolg „Krustenbrecher“.' },
     { v: 2, icon: '📡', kind: 'Held', name: 'Volt: Kommandoaura', text: 'Ab Stufe 7 feuern Türme in 2,6 Feldern um Volt 12\u00a0% schneller. Ein feiner Leuchtkreis zeigt die Reichweite.' },
-    { v: 2, icon: '❄️', kind: 'Türme', name: 'Volllast mit Eigenart', text: 'Frostfeld auf Volllast wird zum Eissturm: Bestien fast gestoppt und alle 1,4\u00a0s kurz eingefroren. Blitzspule: zwei Sprünge mehr, Raketenwerfer: eine Rakete mehr, Kanone und Plasma: größere Explosion.' },
+    { v: 2, icon: '❄️', kind: 'Türme', name: 'Volllast mit Eigenart', text: 'Frostfeld auf Volllast wird zum Eissturm: Bestien fast gestoppt und alle 1,4\u00a0s kurz eingefroren. Dazu: Blitzspule zwei Sprünge mehr, Raketen eine mehr, größere Explosionen, Stampfer-Radius, Flak-Reichweite, breiterer Railgun-Strahl.' },
     { v: 2, icon: '🧟', kind: 'Endlos', name: 'Fluch „Totentanz“', text: 'Neuer Fluch der Tiefe im Endlos-Modus: Jede sechste gefallene Bestie steht einmal wieder auf, außer sie brennt.' },
     { v: 2, icon: '🏆', kind: 'Erfolge', name: 'Drei neue Erfolge', text: '„Flammenmeer“ (12 Bestien mit einer Brandwalze), „Schirmbrecher“ (5 schirmende Eliten) und „Meister der Kombos“ (alle 8 Kombos in einem Spiel).' },
     { v: 2, icon: '🔥', kind: 'Spezialwaffe', name: 'Brandwalze', text: 'Neue Spezialwaffe (Taste V): Eine Feuerwalze rollt den Weg entlang und lässt 6\u00a0s lang einen Flammenteppich zurück. Hält auch Wiedergänger unten. Zwei Verbesserungen in der Forschung.' },
@@ -7001,6 +7006,7 @@ const CONFIG = {
     revenant: { good: 'Fällt er, steht er nach gut zwei Sekunden mit halbem Leben wieder auf. Erst beim zweiten Mal bleibt er liegen.', bad: 'Feuer hält ihn unten: brennend erlegt (Plasma, Ölbrand, Glutregen) zerfällt er. Auch ein Aasschlinger frisst seine Leiche.', tip: 'Plasmawerfer oder Ölfleck dorthin, wo er fällt, oder genug Türme hinter diese Stelle. Die glimmende Leiche zeigt, wo er gleich wieder aufsteht.' },
     crier:    { good: 'Alle paar Sekunden ein Kriegsschrei: alle Bodenbestien um ihn herum rennen kurz gut ein Drittel schneller.', bad: 'Selbst nicht zäh. Ohne ihn bleibt die Meute langsam.', tip: 'Ihn zuerst erledigen: Railgun auf „Stärkster“ oder einen Turm an den Anfang des Weges. Frostfeld bremst die rasende Meute, ein EMP unterbricht den Schrei.' },
     ram:      { good: 'Schiebt eine schwere Eisenplatte vor sich her: Treffer von Türmen vor ihm prallen zu 70 % ab.', bad: 'Seiten und Rücken sind ungeschützt, und die Platte macht ihn langsam.', tip: 'Türme an Kurven oder hinter seinem Weg treffen ihn voll. Der Stoß des Stampfers erschüttert die Platte, dann hält sie nichts mehr ab.' },
+    horn:     { good: 'Jeder Treffer, den die Panzerung abfängt, härtet seine Hornhaut weiter: bis zu 18 Panzerung. Blaster-Dauerfeuer und Blitzketten prallen dann fast nur noch ab.', bad: 'Die Härte baut sich schnell wieder ab. Der Laser brennt durch jede Panzerung, ein Stoß des Stampfers sprengt die Kruste ganz.', tip: 'Laser oder Railgun auf ihn, einen Stampfer an seinen Weg. Viele kleine Türme gleichzeitig machen ihn nur härter.' },
     prism:    { good: 'Sein Spiegelpanzer lenkt die Hälfte von Laser-, Tesla- und Plasmaschaden ab. Ein Teil davon prallt als Querschläger in andere Bestien.', bad: 'Gegen Kugeln, Granaten und Raketen hilft der Spiegel nicht. Ein Stoß des Stampfers lässt ihn kurz springen.', tip: 'Blaster, Kanone, Railgun oder Raketen an seinen Weg. Steht ein Stampfer daneben, treffen auch Laser und Tesla wieder voll.' },
     scav:     { good: 'Frisst gefallene Bestien in seiner Nähe: jedes Mal mehr Leben, nach der dritten und sechsten Mahlzeit Panzerung, und er wird sichtbar größer.', bad: 'Allein ist er schwach. Je mehr er frisst, desto träger wird er.', tip: 'Erledige ihn zuerst, bevor die Meute um ihn herum stirbt: Railgun oder Laser auf ihn, oder ihn mit dem Frostfeld von der Gruppe trennen.' },
     leaper:   { good: 'Springt an engen Kurven quer über die Wegschleife und spart sich so ein ganzes Stück Weg (höchstens zweimal).', bad: 'Duckt sich vor dem Sprung: ein leuchtender Bogen zeigt, wohin. Wenig Leben, keine Panzerung.', tip: 'Türme an die Landestellen hinter den Kurven stellen. In der Luft treffen ihn nur Türme, die auch Flieger treffen.' },
@@ -9063,7 +9069,7 @@ class Enemy {
     if (this.cact.includes('rage') && Math.random() < dt * 10) game.particles.burst(this.x, this.y, { count: 1, colors: [D.color, '#ffd04a'], speed: 50, life: 0.5, size: 3, type: 'glow', z: enemyZ(this) });
   }
   update(dt, game) {
-    if (this.gulpT > 0) this.gulpT -= dt; if (this.eatT > 0) this.eatT -= dt; if (this.crackT > 0) this.crackT -= dt; if (this.mirT > 0) this.mirT -= dt; if (this.plateT > 0) this.plateT -= dt;
+    if (this.gulpT > 0) this.gulpT -= dt; if (this.eatT > 0) this.eatT -= dt; if (this.crackT > 0) this.crackT -= dt; if (this.mirT > 0) this.mirT -= dt; if (this.plateT > 0) this.plateT -= dt; if (this.hard > 0) this.hard = Math.max(0, this.hard - dt * this.cfg.harden.decay);
     if (this.boss && !game.demo && !game.selftest) {   // Schwachstelle: Bosse zeigen ab und zu einen leuchtenden Schwachpunkt (Antippen = harter Treffer)
       const WP = CONFIG.weak;
       if (this.wpOpen > 0) { this.wpOpen -= dt; if (this.wpOpen <= 0) this.wpNext = WP.every + Math.random() * WP.jitter; }
@@ -9277,7 +9283,10 @@ class Enemy {
     }
     const mir = this.cfg.mirror;   // Spiegelkäfer: Energie prallt zum Großteil ab (außer der Spiegel ist vom Stampfer gesprungen)
     if (mir && !crk && !game.dotHit && source instanceof Tower && mir.types.includes(source.type) && amount > 0) { const off = amount * mir.resist; amount -= off; game.mirrorHit(this, source, off); }
-    let dmg = amount; const arm = crk ? Math.max(0, this.armor - 3) : this.armor;
+    let dmg = amount, arm = crk ? Math.max(0, this.armor - 3) : this.armor;
+    const hd = this.cfg.harden;   // Hornbock: abgefangene Treffer härten die Haut (Panzerbruch des Stampfers setzt aus)
+    if (hd && !crk && !ignoreArmor) { arm += Math.floor(this.hard || 0) * hd.per; if (source instanceof Tower && !game.dotHit && amount > 0) { this.hard = Math.min(hd.max, (this.hard || 0) + 1);
+      if (this.hard >= hd.max * 0.5 && !game.selftest && !game.demo) Lexicon.hint('horn', '🦏', 'Hornbock', 'Jeder Treffer härtet seine Haut. Blaster-Dauerfeuer prallt bald nur noch ab. Der Laser brennt durch, die Railgun schlägt durch, und ein Stoß des Stampfers sprengt die Kruste.'); } }
     if (!ignoreArmor && arm > 0) {
       dmg = Math.max(amount * 0.25, amount - arm);
       // Panzerung schluckt den Großteil: Querschläger-Funken zeigen, dass hier stärkere Waffen nötig sind
@@ -9665,7 +9674,7 @@ class Tower {
   get canSpec() { return !this.spec && !(this.upT > 0) && this.level === this.maxLevel && !!CONFIG.specs[this.type]; }
   /** Kraftknoten unter dem Turm (fest, einmal nachgeschlagen) */
   get nd() { if (this._nd === undefined) { const g = this.g || game; this._nd = g && g.nodeAt ? g.nodeAt(this.col, this.row) : null; } return this._nd; }
-  get range() { return this.stats.range * T * (this.nd && this.nd.rng ? 1 + this.nd.rng : 1) * (this.cfg.kind === 'buff' ? 1 : (this.rngMul || 1) * (game && !this.lit && game.evRange || 1)) * (this.podium ? 1 + CONFIG.podium.range + (MODS.podRange || 0) : 1); }
+  get range() { return this.stats.range * T * (this.nd && this.nd.rng ? 1 + this.nd.rng : 1) * (this.cfg.kind === 'buff' ? 1 : (this.rngMul || 1) * (game && !this.lit && game.evRange || 1)) * (this.podium ? 1 + CONFIG.podium.range + (MODS.podRange || 0) : 1) * (this.ovT > 0 ? (this.type === 'pulse' ? 1.25 : this.type === 'flak' ? 1.2 : 1) : 1); }
   /** Podium möglich: nur für schießende Türme (keine Wand, kein Verstärker, kein Frostfeld, kein Stampfer) */
   /** Höhe des Podiums in Pixeln (für Anzeigen über dem Turm) */
   get liftPx() { return this.podium ? CONFIG.podium.h * T : 0; }
@@ -9804,6 +9813,9 @@ class Tower {
           for (const e of game.enemies) {
             if (!e.alive || dist2(this.x, this.y, e.x, e.y) > (range + e.radius * 0.5) ** 2) continue;
             e.takeDamage(dmg + e.maxHp * (e.boss || e.chief ? 0.0012 : 0.003) * this.dm, false, this, game);
+            if (e.alive && e.hard >= 1 && !game.demo) {   // Hornbock: die gehärtete Kruste platzt ab
+              if (e.hard >= 8 && !game.selftest && !game.stats.hornBreak) { game.stats.hornBreak = 1; game.floatText(e.x, e.y - 34, '🦏 Kruste gesprengt!', '#ffc070', 14); Meta.check(game); }
+              game.particles.burst(e.x, e.y, { count: 6 + Math.round(e.hard), colors: ['#ffd090', '#c08040', '#6a4a2a'], speed: 190, life: 0.5, size: 2.2, type: 'debris', gravity: 380, drag: 1.3, z: enemyZ(e) }); e.hard = 0; }
             if (e.alive) e.crackT = 2.5;   // Kombo Panzerbruch: erschüttert, andere Türme treffen besser
             if (e.alive && !e.flying && !e.boss) e.applySlow(s.stun ? 0.6 : 0.5, s.stun || 0.8);
           }
@@ -9945,7 +9957,7 @@ class Tower {
       const px = e.x - x0, py = e.y - y0, along = px * cx + py * cy;
       if (along < -e.radius || along > len) continue;
       const perp = Math.abs(px * -cy + py * cx);
-      if (perp <= e.radius + T * 0.18) {
+      if (perp <= e.radius + T * (this.ovT > 0 ? 0.36 : 0.18)) {   // Volllast: breiterer Strahl
         hits++;
         const br = e.slow > 0;   // Kombo Sprödbruch: gebremste (vereiste) Bestien splittern
         e.takeDamage(s.damage * this.dm * (br ? 1.35 : 1), true, this, game);
@@ -10488,6 +10500,7 @@ const ACHIEVEMENTS = [
   { id: 'ash8',      icon: '🔥', name: 'Gründliche Arbeit',    desc: 'Verbrenne in einem Spiel acht Wiedergänger, bevor sie wieder aufstehen.', test: (p, g) => !!g && (g.stats.ashed || 0) >= 8 },
   { id: 'ion20',     icon: '⛈️', name: 'Blitzableiter',        desc: 'Erlege in einem Spiel 20 Bestien mit Blitzen aus dem Ionensturm.', test: (p, g) => !!g && (g.stats.ionKills || 0) >= 20 },
   { id: 'napalm12',  icon: '🔥', name: 'Flammenmeer',          desc: 'Erlege mit einer einzigen Brandwalze zwölf Bestien.', test: (p, g) => !!g && !!g.stats.napalm12 },
+  { id: 'hornbrk',   icon: '🦏', name: 'Krustenbrecher',       desc: 'Sprenge mit dem Stampfer die fast voll gehärtete Haut eines Hornbocks.', test: (p, g) => !!g && !!g.stats.hornBreak },
   { id: 'ward5',     icon: '🔰', name: 'Schirmbrecher',        desc: 'Erlege in einem Spiel fünf schirmende Elite-Bestien.', test: (p, g) => !!g && (g.stats.wardKills || 0) >= 5 },
   { id: 'combo8',    icon: '🔗', name: 'Meister der Kombos',   desc: 'Löse in einem Spiel alle acht Turm-Kombos aus.', stars: 2, test: (p, g) => !!g && Object.keys(g.stats.cmb || {}).length >= Object.keys(COMBOS).length },
   { id: 'barjam',    icon: '🧱', name: 'Stau vor dem Wall',    desc: 'Halte mit einem Sperrwall zehn Bestien gleichzeitig auf.', test: (p, g) => !!g && !!g.stats.barJam },
@@ -13752,6 +13765,7 @@ const R3D = {
     crier:    { glb: 'sg_monster_stealth',  size: 1.02, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 8,  amp: 0.3,  glow: 2.2, tint: ['#4a0c08', 0.5], rim: '#ff5a3a' },
     revenant: { glb: 'sg_monster_standard', size: 0.86, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 6.5, amp: 0.32, glow: 1.8, tint: ['#0a1612', 0.72], rim: '#5ae0c0' },
     ram:      { glb: 'sg_monster_shield',   size: 1.08, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 5,  amp: 0.22, glow: 1.4, tint: ['#2a2420', 0.45], plate: true, rim: '#ffb070', iconYaw: 0.35 },
+    horn:     { glb: 'sg_monster_tank',     size: 1.16, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 4.6, amp: 0.2,  glow: 1.2, tint: ['#4a3420', 0.55], rim: '#ffa850', iconYaw: 0.3 },
     prism:    { glb: 'sg_monster_tank',     size: 1.05, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 5.5, amp: 0.24, glow: 1.8, tint: ['#b8c8d8', 0.6], chrome: 3.4, rim: '#bfe8ff' },
     scav:     { glb: 'sg_monster_standard', size: 0.95, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 6,  amp: 0.27, glow: 1.6, tint: ['#3a2a0a', 0.42], rim: '#ffcf4a' },
     burrower: { glb: 'sg_monster_tank',     size: 0.9,  yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 8,  amp: 0.3,  glow: 1.4, tint: ['#4a3018', 0.4] },
@@ -20412,6 +20426,10 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
           this.addGlow(ex, 0.08, ez, e.revived ? 0.7 : 0.5, 0.35, 0.95, 0.8, (e.revived ? 0.3 : 0.14) * pu);
           if (e.revived) { const wc = this._rvC || (this._rvC = new THREE.Color('#5ae0c0')); for (let i = 0; i < 2; i++) { const h = (this.time * 0.9 + i * 0.5 + e.phase) % 1; this.addSmoke(ex - Math.cos(e.angle) * h * 0.4, hy + h * 0.5, ez - Math.sin(e.angle) * h * 0.4, 0.2 + h * 0.25, wc, 0.22 * (1 - h)); } } }
         if (e.plateT > 0) this.addGlow(this.X(e.x + Math.cos(e.angle) * e.radius * 1.05), enemyZ(e) / T * 0.55, this.Z(e.y + Math.sin(e.angle) * e.radius * 1.05), 0.45, 1, 0.72, 0.4, e.plateT * 4);   // Rammschild: Treffer funkt an der Platte
+        if (e.cfg.harden && e.hard > 0.5) {   // Hornbock: gehärtete Haut glimmt kupfern (Materialfarbe weiter unten), heiße Funken lösen sich, ab 70 % glüht der Boden
+          const q = Math.min(1, e.hard / e.cfg.harden.max);
+          if (q > 0.4 && !game.paused && !game.demo && Math.random() < dt * 7 * q && game.particles.list.length < 380) game.particles.burst(e.x + (Math.random() - 0.5) * e.radius, e.y + (Math.random() - 0.5) * e.radius, { count: 1, colors: ['#ffb050', '#ffd8a0'], speed: 55, life: 0.4, size: 1.4, type: 'spark', z: enemyZ(e) * 0.9 });
+          if (q > 0.7) this.addGlow(this.X(e.x), 0.07, this.Z(e.y), 0.7, 1, 0.5, 0.18, 0.14 * q); }
         if (e.cfg.mirror) {   // Spiegelkäfer: Lichtreflex wandert über den blanken Panzer, gesprungener Spiegel glimmt nicht
           const sh = Math.sin(this.time * 1.9 + e.phase * 1.7); if (sh > 0.8 && !(e.crackT > 0)) this.addGlow(this.X(e.x + Math.cos(e.angle + sh) * e.radius * 0.3), enemyZ(e) / T * 0.95, this.Z(e.y + Math.sin(e.angle + sh) * e.radius * 0.3), 0.3, 0.9, 0.97, 1, (sh - 0.8) * 4);
         }
@@ -20520,6 +20538,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
           else if (fr) { mt.emissive.setRGB(0.18, 0.5, 1); mt.emissiveIntensity = 0.16; }
           else if (e.burnT > 0 && !mt.emissiveMap) { mt.emissive.setRGB(1, 0.22, 0.03); mt.emissiveIntensity = 0.06 + 0.04 * Math.sin(this.time * 19 + e.phase * 3); }   // Brand: Glut flackert auf der Haut
           else if (e.chief && !mt.emissiveMap && e.cact.includes('rage')) { mt.emissive.set(e.chief.color); mt.emissiveIntensity = 0.14 + 0.08 * Math.sin(this.time * 12); }
+          else if (e.hard > 1) { const q = Math.min(1, e.hard / e.cfg.harden.max);   // Hornbock: gehärtete Haut glüht bernsteinfarben, die Leuchtteile werden heiß
+            if (mt.emissiveMap) { mt.emissive.setRGB(1, 0.86 - 0.3 * q, 0.72 - 0.5 * q); mt.emissiveIntensity = 1 + 0.25 * q; } else { mt.emissive.setRGB(1, 0.32, 0.05); mt.emissiveIntensity = 0.004 + 0.026 * q; } }   // linear: schon wenig färbt die dunkle Haut sichtbar
           else if (e.elite && !mt.emissiveMap) { const c = CONFIG.elite.kinds[e.elite].color; mt.emissive.setRGB(c[0], c[1], c[2]); mt.emissiveIntensity = 0.22 + 0.1 * Math.sin(this.time * 5 + e.phase); }   // Elite: Haut glimmt in ihrer Farbe
           else if (mt.emissiveIntensity !== 0 && !mt.emissiveMap) mt.emissiveIntensity = 0;
           else if (mt.emissiveMap) { mt.emissive.setRGB(1, 1, 1); mt.emissiveIntensity = 1; }
@@ -21762,6 +21782,9 @@ function overTxt(t) {
   if (k === 'beam' || k === 'aura') return ['mehr Schaden', Math.round((O.dmg - 1) * 100) + '\u00a0% mehr Schaden'];
   if (k === 'chain') return ['schneller, +2 Sprünge', r + ', 2 Sprünge mehr'];
   if (k === 'missile') return ['schneller, +1 Rakete', r + ', eine Rakete mehr je Salve'];
+  if (t.type === 'pulse') return ['schneller, größerer Radius', r + ', 25\u00a0% größerer Radius'];
+  if (t.type === 'flak') return ['schneller, mehr Reichweite', r + ', 20\u00a0% mehr Reichweite'];
+  if (t.type === 'rail') return ['schneller, breiterer Strahl', r + ', der Strahl trifft doppelt so breit'];
   if (t.type === 'cannon' || t.type === 'plasma') return ['schneller, größere Explosion', r + ', ' + (t.type === 'cannon' ? '40' : '30') + '\u00a0% größere Explosion'];
   return ['schneller', r];
 }
