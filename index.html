@@ -13502,7 +13502,7 @@ const R3D = {
             float cr = TRI(uCrackR, 0.55, 0.13), cr2 = TRI(uCrackR, 1.4, 0.71), nz = TRI(uCloud, 1.7, 0.29), nz2 = TRI(uCloud, 6.1, 0.47);
             diffuseColor.rgb *= (0.38 + 0.62 * cr) * (0.7 + 0.3 * cr2) * (0.78 + 0.44 * nz) * (0.88 + 0.24 * nz2);
             diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.86, 0.95, 0.78), smoothstep(0.55, 0.8, nz) * smoothstep(0.5, 0.9, vRN.y) * 0.6); }`);
-      }; } this.addTopSnow(M.panel, 0.95); this.addPuddles(this.matRoad);
+      }; } this.addTopSnow(M.panel, 0.95); this.addPuddles(this.matRoad); this.addRoadSnow(this.matRoad); this.addTopSnow(M.curb, 1, false, [0.5, 0.85]);
     // Felsen: Gesteinsmaserung, Farbflecken und feines Relief statt glatter Einfarb-Brocken (nach dem Schnee, der darauf aufbaut)
     this.addTopSnow(M.rock, 1, false, [0.45, 0.8]);   // große Felsbänder: auf Schneekarten liegt Schnee auf Kuppen und Simsen
     this.stoneMat(M.rock); this.stoneMat(M.rock2);
@@ -13625,6 +13625,28 @@ const R3D = {
           diffuseColor.rgb *= 1.0 - 0.35 * pud;`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           roughnessFactor = mix(roughnessFactor, 0.06, pud);`);
+    };
+  },
+  /** Schnee auf dem Weg: festgetretene Mitte bleibt Stein, an den Randsteinen Schneewälle, dazwischen ein nasser Matschsaum,
+      vereinzelt verwehte Flecken (Randnähe steckt in der Vertexfarbe: dunkler Saum an Kanten zu Nicht-Weg-Feldern) */
+  addRoadSnow(mat) {
+    const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey;
+    mat.customProgramCacheKey = () => key() + 'rs';
+    mat.onBeforeCompile = (sh, r) => {
+      prev(sh, r);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', `float rsW = 0.0, rsS = 0.0;
+          #ifdef USE_COLOR
+          if (uSnow > 0.0) { float sA = min(1.0, uSnow * 1.2);
+            float n1 = texture2D(uCloud, vWP.xz * 0.9 + 0.17).r, n2 = texture2D(uCloud, vWP.xz * 3.1 + 0.53).r;
+            float eg = smoothstep(0.84, 0.6, vColor.r);
+            float cov = max(smoothstep(0.22, 0.6, eg * (0.85 + 0.3 * n1) + (n2 - 0.5) * 0.14), smoothstep(0.74, 0.9, n1 * 0.68 + n2 * 0.42) * 0.55) * sA;
+            float n3 = texture2D(uCloud, vWP.xz * 7.3 + 0.31).r;   // Körnung: festgetretener, angetauter Schnee statt glatter weißer Flecken
+            rsS = smoothstep(0.2, 0.85, cov + (n3 - 0.5) * 0.18) * 0.9; rsW = smoothstep(0.03, 0.22, cov) * (1.0 - rsS) * sA;
+            diffuseColor.rgb *= 1.0 - 0.32 * rsW;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.83, 0.9) * (0.8 + 0.12 * n2 + 0.1 * n3), rsS); }
+          #endif
+          #include <roughnessmap_fragment>
+          roughnessFactor = mix(mix(roughnessFactor, 0.2, rsW), 0.92, rsS);`);
     };
   },
   /** Schneehauben auf Baumkronen und Felsen (nur nach oben zeigende Flächen), Stärke = Schnee der Karte */
