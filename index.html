@@ -8661,7 +8661,7 @@ const SFX = {
         case 'napalm': if (this.gate(name, 600)) { this.burst(1.0, 0.15, 300, 2600, 'bandpass'); this.tone('sine', 80, 38, 1.0, 0.12); this.burst(2.0, 0.05, 1800, 800, 'lowpass', 0.4); } break;
         case 'rockfall': if (this.gate(name, 900)) { this.burst(1.4, 0.09, 420, 60, 'lowpass'); this.tone('sine', 64, 38, 1.4, 0.05); this.burst(0.9, 0.03, 1800, 600, 'bandpass', 0.3); } break;   // Poltern am Hang, rieselnder Schotter
         case 'rockhit': if (this.gate(name, 200)) { this.tone('sine', 92, 30, 0.42, 0.2); this.burst(0.45, 0.2, 900, 70, 'lowpass'); this.burst(0.25, 0.06, 2600, 900, 'bandpass', 0.05); } break;   // schwerer Aufschlag, Splitt
-        case 'shell': if (this.gate(name, 600)) { this.tone('sine', 1650, 520, 1.3, 0.022); this.tone('sine', 1610, 505, 1.3, 0.014); } break;   // Pfeifen der anfliegenden Granate
+        case 'shell': if (this.gate(name, 600)) { this.tone('sine', 82, 36, 0.55, 0.07); this.burst(0.3, 0.05, 500, 80, 'lowpass'); this.tone('sine', 1650, 520, 1.3, 0.022); this.tone('sine', 1610, 505, 1.3, 0.014); } break;   // Pfeifen der anfliegenden Granate
         case 'meteor': if (this.gate(name, 400)) { this.burst(1.15, 0.13, 3200, 260, 'bandpass'); this.tone('sine', 140, 46, 1.2, 0.05); } break;   // heranrauschender Brocken
         case 'stasis': if (this.gate(name, 800)) { this.tone('sine', 1320, 660, 0.7, 0.045); this.tone('triangle', 1980, 990, 0.8, 0.025, 0.06); this.tone('sine', 220, 110, 0.9, 0.06); this.burst(0.6, 0.05, 7000, 1500, 'highpass'); } break;   // Zeitbann: gläsernes Abwärtsflirren
         case 'dig': if (this.gate(name, 250)) { this.tone('sine', 110, 38, 0.32, 0.13); this.burst(0.35, 0.15, 700, 90, 'lowpass'); } break;   // Erde bricht auf
@@ -13408,6 +13408,16 @@ const R3D = {
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+    // Reliefkarten (bumpMap): an Stellen ohne Bildschirm-Ableitung (Bildrand, hauchdünne Kanten) ergab normalize(0) einen
+    // ungültigen Bildpunkt (NaN) – das Leuchten (Bloom) verschmierte ihn über das ganze Bild, es wurde schwarz bzw. leer
+    try {
+      const CH = THREE.ShaderChunk, b0 = CH.bumpmap_pars_fragment;
+      CH.bumpmap_pars_fragment = b0
+        .replace('vec3 vSigmaX = normalize( dFdx( surf_pos.xyz ) );', 'vec3 dpX = dFdx( surf_pos.xyz ), dpY = dFdy( surf_pos.xyz );\n\t\tif ( dot( dpX, dpX ) <= 0.0 || dot( dpY, dpY ) <= 0.0 ) return surf_norm;\n\t\tvec3 vSigmaX = normalize( dpX );')
+        .replace('vec3 vSigmaY = normalize( dFdy( surf_pos.xyz ) );', 'vec3 vSigmaY = normalize( dpY );')
+        .replace('return normalize( abs( fDet ) * surf_norm - vGrad );', 'vec3 nB = abs( fDet ) * surf_norm - vGrad;\n\t\treturn dot( nB, nB ) > 0.0 ? normalize( nB ) : surf_norm;');
+      this._bumpSafe = CH.bumpmap_pars_fragment !== b0;
+    } catch (e) {}
     this.V = new THREE.Vector3(); this.V2 = new THREE.Vector3(); this.Q = new THREE.Quaternion(); this.M4 = new THREE.Matrix4();
     this.uTime = { value: 0 };
 
@@ -13450,6 +13460,8 @@ const R3D = {
       comp.addPass(ao);
     }
     this.bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.32, 1.6);
+    // Schutz: ein einzelner ungültiger Bildpunkt (NaN/Unendlich, egal woher) darf nicht ins Leuchten gelangen – sonst wird das ganze Bild schwarz
+    try { const hp = this.bloom.materialHighPassFilter; hp.fragmentShader = hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', 'vec4 texel = texture2D( tDiffuse, vUv );\n\t\t\tif ( any( isnan( texel ) ) || any( isinf( texel ) ) ) texel = vec4( 0.0 );'); hp.needsUpdate = true; } catch (e) {}
     comp.addPass(this.bloom);
     comp.addPass(new THREE.OutputPass());
     if (this.quality.smaa && THREE.SMAAPass) { this.smaa = new THREE.SMAAPass(); comp.addPass(this.smaa); }
@@ -18186,7 +18198,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
   },
   /** Bastion: statt Solarfeld ein Heerlager hinter der Wehrmauer – Geschützstellungen, Zelte, Kistenlager, Panzersperren */
   buildBastionYard(W3, map, { nearPath }) {
-    const S = this.sceneKit(), K = S.K, M = this.M, hw = COLS / 2, hh = ROWS / 2, b = this.builder(), R = seededRandom(hashStr(map.def.id) + 606);
+    const S = this.sceneKit(), K = S.K, M = this.M, hw = COLS / 2, hh = ROWS / 2, b = this.builder(), R = seededRandom(hashStr(map.def.id) + 606), GM = this.gunMuz = { map, list: [] };
     const ok = (x, z, m = 0.6) => !nearPath(x, z, m) && !this.lmBlocked(map, x, z, 0.3);
     // Zelte (Firstzelt mit Stangen und Abspannleinen)
     const tentG = this.g('scTent', () => { const s = new THREE.Shape(); s.moveTo(-0.9, 0); s.lineTo(0, 1.05); s.lineTo(0.9, 0); s.lineTo(-0.9, 0); const g = new THREE.ExtrudeGeometry(s, { depth: 2.1, bevelEnabled: false }); g.translate(0, 0, -1.05); return g; });
@@ -18205,10 +18217,11 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     const fieldGun = (x, z, a, sc = 1, el = 0.5) => {
       const nB = Math.round(26 * sc), rB = 1.6 * sc; for (let L = 0; L < (sc < 1 ? 3 : 4); L++) for (let k = 0; k < nB; k++) { const t = (k + (L % 2) * 0.5) / nB * TAU; if (Math.abs(Math.sin((t - a) / 2)) > 0.95) continue; b.add(S.sand, S.sbag, x + Math.cos(t) * rB, 0.07 + L * 0.13, z + Math.sin(t) * rB, 0, -t + Math.PI / 2, 0, 1.25); }
       b.add(M.concreteDark, K.scyl(1.0, 1.05, 0.14, 24), x, 0.07 * sc, z, 0, 0, 0, sc); b.add(S.steel, K.scyl(0.72, 0.78, 0.18, 22), x, 0.23 * sc, z, 0, 0, 0, sc);
-      const ca = Math.cos(a), sa = Math.sin(a), ce = Math.cos(el), se = Math.sin(el), Y0 = 0.85, HP = Math.PI / 2;
+      const ca = Math.cos(a), sa = Math.sin(a), ce = Math.cos(el), se = Math.sin(el), Y0 = 0.85, HP = Math.PI / 2, ax0 = (s, n = 0) => [s * ce - n * se, Y0 + s * se + n * ce];
       const GP = M.gunPaint || (M.gunPaint = this.grimeMat('#3c3f37', 0.45, 0.6, { rustMix: 0.45, grimeScale: 1.2 }));
       // lokale Koordinaten: f = Schussrichtung, sd = seitlich; ax(s, n) = Punkt auf der Rohrachse (s) mit Versatz senkrecht nach oben (n)
       const W = (f, sd) => [x + (ca * f - sa * sd) * sc, z + (sa * f + ca * sd) * sc];
+      { const ms = 3.42, [mf, my] = ax0(ms), [mx, mz] = W(mf, 0); GM.list.push({ x: mx, y: my * sc, z: mz, dx: ca * ce, dy: se, dz: sa * ce }); }   // Mündung: dort blitzt die Feuerunterstützung auf
       const put = (mat, geo, f, y, sd, rz, sx, sy, sz, ry2 = 0) => { const [px, pz] = W(f, sd); b.add(mat, geo, px, y * sc, pz, 0, -a + ry2, rz, sx * sc, sy * sc, sz * sc); };
       const ax = (s, n = 0) => [s * ce - n * se, Y0 + s * se + n * ce];
       const tube = (mat, s0, s1, r, n = 0, sd = 0, geo = S.cyl) => { const [f, y] = ax((s0 + s1) / 2, n); put(mat, geo, f, y, sd, el - HP, r, s1 - s0, r); };
@@ -18253,14 +18266,14 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       for (let k = 0; k < 6; k++) put(M.gold || K.brass, shG, -0.92 - (k % 2) * 0.15, 0.17, 0.58 + (k >> 1) * 0.15, 0, 1, 1, 1);
     };
     if (kind === 'heerlager') {
-      fieldGun(-4.2, -hh - 3.6, -Math.PI / 2 - 0.25, 0.68, 0.62); fieldGun(3.7, -hh - 3.6, -Math.PI / 2 + 0.2, 0.68, 0.62);
+      fieldGun(-4.2, -hh - 3.6, Math.PI / 2 - 1.05, 0.68, 0.62); fieldGun(3.7, -hh - 3.6, Math.PI / 2 + 1.0, 0.68, 0.62);   // Rohre zeigen schräg übers Mauerwerk aufs Feld (von vorn gesehen bliebe nur der Schild)
       for (const [x, z, ry] of [[-10.6, -hh - 4.4, 0.08], [10.4, -hh - 4.6, -0.1]]) tent(x, z, ry);
       stack(-11.6, -hh - 2.4); stack(6.3, -hh - 5.4); stack(-2.4, -hh - 5.0); stack(-6.6, -hh - 5.2); stack(11.8, -hh - 2.3);
       b.add(S.canvas, S.box, 6.3, 0.79, -hh - 5.4, 0, 0.1, 0, 1.5, 0.06, 1.05);
       for (const [x, z] of [[-6.2, -hh - 2.2], [8.4, -hh - 2.4], [0.6, -hh - 2.0]]) for (let k = 0; k < 4; k++) b.add(k % 2 ? S.pipeR : this.drumMat(), S.cyl, x + (k % 2) * 0.27, 0.17, z + (k >> 1) * 0.27, 0, 0, 0, 0.12, 0.34, 0.12);
     } else if (kind === 'artillerie') {
       // Artilleriestellung: drei schwere Geschütze mit Schutzschild, Granatpyramiden, Munitionskarren, Messturm
-      fieldGun(-6.0, -hh - 3.9, -Math.PI / 2 - 0.3); fieldGun(0.2, -hh - 4.5, -Math.PI / 2); fieldGun(6.2, -hh - 3.9, -Math.PI / 2 + 0.3);
+      fieldGun(-6.0, -hh - 3.9, Math.PI / 2 - 0.95); fieldGun(0.2, -hh - 4.5, Math.PI / 2 + 0.85); fieldGun(6.2, -hh - 3.9, Math.PI / 2 + 1.0);
       const shellG = this.g('caShell', () => THREE.mergeGeometries([new THREE.CylinderGeometry(0.075, 0.075, 0.34, 10).toNonIndexed(), new THREE.ConeGeometry(0.075, 0.16, 10).translate(0, 0.25, 0).toNonIndexed()]));
       for (const [x, z] of [[-3.0, -hh - 2.3], [3.3, -hh - 2.4], [-10.4, -hh - 3.0], [9.8, -hh - 2.6]]) { if (!ok(x, z)) continue; b.add(S.wood, S.box, x, 0.04, z, 0, 0, 0, 1.0, 0.08, 0.7);
         for (let L = 0; L < 3; L++) for (let i = 0; i < 5 - L; i++) for (let j = 0; j < 3 - Math.min(L, 2); j++) b.add(M.gold || K.brass, shellG, x - 0.32 + i * 0.16 + L * 0.08, 0.25 + L * 0.15, z - 0.16 + j * 0.16 + L * 0.08, Math.PI / 2, 0, 0); }
@@ -22049,11 +22062,17 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     if (game && game.meteors && game.meteors.length) {   // Glutregen: glühender Brocken mit Feuerschweif von schräg oben, darunter ein wachsender roter Warnkreis
       const smk = this._metSmk || (this._metSmk = new THREE.Color('#2a2420'));
       for (const m of game.meteors) {
-        if (m.kind === 'shell') {   // Granate: steil von hinten links, dünne Rauchspur, goldener Zielkreis am Boden
-          const k = clamp(m.t / m.dur, 0, 1), x = this.X(m.x), z = this.Z(m.y), P = q => { const f = 1 - q; return [x - f * 2.4, 0.15 + 15 * f, z - f * 5]; }, [sx, sy, sz] = P(k);
+        if (m.kind === 'shell') {   // Granate: Abschuss hinter der Mauer (Mündungsblitz, Rauch), hoher Bogen, dünne Rauchspur, goldener Zielkreis am Boden
+          const k = clamp(m.t / m.dur, 0, 1), x = this.X(m.x), z = this.Z(m.y), GM = this.gunMuz, guns = GM && GM.map === game.map && GM.list.length ? GM.list : null;
+          // Lager mit Geschützen: jede Granate kommt aus einem der Rohre (Batterie feuert verteilt), sonst von weit hinter der Mauer
+          const gn = guns ? guns[Math.floor(Math.abs(m.ph) * 977) % guns.length] : null, x0 = gn ? gn.x : x + Math.sin(m.ph) * 3, z0 = gn ? gn.z : -ROWS / 2 - 4.5, y0 = gn ? gn.y : 3.2;
+          const P = q => [x0 + (x - x0) * q, y0 + (0.15 - y0) * q + 38 * q * (1 - q) * (0.35 + 0.65 * q), z0 + (z - z0) * q], [sx, sy, sz] = P(k), shC = this._shTr || (this._shTr = new THREE.Color('#8a8580'));
+          if (m.t < 0.16) { const f = 1 - m.t / 0.16; this.addGlow(x0, y0, z0, 1.9, 1, 0.72, 0.32, 1.3 * f); this.addGlow(x0, y0, z0, 0.7, 1, 0.95, 0.8, 1.6 * f);
+            if (gn) for (let i = 1; i < 4; i++) this.addGlow(x0 + gn.dx * i * 0.22, y0 + gn.dy * i * 0.22, z0 + gn.dz * i * 0.22, 0.9 - i * 0.18, 1, 0.8 - i * 0.12, 0.4 - i * 0.08, 1.2 * f); }   // Feuerzunge aus dem Rohr
+          if (m.t < 1.3) { const a = m.t / 1.3, dr = gn ? 0.25 + a * 0.9 : 0; for (let i = 0; i < (gn ? 3 : 1); i++) { const o = dr * (1 + i * 0.6), sp = (i - 1) * 0.35 * a; this.addSmoke(x0 + (gn ? gn.dx * o + gn.dz * sp : 0), y0 + 0.3 + a * 1.1 + (gn ? gn.dy * o * 0.4 : 0), z0 + (gn ? gn.dz * o - gn.dx * sp : 0), 0.6 + a * 1.5 - i * 0.12, shC, 0.5 * (1 - a) * (1 - i * 0.22)); } }
           this.addGlow(x, 0.05, z, 0.45 + 1.2 * k, 1, 0.74, 0.28, 0.08 + 0.3 * k * (0.7 + 0.3 * Math.sin(this.time * 14)));
           this.addSmoke(sx, sy, sz, 0.16, smk, 0.95); this.addGlow(sx, sy, sz, 0.2, 1, 0.55, 0.25, 0.55);
-          for (let i = 1; i < 9; i++) { const q = Math.max(0, k - i * 0.022), [px, py, pz] = P(q); this.addSmoke(px, py, pz, 0.14 + i * 0.05, this._shTr || (this._shTr = new THREE.Color('#8a8580')), 0.45 * (1 - i / 9)); }
+          for (let i = 1; i < 9; i++) { const q = Math.max(0, k - i * 0.022), [px, py, pz] = P(q); this.addSmoke(px, py, pz, 0.14 + i * 0.05, shC, 0.45 * (1 - i / 9)); }
           continue;
         }
         const k = clamp(m.t / m.dur, 0, 1), f = 1 - k, x = this.X(m.x), z = this.Z(m.y), h = 14 * f, dx = f * 6, dz = -f * 3.2;
