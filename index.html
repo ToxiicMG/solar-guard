@@ -624,6 +624,7 @@
   .ach .rw{margin-left:auto;color:var(--gold);font-weight:900;font-size:13px;white-space:nowrap}
   .ach .tx{min-width:0;flex:1}
   .mode-row{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .curse-pick .cp:disabled{opacity:.35;cursor:default}
   .curse-pick{display:flex;flex-wrap:wrap;gap:6px;width:100%}
   .curse-pick .cp{padding:6px 10px;font-size:13px;border:1px solid rgba(255,90,70,.3);background:rgba(60,12,8,.4);color:#e8c8b8}
   .curse-pick .cp.on{border-color:#ff5a3a;background:rgba(150,26,14,.6);color:#ffe0d2;box-shadow:0 0 12px rgba(255,60,30,.35)}
@@ -1345,6 +1346,7 @@ body:has(#startScreen:not(.hidden)) #topbar,body:has(#startScreen:not(.hidden)) 
         <label class="switch"><input type="checkbox" id="endlessToggle"><span></span></label>
         <b>Endlos-Modus</b><span class="help">Unendlich viele Wellen, die immer stärker werden. Wie weit kommst du?</span>
       </div>
+      <div class="mode-row" id="varRow"></div>
       <div class="mode-row" id="curseRow"></div>
     </div>
     <div id="tab-research" class="tab hidden"><div id="researchList"></div></div>
@@ -7455,6 +7457,13 @@ const CONFIG = {
   festive: { name: 'Sonnenwende', icon: '☀', bonus: 2, reward: 0.15,
     desc: 'Bis 6. Januar als Winterkarte: Schneetreiben, Lichterketten am Weg, +2 ★ extra, +15 % Kopfgeld',
     descNoSnow: 'Bis 6. Januar: Lichterketten am Weg, +2 ★ extra, +15 % Kopfgeld' },
+  /* Freies Spiel: jede Karte (außer den Gewölben) auch mit anderem Wetter und Licht – das Wetter wirkt wie sonst auch auf die Türme */
+  variants: {
+    rain:  { name: 'Regen',     icon: '🌧️', suffix: ' im Regen',     def: { look: 'storm', biome: 'wet', weather: 'rain' } },
+    snow:  { name: 'Schnee',    icon: '❄️', suffix: ' im Schnee',    def: { look: 'snow', biome: 'snow', weather: 'snow' } },
+    sand:  { name: 'Sandsturm', icon: '🌪️', suffix: ' im Sandsturm', def: { look: 'sand', biome: 'desert', weather: 'sand' } },
+    night: { name: 'Nacht',     icon: '🌑', suffix: ' bei Nacht',    def: { look: 'night' } },
+  },
   /* Wochenevent: jede Kalenderwoche (Montag bis Sonntag) eine eigene Karte mit einer besonderen Regel, für alle gleich
      (aus der Kalenderwoche berechnet). Die Regeln wechseln reihum. Der erste Sieg der Woche bringt reward Sterne,
      dazu gibt es eine eigene Bestenliste (die besten 5 Versuche der Woche).
@@ -10905,7 +10914,7 @@ const SaveGame = {
   write(g) {
     if (!this.quiet(g)) return false;
     const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily && !g.weekly ? Meta.today() : null, weekly: g.weekly ? g.daily.week : null, chal: g.chal || null, ct: g.chalTypes && g.chalTypes.length ? g.chalTypes : undefined,
-      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], ls: g.lastStand ? 1 : 0, wr: (g.wrecks || []).map(w => w.gone ? 1 : 0), cont: g.cont || 0,
+      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], va: g.variant || undefined, ls: g.lastStand ? 1 : 0, wr: (g.wrecks || []).map(w => w.gone ? 1 : 0), cont: g.cont || 0,
       towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined, pd: t.podium ? 1 : undefined })),
       traps: g.traps.map(t => ({ k: t.k, c: t.c, r: t.r, t: Math.round(t.t * 10) / 10, h: t.horiz ? 1 : 0, hp: t.hp ? Math.round(t.hp) : undefined, hm: t.hpMax, o: t.open ? 1 : undefined })),
       hero: g.hero ? { l: g.hero.level, xp: Math.round(g.hero.xp), x: Math.round(g.hero.x), y: Math.round(g.hero.y), k: g.hero.kills, d: Math.round(g.hero.damageDealt) } : null };
@@ -10913,13 +10922,15 @@ const SaveGame = {
   },
   label(d) {
     const md = CONFIG.maps[d.mapIndex] || {}, total = d.endless ? '∞' : d.levelIndex !== null ? CONFIG.campaign[d.levelIndex].waves : d.weekly ? CONFIG.weekly.waves : d.daily ? CONFIG.daily.waves : CONFIG.waves.total;
-    const mode = d.levelIndex !== null ? 'Level ' + (d.levelIndex + 1) + ' · ' + md.name + (d.chal ? ' · 🔥 ' + CONFIG.challenge.rules[d.chal].name : '') : d.weekly ? 'Wochenevent · ' + md.name : d.daily ? 'Tagesmission · ' + md.name : md.name + (d.endless ? ' · Endlos' : '');
+    const mode = d.levelIndex !== null ? 'Level ' + (d.levelIndex + 1) + ' · ' + md.name + (d.chal ? ' · 🔥 ' + CONFIG.challenge.rules[d.chal].name : '') : d.weekly ? 'Wochenevent · ' + md.name : d.daily ? 'Tagesmission · ' + md.name : md.name + (d.va && CONFIG.variants[d.va] ? CONFIG.variants[d.va].suffix : '') + (d.endless ? ' · Endlos' : '');
     return { mode, info: 'Welle ' + d.wave + ' / ' + total + ' · ' + d.lives + ' ❤ · ' + fmt(d.money) + ' 💰 · ' + d.towers.length + ' Türme' };
   },
   resume() {
     const d = this.read(); if (!d) return false;
     SFX.init();
-    startGame(d.mapIndex, d.diffKey, d.levelIndex, d.chal && d.levelIndex !== null ? { chal: d.chal } : d.endless ? { endless: true } : d.weekly ? { daily: Meta.weeklyDef(d.weekly) } : d.daily ? { daily: Meta.dailyDef() } : {}, true);
+    const o = d.chal && d.levelIndex !== null ? { chal: d.chal } : d.endless ? { endless: true } : d.weekly ? { daily: Meta.weeklyDef(d.weekly) } : d.daily ? { daily: Meta.dailyDef() } : {};
+    if (d.va) o.variant = d.va;
+    startGame(d.mapIndex, d.diffKey, d.levelIndex, o, true);
     const g = game;
     g.money = d.money; g.lives = d.lives; g.startLives = d.startLives; g.score = d.score; g.waveNumber = d.wave; g.cont = d.cont || 0;
     if (d.ct && g.chal === 'tower3') { g.chalTypes = d.ct.slice(); g.applyChalTypes(); }
@@ -10995,8 +11006,12 @@ class Game {
     MST = this.mst = this.meta && !opts.demo ? Meta.mstLevels() : {};
     SPC = this.spc = this.meta ? Meta.specialCfg(mods) : CONFIG.specials;
     const DY = this.daily;
-    const md0 = CONFIG.maps[mapIndex], wint = (DY && DY.winter) || opts.winter;   // Sonnenwende: verschneite Wintervariante (gleicher Weg)
-    this.mapIndex = mapIndex; this.mapDef = wint ? Object.assign({}, md0, { look: 'snow', biome: 'snow', weather: 'snow', thumb: md0.thumb || md0.id, name: md0.name + ' im Schnee', winter: true }) : md0;
+    // Wetter-Variante: Sonnenwende (Tagesmission verschneit) oder im freien Spiel gewählt – gleicher Weg, anderes Licht und Wetter
+    const md0 = CONFIG.maps[mapIndex], wint = (DY && DY.winter) || opts.winter;
+    const vk = wint ? 'snow' : levelIndex === null && !DY && opts.variant && CONFIG.variants[opts.variant] ? opts.variant : null, V = vk && CONFIG.variants[vk];
+    this.variant = !wint && vk ? vk : null;
+    this.mapIndex = mapIndex; this.mapDef = V ? Object.assign({}, md0, V.def, { thumb: md0.thumb || md0.id, name: md0.name + V.suffix, winter: vk === 'snow' },
+      wint ? { desc: 'Zur Sonnenwende tief verschneit: gleicher Weg wie sonst, Lichterketten säumen ihn.' } : {}) : md0;
     this.fest = !!((DY && DY.fest) || opts.fest); if (this.fest) this.mapDef = Object.assign({}, this.mapDef, { fest: true });   // Lichterketten am Weg (R3D)
     this.map = new GameMap(this.mapDef);
     this.weather = CONFIG.weather[this.mapDef.weather] || null;
@@ -15750,7 +15765,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     this.clearWorld();
     this.map = map;
     this.applyLook(map.def);
-    this._acidOn = false; this.setupWeather(map.def.weather);
+    this._acidOn = false; this.evK = 0; this.evId = null; this.setupWeather(map.def.weather);   // Ereignis-Stimmung der letzten Karte nicht mitnehmen
     const BIO = this.biome, SC = this.sceneKind = this.sceneOf(map.def); this.keep = this.sceneZones(SC, map.def);
     const W3 = this.world = new THREE.Group(); this.scene.add(W3);
     this.routeMesh = null;
@@ -22550,7 +22565,7 @@ const UI = {
   renderCampaign() {
     this.renderNews(); this.renderLogin(); this.renderQuests();
     const sel = menuSelection, d = Meta.dailyDef(), done = Meta.dailyDone(), dm0 = CONFIG.maps.find(m => m.id === d.map);
-    const dm = d.winter ? Object.assign({}, dm0, { weather: 'snow', name: dm0.name + ' im Schnee' }) : dm0, dRew = CONFIG.daily.reward + (d.fest ? CONFIG.festive.bonus : 0);
+    const dm = d.winter ? Object.assign({}, dm0, { weather: 'snow', name: dm0.name + ' im Schnee', desc: 'Zur Sonnenwende tief verschneit: gleicher Weg wie sonst, Lichterketten säumen ihn.' }) : dm0, dRew = CONFIG.daily.reward + (d.fest ? CONFIG.festive.bonus : 0);
     const dN = new Date(), dateLbl = dN.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '') + ' ' + dN.getDate() + '.' + (dN.getMonth() + 1) + '.';
     $('dailyCard').innerHTML = `<button class="daily${d.fest ? ' fest' : ''}${d.winter ? ' winter' : ''}${sel.sub === 'daily' ? ' selected' : ''}" id="dailyBtn"><img data-thumb="${dm.thumb || d.map}" alt="">
       <span><span class="kicker" style="white-space:nowrap">${d.fest ? '☀ SONNENWENDE · TAGESMISSION' : '📅 TAGESMISSION'}</span><b style="font-size:18px">${dm.name}</b><br><span class="help">${dateLbl} · ${d.waves} Wellen · täglich neu</span><br>
@@ -22631,12 +22646,22 @@ const UI = {
       const hs = Highscores.get(m.id + (sel.endless ? '_endless' : ''));
       const hsTxt = hs ? `🏆 ${fmt(hs.score)} · ${sel.endless ? 'Welle ' + hs.wave : (CONFIG.difficulties[hs.diff] ? CONFIG.difficulties[hs.diff].label : hs.diff) + ', ' + (hs.victory ? 'Sieg' : 'Welle ' + hs.wave)}` : '🏆 Noch kein Highscore';
       b.innerHTML = `<img data-thumb="${m.id}" alt=""><span class="nm">${m.name}</span><span class="ds">${m.weather ? CONFIG.weather[m.weather].icon + ' ' : ''}${m.desc}</span><span class="hs">${hsTxt}</span>`;
-      b.onclick = () => { sel.map = i; SFX.init(); SFX.play('click'); ml.querySelectorAll('.map-card').forEach((x, j) => x.classList.toggle('selected', j === i)); startDemo(); };
+      b.onclick = () => { sel.map = i; SFX.init(); SFX.play('click'); ml.querySelectorAll('.map-card').forEach((x, j) => x.classList.toggle('selected', j === i)); this.renderVarRow(); startDemo(); };
       ml.appendChild(b);
     });
-    this.renderCurseRow();
+    this.renderVarRow(); this.renderCurseRow();
     const et = $('endlessToggle'); et.checked = !!sel.endless;
     et.onchange = () => { sel.endless = et.checked; this.renderFree(); this.renderDiffs(); Thumbs.fill(); };
+  },
+  /** Freies Spiel: Wetter-Variante der Karte wählen (Gewölbe liegen drinnen, dort gibt es keine) */
+  renderVarRow() {
+    const sel = menuSelection, vr = $('varRow'); if (!vr) return;
+    const m = CONFIG.maps[sel.map] || {}, indoor = typeof R3D !== 'undefined' && R3D.sceneOf && R3D.sceneOf(m) === 'gewoelbe';
+    if (indoor || (sel.variant && CONFIG.variants[sel.variant] && CONFIG.variants[sel.variant].def.look === m.look)) sel.variant = null;   // schon so: nichts zu wählen
+    vr.innerHTML = `<b>Wetter</b><span class="help">${indoor ? 'Diese Karte liegt in einem Gewölbe, dort gibt es kein Wetter' : 'Gleicher Weg, anderes Licht und Wetter. Das Wetter wirkt auch auf die Türme'}</span><div class="curse-pick">`
+      + [['', 'Wie die Karte']].concat(Object.entries(CONFIG.variants).map(([k, v]) => [k, v.icon + ' ' + v.name])).map(([k, t]) => `<button class="cp${(sel.variant || '') === k ? ' on' : ''}" data-v="${k}"${k && (indoor || CONFIG.variants[k].def.look === m.look) ? ' disabled' : ''}>${t}</button>`).join('') + '</div>'
+      + (sel.variant && CONFIG.variants[sel.variant] && CONFIG.weather[CONFIG.variants[sel.variant].def.weather] ? `<span class="cp-mul">${CONFIG.weather[CONFIG.variants[sel.variant].def.weather].name}: ${CONFIG.weather[CONFIG.variants[sel.variant].def.weather].desc}</span>` : '');
+    vr.querySelectorAll('.cp').forEach(b => b.onclick = () => { if (b.disabled) return; const v = b.dataset.v || null; if (v === (sel.variant || null)) return; sel.variant = v; SFX.init(); SFX.play('click'); this.renderVarRow(); startDemo(); });
   },
   /** Freies Spiel: Flüche freiwillig wählen – gelten ab Welle 1, jeder +20 % Punkte */
   renderCurseRow() {
@@ -22767,7 +22792,7 @@ const UI = {
   },
   startSelected() {
     const s = menuSelection; SFX.init();
-    if (s.tab === 'free') startGame(s.map, s.diff, null, { endless: !!s.endless, curses: (s.curses || []).slice() });
+    if (s.tab === 'free') startGame(s.map, s.diff, null, { endless: !!s.endless, curses: (s.curses || []).slice(), variant: s.variant || null });
     else if (s.sub === 'daily') startGame(0, 'normal', null, { daily: Meta.dailyDef() });
     else if (s.sub === 'weekly') startGame(0, 'normal', null, { daily: Meta.weeklyDef() });
     else { if (!Meta.unlocked(s.level)) return; if (s.chal && Meta.campWon(s.level)) startGame(0, 'normal', s.level, { chal: Meta.chalDef(s.level).rule }); else startGame(0, s.diff, s.level); }
@@ -23583,7 +23608,7 @@ function autoBuild(g, count) {
 }
 function startDemo() {
   const s = menuSelection, dd = s.tab !== 'free' && s.sub === 'daily' ? Meta.dailyDef() : null;
-  const g = new Game(UI.demoMapIndex(), 'easy', null, dd && dd.fest ? { winter: dd.winter, fest: true } : {});
+  const g = new Game(UI.demoMapIndex(), 'easy', null, dd && dd.fest ? { winter: dd.winter, fest: true } : s.tab === 'free' && s.variant ? { variant: s.variant } : {});
   g.demo = true; g.money = 1e6; g.nextWaveTimer = 1.5;
   autoBuild(g, 11);
   g.particles = new ParticleSystem();
