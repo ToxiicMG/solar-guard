@@ -496,6 +496,10 @@
   #dailyCard .daily{margin-bottom:0;min-width:0}
   #dailyCard .daily img{width:118px}
   #dailyCard .daily > span:nth-child(2){min-width:0}
+  .daily.fest{border-color:rgba(255,214,140,.6);background:linear-gradient(90deg,rgba(120,150,180,.34),rgba(60,44,24,.5));box-shadow:inset 0 0 22px rgba(255,200,120,.08)}
+  .daily.fest .kicker{color:#ffd88a}
+  .daily.fest .tag:last-child{color:#ffe3a6;border:1px solid rgba(255,214,140,.35)}
+  .daily.winter img{filter:grayscale(.9) brightness(1.55) contrast(.82)}
   .daily.weekly{border-color:rgba(224,123,139,.5);background:linear-gradient(90deg,rgba(158,76,90,.38),rgba(40,33,24,.5))}
   .daily.weekly.selected{border-color:var(--gold)}
   .daily.weekly .kicker{color:#eaa5b0}
@@ -6962,6 +6966,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 4, items: [
+    { v: 4, icon: '☀', kind: 'Fest', name: 'Sonnenwende', text: 'Bis 6. Januar feiert die Wacht die Wiederkehr der Sonne: Die Tagesmission läuft als verschneite Winterkarte, Schneetreiben bremst die Bodenbestien, Lichterketten säumen den Weg. Erster Sieg des Tages: +2\u00a0★ extra.' },
     { v: 4, icon: '🛩', kind: 'Spezialwaffe', name: 'Jagdschwarm', text: 'Neue Spezialwaffe (Taste D): Vier Kampfdrohnen kreisen 10 s über dem Ziel und schießen auf jede Bestie im Kreis, auch auf Flieger. Dazu zwei Forschungen und der Erfolg „Schwarmjäger“.' },
     { v: 4, icon: '🌪️', kind: 'Ereignis', name: 'Windhose', text: 'Neues Wellen-Ereignis: Eine Windhose zieht quer übers Feld, reißt Bestien hoch und wirft sie ein Stück zurück. Türme in ihrer Bahn feuern kurz nicht. +30\u00a0% Kopfgeld.' },
     { v: 4, icon: '💥', kind: 'Bestie', name: 'Glutbauch', text: 'Ab Welle 9: prall voll Brenngas. Fällt er mitten in der Meute, reißt er die Bestien ringsum mit. Kommt er an einen Turm heran, zündet er sich selbst und legt die Türme kurz lahm.' },
@@ -7442,6 +7447,12 @@ const CONFIG = {
       { id: 'rich',   name: 'Goldrausch',         desc: '+40 % Kopfgeld, Bestien +10 % Lebenspunkte', reward: 0.4, hp: 0.1 },
     ],
   },
+  /* Sonnenwende (21. Dezember bis 6. Januar): Die Wacht feiert die Wiederkehr der Sonne. Die Tagesmission läuft dann als
+     verschneite Wintervariante ihrer Karte (Schneetreiben bremst Bodenbestien), entlang des Wegs brennen Lichterketten,
+     und der erste Sieg des Tages bringt bonus Sterne extra. */
+  festive: { name: 'Sonnenwende', icon: '☀', bonus: 2, reward: 0.15,
+    desc: 'Bis 6. Januar als Winterkarte: Schneetreiben, Lichterketten am Weg, +2 ★ extra, +15 % Kopfgeld',
+    descNoSnow: 'Bis 6. Januar: Lichterketten am Weg, +2 ★ extra, +15 % Kopfgeld' },
   /* Wochenevent: jede Kalenderwoche (Montag bis Sonntag) eine eigene Karte mit einer besonderen Regel, für alle gleich
      (aus der Kalenderwoche berechnet). Die Regeln wechseln reihum. Der erste Sieg der Woche bringt reward Sterne,
      dazu gibt es eine eigene Bestenliste (die besten 5 Versuche der Woche).
@@ -10607,7 +10618,7 @@ const Meta = {
   campStarsTotal(withMaster = true) { const p = this.load(); let n = 0; for (const k in p.camp) n += (p.camp[k].stars || 0) + (withMaster && p.camp[k].master ? 1 : 0); return n; },
   achStars(a) { return a.stars || 1; },
   starsEarned() {
-    const p = this.load(); let n = this.campStarsTotal(true) + (p.login ? p.login.stars || 0 : 0) + (p.questStars || 0) + p.stats.dailyWins * CONFIG.daily.reward + p.stats.weeklyWins * CONFIG.weekly.reward + this.chalTotal() * CONFIG.challenge.reward;
+    const p = this.load(); let n = this.campStarsTotal(true) + (p.login ? p.login.stars || 0 : 0) + (p.questStars || 0) + p.stats.dailyWins * CONFIG.daily.reward + (p.stats.festWins || 0) * CONFIG.festive.bonus + p.stats.weeklyWins * CONFIG.weekly.reward + this.chalTotal() * CONFIG.challenge.reward;
     for (const id of p.ach) { const a = ACHIEVEMENTS.find(x => x.id === id); if (a) n += this.achStars(a); }
     return n;
   },
@@ -10739,9 +10750,17 @@ const Meta = {
         d.towers = pick;
       }
     }
+    // Sonnenwende: gleiche Karte und Regeln (die Auswahl oben bleibt unverändert), dazu Winterlook, Lichterketten und Bonus
+    if (this.festive(new Date(date + 'T12:00:00'))) {
+      const F = CONFIG.festive, vault = typeof R3D !== 'undefined' && R3D.sceneOf && R3D.sceneOf(map) === 'gewoelbe';
+      d.fest = true; d.winter = map.biome !== 'snow' && !vault; d.rewardMul *= 1 + F.reward;
+      d.mods = d.mods.concat({ id: 'solstice', name: F.icon + ' ' + F.name, desc: d.winter ? F.desc : F.descNoSnow, short: (d.winter ? 'Winterkarte, ' : '') + '+' + F.bonus + ' ★ extra, +15 % Kopfgeld', reward: F.reward });
+    }
     return d;
   },
   dailyDone(date = this.today()) { return !!this.load().daily[date]; },
+  /** Sonnenwende: 21. Dezember bis einschließlich 6. Januar */
+  festive(d = new Date()) { const m = d.getMonth() + 1, day = d.getDate(); return (m === 12 && day >= 21) || (m === 1 && day <= 6); },
 
   /* ---- Lackierungen ---- */
   skinOpen(sk) { return !sk.ach || this.load().ach.includes(sk.ach); },
@@ -10842,7 +10861,8 @@ const Meta = {
       c.won = true; c.stars = Math.max(c.stars, st); c.master = c.master || (g.diffKey === 'hard' && !g.cont); c.best = Math.max(c.best || 0, g.score);
       res.stars = st; res.master = g.diffKey === 'hard' && !g.cont;
     }
-    if (g.victory && g.daily && !g.weekly && !p.daily[g.daily.date]) { p.daily[g.daily.date] = true; p.stats.dailyWins++; res.daily = true; }
+    if (g.victory && g.daily && !g.weekly && !p.daily[g.daily.date]) { p.daily[g.daily.date] = true; p.stats.dailyWins++; res.daily = true;
+      if (g.daily.fest) { p.stats.festWins = (p.stats.festWins || 0) + 1; res.fest = true; } }
     if (g.weekly) {
       const w = this.weeklyEntry(g.daily.week), run = { s: g.score, w: g.waveNumber, v: !!g.victory, t: Date.now() };
       const prevBest = w.best || 0;
@@ -10972,7 +10992,10 @@ class Game {
     MST = this.mst = this.meta && !opts.demo ? Meta.mstLevels() : {};
     SPC = this.spc = this.meta ? Meta.specialCfg(mods) : CONFIG.specials;
     const DY = this.daily;
-    this.mapIndex = mapIndex; this.mapDef = CONFIG.maps[mapIndex]; this.map = new GameMap(this.mapDef);
+    const md0 = CONFIG.maps[mapIndex], wint = (DY && DY.winter) || opts.winter;   // Sonnenwende: verschneite Wintervariante (gleicher Weg)
+    this.mapIndex = mapIndex; this.mapDef = wint ? Object.assign({}, md0, { look: 'snow', biome: 'snow', weather: 'snow', thumb: md0.thumb || md0.id, name: md0.name + ' im Schnee', winter: true }) : md0;
+    this.fest = !!((DY && DY.fest) || opts.fest); if (this.fest) this.mapDef = Object.assign({}, this.mapDef, { fest: true });   // Lichterketten am Weg (R3D)
+    this.map = new GameMap(this.mapDef);
     this.weather = CONFIG.weather[this.mapDef.weather] || null;
     if (this.weather) TCFG = this.tcfg = weatherCfg(TCFG, this.weather);
     this.diffKey = diffKey; this.diff = CONFIG.difficulties[diffKey];
@@ -15824,6 +15847,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     }
     const road = new THREE.Mesh(THREE.mergeGeometries(roadGeos), this.matRoad); road.receiveShadow = true; W3.add(road);
     W3.add(cb.build('curbs'));
+    if (map.def.fest) this.buildFestLights(W3, cells, isPath, hw, hh, seededRandom(hashStr(map.def.id) + 1221));
 
     // ---- Deko: Bäume, Felsen, Büsche, Solarfelder ----
     const trees = [], rocks = [], bushes = [], panels = [], tufts = [], traps = [], wrecks = [], boardProps = this._boardProps = [];
@@ -17508,6 +17532,34 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     W3.add(grp);
   },
   /* ===================== Kulissen: jede Karte bekommt ihre eigene Umgebung ===================== */
+  /** Sonnenwende: Lichterketten liegen auf den Randsteinen entlang des ganzen Wegs – dunkles Kabel, warme Birnchen
+      (Bernstein, Gold, Warmweiß, Glutrot), die einzeln langsam auf- und abglimmen (Phase je Birne im Shader) */
+  buildFestLights(W3, cells, isPath, hw, hh, rnd) {
+    const P = [], wb = this.builder(), wire = this.M.festWire || (this.M.festWire = this.std('#141210', 0.3, 0.6));
+    for (const [c, r] of cells) for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nc = c + dc, nr = r + dr; if (isPath(nc, nr) || nc >= COLS || c >= COLS) continue;
+      const ex = c + 0.5 - hw + dc * 0.5, ez = r + 0.5 - hh + dr * 0.5;
+      wb.add(wire, this.g('festW', () => new THREE.BoxGeometry(1, 1, 1)), ex, 0.118, ez, 0, dc ? Math.PI / 2 : 0, 0, 1.0, 0.012, 0.014);
+      for (const t of [-0.34, 0, 0.34]) { const j = t + (rnd() - 0.5) * 0.06; P.push([ex + (dc ? 0 : j), ez + (dc ? j : 0)]); }
+    }
+    if (!P.length) return;
+    W3.add(wb.build('festWire'));
+    const mat = this.M.festBulb || (this.M.festBulb = (() => {
+      const m = new THREE.MeshBasicMaterial({ color: 0xffffff }), U = this.uTime;
+      m.onBeforeCompile = sh => { sh.uniforms.uTime = U;
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPh; uniform float uTime; varying float vTw;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\n vTw = 0.5 + 0.5 * sin(uTime * (0.9 + fract(aPh * 7.31) * 1.4) + aPh * 6.2831);');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTw;')
+          .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= 0.28 + 1.1 * vTw * vTw;'); };
+      m.customProgramCacheKey = () => 'festBulb'; return m; })());
+    const geo = new THREE.SphereGeometry(1, 8, 6); geo.scale(1, 1.35, 1);   // eigene Geometrie je Karte (trägt die Phasen als Instanz-Attribut)
+    const im = new THREE.InstancedMesh(geo, mat, P.length), dm = new THREE.Object3D(), col = new THREE.Color(), ph = new Float32Array(P.length);
+    const PAL = [[2.3, 0.62, 0.08], [2.1, 1.25, 0.2], [1.9, 1.55, 0.85], [2.3, 0.22, 0.06]];   // gesättigt: ACES bleicht helle Farben sonst zu Weiß
+    P.forEach(([x, z], i) => { dm.position.set(x, 0.142, z); dm.rotation.set((rnd() - 0.5) * 0.5, 0, (rnd() - 0.5) * 0.5); dm.scale.setScalar(0.032); dm.updateMatrix(); im.setMatrixAt(i, dm.matrix);
+      im.setColorAt(i, col.setRGB(...PAL[i % 4])); ph[i] = rnd(); });
+    geo.setAttribute('aPh', new THREE.InstancedBufferAttribute(ph, 1));
+    im.frustumCulled = false; W3.add(im);
+  },
   /** Steinboden des Gewölbes: große, abgetretene Bodenplatten in versetzten Reihen, dunkle Fugen, Risse, Wachs- und Rußflecken */
   texFlagF() {
     if (this.texFlag) return this.texFlag;
@@ -22444,12 +22496,13 @@ const UI = {
   },
   renderCampaign() {
     this.renderNews(); this.renderLogin(); this.renderQuests();
-    const sel = menuSelection, d = Meta.dailyDef(), done = Meta.dailyDone(), dm = CONFIG.maps.find(m => m.id === d.map);
+    const sel = menuSelection, d = Meta.dailyDef(), done = Meta.dailyDone(), dm0 = CONFIG.maps.find(m => m.id === d.map);
+    const dm = d.winter ? Object.assign({}, dm0, { weather: 'snow', name: dm0.name + ' im Schnee' }) : dm0, dRew = CONFIG.daily.reward + (d.fest ? CONFIG.festive.bonus : 0);
     const dN = new Date(), dateLbl = dN.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '') + ' ' + dN.getDate() + '.' + (dN.getMonth() + 1) + '.';
-    $('dailyCard').innerHTML = `<button class="daily${sel.sub === 'daily' ? ' selected' : ''}" id="dailyBtn"><img data-thumb="${dm.thumb || d.map}" alt="">
-      <span><span class="kicker" style="white-space:nowrap">📅 TAGESMISSION</span><b style="font-size:18px">${dm.name}</b><br><span class="help">${dateLbl} · ${d.waves} Wellen · täglich neu</span><br>
-      ${d.mods.map(m => `<span class="tag">${m.name}: ${m.desc}</span>`).join('')}</span>
-      <span class="dr${done ? ' done' : ''}">${done ? '✓ Heute geschafft' : '+' + CONFIG.daily.reward + ' ★'}</span></button>`;
+    $('dailyCard').innerHTML = `<button class="daily${d.fest ? ' fest' : ''}${d.winter ? ' winter' : ''}${sel.sub === 'daily' ? ' selected' : ''}" id="dailyBtn"><img data-thumb="${dm.thumb || d.map}" alt="">
+      <span><span class="kicker" style="white-space:nowrap">${d.fest ? '☀ SONNENWENDE · TAGESMISSION' : '📅 TAGESMISSION'}</span><b style="font-size:18px">${dm.name}</b><br><span class="help">${dateLbl} · ${d.waves} Wellen · täglich neu</span><br>
+      ${d.mods.map(m => `<span class="tag">${m.name}: ${m.short || m.desc}</span>`).join('')}</span>
+      <span class="dr${done ? ' done' : ''}">${done ? '✓ Heute geschafft' : '+' + dRew + ' ★'}</span></button>`;
     const wd = Meta.weeklyDef(), wm = CONFIG.maps.find(m => m.id === wd.map), wk = Meta.week(), we = Meta.load().weekly[wd.week], ev = wd.event;
     $('dailyCard').insertAdjacentHTML('beforeend', `<button class="daily weekly${sel.sub === 'weekly' ? ' selected' : ''}" id="weeklyBtn"><img data-thumb="${wm.thumb || wd.map}" alt="">
       <span><span class="kicker" style="white-space:nowrap" title="Kalenderwoche ${wk.no}">🏆 WOCHENEVENT</span><b style="font-size:18px;white-space:nowrap">${ev.icon}&nbsp;${ev.name}</b><br><span class="help">${wm.name}\u00a0· <span style="white-space:nowrap">${wd.waves} Wellen</span></span><br>
@@ -22490,7 +22543,7 @@ const UI = {
     const li = $('levelInfo');
     if (sel.sub === 'daily') {
       const tw = d.towers || Object.keys(CONFIG.towers).filter(k => !CONFIG.towers[k].openOnly || dm.open);
-      li.innerHTML = `<div class="li-t"><b>Tagesmission: ${dm.name}</b><p>${dm.desc}${dm.weather ? ' ' + CONFIG.weather[dm.weather].icon + ' ' + CONFIG.weather[dm.weather].name + ': ' + CONFIG.weather[dm.weather].desc + '.' : ''} Schwierigkeit ist fest auf Normal. Der erste Sieg heute bringt ${CONFIG.daily.reward} Sterne.</p></div><div class="tw">${tw.map(t => this.towerImg(t)).join('')}</div>`;
+      li.innerHTML = `<div class="li-t"><b>Tagesmission: ${dm.name}</b><p>${dm.desc}${dm.weather ? ' ' + CONFIG.weather[dm.weather].icon + ' ' + CONFIG.weather[dm.weather].name + ': ' + CONFIG.weather[dm.weather].desc + '.' : ''} Schwierigkeit ist fest auf Normal. Der erste Sieg heute bringt ${dRew} Sterne.</p></div><div class="tw">${tw.map(t => this.towerImg(t)).join('')}</div>`;
     } else if (sel.sub === 'weekly') {
       const tw = Object.keys(CONFIG.towers).filter(k => !CONFIG.towers[k].openOnly), Wx = wm.weather && CONFIG.weather[wm.weather];
       const runs = we && we.runs && we.runs.length ? ' Deine Bestenliste diese Woche: ' + we.runs.map((r, j) => (j + 1) + '. ' + fmt(r.s) + (r.v ? ' ✓' : ' (W ' + r.w + ')')).join(' · ') + '.' : '';
@@ -23305,7 +23358,7 @@ const UI = {
     else if (g.victory && L) { let h = ''; for (let i = 0; i < 3; i++) h += `<span class="st${i < (R.stars || 0) ? ' on' : ' off'}" style="animation-delay:${0.5 + i * 0.42}s">★</span>`; st += `<div class="end-stars anim">${h}${R.master ? '<span class="crown st on" style="animation-delay:1.8s">👑</span>' : ''}</div>`;
       for (let i = 0; i < (R.stars || 0); i++) setTimeout(() => { if (!$('endScreen').classList.contains('hidden')) SFX.play(i === 2 ? 'wave' : 'up'); }, 650 + i * 420); }
     if (R.cont) st += `<div class="end-chal">Mit zweiter Chance geschafft · für 3 ★ ohne Fortsetzung gewinnen</div>`;
-    if (R.gained > 0) st += `<div class="end-gain">+${R.gained} ★ für die Forschung${R.weekly ? ' (inkl. Wochenevent)' : R.daily ? ' (inkl. Tagesmission)' : ''}</div>`;
+    if (R.gained > 0) st += `<div class="end-gain">+${R.gained} ★ für die Forschung${R.weekly ? ' (inkl. Wochenevent)' : R.fest ? ' (inkl. Tagesmission und Sonnenwende)' : R.daily ? ' (inkl. Tagesmission)' : ''}</div>`;
     if (g.newAch && g.newAch.length) st += `<div class="end-ach">${g.newAch.map(a => `<div>${a.icon} ${a.name}</div>`).join('')}</div>`;
     // Rang-Fortschritt (Sterne aus der Kampagne)
     if (g.meta && !g.endless) {
@@ -23383,7 +23436,7 @@ function startGame(mapIndex, diffKey, levelIndex = null, opts = {}, resuming = f
   if (g.chal) g.banner = { text: '🔥 HERAUSFORDERUNG · ' + g.chalDef.name.toUpperCase(), sub: 'Level ' + (levelIndex + 1) + ' · ' + g.chalDef.desc, life: 5, max: 5 };
   else if (g.level) g.banner = { text: 'LEVEL ' + (levelIndex + 1) + ' · ' + g.mapDef.name.toUpperCase(), sub: g.level.intro, life: 5, max: 5 };
   else if (g.weekly) g.banner = { text: 'WOCHENEVENT · ' + g.daily.event.name.toUpperCase(), sub: g.daily.event.desc + '  ·  Bestenliste dieser Woche läuft', life: 5, max: 5 };
-  else if (g.daily) g.banner = { text: 'TAGESMISSION', sub: g.daily.mods.map(m => m.name + ': ' + m.desc).join('  ·  '), life: 5, max: 5 };
+  else if (g.daily) g.banner = { text: g.daily.fest ? 'SONNENWENDE · TAGESMISSION' : 'TAGESMISSION', sub: g.daily.mods.map(m => m.name + ': ' + (m.short || m.desc)).join('  ·  '), life: 5, max: 5 };
   else if (g.endless) g.banner = { text: 'ENDLOS-MODUS', sub: 'Wie lange hältst du durch?', life: 4, max: 4 };
   if (menuSelection) { menuSelection.diff = g.daily || g.chal ? menuSelection.diff : diffKey; if (levelIndex !== null) menuSelection.level = levelIndex; }
   resize();
@@ -23476,7 +23529,8 @@ function autoBuild(g, count) {
   }
 }
 function startDemo() {
-  const g = new Game(UI.demoMapIndex(), 'easy');
+  const s = menuSelection, dd = s.tab !== 'free' && s.sub === 'daily' ? Meta.dailyDef() : null;
+  const g = new Game(UI.demoMapIndex(), 'easy', null, dd && dd.fest ? { winter: dd.winter, fest: true } : {});
   g.demo = true; g.money = 1e6; g.nextWaveTimer = 1.5;
   autoBuild(g, 11);
   g.particles = new ParticleSystem();
