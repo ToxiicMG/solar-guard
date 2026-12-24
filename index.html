@@ -6958,6 +6958,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 2, items: [
+    { v: 2, icon: '🗡️', kind: 'Wellen-Ereignis', name: 'Zweikampf', text: 'Ein Champion der Bestien fordert Volt heraus: Türme kratzen ihn kaum, Volt trifft voll. Gewinnt Volt, gibt es reiche Beute, viel Erfahrung und den Erfolg „Champion gefällt“.' },
     { v: 2, icon: '🦏', kind: 'Bestie', name: 'Hornbock', text: 'Ab Welle 17: Jeder Treffer härtet seine Haut, Blaster-Dauerfeuer prallt bald ab. Laser, Railgun und der Stampfer brechen ihn. Dazu der Erfolg „Krustenbrecher“.' },
     { v: 2, icon: '📡', kind: 'Held', name: 'Volt: Kommandoaura', text: 'Ab Stufe 7 feuern Türme in 2,6 Feldern um Volt 12\u00a0% schneller. Ein feiner Leuchtkreis zeigt die Reichweite.' },
     { v: 2, icon: '❄️', kind: 'Türme', name: 'Volllast mit Eigenart', text: 'Frostfeld auf Volllast wird zum Eissturm: Bestien fast gestoppt und alle 1,4\u00a0s kurz eingefroren. Dazu: Blitzspule zwei Sprünge mehr, Raketen eine mehr, größere Explosionen, Stampfer-Radius, Flak-Reichweite, breiterer Railgun-Strahl.' },
@@ -7289,6 +7290,9 @@ const CONFIG = {
   /** Abschuss-Serien: Abschüsse kurz hintereinander (window Sekunden Spielzeit) – Bonusgeld je Stufe nur einmal pro Welle */
   /* Reliquien: nach jeder 5. Welle eine von drei wählen. cfg wirkt auf die Turmwerte (all = alle Türme, tower = einzelne, add = plus, up = Verbesserungen billiger) */
   /** Goldträger: ab Welle 3 trägt eine Bestie je Welle Beute – zäher und schneller, beim Abschuss ein Vielfaches ihres Kopfgelds */
+  /* Zweikampf (Wellen-Ereignis): hp = Leben der Bestie × hp + Volts Schaden/s × sec; Türme und Spezialwaffen machen nur (1 − resist);
+     erlegt Volt ihn: Kopfgeld × mul (mindestens min) und Erfahrung × xp; im Ziel kostet er lives Leben */
+  duel: { hp: 0.6, sec: 8, resist: 0.9, every: 15, spd: 0.8, mul: 10, min: 120, xp: 6, lives: 3, size: 1.3 },
   goldCarrier: { from: 3, hp: 2.0, speed: 1.12, mul: 3, min: 10 },
   /* Elite-Bestien: ab Welle from bekommen pro Welle mit Wahrscheinlichkeit chance ein bis zwei normale Bestien eine Eigenschaft
      (leuchtende Aura in ihrer Farbe, dreifaches Kopfgeld). hp/spd = Faktor, armor = Panzerung extra, regen = Anteil LP pro Sekunde
@@ -7327,6 +7331,7 @@ const CONFIG = {
       { id: 'pods',   icon: '🥚', name: 'Brutkapseln',  desc: 'Kapseln stürzen vom Himmel und platzen mitten auf dem Weg auf: ein Teil der Welle landet weit vorne. +50 % Kopfgeld', pods: true, reward: 1.5, fixed: true },
       { id: 'eclipse', icon: '🌑', name: 'Sonnenfinsternis', desc: 'Der Mond schiebt sich vor die Sonne: Türme sehen 30 % weniger weit. Tippe auf den Weg für eine Leuchtfackel (3 je Welle): in ihrem Licht sehen die Türme voll, und Bestien nehmen 25 % mehr Schaden. +40 % Kopfgeld', range: 0.7, eclipse: true, reward: 1.4, fixed: true },
       { id: 'ion',    icon: '⛈️', name: 'Ionensturm',   desc: 'Blitze schlagen ins Feld: Bestien unter dem Einschlag nehmen schweren Schaden und sind kurz gelähmt. Ein Blitz in einen Turm gibt ihm gratis Volllast, Blitzspulen ziehen Blitze an und entladen sie auf Bestien in Reichweite. Der Sturm stört die Zielerfassung: Türme sehen 15 % weniger weit. +30 % Kopfgeld', range: 0.85, ion: true, reward: 1.3 },
+      { id: 'duel',   icon: '🗡️', name: 'Zweikampf',    desc: 'Ein Champion der Bestien fordert Volt heraus: Türme kratzen ihn kaum, Volt trifft voll. Fällt er durch Volt, gibt es reiche Beute und viel Erfahrung. +20 % Kopfgeld', duel: true, reward: 1.2 },
       { id: 'frenzy', icon: '💢', name: 'Raserei',      desc: 'Angeschlagene Bestien drehen durch: unter halbem Leben 45 % schneller. Schwere Treffer lohnen sich. +35 % Kopfgeld', frenzy: 1.45, reward: 1.35 },
     ],
   },
@@ -8984,6 +8989,11 @@ class Enemy {
     this.maxHp = Math.round(this.maxHp * D.hp); this.hp = this.hpShown = this.maxHp; this.speed *= D.spd || 1; this.armor += D.armor || 0;
     this.reward = Math.round(this.reward * CONFIG.elite.reward); this.regT = 0;
   }
+  makeChamp(game) {   // Zweikampf: Champion, den nur Volt richtig verwundet (Leben wächst mit Volts Feuerkraft)
+    const D = CONFIG.duel, hs = game.hero ? game.hero.stats : null, dps = hs ? hs.damage * hs.fireRate : 25;
+    this.champ = true; this.cName = eliteName('champ'); this.maxHp = Math.round(this.maxHp * D.hp + dps * D.sec); this.hp = this.hpShown = this.maxHp;
+    this.speed *= D.spd; this.armor = Math.max(0, this.armor - 2); this.regT = 0;
+  }
   makeGold() { const G = CONFIG.goldCarrier; this.gold = true; this.maxHp = Math.round(this.maxHp * G.hp); this.hp = this.hpShown = this.maxHp; this.speed *= G.speed; }
   makeChief(def) {
     this.chief = def; this.cphase = 0; this.cact = [];
@@ -9266,6 +9276,7 @@ class Enemy {
     this.regT = 0;
     if (MODS.bossDmg && source && (this.boss || this.chief)) amount *= 1 + MODS.bossDmg;   // Forschung „Bossjäger“
     if (this.lit && source) amount *= CONFIG.eclipse.dmg;   // im Licht einer Leuchtfackel
+    if (this.champ && (!source || source !== game.hero)) amount *= 1 - CONFIG.duel.resist;   // Zweikampf: nur Volt trifft voll
     if (game.relCrit && source instanceof Tower && Math.random() < 0.1) {   // Reliquie „Todesmarke“: kritischer Treffer
       amount *= 3;
       if (game.time - (game.critFT || -9) > 0.35 && !game.demo) { game.critFT = game.time; game.floatText(this.x + 8, this.y - 22, 'KRITISCH', '#ff5a3a', 13);
@@ -10170,7 +10181,7 @@ class Hero {
     for (const e of enemies) {
       if (!e.alive || e.hidden) continue;
       if (dist2(this.x, this.y, e.x, e.y) > (R + e.radius * 0.5) ** 2) continue;
-      const v = e.traveled + (e.boss ? 1e6 : 0);
+      const v = e.traveled + (e.boss ? 1e6 : 0) + (e.champ ? 2e6 : 0);   // der Champion geht vor
       if (v > bv) { bv = v; best = e; }
     }
     return best;
@@ -10394,7 +10405,7 @@ const COMBOS = {
 function eliteName(k) {
   const A = ['Rost', 'Schlack', 'Glut', 'Asch', 'Eisen', 'Ruß', 'Dorn', 'Grind', 'Narben', 'Fäul', 'Splitter', 'Brand', 'Zunder', 'Schorf', 'Kratz', 'Gift'],
     B = ['fang', 'zahn', 'maul', 'klaue', 'schlund', 'horn', 'rücken', 'borste', 'stachel', 'kiefer', 'pranke', 'balg'],
-    Tt = { armored: ['der Unbeugsame', 'der Eiserne', 'der Gepanzerte'], rage: ['der Rasende', 'der Wütende', 'der Blutige'], regen: ['der Zähe', 'der Unverwüstliche', 'der Ewige'], brood: ['der Brutvater', 'der Vielfache', 'der Nestwirt'] };
+    Tt = { champ: ['der Herausforderer', 'der Schlächter', 'der Ungebrochene'], armored: ['der Unbeugsame', 'der Eiserne', 'der Gepanzerte'], rage: ['der Rasende', 'der Wütende', 'der Blutige'], regen: ['der Zähe', 'der Unverwüstliche', 'der Ewige'], brood: ['der Brutvater', 'der Vielfache', 'der Nestwirt'] };
   const r = a => a[Math.floor(Math.random() * a.length)];
   return r(A) + r(B) + ', ' + r(Tt[k] || ['der Gezeichnete']);
 }
@@ -10500,6 +10511,7 @@ const ACHIEVEMENTS = [
   { id: 'ash8',      icon: '🔥', name: 'Gründliche Arbeit',    desc: 'Verbrenne in einem Spiel acht Wiedergänger, bevor sie wieder aufstehen.', test: (p, g) => !!g && (g.stats.ashed || 0) >= 8 },
   { id: 'ion20',     icon: '⛈️', name: 'Blitzableiter',        desc: 'Erlege in einem Spiel 20 Bestien mit Blitzen aus dem Ionensturm.', test: (p, g) => !!g && (g.stats.ionKills || 0) >= 20 },
   { id: 'napalm12',  icon: '🔥', name: 'Flammenmeer',          desc: 'Erlege mit einer einzigen Brandwalze zwölf Bestien.', test: (p, g) => !!g && !!g.stats.napalm12 },
+  { id: 'duel1',     icon: '🗡️', name: 'Champion gefällt',     desc: 'Lass Volt einen Champion im Zweikampf erlegen.', test: (p, g) => !!g && (g.stats.duelWin || 0) >= 1 },
   { id: 'hornbrk',   icon: '🦏', name: 'Krustenbrecher',       desc: 'Sprenge mit dem Stampfer die fast voll gehärtete Haut eines Hornbocks.', test: (p, g) => !!g && !!g.stats.hornBreak },
   { id: 'ward5',     icon: '🔰', name: 'Schirmbrecher',        desc: 'Erlege in einem Spiel fünf schirmende Elite-Bestien.', test: (p, g) => !!g && (g.stats.wardKills || 0) >= 5 },
   { id: 'combo8',    icon: '🔗', name: 'Meister der Kombos',   desc: 'Löse in einem Spiel alle acht Turm-Kombos aus.', stars: 2, test: (p, g) => !!g && Object.keys(g.stats.cmb || {}).length >= Object.keys(COMBOS).length },
@@ -11271,10 +11283,14 @@ class Game {
     if (n < C.from) return null;
     if (!this.endless && n >= this.totalWaves) return null;
     if ((this.map.entries || []).some(e => e.late === n)) return null;
-    const h = hashStr(this.map.def.id) % C.every; if ((n + h) % C.every) return null;
+    const h = hashStr(this.map.def.id) % C.every, dw = 7 + hashStr(this.map.def.id + '/duel') % 5;
     if (CONFIG.waves.composition(n, this.waveOpts || {}).some(q => CONFIG.enemies[q.type].boss)) return null;
-    const i = (Math.floor((n + h) / C.every) + h) % C.list.length, E = C.list[i];
-    return E.fixed && this.map.open ? C.list[(i + 1) % C.list.length] : E;   // Hinterhalt nur auf festen Wegen
+    if ((n + h) % C.every) {   // Zweikampf: einmal früh je Karte, dann alle every Wellen (die erste freie Welle im Fenster, keine Ereignis-, Boss- oder Durchbruchwelle)
+      if (n < dw) return null; const b0 = n - (n - dw) % CONFIG.duel.every, wo = this.waveOpts || {};
+      for (let m = b0; m < b0 + 3; m++) { if (!((m + h) % C.every) || (this.map.entries || []).some(e => e.late === m) || CONFIG.waves.composition(m, wo).some(q => CONFIG.enemies[q.type].boss)) continue; return m === n ? C.list.find(e => e.id === 'duel') : null; }
+      return null; }
+    const L = C.list.filter(e => !e.duel), i = (Math.floor((n + h) / C.every) + h) % L.length, E = L[i];   // der Zweikampf hat seinen eigenen Takt (oben)
+    return E.fixed && this.map.open ? L[(i + 1) % L.length] : E;   // Hinterhalt nur auf festen Wegen
   }
   /** Bonusziel einer Welle (fest je Karte und Welle, damit die Vorschau es ansagen kann); nicht bei Ereignis-, Durchbruch- und Schlusswellen */
   waveGoal(n) {
@@ -11821,6 +11837,12 @@ class Game {
       const ks = Object.keys(CONFIG.elite.kinds).filter(k => this.waveNumber >= (CONFIG.elite.kinds[k].from || 0));
       for (let i = 0; i < n; i++) { const q = cand.splice(Math.floor(cand.length * (0.2 + Math.random() * 0.7)), 1)[0]; if (q) q.elite = ks[Math.floor(Math.random() * ks.length)]; }
     }
+    if (w.ev && w.ev.duel && this.hero && !this.demo) {   // Zweikampf: eine kräftige Bodenbestie im ersten Drittel wird zum Champion
+      const NO = ['mini', 'egg', 'broodmother', 'burrower', 'splitter', 'stealth', 'healer', 'jammer'];
+      const cand = w.queue.filter(q => { const C = CONFIG.enemies[q.type]; return !C.boss && !C.flying && !C.mech && !q.chief && !q.gold && !q.elite && q.pod === undefined && !NO.includes(q.type); });
+      const from = Math.floor(cand.length * 0.25), q = cand.slice(from).find(q => q.type === 'tank' || q.type === 'horn' || q.type === 'ram') || cand[from];
+      if (q) q.duel = true;
+    }
     this.nextWaveTimer = null;
     this.banner = w.chief ? { text: '⚠ FINALE WELLE ' + this.waveNumber, sub: 'Am Ende kommt der Endboss: ' + w.chief.name, life: 2.8, max: 2.8, boss: true }
       : { text: (w.hasBoss ? '⚠ BOSS-WELLE ' : 'WELLE ') + this.waveNumber, sub: w.hasBoss ? bossWaveText(w) : w.queue.length + ' Bestien im Anmarsch', life: 2.4, max: 2.4, boss: w.hasBoss };
@@ -11858,6 +11880,10 @@ class Game {
         if (!this.selftest) Lexicon.hint('boss_' + q.bk, D.abil.map(a => CONFIG.bossAbil[a].icon)[0], D.name, D.intro); } e.newKind = true; }
     }
     if (q && q.chief) { if (!this.demo && !this.selftest && this.levelIndex !== null) Lexicon.mark('chief:' + this.levelIndex); e.makeChief(q.chief); this.chiefE = e; this.shakeIt(8); this.sfx('boss'); this.banner = { text: '⚠ ENDBOSS: ' + q.chief.name.toUpperCase(), sub: q.chief.intro, life: 3, max: 3, boss: true }; }
+    if (q && q.duel && !q.chief && !e.boss) { e.makeChamp(this); this.champE = e; if (!this.demo) {
+      this.banner = { text: '🗡️ ' + e.cName.split(',')[0].toUpperCase() + ' FORDERT VOLT', sub: 'Türme kratzen ihn kaum. Schick Volt an seinen Weg!', life: 3, max: 3, boss: true }; this.sfx('boss'); this.shakeIt(4);
+      this.particles.ring(e.x, e.y, T * 1.3, '#ff3a2a', 0.6);
+      if (!this.selftest) Lexicon.hint('duel', '🗡️', 'Zweikampf', 'Der rot leuchtende Champion nimmt von Türmen und Spezialwaffen kaum Schaden, von Volt dagegen vollen. Tippe Volt an und dann auf eine Stelle an seinem Weg. Fällt er durch Volt, gibt es reiche Beute. Im Ziel kostet er 3 Leben.'); } }
     if (q && q.gold && !q.chief) { e.makeGold(); this.floatText(e.x + 6, e.y - 26, '💰 Goldträger!', '#ffd84a', 15); this.sfx('bonus'); if (!this.selftest) Lexicon.hint('gold', '💰', 'Goldträger', 'Golden leuchtende Bestie: zäher und schneller. Erlege sie für Extra-Beute!'); }
     if (q && q.elite && !q.chief && !e.boss) {
       e.makeElite(q.elite); const D = CONFIG.elite.kinds[q.elite]; if (!this.demo && !this.selftest) Lexicon.mark('elite:' + q.elite);
@@ -12090,6 +12116,20 @@ class Game {
     if (e.elite) { const c = CONFIG.elite.kinds[e.elite].color, hx = '#' + c.map(v => Math.round(120 + v * 135).toString(16).padStart(2, '0')).join('');
       this.particles.burst(e.x, e.y, { count: 22, colors: [hx, '#ffffff', hx], speed: 190, life: 0.6, size: 3, type: 'glow', z: enemyZ(e) }); this.particles.ring(e.x, e.y, T * 1.1, hx);
       this.floatText(e.x - 24, e.y - 34, '⭐ ' + (e.eName ? e.eName.split(',')[0] + ' erlegt' : 'Elite') + ' +' + e.reward, '#ffe08a', 17); this.stats.elites = (this.stats.elites || 0) + 1; this.q('elite'); }
+    if (e.champ && !this.demo) {   // Zweikampf entschieden
+      const D = CONFIG.duel;
+      if (this.hero && source === this.hero) {
+        const bonus = Math.max(D.min, Math.round(e.reward * D.mul)), wn = e.wave ? e.wave.number : Math.max(1, this.waveNumber);
+        this.earn(bonus); this.addScore(bonus * 5); this.hero.gainXp(e.cfg.reward * D.xp * (1 + 0.05 * (wn - 1)), this);
+        this.banner = { text: '🗡️ ZWEIKAMPF GEWONNEN', sub: 'Volt hat ' + e.cName.split(',')[0] + ' gefällt: +' + bonus + ' Credits', life: 2.6, max: 2.6 };
+        this.floatText(e.x - 20, e.y - 38, '🗡️ +' + bonus, '#ffd84a', 20);
+        for (let i = 0; i < 8 && this.coins.length < 48; i++) this.coins.push({ x: e.x + (Math.random() - 0.5) * T, y: e.y + (Math.random() - 0.5) * T, tx: 40, ty: -10, t: i * 0.03 });
+        this.particles.burst(e.x, e.y, { count: 30, colors: ['#ff3a2a', '#ffd84a', '#ffffff'], speed: 230, life: 0.75, size: 3, type: 'glow', z: enemyZ(e) });
+        this.particles.ring(e.x, e.y, T * 1.4, '#ff5a3a', 0.6); this.particles.ring(this.hero.x, this.hero.y, T * 0.9, '#7ff6ff', 0.5); this.sfx('bonus'); this.shakeIt(4);
+        if (!this.selftest) { this.stats.duelWin = (this.stats.duelWin || 0) + 1; Meta.check(this); }
+      } else this.floatText(e.x - 30, e.y - 38, 'Champion gefallen, aber nicht durch Volt', '#e0a080', 14);
+      this.champE = null;
+    }
     if (e.gold) {
       const G = CONFIG.goldCarrier, bonus = Math.max(G.min, Math.round(e.reward * G.mul));
       this.earn(bonus); this.addScore(bonus * 5); this.stats.goldKills = (this.stats.goldKills || 0) + 1; this.q('gold');
@@ -12229,7 +12269,7 @@ class Game {
     e.alive = false;
     if (e.wave) e.wave.alive--;
     this.stats.leaked++;
-    const lost = e.chief ? CONFIG.chiefLives : e.cfg.lives;
+    const lost = e.chief ? CONFIG.chiefLives : e.champ ? CONFIG.duel.lives : e.cfg.lives;
     (this.stats.leakT || (this.stats.leakT = {}))[e.type] = (this.stats.leakT[e.type] || 0) + lost;   // Endboss im Ziel kostet viele Leben
     if (!this.demo) { this.lives = Math.max(0, this.lives - lost); this.waveRec(e.wave ? e.wave.number : this.waveNumber).leaked += lost; }
     if (!this.demo && !this.selftest && !this.lastStand && this.lives > 0 && this.lives <= Math.max(2, Math.round((this.startLives || 20) * 0.3)) && this.state === 'playing') this.lastStandGo();
@@ -12245,6 +12285,7 @@ class Game {
     this.coreHit = Math.min(1.5, (this.coreHit || 0) + 0.8 + Math.min(0.6, lost * 0.1));
     if (this.map && this.map.goal) { const G = e.wp ? e.wp[e.wp.length - 1] : this.map.goal; this.particles.ring(G.x, G.y, T * 1.5, '#ff3a2a', 0.55); this.particles.flash(G.x, G.y, T * 1.4, '#ff5a3a', 0.25); }
     if (e.gold) this.floatText(e.x - 40, e.y - 44, 'Beute entkommen', '#e0b050', 14);
+    if (e.champ && !this.demo) this.banner = { text: '🗡️ DER CHAMPION IST DURCHGEBROCHEN', sub: '−' + lost + ' Leben', life: 2.4, max: 2.4, boss: true };
     if (e.chief && !this.demo) this.banner = { text: '⚠ ' + e.chief.name.toUpperCase() + ' IST DURCHGEBROCHEN', sub: '−' + lost + ' Leben', life: 2.6, max: 2.6, boss: true };
     this.shakeIt(5);
     this.sfx('leak');
@@ -20348,6 +20389,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       const o = this.track(e, () => {
         const m = this.enemyModel(e.mkey), obj = new THREE.Group(); obj.add(m);
         const s = (e.radius / T) / (e.boss ? 0.5 : e.type === 'tank' ? 0.34 : 0.3);
+        if (e.champ) { m.scale.multiplyScalar(CONFIG.duel.size); const cc = new THREE.Color('#5a0c08'); for (const mt of m.userData.mats || []) if (mt.color) mt.color.lerp(cc, 0.3); }   // Champion: größer, blutrot getönt
         if (e.chief) { m.scale.multiplyScalar(e.chief.scale); const cc = new THREE.Color(e.chief.color); for (const mt of m.userData.mats || []) if (mt.color) mt.color.lerp(cc, 0.35); }
         if (m.userData.glb) {
           // jedes Tier ein Individuum: etwas größer oder kleiner, Haut/Lack heller oder dunkler (nicht bei Bossen)
@@ -20505,6 +20547,14 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
             game.particles.fire(e.x + Math.cos(a) * rr, e.y + Math.sin(a) * rr, T * (0.17 + Math.random() * 0.09), 1, enemyZ(e) * (0.8 + Math.random() * 0.6) + T * 0.1); }
           const smk = this._burnSmk || (this._burnSmk = new THREE.Color('#2a2420'));
           for (let k = 0; k < 4; k++) { const ph = (this.time * 0.9 + k / 4 + e.phase) % 1; this.addSmoke(ox + Math.sin(ph * 5 + e.phase) * 0.12 + ph * 0.25, y + hgt + 0.15 + ph * 1.1, oz - ph * 0.12, 0.22 + ph * 0.55, smk, 0.42 * fk * Math.min(1, ph * 5) * (1 - ph)); }
+        }
+        if (e.champ) {   // Champion: roter Schein am Boden, pulsierender Punkt über dem Kopf, rote Fehdelinie zu Volt, sobald er in Reichweite kommt
+          const h = o.model.userData.height || 0.5, pu = 0.7 + 0.3 * Math.sin(this.time * 4.5 + e.phase), hz = game.hero;
+          this.addGlow(ox, y + 0.06, oz, 1.15, 1, 0.16, 0.08, 0.3 * pu); this.addGlow(ox, y + h * CONFIG.duel.size + 0.3, oz, 0.42 * pu, 1, 0.25, 0.12, 1);
+          const cr = e.radius / T * 1.9; for (let i = 0; i < 18; i++) { const a = i / 18 * TAU - this.time * 0.8; this.addGlow(ox + Math.cos(a) * cr, y + 0.1, oz + Math.sin(a) * cr, i % 3 ? 0.12 : 0.2, 1, 0.2, 0.1, (i % 3 ? 0.55 : 0.9) * pu); }   // Kampfkreis um seine Füße
+          if (hz) { const d = Math.hypot(hz.x - e.x, hz.y - e.y), R = hz.range * 2.2;
+            if (d < R) { const k = 1 - d / R, hx = this.X(hz.x), hhz = this.Z(hz.y), N = 10;
+              for (let i = 0; i < N; i++) { const a = i / N, b = (i + 0.5) / N; this.addLine(hx + (ox - hx) * a, 0.5, hhz + (oz - hhz) * a, hx + (ox - hx) * b, 0.5, hhz + (oz - hhz) * b, 1, 0.3, 0.2, 0.9 * k * pu, 0.9 * k * pu); } } }
         }
         if (e.gold) {
           // Goldträger: goldener Schein am Boden, Leuchtpunkt über dem Kopf, drei kreisende Funken
