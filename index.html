@@ -11859,11 +11859,10 @@ class Game {
       e.takeDamage(D * (1 - 0.5 * Math.min(1, d / R)), true, null, this); hits++;
     }
     this.dmgSrc = null;
-    P.flash(n.x, n.y, R * 1.5, '#fff1c8', 0.7);
-    P.flash(n.x, n.y, R * 0.8, '#ffffff', 0.3);
-    P.ring(n.x, n.y, R / 1.1, '#ffd27a', 0.7);
-    P.ring(n.x, n.y, R * 1.45, '#ff8a3a', 1.2);
-    P.ring(n.x, n.y, R * 0.45, '#ffffff', 0.35);
+    P.flash(n.x, n.y, R * 1.5, '#fff1c8', 0.28);   // kurzer, greller Lichtblitz statt einer langen flachen Scheibe
+    P.flash(n.x, n.y, R * 0.8, '#ffffff', 0.14);
+    P.fire(n.x, n.y, R * 0.62, 18); P.fire(n.x, n.y, R * 0.4, 10, T * 1.1); P.fire(n.x, n.y, R * 0.3, 6, T * 2.2);   // brodelnder Feuerball statt glatter Kugel
+    P.ring(n.x, n.y, R * 1.45, '#a8461a', 1.2);   // die 3D-Druckwellen tragen den Rest; drei helle Ringe ergaben eine flache weiße Scheibe
     P.burst(n.x, n.y, { count: 22, colors: ['#ffe08a', '#ff9a3a', '#ff5a2a', '#fff3c0'], speed: 240, life: 0.8, size: 6, type: 'glow' });
     P.burst(n.x, n.y, { count: 46, colors: ['#fff3b0', '#ffb347'], speed: 420, life: 0.55, size: 2.4, type: 'spark' });
     P.burst(n.x, n.y, { count: 30, colors: ['#4a4f57', '#6b5a48', '#2e3238', '#8a6a48'], speed: 280, life: 1.3, size: 6, type: 'debris', gravity: 240, drag: 1.2 });
@@ -21630,13 +21629,17 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
   /** Atombombe in 3D: Feuerball, zwei Druckwellen über den Boden, Pilzwolke mit glühendem Kern, Lichtblitz */
   nukeFx(px, py, Rt) {
     const x = this.X(px), z = this.Z(py), G = this.fxGeo(), R = Rt, out = k => 1 - Math.pow(1 - k, 3);
-    const ball = this.fxMesh(G.sph, this.fxMat(new THREE.Color(4, 2.1, 0.7)), x, 0.06, z), wave = this.fxMesh(G.ring, this.fxMat(new THREE.Color(2.4, 1.5, 0.7)), x, 0.06, z), wave2 = this.fxMesh(G.ring2, this.fxMat(new THREE.Color(1.5, 0.75, 0.32)), x, 0.06, z);
+    // Druckwellen als weiche Staubwalze mit heißer Vorderkante statt hart umrandeter, weiß glühender Ringe
+    const swMat = (c, h, w) => new THREE.ShaderMaterial({ uniforms: { uR: { value: 0 }, uW: { value: w }, uA: { value: 1 }, uC: { value: new THREE.Color(c) }, uH: { value: new THREE.Color(h) } }, transparent: true, depthWrite: false,
+      vertexShader: 'varying vec2 vU; void main(){ vU = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform float uR; uniform float uW; uniform float uA; uniform vec3 uC; uniform vec3 uH; varying vec2 vU; void main(){ float r = length(vU); float d = (r - uR) / uW; float a = exp(-d * d * 2.2) * (d < 0.0 ? 0.75 : 1.0) * smoothstep(1.0, 0.9, r); float n = 0.82 + 0.18 * sin(atan(vU.y, vU.x) * 23.0 + r * 31.0); float hot = exp(-pow((r - uR - uW * 0.25) / (uW * 0.28), 2.0)); gl_FragColor = vec4(mix(uC, uH, hot * 0.7), clamp(a * n * uA, 0.0, 1.0)); }' });
+    const ball = this.fxMesh(G.sph, this.fxMat(new THREE.Color(3, 1.25, 0.32)), x, 0.06, z), wave = this.fxMesh(G.disc, swMat('#5e4a36', '#ff8a3a', 0.09), x, 0.07, z), wave2 = this.fxMesh(G.disc, swMat('#4a4038', '#c06a30', 0.06), x, 0.065, z);
     const capMat = new THREE.MeshStandardMaterial({ color: '#3a2c24', roughness: 1, metalness: 0, emissive: new THREE.Color('#ff5a14'), emissiveIntensity: 2.2, transparent: true, opacity: 0, depthWrite: false });
     const cap = this.fxMesh(G.sph, capMat, x, 0.5, z, 6), stem = this.fxMesh(G.cyl, capMat, x, 0.25, z, 6);
     this.fxAdd({ dur: 4.2, objs: [ball, wave, wave2, cap, stem], mats: [ball.material, wave.material, wave2.material, capMat], upd: (f, t) => {
-      const kb = Math.min(1, t / 0.35); ball.visible = t < 1.2; ball.scale.setScalar(0.15 + R * 0.7 * out(kb)); ball.position.y = 0.25 + t * 0.7; ball.material.opacity = Math.max(0, 1 - t / 1.2);
-      const kw = Math.min(1, t / 0.8); wave.scale.setScalar(0.3 + R * 2.4 * out(kw)); wave.material.opacity = 0.95 * (1 - kw);
-      const kw2 = Math.min(1, Math.max(0, (t - 0.12) / 1.2)); wave2.scale.setScalar(0.3 + R * 3.3 * out(kw2)); wave2.material.opacity = kw2 > 0 ? 0.6 * Math.pow(1 - kw2, 1.6) : 0;
+      const kb = Math.min(1, t / 0.2); ball.visible = t < 0.55; ball.scale.setScalar(0.15 + R * 0.4 * out(kb)); ball.position.y = 0.25 + t * 0.9; ball.material.opacity = 0.75 * Math.pow(Math.max(0, 1 - t / 0.55), 1.5);   // nur der erste Lichtblitz; danach tragen die Flammen
+      const kw = Math.min(1, t / 0.9); wave.scale.setScalar(R * 2.6); wave.material.uniforms.uR.value = 0.04 + 0.9 * out(kw); wave.material.uniforms.uA.value = 0.85 * Math.pow(1 - kw, 1.2);
+      const kw2 = Math.min(1, Math.max(0, (t - 0.12) / 1.2)); wave2.scale.setScalar(R * 3.4); wave2.material.uniforms.uR.value = 0.05 + 0.9 * out(kw2); wave2.material.uniforms.uA.value = kw2 > 0 ? 0.55 * Math.pow(1 - kw2, 1.6) : 0;
       const km = Math.min(1, t / 2.4), e = 1 - Math.pow(1 - km, 2), H = 0.45 + e * 2.7;
       cap.position.y = H; cap.scale.set(0.3 + e * R * 0.5, 0.2 + e * R * 0.26, 0.3 + e * R * 0.5);
       stem.position.y = H / 2; stem.scale.set(0.7 + e * 0.7, H, 0.7 + e * 0.7);
@@ -21644,7 +21647,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       capMat.opacity = t < f.dur - 1.3 ? Math.min(1, t * 5) * 0.9 : Math.max(0, 0.9 * (f.dur - t) / 1.3);
       if (t < 1.5) this.light(x, 1.4, z, '#ffb060', 14 * (1 - t / 1.5), 0);
     } });
-    this.nkFlash = 1;
+    this.nkFlash = 0.75;
   },
   /** EMP in 3D: flackernde Energiekuppel, scharfe Druckwelle, Blitze zu jedem gelähmten Gegner, kaltes Licht */
   empFx(px, py, Rt, hits) {
