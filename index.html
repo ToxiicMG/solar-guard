@@ -11359,7 +11359,7 @@ class Game {
     if (MODS.supportTwin && (this.supN = (this.supN || 0) + 1) % 2 === 0) { const a2 = this.aheadOf(best, best.speed * S.dur * 1.05 + T * 0.6);
       this.meteors.push({ x: clamp(a2.x, T * 0.5, W - T * 0.5), y: clamp(a2.y, T * 0.5, H - T * 0.5), t: -0.25, dur: S.dur, ph: Math.random() * TAU, kind: 'shell' }); }
     this.sfx('shell');
-    if (!this.selftest) Lexicon.hint('support', '💥', 'Feuerunterstützung', 'Auf den Bastion-Karten schießt die Artillerie der Wacht während der Wellen ab und zu auf dichte Rudel. Ein goldener Kreis zeigt, wo die Granate einschlägt.');
+    if (!this.selftest) Lexicon.hint('support', '💥', 'Feuerunterstützung', 'Auf den Bastion-Karten schießen die Geschütze im Lager während der Wellen ab und zu auf dichte Rudel. Ein goldener Kreis zeigt, wo die Granate einschlägt. In der Forschung (Gelände & Lager) lässt sich die Artillerie verstärken.');
   }
   /** Bestwert „k Bestien mit einem Schlag“ je Quelle merken; ab need wird der passende Erfolg geprüft */
   bestHit(key, kills, need) {
@@ -11409,6 +11409,7 @@ class Game {
     this.shakeIt(7); this.sfx('rockfall'); this.sfx('rockhit');
     for (const e of en) e.stunT = Math.max(e.stunT || 0, e.boss || e.chief ? 0.12 : Q.stun);
     if (!MODS.quakeProof) for (const t of this.towers) if (t.type !== 'wall') t.shookT = Math.max(t.shookT || 0, Q.jam);   // Forschung „Stoßdämpfer“: Türme schießen weiter
+    else if (!this._qpTxt && !this.selftest) { this._qpTxt = true; this.floatText(W / 2 - 70, H / 2 - 40, 'Stoßdämpfer halten', '#9fe4ff', 15); }
     for (let i = 0; i < Q.n && en.length; i++) {
       const c = en[Math.floor(Math.random() * en.length)]; let kills = 0; this.dmgSrc = 'quake';
       for (const e of this.enemies) if (e.alive && !e.flying && !(e.dug > 0) && dist2(e.x, e.y, c.x, c.y) < R2) { e.takeDamage(e.boss || e.chief ? dmg * 0.4 : dmg, false, null, this); if (!e.alive) kills++; }
@@ -11417,7 +11418,7 @@ class Game {
       this.particles.smoke(c.x, c.y, 12, 0.7, 2, '#8a7e6e'); this.addScorch(c.x, c.y, T * 0.5, 0.55, 30);
     }
     if (this.arches.length) this.quakeArches(W / 2, H / 2, W + H, 2);
-    if (!this.selftest) Lexicon.hint('quake', '🌋', 'Erdbeben', 'Bei jedem Erdstoß stolpern die Bodenbestien und Brocken brechen aus dem Boden. Die Türme setzen dabei kurz aus.');
+    if (!this.selftest) Lexicon.hint('quake', '🌋', 'Erdbeben', 'Bei jedem Erdstoß stolpern die Bodenbestien und Brocken brechen aus dem Boden. Die Türme setzen dabei kurz aus' + (MODS.quakeProof ? ', deine nicht: Die Stoßdämpfer halten.' : '. Die Forschung „Stoßdämpfer“ (Gelände & Lager) verhindert das.'));
   }
   /** Stampfer-Beben in Reichweite eines Bogens: stehen mindestens quake Bodenbestien darunter, stürzt er ein */
   quakeArches(x, y, range, need = CONFIG.arches.quake) {
