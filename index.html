@@ -6957,12 +6957,12 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 2, items: [
-    { v: 2, icon: '🧪', kind: 'Falle', name: 'Gasfalle', text: 'Neue Falle (Taste X): Die erste Bestie öffnet das Ventil, 7 s lang frisst eine Giftwolke durch jede Panzerung. Feuer darin lässt sie verpuffen, Nachbarwolken und Öl zünden mit.' },
-    { v: 2, icon: '🗡️', kind: 'Wellen-Ereignis', name: 'Zweikampf', text: 'Ein Champion der Bestien fordert Volt heraus: Türme kratzen ihn kaum, Volt trifft voll. Gewinnt Volt, gibt es reiche Beute, viel Erfahrung und den Erfolg „Champion gefällt“.' },
-    { v: 2, icon: '🦏', kind: 'Bestie', name: 'Hornbock', text: 'Ab Welle 17: Jeder Treffer härtet seine Haut, Blaster-Dauerfeuer prallt bald ab. Laser, Railgun und der Stampfer brechen ihn. Dazu der Erfolg „Krustenbrecher“.' },
-    { v: 2, icon: '📡', kind: 'Held', name: 'Volt: Kommandoaura', text: 'Ab Stufe 7 feuern Türme in 2,6 Feldern um Volt 12\u00a0% schneller. Ein feiner Leuchtkreis zeigt die Reichweite.' },
-    { v: 2, icon: '❄️', kind: 'Türme', name: 'Volllast mit Eigenart', text: 'Frostfeld auf Volllast wird zum Eissturm: Bestien fast gestoppt und alle 1,4\u00a0s kurz eingefroren. Dazu: Blitzspule zwei Sprünge mehr, Raketen eine mehr, größere Explosionen, Stampfer-Radius, Flak-Reichweite, breiterer Railgun-Strahl.' },
+  news: { v: 3, items: [
+    { v: 3, icon: '🧪', kind: 'Falle', name: 'Gasfalle', text: 'Neue Falle (Taste X): Die erste Bestie öffnet das Ventil, 7 s lang frisst eine Giftwolke durch jede Panzerung. Feuer darin lässt sie verpuffen, Nachbarwolken und Öl zünden mit. Zwei Forschungen dazu.' },
+    { v: 3, icon: '🗡️', kind: 'Wellen-Ereignis', name: 'Zweikampf', text: 'Ein Champion der Bestien fordert Volt heraus: Türme kratzen ihn kaum, Volt trifft voll. Gewinnt Volt, gibt es reiche Beute, viel Erfahrung und den Erfolg „Champion gefällt“.' },
+    { v: 3, icon: '🦏', kind: 'Bestie', name: 'Hornbock', text: 'Ab Welle 17: Jeder Treffer härtet seine Haut, Blaster-Dauerfeuer prallt bald ab. Laser, Railgun und der Stampfer brechen ihn. Dazu der Erfolg „Krustenbrecher“.' },
+    { v: 3, icon: '📡', kind: 'Held', name: 'Volt: Kommandoaura', text: 'Ab Stufe 7 feuern Türme in 2,6 Feldern um Volt 12\u00a0% schneller. Ein feiner Leuchtkreis zeigt die Reichweite.' },
+    { v: 3, icon: '❄️', kind: 'Türme', name: 'Volllast mit Eigenart', text: 'Frostfeld auf Volllast wird zum Eissturm: Bestien fast gestoppt und alle 1,4\u00a0s kurz eingefroren. Dazu: Blitzspule zwei Sprünge mehr, Raketen eine mehr, größere Explosionen, Stampfer-Radius, Flak-Reichweite, breiterer Railgun-Strahl.' },
     { v: 2, icon: '🧟', kind: 'Endlos', name: 'Fluch „Totentanz“', text: 'Neuer Fluch der Tiefe im Endlos-Modus: Jede sechste gefallene Bestie steht einmal wieder auf, außer sie brennt.' },
     { v: 2, icon: '🏆', kind: 'Erfolge', name: 'Drei neue Erfolge', text: '„Flammenmeer“ (12 Bestien mit einer Brandwalze), „Schirmbrecher“ (5 schirmende Eliten) und „Meister der Kombos“ (alle 8 Kombos in einem Spiel).' },
     { v: 2, icon: '🔥', kind: 'Spezialwaffe', name: 'Brandwalze', text: 'Neue Spezialwaffe (Taste V): Eine Feuerwalze rollt den Weg entlang und lässt 6\u00a0s lang einen Flammenteppich zurück. Hält auch Wiedergänger unten. Zwei Verbesserungen in der Forschung.' },
@@ -7184,6 +7184,8 @@ const CONFIG = {
     { id: 'tr1', group: 'trap', name: 'Sprengladung',     desc: 'Mine: +30 % Schaden, +10 % Radius',  cost: 2, eff: { special: 'mine', mul: { damage: 0.3, radius: 0.1 } } },
     { id: 'tr2', group: 'trap', name: 'Minenlager',       desc: 'Mine: 3 mehr gleichzeitig legbar',   cost: 3, req: 'tr1', eff: { special: 'mine', add: { max: 3 } } },
     { id: 'tr3', group: 'trap', name: 'Schweröl',         desc: 'Ölfleck: hält 20 s länger',          cost: 2, eff: { special: 'oil', add: { time: 20 } } },
+    { id: 'tr5', group: 'trap', name: 'Nervengift',       desc: 'Gasfalle: +30\u00a0% Giftschaden, Wolke hält 2\u00a0s länger', cost: 2, eff: { special: 'gas', mul: { damage: 0.3 }, add: { time: 2 } } },
+    { id: 'tr6', group: 'trap', name: 'Druckkessel',      desc: 'Gasfalle: +40\u00a0% Verpuffung, größere Wolke', cost: 3, req: 'tr5', eff: { special: 'gas', mul: { boom: 0.4, radius: 0.15 } } },
     { id: 'tr4', group: 'trap', name: 'Starkstrom',       desc: 'Elektrozaun: +40 % Schaden, hält 10 s länger', cost: 3, eff: { special: 'fence', mul: { damage: 0.4 }, add: { time: 10 } } },
     { id: 'nu3', group: 'special', name: 'Schnellstart-Silo', desc: 'Atombombe lädt 25 % schneller', cost: 4, req: 'nu2', eff: { special: 'nuke', mul: { cooldown: -0.25 } } },
     { id: 'em2', group: 'special', name: 'Kettenpuls',    desc: 'EMP: +20 % Radius, lädt 20 % schneller', cost: 3, req: 'em1', eff: { special: 'emp', mul: { radius: 0.2, cooldown: -0.2 } } },
@@ -10517,6 +10519,7 @@ const ACHIEVEMENTS = [
   { id: 'ash8',      icon: '🔥', name: 'Gründliche Arbeit',    desc: 'Verbrenne in einem Spiel acht Wiedergänger, bevor sie wieder aufstehen.', test: (p, g) => !!g && (g.stats.ashed || 0) >= 8 },
   { id: 'ion20',     icon: '⛈️', name: 'Blitzableiter',        desc: 'Erlege in einem Spiel 20 Bestien mit Blitzen aus dem Ionensturm.', test: (p, g) => !!g && (g.stats.ionKills || 0) >= 20 },
   { id: 'napalm12',  icon: '🔥', name: 'Flammenmeer',          desc: 'Erlege mit einer einzigen Brandwalze zwölf Bestien.', test: (p, g) => !!g && !!g.stats.napalm12 },
+  { id: 'gas3',      icon: '💥', name: 'Kettenreaktion',       desc: 'Lass drei Giftwolken der Gasfalle in einer Kettenreaktion verpuffen.', test: (p, g) => !!g && !!g.stats.gasChain },
   { id: 'duel1',     icon: '🗡️', name: 'Champion gefällt',     desc: 'Lass Volt einen Champion im Zweikampf erlegen.', test: (p, g) => !!g && (g.stats.duelWin || 0) >= 1 },
   { id: 'hornbrk',   icon: '🦏', name: 'Krustenbrecher',       desc: 'Sprenge mit dem Stampfer die fast voll gehärtete Haut eines Hornbocks.', test: (p, g) => !!g && !!g.stats.hornBreak },
   { id: 'ward5',     icon: '🔰', name: 'Schirmbrecher',        desc: 'Erlege in einem Spiel fünf schirmende Elite-Bestien.', test: (p, g) => !!g && (g.stats.wardKills || 0) >= 5 },
@@ -11648,6 +11651,8 @@ class Game {
     this.dmgSrc = src;
     this.explosion(tr.x, tr.y, RB, true); this.fx3d('blastFx', tr.x, tr.y, RB / T); this.particles.fire(tr.x, tr.y, RB * 0.7, 10);
     this.particles.flash(tr.x, tr.y, RB * 1.3, '#e8ff9a', 0.35); this.shakeIt(6); this.sfx('bigexplode', tr.x); this.sfx('ignite', tr.x); this.combo('gasfire', tr.x, tr.y);
+    const C = this._gasCh || (this._gasCh = []); C.push(this.time); while (C.length && this.time - C[0] > 1.5) C.shift();   // Erfolg „Kettenreaktion“: drei Wolken binnen 1,5 s
+    if (C.length >= 3 && !this.demo && !this.selftest && !this.stats.gasChain) { this.stats.gasChain = 1; this.floatText(tr.x, tr.y - 40, '💥 Kettenreaktion!', '#e8ff9a', 16); Meta.check(this); }
   }
   /** Sperrwall: hält Bodenbestien auf, die sich durchhacken (Schaden sammelt Enemy.update in tr.dmg); bricht er, fliegen Trümmer */
   updateBarricade(tr, dt) {
@@ -15528,11 +15533,11 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
   },
   /** Landschaften (biome) – Bodenfarbe, Laub, Gras, Felsen */
   BIOMES: {
-    green:  { tint: '#cbc6bb', sat: 0.42, dry: 0.7,  blight: 0.8, leaf: [0.19, 0.08, 0.36, 0.16], pine: [0.24, 0.16, 0.075], bush: [0.13, 0.16, 0.11], tuft: [0.1, 0.22, 0.56],  rock: '#7a7a76', trunk: '#4a3a2e', road: '#a6a29b', trees: 0.8, pineP: 0.28 },
-    autumn: { tint: '#e8cfa8', sat: 0.42, dry: 0.65, blight: 0.7, leaf: [0.0, 0.11, 0.75, 0.24],  pine: [0.22, 0.2, 0.08],  bush: [0.05, 0.3, 0.14],  tuft: [0.08, 0.3, 0.58], rock: '#7d776e', trunk: '#4b3526', road: '#a8a198', trees: 0.85, pineP: 0.3 },
+    green:  { tint: '#cbc6bb', sat: 0.42, dry: 0.7,  blight: 0.8, leaf: [0.19, 0.08, 0.36, 0.16], pine: [0.24, 0.17, 0.12], bush: [0.13, 0.16, 0.11], tuft: [0.1, 0.22, 0.56],  rock: '#7a7a76', trunk: '#4a3a2e', road: '#a6a29b', trees: 0.8, pineP: 0.28 },
+    autumn: { tint: '#e8cfa8', sat: 0.42, dry: 0.65, blight: 0.7, leaf: [0.0, 0.11, 0.75, 0.24],  pine: [0.22, 0.2, 0.12],  bush: [0.05, 0.3, 0.14],  tuft: [0.08, 0.3, 0.58], rock: '#7d776e', trunk: '#4b3526', road: '#a8a198', trees: 0.85, pineP: 0.3 },
     desert: { tint: '#f0aa76', sat: 0.06, dry: 0.25, blight: 0.35, sand: 0.85, leaf: [0.16, 0.06, 0.35, 0.2],  pine: [0.2, 0.3, 0.15],   bush: [0.1, 0.25, 0.2],  tuft: [0.1, 0.34, 0.7], tuftK: 1.6, rock: '#a07c5c', trunk: '#5a4430', road: '#bca88e', trees: 0.3, pineP: 0 },
     snow:   { tint: '#ffffff', sat: 0.6, dry: 0.2,  leaf: [0.4, 0.05, 0.2, 0.55],   pine: [0.4, 0.28, 0.17],   bush: [0.4, 0.12, 0.6],   tuft: [0.12, 0.15, 0.55], rock: '#9aa1aa', trunk: '#4a3a2c', road: '#8e8a86', trees: 0.85, snow: 0.7, pineP: 0.7, blight: 0.2 },
-    wet:    { tint: '#c8c8c2', sat: 0.4, dry: 0.35, blight: 0.65, leaf: [0.25, 0.08, 0.45, 0.15], pine: [0.3, 0.22, 0.08],  bush: [0.2, 0.25, 0.11],  tuft: [0.12, 0.18, 0.42], rock: '#666a6e', trunk: '#3e2e22', road: '#94918c', trees: 0.9, pineP: 0.35 },
+    wet:    { tint: '#c8c8c2', sat: 0.4, dry: 0.35, blight: 0.65, leaf: [0.25, 0.08, 0.45, 0.15], pine: [0.3, 0.2, 0.13],  bush: [0.2, 0.25, 0.11],  tuft: [0.12, 0.18, 0.42], rock: '#666a6e', trunk: '#3e2e22', road: '#94918c', trees: 0.9, pineP: 0.35 },
     crypt:  { tint: '#c4bfb8', sat: 0.16, dry: 0, blight: 0.25, leaf: [0.07, 0.03, 0.12, 0.13], pine: [0.08, 0.1, 0.1], bush: [0.07, 0.1, 0.13], tuft: [0.08, 0.12, 0.45], rock: '#625d56', trunk: '#3a3029', road: '#958e84', trees: 0, floor: true, pineP: 0 },
     ash:    { tint: '#bcb6b0', sat: 0.08, dry: 0, leaf: [0.07, 0.03, 0.12, 0.13], pine: [0.08, 0.1, 0.1],   bush: [0.07, 0.1, 0.13],  tuft: [0.08, 0.12, 0.45], rock: '#5c5956', trunk: '#3a3029', road: '#9a968f', trees: 0.75, blight: 1, pineP: 0 },
   },
@@ -15548,7 +15553,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     this.lavaS = L.g ? Math.max(1, 0.82 / L.g[0]) : 1;   // Lava gegen Entsättigung (Gewitter) nachsättigen
     if (this.grade && L.g) { const u = this.grade.uniforms; u.uSat.value = L.g[0]; u.uCon.value = L.g[1]; u.uShadow.value.set(L.g[2]).lerp(new THREE.Color(1, 1, 1), (this.bright - 1) * 0.8); u.uHigh.value.set(L.g[3]); u.uGrain.value = PHONE ? 0 : L.g[4]; u.uVig.value = 0.22 - (this.bright - 1) * 0.25; this._gB = { sh: u.uShadow.value.clone(), hi: u.uHigh.value.clone(), sat: u.uSat.value }; }
     { const gm = B.floor ? this.texFlagF() : B.snow ? this.texGrass : (this.texWaste || this.texGrass); if (this.matGround.map !== gm) { this.matGround.map = gm; this.matGround.bumpMap = B.snow ? null : B.floor ? gm : this.texWaste; this.matGround.needsUpdate = true; } }
-    if (this.uSkyW) this.uSkyW.value.set(L.sky).multiplyScalar(L === this.LOOKS.night ? 0.16 : 0.3);
+    if (this.uSkyW) this.uSkyW.value.set(L.sky).multiplyScalar(L === this.LOOKS.night ? 0.28 : 0.32);
     this.setDeepW();
     this.uTint.value.set(B.tint); this.uSat.value = B.sat; this.uSnow.value = B.snow || 0; if (this.uTer) { this.uTer.uBlight.value = B.blight || 0; this.uTer.uSand.value = (B.sand || 0) * (L === this.LOOKS.night ? 0.55 : 1); }
     if (this.uWet) this.uWet.value = B === this.BIOMES.wet || def.weather === 'rain' ? 1 : 0;
@@ -15573,7 +15578,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     const GW = 110, GH = 80, seg = 2;
     const gg = new THREE.PlaneGeometry(GW, GH, GW / seg * 2, GH / seg * 2); gg.rotateX(-Math.PI / 2);
     const pos = gg.attributes.position, cols = new Float32Array(pos.count * 3), uv = gg.attributes.uv;
-    const stainK = SC === 'raffinerie' ? 1.1 : SC === 'ruinen' ? 0.8 : 0.5;
+    const stainK = SC === 'raffinerie' ? 0.8 : SC === 'ruinen' ? 0.6 : 0.4;
     const noise = (x, z) => Math.sin(x * 0.21 + Math.sin(z * 0.13) * 2) * Math.cos(z * 0.17 + Math.sin(x * 0.11) * 1.5) + 0.5 * Math.sin(x * 0.5 + z * 0.4);
     /** Geländehöhe an (x, z) – dieselbe Formel wie das Gitter unten (für Bäume, Felsen usw. auf den Hügeln) */
     const hBase = (x, z) => {
@@ -15596,7 +15601,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       // großflächige helle und dunkle Bereiche (ausgetretene, feuchte, verbrannte Stellen) statt eines gleichförmigen Teppichs
       const m1 = noise(x * 0.33 + 4.1, z * 0.41 - 2.3) / 1.5, m2 = Math.sin(x * 1.3 + Math.sin(z * 0.9) * 2) * Math.cos(z * 1.1 - x * 0.35);
       let mac = clamp(0.9 + m1 * 0.24 + m2 * 0.06, 0.6, 1.14);
-      if (m2 > 0.55 && m1 < 0.2) mac *= 1 - (m2 - 0.55) * stainK;   // dunkle Flecken (Öl, Asche, Nässe)
+      if (m2 > 0.55 && m1 < 0.2) { const m3 = noise(x * 0.57 - 5.3, z * 0.71 + 8.1); if (m3 > -0.1) mac *= 1 - (m2 - 0.55) * stainK * Math.min(1, (m3 + 0.1) * 2.5); }   // dunkle Flecken (Öl, Asche, Nässe), vom Rauschen ausgedünnt: kein gleichmäßiges Tintenklecks-Raster
       cols[i * 3] = (0.86 + n * 0.18 - far * 0.12) * mac; cols[i * 3 + 1] = (0.9 + n * 0.12 - far * 0.05) * mac; cols[i * 3 + 2] = (0.8 + n * 0.1 - far * 0.08) * mac * (m1 < -0.25 ? 1.03 : 1);
       uv.setXY(i, x / 1.8, z / 1.8);
     }
@@ -16005,11 +16010,11 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       // unregelmäßige Ränder statt runder Scheiben: mehrere weiche Kleckse, dann zu einer klaren Wasserkante geschärft
       const ptex = ptexF();
       const quad = this.g('bioQuad', () => { const q = new THREE.PlaneGeometry(2.2, 2.2); q.rotateX(-Math.PI / 2); return q; });
-      const m = M.puddle2 || (M.puddle2 = poolMat('#131a21', 0.03, 0.93));
+      const m = M.puddle2 || (M.puddle2 = poolMat('#222b34', 0.03, 0.86));
       m.alphaMap = ptex; m.metalness = 0.25; m.userData.envK = 0.7; m.envMapIntensity = 0.7 * this.envScale(); m.needsUpdate = true;
       // Himmelsspiegelung mit ziehenden Wolken und feinem Kräuseln, damit die Fläche nicht wie eine einfarbige Scheibe wirkt
       if (!m.userData.sky) { m.userData.sky = true; m.customProgramCacheKey = () => 'puddleSky';
-        const uSkyW = this.uSkyW || (this.uSkyW = { value: new THREE.Color(0.2, 0.22, 0.24) }); if (this.look) uSkyW.value.set(this.look.sky).multiplyScalar(this.look === this.LOOKS.night ? 0.16 : 0.3);
+        const uSkyW = this.uSkyW || (this.uSkyW = { value: new THREE.Color(0.2, 0.22, 0.24) }); if (this.look) uSkyW.value.set(this.look.sky).multiplyScalar(this.look === this.LOOKS.night ? 0.28 : 0.32);
         m.onBeforeCompile = sh => { sh.uniforms.uCloud = { value: this.texCloud }; sh.uniforms.uTime = this.uTime; sh.uniforms.uSkyW = uSkyW;
           sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPw = (modelMatrix * vec4(position, 1.0)).xyz;');
           sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPw; uniform sampler2D uCloud; uniform float uTime; uniform vec3 uSkyW;')
@@ -16017,10 +16022,10 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
               float rip = sin(dot(vPw.xz, vec2(9.0, 6.0)) + uTime * 2.2 + cl2 * 8.0) * 0.5 + 0.5;
               outgoingLight *= 0.62 + 0.75 * smoothstep(0.25, 0.8, cl) + 0.08 * rip;
               float ndv = clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), fr = 0.5 + 0.5 * pow(1.0 - ndv, 2.0);   // Fresnel: von oben sieht man eher den dunklen Grund, flach mehr Himmel
-              outgoingLight += uSkyW * fr * (0.17 + 0.36 * smoothstep(0.25, 0.8, cl)) * (0.9 + 0.1 * rip); }   // Himmel spiegelt sich: Pfütze heller als der nasse Boden statt schwarzes Loch
+              outgoingLight += uSkyW * fr * (0.34 + 0.46 * smoothstep(0.25, 0.8, cl)) * (0.9 + 0.1 * rip); }   // Himmel spiegelt sich: Pfütze heller als der nasse Boden statt schwarzes Loch
             #include <opaque_fragment>`); }; }
       // nasser, dunkler Erdsaum um jede Pfütze (gleiche Form, etwas größer) – Wasser sitzt im Boden statt wie eine Scheibe darauf
-      const wr = M.wetRim || (M.wetRim = poolMat('#06080a', 0.35, 0.42)); wr.alphaMap = ptex; wr.metalness = 0; wr.userData.envK = 0.35; wr.envMapIntensity = 0.35 * this.envScale(); wr.needsUpdate = true;
+      const wr = M.wetRim || (M.wetRim = poolMat('#0c0e10', 0.35, 0.26)); wr.alphaMap = ptex; wr.metalness = 0; wr.userData.envK = 0.35; wr.envMapIntensity = 0.35 * this.envScale(); wr.needsUpdate = true;
       const ground = spots(20, (c, r) => deco(c, r) || rnd() < 0.25, 0.4);
       if (ground.length) { const bP = this.builder(), bR = this.builder();
         for (const q of ground) { const k = 0.35 + rnd() * 0.5, ry = rnd() * TAU, st = 1 + rnd() * 0.8; q.s = k; q.y = 0.016;
@@ -16148,7 +16153,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       const tm = M.toxic2 || (M.toxic2 = poolMat('#0a1006', 0.08, 0.9, '#3c7a12', 0.1)); tm.alphaMap = pt; tm.metalness = 0.15; tm.needsUpdate = true;
       // trübe Brühe statt grüner Farbscheibe: Himmel spiegelt sich (Fresnel), treibende Algenhaut, ab und zu steigt eine Gasblase auf
       if (!tm.userData.tox) { tm.userData.tox = true; tm.customProgramCacheKey = () => 'toxicPool';
-        const uSkyW = this.uSkyW || (this.uSkyW = { value: new THREE.Color(0.2, 0.22, 0.24) }); if (this.look) uSkyW.value.set(this.look.sky).multiplyScalar(this.look === this.LOOKS.night ? 0.16 : 0.3);
+        const uSkyW = this.uSkyW || (this.uSkyW = { value: new THREE.Color(0.2, 0.22, 0.24) }); if (this.look) uSkyW.value.set(this.look.sky).multiplyScalar(this.look === this.LOOKS.night ? 0.28 : 0.32);
         tm.onBeforeCompile = sh => { sh.uniforms.uCloud = { value: this.texCloud }; sh.uniforms.uTime = this.uTime; sh.uniforms.uSkyW = uSkyW;
           sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPw = (modelMatrix * vec4(position, 1.0)).xyz;');
           sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPw; uniform sampler2D uCloud; uniform float uTime; uniform vec3 uSkyW; float tScum;\nfloat tH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }')
@@ -16225,7 +16230,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     const uWT = this.uWT || (this.uWT = { value: 0 });
     // Himmels-Spiegelung (Fresnel) in der Farbe des Kartenhimmels und etwas Tiefenfarbe: Wasser statt schwarzem Teer
     const uSkyW = this.uSkyW || (this.uSkyW = { value: new THREE.Color(0.2, 0.22, 0.24) });
-    if (this.look) uSkyW.value.set(this.look.sky).multiplyScalar(this.look === this.LOOKS.night ? 0.16 : 0.3);
+    if (this.look) uSkyW.value.set(this.look.sky).multiplyScalar(this.look === this.LOOKS.night ? 0.28 : 0.32);
     const uDeepW = this.uDeepW || (this.uDeepW = { value: new THREE.Color(0.004, 0.018, 0.02) }); this.setDeepW();
     m.onBeforeCompile = sh => {
       sh.uniforms.uWT = uWT; sh.uniforms.uSkyW = uSkyW; sh.uniforms.uDeepW = uDeepW;
@@ -18304,10 +18309,10 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128);
         for (let k = 0; k < 7; k++) { const x = 64 + (r2() - 0.5) * 46, y = 64 + (r2() - 0.5) * 40, r = 16 + r2() * 26, gr = g.createRadialGradient(x, y, r * 0.55, x, y, r); gr.addColorStop(0, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
         const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace;
-        return new THREE.MeshStandardMaterial({ color: '#2a2018', roughness: 0.06, metalness: 0.6, alphaMap: t, opacity: 0.78, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, envMapIntensity: 1.6 }); })());
+        return new THREE.MeshPhysicalMaterial({ color: '#3a3026', roughness: 0.05, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.04, iridescence: 0.7, iridescenceIOR: 1.32, iridescenceThicknessRange: [200, 640], alphaMap: t, opacity: 0.58, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, envMapIntensity: 2.2 }); })());   // Ölfilm schillert statt Tintenklecks
       const pg = this.g('rfOil', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
       let n = 0;
-      for (let i = 0; i < 90 && n < 12; i++) { const x = (R() - 0.5) * (COLS + 12), z = -hh + 0.4 + R() * (ROWS + 5.5); if (!ok(x, z, 0.75) || this.inKeep(x, z)) continue;
+      for (let i = 0; i < 90 && n < 8; i++) { const x = (R() - 0.5) * (COLS + 12), z = -hh + 0.4 + R() * (ROWS + 5.5); if (!ok(x, z, 0.75) || this.inKeep(x, z)) continue;
         const sc = 0.7 + R() * 1.5; b.add(oil, pg, x, 0.022 + n * 0.0004, z, 0, R() * TAU, 0, sc * (1 + R() * 0.7), 1, sc); n++; }
       // versunkene Betonplatten mit dunklen Fugen außerhalb des Spielfelds
       for (let i = 0, m = 0; i < 60 && m < 9; i++) { const x = (R() - 0.5) * (COLS + 14), z = hh + 0.8 + R() * 5.5; if (Math.abs(x) < hw - 1 && z < hh + 1.2) continue; if (!ok(x, z, 1.1) || this.inKeep(x, z)) continue;
