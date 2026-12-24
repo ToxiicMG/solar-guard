@@ -6691,6 +6691,7 @@ const CONFIG = {
   losR: 0.52,            // Schusslinie: Breite (in Feldern) um andere Türme, die Direktfeuer blockiert
   podium: { cost: 600, h: 0.34, range: 0.15 },
   eclipse: { flares: 3, life: 9, radius: 3, dmg: 1.25 },
+  twister: { delay: 5, dur: 17, radius: 0.85, back: 2.4, stun: 0.9, jam: 1.4, dmg: 12, dmgW: 6, air: 1.8 },   // Windhose (Wellen-Ereignis): Start nach delay s, Zugdauer, Fangradius (Felder), Rückwurf (Felder), Betäubung/Flugzeit, Turm lahm (s), Schaden, Flieger-Faktor
   ion: { every: [1.5, 2.5], tower: 0.3, teslaTower: 0.5, warn: 0.85, radius: 1.05, dmg: 30, dmgW: 15, boss: 0.35, stun: 0.6, arcs: 6, arcK: 0.8 },   // Ionensturm (Wellen-Ereignis): Takt s, Anteil Turm-Einschläge (mit/ohne Blitzspule), Warnzeit, Radius (Felder), Schaden + je Welle, Faktor für Bosse, Lähmung s, Entladungs-Bögen der Blitzspule und ihr Schadensanteil   // Sonnenfinsternis (Wellen-Ereignis): Leuchtfackeln je Welle, Brenndauer s, Lichtkreis (Felder), Schaden im Licht
   beacon: { hp: 100, range: 1.15, dps: 3, heavy: 6, boss: 20, money: 40, perWave: 6 },   // Peilsender (Wellen-Ereignis): Leben, Angriffsradius (Felder), Schaden/s je Bestie (schwer, Boss), Belohnung
   weak: { first: 6, every: 10, jitter: 4, open: 3.2, dmg: 0.07, chief: 0.035, stun: 1.0 },   // Boss-Schwachstelle: erstes Mal nach first s, dann alle every…+jitter s für open s; Treffer = dmg·Leben (Endboss chief), Betäubung stun s   // Hochpodest: teuer, Turm darauf schießt über andere Türme hinweg, etwas mehr Reichweite
@@ -6961,6 +6962,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 4, items: [
+    { v: 4, icon: '🌪️', kind: 'Ereignis', name: 'Windhose', text: 'Neues Wellen-Ereignis: Eine Windhose zieht quer übers Feld, reißt Bestien hoch und wirft sie ein Stück zurück. Türme in ihrer Bahn feuern kurz nicht. +30\u00a0% Kopfgeld.' },
     { v: 4, icon: '💥', kind: 'Bestie', name: 'Glutbauch', text: 'Ab Welle 9: prall voll Brenngas. Fällt er mitten in der Meute, reißt er die Bestien ringsum mit. Kommt er an einen Turm heran, zündet er sich selbst und legt die Türme kurz lahm.' },
     { v: 4, icon: '💠', kind: 'Held', name: 'Volt: Durchschlag', text: 'Auf Stufe 10 wird jeder 4. Schuss von Volt zum Strahl, der alles in der Linie mit dreifachem Schaden durchschlägt. Dazu der Erfolg „Auf einen Streich“.' },
     { v: 3, icon: '🧪', kind: 'Falle', name: 'Gasfalle', text: 'Neue Falle (Taste X): Die erste Bestie öffnet das Ventil, 7 s lang frisst eine Giftwolke durch jede Panzerung. Feuer darin lässt sie verpuffen, Nachbarwolken und Öl zünden mit. Zwei Forschungen dazu.' },
@@ -7344,6 +7346,7 @@ const CONFIG = {
       { id: 'eclipse', icon: '🌑', name: 'Sonnenfinsternis', desc: 'Der Mond schiebt sich vor die Sonne: Türme sehen 30 % weniger weit. Tippe auf den Weg für eine Leuchtfackel (3 je Welle): in ihrem Licht sehen die Türme voll, und Bestien nehmen 25 % mehr Schaden. +40 % Kopfgeld', range: 0.7, eclipse: true, reward: 1.4, fixed: true },
       { id: 'ion',    icon: '⛈️', name: 'Ionensturm',   desc: 'Blitze schlagen ins Feld: Bestien unter dem Einschlag nehmen schweren Schaden und sind kurz gelähmt. Ein Blitz in einen Turm gibt ihm gratis Volllast, Blitzspulen ziehen Blitze an und entladen sie auf Bestien in Reichweite. Der Sturm stört die Zielerfassung: Türme sehen 15 % weniger weit. +30 % Kopfgeld', range: 0.85, ion: true, reward: 1.3 },
       { id: 'duel',   icon: '🗡️', name: 'Zweikampf',    desc: 'Ein Champion der Bestien fordert Volt heraus: Türme kratzen ihn kaum, Volt trifft voll. Fällt er durch Volt, gibt es reiche Beute und viel Erfahrung. +20 % Kopfgeld', duel: true, reward: 1.2 },
+      { id: 'twister', icon: '🌪️', name: 'Windhose', desc: 'Eine Windhose zieht quer übers Feld: sie reißt Bestien hoch und wirft sie ein gutes Stück zurück, Flieger zerzaust sie. Türme in ihrer Bahn feuern kurz nicht. +30 % Kopfgeld', twister: true, reward: 1.3, fixed: true },
       { id: 'frenzy', icon: '💢', name: 'Raserei',      desc: 'Angeschlagene Bestien drehen durch: unter halbem Leben 45 % schneller. Schwere Treffer lohnen sich. +35 % Kopfgeld', frenzy: 1.45, reward: 1.35 },
     ],
   },
@@ -8475,6 +8478,7 @@ const SFX = {
         case 'ev_beacon': [0, 0.16, 0.32].forEach((d, i) => this.tone('square', 1180 - i * 120, 1180 - i * 120, 0.07, 0.025, D + d)); this.tone('sine', 220, 220, 0.6, 0.03, D + 0.5); break;   // Funkpiepen
         case 'ev_pods': this.tone('sine', 1900, 280, 1.15, 0.035, D); this.tone('sine', 1500, 230, 1.15, 0.02, D + 0.15); s2('boomLow1', 0.3, 0.8, 1.15); break;   // Pfeifen, dann Einschlag
         case 'ev_eclipse': this.tone('sine', 150, 52, 2.4, 0.09, D); this.tone('triangle', 75, 38, 2.8, 0.05, D + 0.25); this.burst(2.2, 0.03, 220, 120, 'lowpass', D + 0.3); break;   // Licht erlischt: tiefes Absinken
+        case 'ev_twister': s2('rumble2', 0.22, 0.6); this.burst(2.6, 0.1, 380, 1500, 'bandpass', D); this.burst(2.4, 0.07, 1400, 420, 'bandpass', D + 0.7); break;   // anschwellendes Heulen
         case 'ev_ion': this.burst(0.12, 0.2, 7000, 2000, 'highpass', D); s2('rumble2', 0.28, 0.7, 0.1); this.burst(2.8, 0.2, 420, 35, 'lowpass', D + 0.1); this.tone('sine', 52, 30, 2.4, 0.1, D + 0.15); this.burst(0.07, 0.1, 6000, 3000, 'highpass', D + 0.6); this.burst(0.07, 0.08, 6000, 3000, 'highpass', D + 0.75); break;   // Donnerschlag, dann Grollen und Knistern
         case 'ev_duel': this.tone('sine', 1840, 1810, 1.2, 0.03, D); this.tone('sine', 2770, 2730, 0.9, 0.014, D); this.burst(0.18, 0.1, 3200, 1200, 'bandpass', D); this.tone('sawtooth', 98, 92, 1.3, 0.05, D + 0.1); this.tone('sine', 49, 46, 1.5, 0.1, D + 0.1); break;   // Klingenklang, dann dunkles Horn
         case 'ev_frenzy': this.burst(0.55, 0.12, 280, 900, 'bandpass', D); this.tone('sawtooth', 92, 68, 0.7, 0.06, D); s2('crunch3', 0.12, 0.6, 0.1); break;   // Fauchen
@@ -8557,6 +8561,7 @@ const SFX = {
         case 'blaster': if (this.gate(name, 55)) { this.tone('square', 1300, 520, 0.07, 0.035); this.burst(0.04, 0.05, 6000, 2000, 'highpass'); } break;
         case 'cannon': if (this.gate(name, 70)) { this.tone('sine', 140, 45, 0.25, 0.3); this.burst(0.18, 0.2, 1400, 200); } break;
         case 'explode': if (this.gate(name, 60)) { this.burst(0.5, 0.28, 1100, 60); this.tone('sine', 90, 30, 0.35, 0.18); } break;
+        case 'twister': if (this.gate(name, 1800)) { this.burst(2.2, 0.06, 300, 1100, 'bandpass'); this.burst(1.8, 0.045, 1200, 380, 'bandpass', 0.5); this.burst(2.0, 0.05, 160, 60, 'lowpass'); } break;   // Windheulen der Windhose
         case 'bigexplode': this.burst(1.2, 0.5, 1500, 40); this.tone('sine', 70, 25, 1.0, 0.4); this.tone('sawtooth', 120, 30, 0.8, 0.08); break;
         case 'stomp': if (this.gate(name, 90)) { this.tone('sine', 120, 34, 0.26, 0.22); this.burst(0.16, 0.12, 700, 80); } break;
         case 'nukefall': this.tone('sine', 1500, 260, 1.05, 0.05); this.tone('triangle', 900, 180, 1.05, 0.03); break;
@@ -9093,6 +9098,7 @@ class Enemy {
     if (this.cact.includes('rage') && Math.random() < dt * 10) game.particles.burst(this.x, this.y, { count: 1, colors: [D.color, '#ffd04a'], speed: 50, life: 0.5, size: 3, type: 'glow', z: enemyZ(this) });
   }
   update(dt, game) {
+    if (this.tossT > 0) { this.tossT -= dt; this.angle += dt * 9; }   // von der Windhose hochgerissen: dreht sich in der Luft
     if (this.gulpT > 0) this.gulpT -= dt; if (this.eatT > 0) this.eatT -= dt; if (this.crackT > 0) this.crackT -= dt; if (this.mirT > 0) this.mirT -= dt; if (this.plateT > 0) this.plateT -= dt; if (this.hard > 0) this.hard = Math.max(0, this.hard - dt * this.cfg.harden.decay);
     if (this.boss && !game.demo && !game.selftest) {   // Schwachstelle: Bosse zeigen ab und zu einen leuchtenden Schwachpunkt (Antippen = harter Treffer)
       const WP = CONFIG.weak;
@@ -10547,6 +10553,7 @@ const ACHIEVEMENTS = [
   { id: 'ash8',      icon: '🔥', name: 'Gründliche Arbeit',    desc: 'Verbrenne in einem Spiel acht Wiedergänger, bevor sie wieder aufstehen.', test: (p, g) => !!g && (g.stats.ashed || 0) >= 8 },
   { id: 'ion20',     icon: '⛈️', name: 'Blitzableiter',        desc: 'Erlege in einem Spiel 20 Bestien mit Blitzen aus dem Ionensturm.', test: (p, g) => !!g && (g.stats.ionKills || 0) >= 20 },
   { id: 'napalm12',  icon: '🔥', name: 'Flammenmeer',          desc: 'Erlege mit einer einzigen Brandwalze zwölf Bestien.', test: (p, g) => !!g && !!g.stats.napalm12 },
+  { id: 'twist25',   icon: '🌪️', name: 'Vom Winde verweht',    desc: 'Eine Windhose wirft in einem Spiel 25 Bestien zurück.', test: (p, g) => !!g && !!g.stats.twAch },
   { id: 'bloat4',    icon: '💥', name: 'Lauffeuer',            desc: 'Ein platzender Glutbauch reißt vier Bestien mit in den Tod.', test: (p, g) => !!g && !!g.stats.bloatChain },
   { id: 'cap5',      icon: '💠', name: 'Auf einen Streich',    desc: 'Volt trifft auf der Höchststufe mit einem Durchschlag fünf Bestien auf einmal.', test: (p, g) => !!g && !!g.stats.capHit },
   { id: 'gas3',      icon: '💥', name: 'Kettenreaktion',       desc: 'Lass drei Giftwolken der Gasfalle in einer Kettenreaktion verpuffen.', test: (p, g) => !!g && !!g.stats.gasChain },
@@ -10980,7 +10987,7 @@ class Game {
     this.speed = 1; this.paused = false; this.state = 'playing'; this.time = 0; this.flash = 0; this.banner = null; this.shake = 0;
     this.demo = false; this.coins = [];
     this.flares = []; this.flaresLeft = 0; this._litOn = false;
-    this.hero = null; this.heroSel = false; this.goalW = null; this._goalVis = false; this.hardNext = false; this.curses = []; this.sw = 0; this.swT = -9;  document.body.classList.remove('bossbar'); this.beacon = null; this.drops = []; this.dropAt = 0; this.pods = []; this.meteors = []; this.metT = 2; this.ions = []; this.ionT = 1.5; this.revives = [];
+    this.hero = null; this.heroSel = false; this.goalW = null; this._goalVis = false; this.hardNext = false; this.curses = []; this.sw = 0; this.swT = -9;  document.body.classList.remove('bossbar'); this.beacon = null; this.drops = []; this.dropAt = 0; this.pods = []; this.meteors = []; this.twister = null; this.twDone = true; this.metT = 2; this.ions = []; this.ionT = 1.5; this.revives = [];
     if (opts.curses && opts.curses.length && levelIndex === null && !this.daily && !opts.demo) {   // Freies Spiel: freiwillige Flüche von Anfang an (mehr Punkte)
       this.curses = opts.curses.filter(id => CONFIG.curses.list.some(c => c.id === id)); for (const c of this.curses) Lexicon.mark('curse:' + c);
       const na = this.curseN('air'); if (na) this.waveOpts = Object.assign({}, this.waveOpts || {}, { airMul: ((this.waveOpts || {}).airMul || 1) * 1.5 ** na });
@@ -11187,6 +11194,39 @@ class Game {
       this.explosion(m.x, m.y, R, false); this.particles.fire(m.x, m.y, R * 0.7, 8); this.addScorch(m.x, m.y, R * 0.55, 0.7, 35); this.shakeIt(3.5);
     }
     if (M.some(m => m.hit)) this.meteors = M.filter(m => !m.hit);
+  }
+  /** Windhose: zieht einmal je Ereigniswelle quer übers Feld (gerade Bahn mit Schlenkern). Bodenbestien in ihrem Fang werden hochgerissen und
+      ein Stück den Weg zurückgeworfen, Flieger nehmen mehr Schaden; Türme, über die sie zieht, feuern kurz nicht. Jede Bestie und jeder Turm nur einmal */
+  updateTwister(dt) {
+    const C = CONFIG.twister;
+    if (!this.twister && !this.twDone && this.evNow && this.evNow.twister && this.state === 'playing' && !this.demo && !this.map.open && (this.twT -= dt) <= 0) {
+      const l2r = Math.random() < 0.5, ay = H * (0.22 + Math.random() * 0.56), by = H * (0.22 + Math.random() * 0.56), ax = l2r ? -T : W + T, bx = l2r ? W + T : -T, L = Math.hypot(bx - ax, by - ay);
+      this.twister = { ax, ay, bx, by, nx: (bx - ax) / L, ny: (by - ay) / L, x: ax, y: ay, t: 0, dur: C.dur, ph: Math.random() * TAU, hT: 0, sT: 0, hit: new Set(), tws: new Set() };
+      this.sfx('twister', l2r ? 0 : W); this.floatText(W / 2, H * 0.18, '🌪️ Windhose!', '#d8e0e8', 18);
+    }
+    const tw = this.twister; if (!tw) return;
+    tw.t += dt; const k = Math.min(1, tw.t / tw.dur), wob = Math.sin(tw.t * 0.85 + tw.ph) * T * 1.3 + Math.sin(tw.t * 2.3 + tw.ph * 2) * T * 0.35;
+    tw.x = tw.ax + (tw.bx - tw.ax) * k - tw.ny * wob; tw.y = tw.ay + (tw.by - tw.ay) * k + tw.nx * wob;
+    if ((tw.sT -= dt) <= 0) { tw.sT = 2.3; this.sfx('twister', tw.x); }
+    if ((tw.hT -= dt) <= 0) { tw.hT = 0.12; const R = C.radius * T;
+      for (const e of this.enemies) if (e.alive && !e.boss && !e.chief && e.type !== 'egg' && !(e.dug > 0) && !e.jump && !tw.hit.has(e) && dist2(e.x, e.y, tw.x, tw.y) < (R + e.radius) ** 2) { tw.hit.add(e); this.twToss(e, C); }
+      for (const t of this.towers) if (t.type !== 'wall' && !tw.tws.has(t) && dist2(t.x, t.y, tw.x, tw.y) < (R * 0.75) ** 2) { tw.tws.add(t); t.jamT = Math.max(t.jamT || 0, C.jam); this.floatText(t.x, t.y - 40, '🌪️ erfasst', '#c8d2dc', 12); }
+      if (Math.random() < 0.7) this.particles.burst(tw.x + (Math.random() - 0.5) * R, tw.y + (Math.random() - 0.5) * R, { count: 3, colors: ['#6a5e50', '#8a7a66', '#4a4038'], speed: 140, life: 0.7, size: 2.2, type: 'debris', gravity: -60, drag: 0.8, z: 10 });
+    }
+    if (tw.t >= tw.dur) { this.twister = null; this.twDone = true; }
+  }
+  twToss(e, C) {
+    this.dmgSrc = 'twister'; e.takeDamage((C.dmg + this.waveNumber * C.dmgW) * (e.flying ? C.air : 1), false, null, this); this.dmgSrc = null; if (!e.alive) return;
+    if (!e.flying) { this.pushBack(e, C.back * T); e.stunT = Math.max(e.stunT || 0, C.stun); e.tossT = C.stun; }
+    this.particles.burst(e.x, e.y, { count: 8, colors: ['#8a7a66', '#5a4e40', '#b8ab96'], speed: 120, life: 0.5, size: 2.4, type: 'debris', gravity: 200, drag: 1.2 });
+    const n = (this.stats.twToss = (this.stats.twToss || 0) + 1); if (n >= 25 && !this.demo && !this.selftest && !this.stats.twAch) { this.stats.twAch = 1; this.floatText(e.x, e.y - 40, '🌪️ Vom Winde verweht!', '#d8e0e8', 15); Meta.check(this); }
+  }
+  /** Bestie den Weg zurückschieben (Strecke d in Pixeln, höchstens bis zum Start) */
+  pushBack(e, d) {
+    const wp = e.wp || this.map.waypoints;
+    while (d > 0.01 && e.seg >= 0 && e.seg < wp.length) { const p = wp[e.seg], dx = p.x - e.x, dy = p.y - e.y, l = Math.hypot(dx, dy);
+      if (l >= d) { e.x += dx / l * d; e.y += dy / l * d; e.traveled -= d; d = 0; }
+      else { e.x = p.x; e.y = p.y; e.traveled -= l; d -= l; if (e.seg === 0) break; e.seg--; } }
   }
   /** Ionensturm: im Takt schlägt ein Blitz ein, meist knapp vor eine Bestie (flackernder Warnkreis vorher), sonst in einen Turm:
       der bekommt gratis Volllast; Blitzspulen ziehen Blitze an und entladen den Einschlag als Bögen auf Bestien in Reichweite */
@@ -11955,6 +11995,7 @@ class Game {
     } else this.sfx(w.hasBoss ? 'boss' : 'wave');
     if (w.ev && !this.demo && !this.selftest) this.sfx('ev_' + w.ev.id);
     if (w.ev && w.ev.beacon && !this.map.open && !this.demo && !this.beacon) this.spawnBeacon(w);
+    if (w.ev && w.ev.twister && !this.map.open && !this.demo) { this.twDone = false; this.twT = CONFIG.twister.delay; if (!this.selftest) Lexicon.hint('twister', '🌪️', 'Windhose', 'Eine Windhose zieht übers Feld und wirft Bestien ein Stück zurück. Türme in ihrer Bahn feuern kurz nicht. Bosse hält sie nicht auf.'); }
     if (w.ev && w.ev.ion && !this.demo && !this.selftest) Lexicon.hint('ion', '⛈️', 'Ionensturm', 'Blitze schlagen ins Feld und lähmen Bestien. Trifft ein Blitz einen Turm, läuft er gratis auf Volllast. Blitzspulen ziehen Blitze an und entladen sie auf Bestien in der Nähe.');
     if (w.ev && w.ev.eclipse && !this.demo) { this.flaresLeft = CONFIG.eclipse.flares;
       if (!this.selftest) Lexicon.hint('eclipse', '🌑', 'Sonnenfinsternis', 'Tippe auf den Weg, um eine Leuchtfackel abzufeuern. In ihrem Licht sehen die Türme wieder voll, und Bestien nehmen 25 % mehr Schaden. Drei Fackeln pro Welle, also dorthin, wo es eng wird.'); }
@@ -12482,7 +12523,7 @@ class Game {
     if (this.zaps.length) this.zaps = this.zaps.filter(z => z.life > 0);
     this.particles.update(dt);
     this.updateDrops(dt); this.updateBeacon(dt); this.updateFlares(dt);
-    this.updateMeteors(dt); this.updatePods(dt); this.updateIon(dt); this.updateRevives(dt); this.goalTick();
+    this.updateMeteors(dt); this.updatePods(dt); this.updateIon(dt); this.updateTwister(dt); this.updateRevives(dt); this.goalTick();
     { let WS = null; for (const e of this.enemies) if (e.elite === 'ward' && e.alive && !(e.dug > 0)) (WS || (WS = [])).push(e); this.wards = WS; }   // schirmende Elite-Bestien
     for (const tx of this.texts) { tx.life -= dt; tx.y -= 24 * dt; }
     this.texts = this.texts.filter(t => t.life > 0);
@@ -20661,6 +20702,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
             this.addGlow(bx, 0.06, bz, 0.9, 0.7, 1, 0.3, 0.2 + 0.35 * q); }
           else { y += (e.jz || 0) / T; rz = -0.5 + Math.min(1, J.t / LP.dur) * 0.9; rx = 0; }
         }
+        if (e.tossT > 0) { const q = Math.sin(clamp(1 - e.tossT / CONFIG.twister.stun, 0, 1) * Math.PI); y += q * 0.95; rx += q * 0.5; rz += q * 0.7; }   // Windhose: hochgerissen und gedreht
         if (e.tun && !e.flying && e.traveled < T * 0.9 && !e.parent) { const k = Math.max(0, e.traveled / (T * 0.9)); y -= (1 - k) * (1 - k) * 0.55; rz += (1 - k) * 0.5; }   // klettert aus dem Tunnel: taucht schräg nach oben aus dem Schlund auf
         const ox = this.X(e.x) - Math.sin(e.angle) * o.lane, oz = this.Z(e.y) + Math.cos(e.angle) * o.lane;
         e.lx = -Math.sin(e.angle) * o.lane * T; e.ly = Math.cos(e.angle) * o.lane * T;   // für Lebensbalken
@@ -21446,6 +21488,14 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         for (let i = 1; i < 18; i++) { const q = i / 18; this.addGlow(x + dx + i * 0.2, h + 0.2 + i * 0.45, z + dz - i * 0.105, 0.6 * (1 - q) + 0.12, 1, 0.62 - q * 0.35, 0.16 - q * 0.1, 0.9 * (1 - q) ** 1.4); }
         for (let i = 2; i < 7; i++) this.addSmoke(x + dx + i * 0.5, h + 0.4 + i * 1.1, z + dz - i * 0.27, 0.45 + i * 0.16, smk, 0.4 - i * 0.05);
       }
+    }
+    if (game && game.twister) {   // Windhose: Staubtrichter aus kreisenden Schwaden, oben breit, unten eng; Staubwalze am Boden, mitgerissene Brocken
+      const tw = game.twister, f = clamp(Math.min(tw.t / 1.4, (tw.dur - tw.t) / 1.6), 0, 1), x = this.X(tw.x), z = this.Z(tw.y), N = PHONE ? 24 : 40;
+      const dc = this._twC || (this._twC = new THREE.Color('#a29482')), dk = this._twD || (this._twD = new THREE.Color('#5e544a'));
+      for (let j = 0; j < 2; j++) for (let i = 0; i < N; i++) { const h = i / N, y = 0.06 + h * 3.8, r = 0.12 + h * h * 1.35, a = this.time * (8 - h * 3.6) + i * 0.7 + j * Math.PI, sw = Math.sin(this.time * 1.7 + h * 2.4) * h * 0.4;
+        this.addSmoke(x + Math.cos(a) * r + sw, y, z + Math.sin(a) * r, 0.5 + h * 1.25, (i + j) % 3 ? dc : dk, (0.78 - h * 0.3) * f); }
+      for (let i = 0; i < 14; i++) { const a = -this.time * 3 + i * 0.45, r = 0.45 + 0.3 * Math.sin(this.time * 2 + i); this.addSmoke(x + Math.cos(a) * r, 0.14, z + Math.sin(a) * r, 0.7, i % 2 ? dc : dk, 0.5 * f); }
+      for (let i = 0; i < 5; i++) { const h = ((this.time * 0.45 + i / 5) % 1), a = this.time * 6 + i * 1.3, r = 0.2 + h * 0.9; this.addGlow(x + Math.cos(a) * r, 0.2 + h * 2.6, z + Math.sin(a) * r, 0.07, 0.25, 0.22, 0.2, 0.9 * f); }
     }
     if (game && game.revives && game.revives.length) for (const r of game.revives) {   // Wiedergänger: die Leiche glimmt, kurz vor dem Aufstehen reißt der Boden grünlich auf
       const k = clamp(r.t / r.dur, 0, 1), x = this.X(r.x), z = this.Z(r.y), pu = 0.6 + 0.4 * Math.sin(this.time * (5 + 12 * k) + r.ph), wc = this._rvC || (this._rvC = new THREE.Color('#5ae0c0'));
@@ -23048,6 +23098,7 @@ const UI = {
     if (key === 'bloat') return { name: 'Glutbäuche', sub: 'Geplatzte Bestien', em: '💥', color: '#ff7a2a' };
     if (key === 'meteor') return { name: 'Glutregen', sub: 'Wellen-Ereignis', em: '☄️', color: '#ff8a3a' };
     if (key === 'ion') return { name: 'Ionensturm', sub: 'Wellen-Ereignis', em: '⛈️', color: '#9fc8ff' };
+    if (key === 'twister') return { name: 'Windhose', sub: 'Wellen-Ereignis', em: '🌪️', color: '#c8d2dc' };
     if (key === 'chain') return { name: 'Kettenreaktion', sub: 'Reliquie', em: '⛓️', color: '#ff9a3a' };
     if (key === 'weak') return { name: 'Schwachstellen', sub: 'Boss-Treffer', em: '🎯', color: '#ffd84a' };
     const S = SPC[key.slice(3)];
