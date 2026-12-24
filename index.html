@@ -7003,6 +7003,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 4, items: [
+    { v: 4, icon: '♨️', kind: 'Karten', name: 'Dampfventile', text: 'Auf den Raffinerie- und Gewölbekarten liegen Stahlgitter im Weg. Während der Wellen glühen sie auf und blasen heißen Dampf hoch: Bodenbestien darüber werden verbrüht und gebremst. Ein Sperrwall davor hält sie länger im Dampf.' },
     { v: 4, icon: '📷', kind: 'Neu', name: 'Fotomodus', text: 'Taste C oder „Fotomodus“ im Pausenmenü: Die Oberfläche verschwindet, die Kamera lässt sich neigen und nah heranzoomen, auf Wunsch in Zeitlupe. Filter wie Kino oder Schwarzweiß, das Foto landet über „Teilen“ in deinen Bildern.' },
     { v: 4, icon: '🌧', kind: 'Freies Spiel', name: 'Wetter wählen', text: 'Jede Karte (außer den Gewölben) gibt es im freien Spiel jetzt auch im Regen, im Schnee, im Sandsturm oder bei Nacht. Gleicher Weg, anderes Licht, und das Wetter wirkt wie gewohnt auf die Türme.' },
     { v: 4, icon: '🔋', kind: 'Technik', name: 'Läuft kühler', text: 'Höchstens 60 Bilder pro Sekunde, im Menü und in der Pause 30. Das schont Akku und hält iPhone, iPad und Mac kühler. In den Grafik-Einstellungen gibt es zusätzlich einen Sparmodus mit 30 Bildern.' },
@@ -7359,6 +7360,9 @@ const CONFIG = {
      erlegt Volt ihn: Kopfgeld × mul (mindestens min) und Erfahrung × xp; im Ziel kostet er lives Leben */
   duel: { hp: 0.6, sec: 8, resist: 0.9, every: 15, spd: 0.8, mul: 10, min: 120, xp: 6, lives: 3, size: 1.3 },
   goldCarrier: { from: 3, hp: 2.0, speed: 1.12, mul: 3, min: 10 },
+  /* Dampfventile (Raffinerie- und Gewölbekarten): Gitter im Weg blasen während der Wellen alle every s heißen Dampf hoch (vorher warn s Glut und Zischen).
+     Im Strahl (blast s, Radius radius Felder) nehmen Bodenbestien je tick s dmg + Welle × per Schaden (Bosse 40 %) und werden gebremst */
+  vents: { every: 10, warn: 1.3, blast: 1.6, tick: 0.25, dmg: 7, per: 3, slow: 0.5, radius: 0.72, scenes: ['raffinerie', 'gewoelbe'] },
   /* Elite-Bestien: ab Welle from bekommen pro Welle mit Wahrscheinlichkeit chance ein bis zwei normale Bestien eine Eigenschaft
      (leuchtende Aura in ihrer Farbe, dreifaches Kopfgeld). hp/spd = Faktor, armor = Panzerung extra, regen = Anteil LP pro Sekunde
      ohne Treffer, brood = Brütlinge beim Tod */
@@ -8757,6 +8761,18 @@ class GameMap {
         && !this.entries.some(e => Math.abs(e.x / T - 0.5 - c) + Math.abs(e.y / T - 0.5 - r) < 4) && !this.goals.some(g => Math.abs(g.x / T - 0.5 - c) + Math.abs(g.y / T - 0.5 - r) < 4)) cand.push([c, r, br()]);
       cand.sort((a, b) => a[2] - b[2]);
       for (const [c, r] of cand) { if (this.barrels.length >= 3) break; if (this.barrels.every(b => Math.max(Math.abs(b.c - c), Math.abs(b.r - r)) >= 5)) this.barrels.push({ c, r, x: (c + 0.5) * T, y: (r + 0.5) * T }); } }
+    // Dampfventile: auf geraden Wegstücken, weit weg von Toren, Kern und Weiche, untereinander mindestens 6 Felder Abstand
+    this.vents = [];
+    { const sc = typeof R3D !== 'undefined' && R3D.sceneOf ? R3D.sceneOf(def) : '';
+      if (CONFIG.vents.scenes.includes(sc)) {
+        const vr = seededRandom(hashStr(def.id) + 91), cand = [], isP = (c, r) => c >= 0 && c < COLS && r >= 0 && r < ROWS && this.cells[r][c] === 'path'; let nP = 0;
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { if (!isP(c, r)) continue; nP++;
+          const h = isP(c - 1, r) && isP(c + 1, r) && !isP(c, r - 1) && !isP(c, r + 1), v = isP(c, r - 1) && isP(c, r + 1) && !isP(c - 1, r) && !isP(c + 1, r);
+          if ((h || v) && !this.entries.some(e => Math.abs(e.x / T - 0.5 - c) + Math.abs(e.y / T - 0.5 - r) < 5) && !this.goals.some(g => Math.abs(g.x / T - 0.5 - c) + Math.abs(g.y / T - 0.5 - r) < 5)
+            && !(this.alt && Math.abs(this.alt.c - c) + Math.abs(this.alt.r - r) < 3)) cand.push([c, r, vr(), h]); }
+        cand.sort((a, b) => a[2] - b[2]);
+        for (const [c, r, , h] of cand) { if (this.vents.length >= (nP > 55 ? 3 : 2)) break; if (this.vents.every(b => Math.max(Math.abs(b.c - c), Math.abs(b.r - r)) >= 6)) this.vents.push({ c, r, x: (c + 0.5) * T, y: (r + 0.5) * T, h, ph: this.vents.length }); }
+      } }
     this.pickNodes(def); this.pickWrecks(def);
     const rnd = seededRandom(hashStr(def.id));
     this.decor = [];
@@ -8804,7 +8820,7 @@ class GameMap {
     for (const k of this.rocks) this.blocked[k.r * COLS + k.c] = 1;
     this.flowVersion = 0;
     this.dist = this.computeFlow();
-    this.barrels = []; this.pickNodes(def); this.wrecks = [];
+    this.barrels = []; this.vents = []; this.pickNodes(def); this.wrecks = [];
   }
   /** Kraftknoten: drei Baufelder (je eins Schaden, Reichweite, Feuerrate), weit auseinander, nicht auf Fässern; feste Karten: viel Weg im Umkreis von zwei Feldern, offene Karten: nahe der Luftlinie Tor–Kern */
   pickNodes(def) {
@@ -11085,6 +11101,7 @@ class Game {
       const na = this.curseN('air'); if (na) this.waveOpts = Object.assign({}, this.waveOpts || {}, { airMul: ((this.waveOpts || {}).airMul || 1) * 1.5 ** na });
     }
     this.barrels = !this.map.open && (levelIndex === null || levelIndex >= 2) ? (this.map.barrels || []).map(b => ({ ...b, ready: true, k: 1 })) : [];
+    this.vents = (this.map.vents || []).map(v => ({ ...v, st: 0, t: 0, tk: 0 }));
     this.nodes = levelIndex === null || levelIndex >= CONFIG.nodes.from ? (this.map.nodes || []) : [];
     this.wrecks = !this.map.open && (levelIndex === null || levelIndex >= CONFIG.wrecks.from) ? (this.map.wrecks || []).map(w => ({ ...w, gone: false, k: 0 })) : [];
     this.spCd = {}; this.nukes = []; this.strikes = []; this.traps = []; this.scorches = []; this.aimNuke = false; this.nukeTarget = null; this.hoverPt = null;   // aimNuke = Schlüssel der Spezialwaffe beim Zielen
@@ -11265,6 +11282,26 @@ class Game {
     if (P.some(p => p.hit && p.t > p.dur + 5)) this.pods = P.filter(p => !(p.hit && p.t > p.dur + 5));
   }
   /** Säureregen: jede Bestie verliert alle every Sekunden einen Punkt Panzerung (bis max), verätzte Bestien qualmen grünlich */
+  /** Dampfventile: Ruhe → Glut und Zischen (Warnung) → Dampfstrahl; nur während Wellen, versetzt zueinander */
+  updateVents(dt) {
+    if (!this.vents.length || this.state !== 'playing') return;
+    const V = CONFIG.vents, fight = this.activeWaves.length > 0 || this.enemies.length > 0;
+    for (const v of this.vents) {
+      v.t += dt;
+      if (v.st === 0) { if (!fight) v.t = Math.min(v.t, V.every - 1.5 - v.ph * 3.3); else if (v.t >= V.every) { v.st = 1; v.t = 0; } }
+      else if (v.st === 1) { if (v.t >= V.warn) { v.st = 2; v.t = 0; v.tk = 0; this.sfx('gas', v.x);
+        if (!this.demo && !this.selftest) Lexicon.hint('vent', '♨️', 'Dampfventile', 'Die Gitter im Weg blasen regelmäßig heißen Dampf hoch. Bodenbestien darüber werden verbrüht und gebremst. Ein Sperrwall oder Ölfleck kurz davor hält sie länger im Dampf.'); } }
+      else {
+        if ((v.tk -= dt) <= 0) {
+          v.tk += V.tick; const R = V.radius * T, dmg = V.dmg + this.waveNumber * V.per; this.dmgSrc = 'vent';
+          for (const e of this.enemies) if (e.alive && !e.flying && !(e.dug > 0) && dist2(e.x, e.y, v.x, v.y) < (R + e.radius * 0.5) ** 2) {
+            e.takeDamage(e.boss || e.chief ? dmg * 0.4 : dmg, false, null, this); if (e.alive) e.applySlow(V.slow, 0.45); }
+          this.dmgSrc = null;
+        }
+        if (v.t >= V.blast) { v.st = 0; v.t = 0; }
+      }
+    }
+  }
   updateAcid(dt) {
     const A = this.evNow && this.evNow.acid; if (!A || this.state !== 'playing') return;
     for (const e of this.enemies) { if (!e.alive || e.dug > 0) continue; e.acid = Math.min(A.max, (e.acid || 0) + dt / A.every);
@@ -12639,7 +12676,7 @@ class Game {
     if (this.zaps.length) this.zaps = this.zaps.filter(z => z.life > 0);
     this.particles.update(dt);
     this.updateDrops(dt); this.updateBeacon(dt); this.updateFlares(dt);
-    this.updateMeteors(dt); this.updateAcid(dt); this.updatePods(dt); this.updateIon(dt); this.updateTwister(dt); this.updateRevives(dt); this.goalTick();
+    this.updateMeteors(dt); this.updateAcid(dt); this.updateVents(dt); this.updatePods(dt); this.updateIon(dt); this.updateTwister(dt); this.updateRevives(dt); this.goalTick();
     { let WS = null; for (const e of this.enemies) if (e.elite === 'ward' && e.alive && !(e.dug > 0)) (WS || (WS = [])).push(e); this.wards = WS; }   // schirmende Elite-Bestien
     for (const tx of this.texts) { tx.life -= dt; tx.y -= 24 * dt; }
     this.texts = this.texts.filter(t => t.life > 0);
@@ -15932,6 +15969,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     const road = new THREE.Mesh(THREE.mergeGeometries(roadGeos), this.matRoad); road.receiveShadow = true; W3.add(road);
     W3.add(cb.build('curbs'));
     if (map.def.fest) this.buildFestLights(W3, cells, isPath, hw, hh, seededRandom(hashStr(map.def.id) + 1221));
+    if (map.vents && map.vents.length) this.buildVents(W3, map);
 
     // ---- Deko: Bäume, Felsen, Büsche, Solarfelder ----
     const trees = [], rocks = [], bushes = [], panels = [], tufts = [], traps = [], wrecks = [], boardProps = this._boardProps = [];
@@ -17618,6 +17656,34 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
   /* ===================== Kulissen: jede Karte bekommt ihre eigene Umgebung ===================== */
   /** Sonnenwende: Lichterketten liegen auf den Randsteinen entlang des ganzen Wegs – dunkles Kabel, warme Birnchen
       (Bernstein, Gold, Warmweiß, Glutrot), die einzeln langsam auf- und abglimmen (Phase je Birne im Shader) */
+  /** Dampfventile: eingelassenes Stahlgitter im Weg (Rahmen, Längsstäbe in Laufrichtung, Eckbolzen), darunter ein dunkler Schacht */
+  buildVents(W3, map) {
+    const M = this.M, b = this.builder(), box = this.g('ventBox', () => new THREE.BoxGeometry(1, 1, 1)), y0 = 0.02;
+    for (const v of map.vents) {
+      const x = this.X(v.x), z = this.Z(v.y), rot = v.h ? 0 : Math.PI / 2, P = (u, w) => v.h ? [x + u, z + w] : [x + w, z - u];
+      const add = (m, u, w, y, sx, sy, sz) => { const [px, pz] = P(u, w); b.add(m, box, px, y, pz, 0, rot, 0, sx, sy, sz); };
+      add(M.black, 0, 0, y0 - 0.006, 0.6, 0.012, 0.56);
+      for (const s of [-1, 1]) { add(M.rustDark, 0, s * 0.29, y0 + 0.008, 0.66, 0.026, 0.05); add(M.rustDark, s * 0.31, 0, y0 + 0.008, 0.05, 0.026, 0.62); }
+      for (let k = -2; k <= 2; k++) add(M.rustDark, 0, k * 0.095, y0 + 0.006, 0.58, 0.014, 0.026);
+      for (const [u, w] of [[-0.31, -0.29], [0.31, -0.29], [0.31, 0.29], [-0.31, 0.29]]) add(M.steel, u, w, y0 + 0.024, 0.03, 0.012, 0.03);
+    }
+    const g = b.build('vents'); g.traverse(o => { if (o.isMesh) o.castShadow = false; }); W3.add(g);
+  },
+  /** Dampfventile je Bild: Glut unter dem Gitter, Warnung mit zischenden Fahnen, Dampfstrahl als steigende, breiter werdende Schwaden */
+  syncVents(game) {
+    const V = CONFIG.vents, C = this._ventC || (this._ventC = [new THREE.Color('#dfe3e6'), new THREE.Color('#a9b0b5')]);
+    game.vents.forEach((v, i) => {
+      const x = this.X(v.x), z = this.Z(v.y), t = this.time;
+      let glow = 0.3 + 0.08 * Math.sin(t * 2.3 + i * 1.7);   // Glut im Schacht
+      if (v.st === 1) { const k = clamp(v.t / V.warn, 0, 1); glow = 0.3 + 0.7 * k * (0.75 + 0.25 * Math.sin(t * 19));
+        for (let j = 0; j < 5; j++) { const h = (t * 0.9 + j / 5) % 1, a = j * 1.9 + i; this.addSmoke(x + Math.cos(a) * 0.18, 0.06 + h * 0.5, z + Math.sin(a) * 0.18, 0.18 + h * 0.35, C[0], (1 - h) * 0.35 * k); } }
+      else if (v.st === 2) { const f = Math.min(1, v.t / 0.12) * clamp((V.blast - v.t) / 0.5, 0, 1); glow = 0.9;
+        for (let j = 0; j < 16; j++) { const h = (t * 1.5 + j / 16) % 1, a = j * 2.39 + t * 0.7, r = h * 0.4;
+          this.addSmoke(x + Math.cos(a) * r, 0.08 + h * 2.9, z + Math.sin(a) * r, 0.3 + h * 1.5, C[j % 3 ? 0 : 1], (1 - h) * 0.72 * f); }
+        for (let j = 0; j < 6; j++) { const a = j * 1.05 + t * 2, r = 0.3 + 0.12 * Math.sin(t * 7 + j); this.addSmoke(x + Math.cos(a) * r, 0.1, z + Math.sin(a) * r, 0.45, C[1], 0.3 * f); } }
+      this.addGlow(x, 0.035, z, 0.5 + glow * 0.3, 1, 0.38, 0.1, glow * 0.62);
+    });
+  },
   buildFestLights(W3, cells, isPath, hw, hh, rnd) {
     const P = [], wb = this.builder(), wire = this.M.festWire || (this.M.festWire = this.std('#141210', 0.3, 0.6));
     for (const [c, r] of cells) for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -21748,6 +21814,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       }
     }
     if (game) { this.syncDrops(game, dt); this.syncBeacon(game, dt); this.syncFlares(game, dt); }
+    if (game && game.vents && game.vents.length) this.syncVents(game);
     if (game && game.meteors && game.meteors.length) {   // Glutregen: glühender Brocken mit Feuerschweif von schräg oben, darunter ein wachsender roter Warnkreis
       const smk = this._metSmk || (this._metSmk = new THREE.Color('#2a2420'));
       for (const m of game.meteors) {
@@ -22820,6 +22887,7 @@ const UI = {
     sec('Flüche der Tiefe', 'Endlos-Modus: alle 10 Wellen ein Fluch mehr, jeder bringt +20 % Punkte', CONFIG.curses.list.map(c => ({ ok: s.includes('curse:' + c.id), ic: c.icon, name: c.name, txt: c.desc })));
     sec('Schlachtfeld', 'Was es auf den Karten gibt', [
       ['🛢', 'Sprengfässer', 'Ab Level 3: rote Fässer am Weg. Antippen, wenn Bestien daneben laufen: großer Feuerball. Jede Welle neu aufgefüllt.'],
+      ['♨', 'Dampfventile', 'Auf Raffinerie- und Gewölbekarten: Gitter im Weg blasen während der Wellen alle paar Sekunden heißen Dampf hoch. Bodenbestien darüber werden verbrüht und gebremst.'],
       ['◆', 'Kraftknoten', 'Ab Level 5: leuchtende Sechseck-Platten. Der Turm darauf bekommt +25 % Schaden (rot), +20 % Reichweite (blau) oder +20 % Feuerrate (gelb).'],
       ['⚙', 'Kriegswracks', 'Ab Level 7: verkohlte Fahrzeuge blockieren gute Bauplätze. Zweimal antippen räumt sie gegen Geld; darunter liegt Schrott, Energie, Munition oder ein Notvorrat.'],
       ['📦', 'Versorgungsabwurf', 'Ab Welle 3 schlägt manchmal eine Kapsel neben dem Weg ein. Antippen, bevor sie sich selbst sprengt: Geld, geladene Spezialwaffen oder Leben.'],
@@ -23403,6 +23471,7 @@ const UI = {
       return { name: CONFIG.hero.name, sub: 'Held · Stufe ' + (g.hero ? g.hero.level : 1), img: this._sIcons.hero, em: CONFIG.hero.icon, color: CONFIG.hero.color };
     }
     if (key === 'barrel') return { name: 'Sprengfässer', sub: 'Am Weg', em: '🛢️', color: '#ff6a3a' };
+    if (key === 'vent') return { name: 'Dampfventile', sub: 'Im Weg', em: '♨️', color: '#d8dde0' };
     if (key === 'bloat') return { name: 'Glutbäuche', sub: 'Geplatzte Bestien', em: '💥', color: '#ff7a2a' };
     if (key === 'meteor') return { name: 'Glutregen', sub: 'Wellen-Ereignis', em: '☄️', color: '#ff8a3a' };
     if (key === 'ion') return { name: 'Ionensturm', sub: 'Wellen-Ereignis', em: '⛈️', color: '#9fc8ff' };
