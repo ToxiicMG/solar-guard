@@ -7003,6 +7003,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 4, items: [
+    { v: 4, icon: '💥', kind: 'Karten', name: 'Feuerunterstützung', text: 'Auf den Bastion-Karten (ab Level 4) schießt die Artillerie der Wacht während der Wellen ab und zu auf dichte Rudel. Ein goldener Kreis zeigt, wo die Granate einschlägt.' },
     { v: 4, icon: '♨️', kind: 'Karten', name: 'Dampfventile', text: 'Auf den Raffinerie- und Gewölbekarten liegen Stahlgitter im Weg. Während der Wellen glühen sie auf und blasen heißen Dampf hoch: Bodenbestien darüber werden verbrüht und gebremst. Ein Sperrwall davor hält sie länger im Dampf.' },
     { v: 4, icon: '📷', kind: 'Neu', name: 'Fotomodus', text: 'Taste C oder „Fotomodus“ im Pausenmenü: Die Oberfläche verschwindet, die Kamera lässt sich neigen und nah heranzoomen, auf Wunsch in Zeitlupe. Filter wie Kino oder Schwarzweiß, das Foto landet über „Teilen“ in deinen Bildern.' },
     { v: 4, icon: '🌧', kind: 'Freies Spiel', name: 'Wetter wählen', text: 'Jede Karte (außer den Gewölben) gibt es im freien Spiel jetzt auch im Regen, im Schnee, im Sandsturm oder bei Nacht. Gleicher Weg, anderes Licht, und das Wetter wirkt wie gewohnt auf die Türme.' },
@@ -7363,6 +7364,9 @@ const CONFIG = {
   /* Dampfventile (Raffinerie- und Gewölbekarten): Gitter im Weg blasen während der Wellen alle every s heißen Dampf hoch (vorher warn s Glut und Zischen).
      Im Strahl (blast s, Radius radius Felder) nehmen Bodenbestien je tick s dmg + Welle × per Schaden (Bosse 40 %) und werden gebremst */
   vents: { every: 10, warn: 1.3, blast: 1.6, tick: 0.25, dmg: 7, per: 3, slow: 0.5, radius: 0.72, scenes: ['raffinerie', 'gewoelbe'] },
+  /* Feuerunterstützung (Bastion-Karten, Kampagne ab Level from): die Artillerie der Wacht schießt während der Wellen etwa alle every s auf das dichteste
+     Rudel (mindestens min Bodenbestien im Umkreis von radius Feldern). Einschlag nach dur s, Schaden dmg + Welle × per im Umkreis blast Felder */
+  support: { from: 4, every: 14, min: 3, radius: 1.2, dur: 1.4, dmg: 25, per: 10, blast: 1.1 },
   /* Elite-Bestien: ab Welle from bekommen pro Welle mit Wahrscheinlichkeit chance ein bis zwei normale Bestien eine Eigenschaft
      (leuchtende Aura in ihrer Farbe, dreifaches Kopfgeld). hp/spd = Faktor, armor = Panzerung extra, regen = Anteil LP pro Sekunde
      ohne Treffer, brood = Brütlinge beim Tod */
@@ -8641,6 +8645,7 @@ const SFX = {
         case 'drones': if (this.gate(name, 800)) { this.tone('sawtooth', 190, 250, 1.4, 0.018); this.tone('sine', 380, 520, 1.4, 0.03); this.burst(1.4, 0.035, 2600, 900, 'bandpass'); } break;
         case 'droneshot': if (this.gate(name, 75)) { this.tone('square', 900, 380, 0.04, 0.018); this.burst(0.04, 0.035, 5000, 1500, 'highpass'); } break;
         case 'napalm': if (this.gate(name, 600)) { this.burst(1.0, 0.15, 300, 2600, 'bandpass'); this.tone('sine', 80, 38, 1.0, 0.12); this.burst(2.0, 0.05, 1800, 800, 'lowpass', 0.4); } break;
+        case 'shell': if (this.gate(name, 600)) { this.tone('sine', 1650, 520, 1.3, 0.022); this.tone('sine', 1610, 505, 1.3, 0.014); } break;   // Pfeifen der anfliegenden Granate
         case 'meteor': if (this.gate(name, 400)) { this.burst(1.15, 0.13, 3200, 260, 'bandpass'); this.tone('sine', 140, 46, 1.2, 0.05); } break;   // heranrauschender Brocken
         case 'stasis': if (this.gate(name, 800)) { this.tone('sine', 1320, 660, 0.7, 0.045); this.tone('triangle', 1980, 990, 0.8, 0.025, 0.06); this.tone('sine', 220, 110, 0.9, 0.06); this.burst(0.6, 0.05, 7000, 1500, 'highpass'); } break;   // Zeitbann: gläsernes Abwärtsflirren
         case 'dig': if (this.gate(name, 250)) { this.tone('sine', 110, 38, 0.32, 0.13); this.burst(0.35, 0.15, 700, 90, 'lowpass'); } break;   // Erde bricht auf
@@ -11102,6 +11107,8 @@ class Game {
     }
     this.barrels = !this.map.open && (levelIndex === null || levelIndex >= 2) ? (this.map.barrels || []).map(b => ({ ...b, ready: true, k: 1 })) : [];
     this.vents = (this.map.vents || []).map(v => ({ ...v, st: 0, t: 0, tk: 0 }));
+    this.support = !this.map.open && (levelIndex === null || levelIndex >= CONFIG.support.from - 1) && typeof R3D !== 'undefined' && R3D.sceneOf && R3D.sceneOf(this.mapDef) === 'bastion';
+    this.supT = CONFIG.support.every * 0.5;
     this.nodes = levelIndex === null || levelIndex >= CONFIG.nodes.from ? (this.map.nodes || []) : [];
     this.wrecks = !this.map.open && (levelIndex === null || levelIndex >= CONFIG.wrecks.from) ? (this.map.wrecks || []).map(w => ({ ...w, gone: false, k: 0 })) : [];
     this.spCd = {}; this.nukes = []; this.strikes = []; this.traps = []; this.scorches = []; this.aimNuke = false; this.nukeTarget = null; this.hoverPt = null;   // aimNuke = Schlüssel der Spezialwaffe beim Zielen
@@ -11282,6 +11289,20 @@ class Game {
     if (P.some(p => p.hit && p.t > p.dur + 5)) this.pods = P.filter(p => !(p.hit && p.t > p.dur + 5));
   }
   /** Säureregen: jede Bestie verliert alle every Sekunden einen Punkt Panzerung (bis max), verätzte Bestien qualmen grünlich */
+  /** Feuerunterstützung: Granate auf das dichteste Rudel, mit Vorhalt; Einschlag wird in updateMeteors abgewickelt (kind 'shell') */
+  updateSupport(dt) {
+    if (!this.support || this.state !== 'playing' || this.demo || !(this.activeWaves.length > 0 || this.enemies.length > 0)) return;
+    if ((this.supT -= dt) > 0) return;
+    const S = CONFIG.support, R2 = (S.radius * T) ** 2, en = this.enemies.filter(e => e.alive && !e.flying && !(e.dug > 0) && !e.champ);
+    let best = null, bn = 0;
+    for (const e of en) { let n = 0; for (const f of en) if (dist2(e.x, e.y, f.x, f.y) < R2) n++; if (n > bn) { bn = n; best = e; } }
+    if (!best || bn < S.min) { this.supT = 1.5; return; }   // kein Rudel beisammen: gleich nochmal schauen
+    this.supT = S.every * (0.85 + Math.random() * 0.3);
+    const v = best.speed * S.dur * 0.75;   // speed ist schon in px/s
+    this.meteors.push({ x: clamp(best.x + Math.cos(best.angle || 0) * v, T * 0.5, W - T * 0.5), y: clamp(best.y + Math.sin(best.angle || 0) * v, T * 0.5, H - T * 0.5), t: 0, dur: S.dur, ph: Math.random() * TAU, kind: 'shell' });
+    this.sfx('shell');
+    if (!this.selftest) Lexicon.hint('support', '💥', 'Feuerunterstützung', 'Auf den Bastion-Karten schießt die Artillerie der Wacht während der Wellen ab und zu auf dichte Rudel. Ein goldener Kreis zeigt, wo die Granate einschlägt.');
+  }
   /** Dampfventile: Ruhe → Glut und Zischen (Warnung) → Dampfstrahl; nur während Wellen, versetzt zueinander */
   updateVents(dt) {
     if (!this.vents.length || this.state !== 'playing') return;
@@ -11289,7 +11310,8 @@ class Game {
     for (const v of this.vents) {
       v.t += dt;
       if (v.st === 0) { if (!fight) v.t = Math.min(v.t, V.every - 1.5 - v.ph * 3.3); else if (v.t >= V.every) { v.st = 1; v.t = 0; } }
-      else if (v.st === 1) { if (v.t >= V.warn) { v.st = 2; v.t = 0; v.tk = 0; this.sfx('gas', v.x);
+      else if (v.st === 1) { if (v.t >= V.warn) { v.st = 2; v.t = 0; v.tk = 0;
+        if (this.enemies.some(e => e.alive && !e.flying && dist2(e.x, e.y, v.x, v.y) < (T * 2.5) ** 2)) this.sfx('gas', v.x);   // Zischen nur, wenn Bestien in der Nähe sind (sonst nervt es)
         if (!this.demo && !this.selftest) Lexicon.hint('vent', '♨️', 'Dampfventile', 'Die Gitter im Weg blasen regelmäßig heißen Dampf hoch. Bodenbestien darüber werden verbrüht und gebremst. Ein Sperrwall oder Ölfleck kurz davor hält sie länger im Dampf.'); } }
       else {
         if ((v.tk -= dt) <= 0) {
@@ -11315,12 +11337,18 @@ class Game {
       const en = this.enemies.filter(e => e.alive && !e.flying && !(e.dug > 0)), tw = this.towers.filter(t => t.type !== 'wall');
       let x, y;
       if (tw.length && (Math.random() < 0.28 || !en.length)) { const t = tw[Math.floor(Math.random() * tw.length)]; x = t.x + (Math.random() - 0.5) * T * 0.6; y = t.y + (Math.random() - 0.5) * T * 0.6; }
-      else if (en.length) { const e = en[Math.floor(Math.random() * en.length)], v = e.speed * T * 0.9; x = e.x + Math.cos(e.angle || 0) * v; y = e.y + Math.sin(e.angle || 0) * v; }
+      else if (en.length) { const e = en[Math.floor(Math.random() * en.length)], v = e.speed * 0.9; x = e.x + Math.cos(e.angle || 0) * v;   /* speed ist px/s (früher × T: Brocken flogen weit vorbei an den Rand) */ y = e.y + Math.sin(e.angle || 0) * v; }
       if (x !== undefined) { M.push({ x: clamp(x, T * 0.5, W - T * 0.5), y: clamp(y, T * 0.5, H - T * 0.5), t: 0, dur: 1.25, ph: Math.random() * TAU }); this.sfx('meteor', x); }
     }
     for (const m of M) {
       m.t += dt; if (m.t < m.dur || m.hit) continue;
-      m.hit = true; const R = T * 1.25, dmg = 40 + this.waveNumber * 20;
+      m.hit = true;
+      if (m.kind === 'shell') {   // Granate der eigenen Artillerie: trifft nur Bestien
+        const S = CONFIG.support, R = T * S.blast, dmg = S.dmg + this.waveNumber * S.per; this.dmgSrc = 'shell';
+        for (const e of this.enemies) if (e.alive && !e.flying && !(e.dug > 0) && dist2(e.x, e.y, m.x, m.y) < (R + e.radius * 0.5) ** 2) e.takeDamage(e.boss || e.chief ? dmg * 0.5 : dmg, false, null, this);
+        this.dmgSrc = null; this.explosion(m.x, m.y, R, false); this.addScorch(m.x, m.y, R * 0.5, 0.65, 35); this.shakeIt(2.5); continue;
+      }
+      const R = T * 1.25, dmg = 40 + this.waveNumber * 20;
       this.dmgSrc = 'meteor';
       for (const e of this.enemies) if (e.alive && !e.flying && dist2(e.x, e.y, m.x, m.y) < R * R) { e.takeDamage(dmg, false, null, this); if (e.alive) { e.burn = Math.max(e.burn || 0, dmg * 0.1); e.burnT = Math.max(e.burnT || 0, 2.5); } }
       this.dmgSrc = null;
@@ -11372,7 +11400,7 @@ class Game {
       const en = this.enemies.filter(e => e.alive && !(e.dug > 0)), tw = this.towers.filter(t => t.cfg.kind !== 'wall' && t.cfg.kind !== 'buff' && !(t.upT > 0)), ts = tw.filter(t => t.type === 'tesla');
       let b = null;
       if (tw.length && (Math.random() < (ts.length ? I.teslaTower : I.tower) || !en.length)) { const L = ts.length && Math.random() < 0.75 ? ts : tw, t = L[Math.floor(Math.random() * L.length)]; b = { x: t.x, y: t.y, tw: t }; }
-      else if (en.length) { const e = en[Math.floor(Math.random() * en.length)], v = e.speed * T * 0.75; b = { x: e.x + Math.cos(e.angle || 0) * v, y: e.y + Math.sin(e.angle || 0) * v }; }
+      else if (en.length) { const e = en[Math.floor(Math.random() * en.length)], v = e.speed * 0.75; b = { x: e.x + Math.cos(e.angle || 0) * v, y: e.y + Math.sin(e.angle || 0) * v }; }
       if (b) { if (!b.tw) { b.x = clamp(b.x, T * 0.5, W - T * 0.5); b.y = clamp(b.y, T * 0.5, H - T * 0.5); } Object.assign(b, { t: 0, dur: I.warn, seed: Math.random() * 1000, hit: false }); B.push(b); }
     }
     for (const b of B) {
@@ -12676,7 +12704,7 @@ class Game {
     if (this.zaps.length) this.zaps = this.zaps.filter(z => z.life > 0);
     this.particles.update(dt);
     this.updateDrops(dt); this.updateBeacon(dt); this.updateFlares(dt);
-    this.updateMeteors(dt); this.updateAcid(dt); this.updateVents(dt); this.updatePods(dt); this.updateIon(dt); this.updateTwister(dt); this.updateRevives(dt); this.goalTick();
+    this.updateMeteors(dt); this.updateAcid(dt); this.updateVents(dt); this.updateSupport(dt); this.updatePods(dt); this.updateIon(dt); this.updateTwister(dt); this.updateRevives(dt); this.goalTick();
     { let WS = null; for (const e of this.enemies) if (e.elite === 'ward' && e.alive && !(e.dug > 0)) (WS || (WS = [])).push(e); this.wards = WS; }   // schirmende Elite-Bestien
     for (const tx of this.texts) { tx.life -= dt; tx.y -= 24 * dt; }
     this.texts = this.texts.filter(t => t.life > 0);
@@ -21818,6 +21846,13 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     if (game && game.meteors && game.meteors.length) {   // Glutregen: glühender Brocken mit Feuerschweif von schräg oben, darunter ein wachsender roter Warnkreis
       const smk = this._metSmk || (this._metSmk = new THREE.Color('#2a2420'));
       for (const m of game.meteors) {
+        if (m.kind === 'shell') {   // Granate: steil von hinten links, dünne Rauchspur, goldener Zielkreis am Boden
+          const k = clamp(m.t / m.dur, 0, 1), x = this.X(m.x), z = this.Z(m.y), P = q => { const f = 1 - q; return [x - f * 2.4, 0.15 + 15 * f, z - f * 5]; }, [sx, sy, sz] = P(k);
+          this.addGlow(x, 0.05, z, 0.45 + 1.2 * k, 1, 0.74, 0.28, 0.08 + 0.3 * k * (0.7 + 0.3 * Math.sin(this.time * 14)));
+          this.addSmoke(sx, sy, sz, 0.16, smk, 0.95); this.addGlow(sx, sy, sz, 0.2, 1, 0.55, 0.25, 0.55);
+          for (let i = 1; i < 9; i++) { const q = Math.max(0, k - i * 0.022), [px, py, pz] = P(q); this.addSmoke(px, py, pz, 0.14 + i * 0.05, this._shTr || (this._shTr = new THREE.Color('#8a8580')), 0.45 * (1 - i / 9)); }
+          continue;
+        }
         const k = clamp(m.t / m.dur, 0, 1), f = 1 - k, x = this.X(m.x), z = this.Z(m.y), h = 14 * f, dx = f * 6, dz = -f * 3.2;
         this.addGlow(x, 0.05, z, 0.6 + 1.9 * k, 1, 0.22, 0.08, 0.15 + 0.45 * k * (0.75 + 0.25 * Math.sin(this.time * 18)));
         this.addGlow(x + dx, h + 0.2, z + dz, 0.55, 1, 0.92, 0.7, 1.4); this.addGlow(x + dx, h + 0.2, z + dz, 1.3, 1, 0.45, 0.12, 0.8);
@@ -22887,6 +22922,7 @@ const UI = {
     sec('Flüche der Tiefe', 'Endlos-Modus: alle 10 Wellen ein Fluch mehr, jeder bringt +20 % Punkte', CONFIG.curses.list.map(c => ({ ok: s.includes('curse:' + c.id), ic: c.icon, name: c.name, txt: c.desc })));
     sec('Schlachtfeld', 'Was es auf den Karten gibt', [
       ['🛢', 'Sprengfässer', 'Ab Level 3: rote Fässer am Weg. Antippen, wenn Bestien daneben laufen: großer Feuerball. Jede Welle neu aufgefüllt.'],
+      ['💥', 'Feuerunterstützung', 'Auf den Bastion-Karten (ab Level 4): Die Artillerie der Wacht schießt während der Wellen ab und zu auf dichte Rudel. Ein goldener Kreis zeigt den Einschlag.'],
       ['♨', 'Dampfventile', 'Auf Raffinerie- und Gewölbekarten: Gitter im Weg blasen während der Wellen alle paar Sekunden heißen Dampf hoch. Bodenbestien darüber werden verbrüht und gebremst.'],
       ['◆', 'Kraftknoten', 'Ab Level 5: leuchtende Sechseck-Platten. Der Turm darauf bekommt +25 % Schaden (rot), +20 % Reichweite (blau) oder +20 % Feuerrate (gelb).'],
       ['⚙', 'Kriegswracks', 'Ab Level 7: verkohlte Fahrzeuge blockieren gute Bauplätze. Zweimal antippen räumt sie gegen Geld; darunter liegt Schrott, Energie, Munition oder ein Notvorrat.'],
@@ -23472,6 +23508,7 @@ const UI = {
     }
     if (key === 'barrel') return { name: 'Sprengfässer', sub: 'Am Weg', em: '🛢️', color: '#ff6a3a' };
     if (key === 'vent') return { name: 'Dampfventile', sub: 'Im Weg', em: '♨️', color: '#d8dde0' };
+    if (key === 'shell') return { name: 'Artillerie', sub: 'Feuerunterstützung', em: '💥', color: '#ffc36a' };
     if (key === 'bloat') return { name: 'Glutbäuche', sub: 'Geplatzte Bestien', em: '💥', color: '#ff7a2a' };
     if (key === 'meteor') return { name: 'Glutregen', sub: 'Wellen-Ereignis', em: '☄️', color: '#ff8a3a' };
     if (key === 'ion') return { name: 'Ionensturm', sub: 'Wellen-Ereignis', em: '⛈️', color: '#9fc8ff' };
