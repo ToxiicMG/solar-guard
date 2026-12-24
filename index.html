@@ -7009,6 +7009,7 @@ const CONFIG = {
     { v: 5, icon: '🪨', kind: 'Karten', name: 'Steinschlag', text: 'In den Schluchten lösen sich während der Wellen Brocken vom Hang und poltern auf Bestien nahe der Wand, in den offenen Gewölben bröckelt die Decke. Das Geröll bremst danach ein paar Sekunden.' },
     { v: 5, icon: '💥', kind: 'Karten', name: 'Feuerunterstützung', text: 'Auf den Bastion-Karten (ab Level 5) schießen die Geschütze im Lager hinter der Mauer während der Wellen ab und zu auf dichte Rudel. Ein goldener Kreis zeigt, wo die Granate einschlägt.' },
     { v: 5, icon: '♨️', kind: 'Karten', name: 'Dampfventile', text: 'Auf den Raffinerie- und Gewölbekarten liegen Stahlgitter im Weg. Während der Wellen glühen sie auf und blasen heißen Dampf hoch: Bodenbestien darüber werden verbrüht und gebremst. Ein Sperrwall davor hält sie länger im Dampf.' },
+    { v: 5, icon: '🔬', kind: 'Forschung', name: 'Gelände & Lager', text: 'Neuer Forschungszweig: Feuerleitstelle (Feuerunterstützung öfter), Sprengmeister (+35 % Schaden für Granaten, Steinschlag, Einsturz und Dampf), Doppelsalve und Stoßdämpfer (Erdbeben legen deine Türme nicht mehr lahm).' },
     { v: 5, icon: '🗺', kind: 'Karte', name: 'Dünenmeer neu', text: 'Level 15 hat einen neuen Weg: lange Dünengassen statt der engen Zacken, die fast wie Sägezahn aussahen. Ab Welle 9 bricht eine zweite Rotte aus einem Sandloch zwischen den Gassen.' },
     { v: 5, icon: '📷', kind: 'Neu', name: 'Fotomodus', text: 'Taste C oder „Fotomodus“ im Pausenmenü: Die Oberfläche verschwindet, die Kamera lässt sich neigen und nah heranzoomen, auf Wunsch in Zeitlupe. Filter wie Kino oder Schwarzweiß, das Foto landet über „Teilen“ in deinen Bildern.' },
     { v: 5, icon: '🌧', kind: 'Freies Spiel', name: 'Wetter wählen', text: 'Jede Karte (außer den Gewölben) gibt es im freien Spiel jetzt auch im Regen, im Schnee, im Sandsturm oder bei Nacht. Gleicher Weg, anderes Licht, und das Wetter wirkt wie gewohnt auf die Türme.' },
@@ -7243,6 +7244,11 @@ const CONFIG = {
     { id: 'pd3', group: 'build', name: 'Feuerleitstand',  desc: 'Türme auf Podium: +12 % Schaden',    cost: 4, req: 'pd2', eff: { podDmg: 0.12 } },
     { id: 'ta1', group: 'tactic', name: 'Bossjäger',      desc: '+10 % Schaden gegen Bosse und Anführer', cost: 3, eff: { bossDmg: 0.1 } },
     { id: 'ta2', group: 'tactic', name: 'Großwildjagd',   desc: 'Nochmal +10 % gegen Bosse und Anführer', cost: 5, req: 'ta1', eff: { bossDmg: 0.1 } },
+    // Gelände & Lager: macht die Kartengefahren (Feuerunterstützung, Steinschlag, Steinbögen, Dampfventile) zu Verbündeten
+    { id: 'gl1', group: 'terrain', name: 'Feuerleitstelle', desc: 'Feuerunterstützung schießt 25 % öfter', cost: 2, eff: { supportRate: 0.25 } },
+    { id: 'gl2', group: 'terrain', name: 'Sprengmeister',   desc: 'Granaten, Steinschlag, Einsturz und Dampf: +35 % Schaden', cost: 3, eff: { hazDmg: 0.35 } },
+    { id: 'gl3', group: 'terrain', name: 'Doppelsalve',     desc: 'Feuerunterstützung: jede zweite Salve zwei Granaten', cost: 4, req: 'gl1', eff: { supportTwin: 1 } },
+    { id: 'gl4', group: 'terrain', name: 'Stoßdämpfer',     desc: 'Erdbeben legen deine Türme nicht mehr lahm', cost: 3, req: 'gl2', eff: { quakeProof: 1 } },
     { id: 'ta3', group: 'tactic', name: 'Kampferfahrung', desc: 'Veteranen-Ränge geben +5 % statt +3 % Schaden', cost: 3, eff: { vetDmg: 0.02 } },
     { id: 'tr1', group: 'trap', name: 'Sprengladung',     desc: 'Mine: +30 % Schaden, +10 % Radius',  cost: 2, eff: { special: 'mine', mul: { damage: 0.3, radius: 0.1 } } },
     { id: 'tr2', group: 'trap', name: 'Minenlager',       desc: 'Mine: 3 mehr gleichzeitig legbar',   cost: 3, req: 'tr1', eff: { special: 'mine', add: { max: 3 } } },
@@ -9429,6 +9435,7 @@ class Enemy {
     if (this.cfg.stealth || this.cloaked) this.revealT = Math.max(this.revealT || 0, 1.2);   // getroffen = aufgedeckt
     this.regT = 0;
     if (MODS.bossDmg && source && (this.boss || this.chief)) amount *= 1 + MODS.bossDmg;   // Forschung „Bossjäger“
+    if (MODS.hazDmg && game && (game.dmgSrc === 'shell' || game.dmgSrc === 'rock' || game.dmgSrc === 'arch' || game.dmgSrc === 'vent')) amount *= 1 + MODS.hazDmg;   // Forschung „Sprengmeister“
     if (this.lit && source) amount *= CONFIG.eclipse.dmg;   // im Licht einer Leuchtfackel
     if (this.champ && (!source || source !== game.hero)) amount *= 1 - CONFIG.duel.resist;   // Zweikampf: nur Volt trifft voll
     if (game.relCrit && source instanceof Tower && Math.random() < 0.1) {   // Reliquie „Todesmarke“: kritischer Treffer
@@ -10794,7 +10801,7 @@ const Meta = {
     for (const id of this.load().research) {
       const r = CONFIG.research.find(x => x.id === id); if (!r) continue;
       const e = r.eff;
-      for (const k of ['money', 'reward', 'sell', 'early', 'lives', 'upTime', 'specCost', 'heroLv', 'heroXp', 'heroDmg', 'heroCd', 'podCost', 'podRange', 'podDmg', 'bossDmg', 'vetDmg']) if (e[k]) m[k] = (m[k] || 0) + e[k];
+      for (const k of ['money', 'reward', 'sell', 'early', 'lives', 'upTime', 'specCost', 'heroLv', 'heroXp', 'heroDmg', 'heroCd', 'podCost', 'podRange', 'podDmg', 'bossDmg', 'vetDmg', 'supportRate', 'hazDmg', 'supportTwin', 'quakeProof']) if (e[k]) m[k] = (m[k] || 0) + e[k];
       if (e.special) for (const sk of e.special === '*' ? Object.keys(CONFIG.specials).filter(k => !CONFIG.specials[k].trap) : [e.special]) {
         const t = m.specials[sk] || (m.specials[sk] = { mul: {}, add: {} });
         for (const k in e.mul || {}) t.mul[k] = (t.mul[k] || 0) + e.mul[k];
@@ -11345,9 +11352,12 @@ class Game {
     let best = null, bn = 0;
     for (const e of en) { let n = 0; for (const f of en) if (dist2(e.x, e.y, f.x, f.y) < R2) n++; if (n > bn) { bn = n; best = e; } }
     if (!best || bn < S.min) { this.supT = 1.5; return; }   // kein Rudel beisammen: gleich nochmal schauen
-    this.supT = S.every * (0.85 + Math.random() * 0.3);
+    this.supT = S.every * (0.85 + Math.random() * 0.3) / (1 + (MODS.supportRate || 0));
     const a = this.aheadOf(best, best.speed * S.dur * 0.75);   // speed ist schon in px/s; Vorhalt folgt den Kurven des Wegs
     this.meteors.push({ x: clamp(a.x, T * 0.5, W - T * 0.5), y: clamp(a.y, T * 0.5, H - T * 0.5), t: 0, dur: S.dur, ph: Math.random() * TAU, kind: 'shell' });
+    // Forschung „Doppelsalve“: jede zweite Salve eine zweite Granate, etwas später und ein Stück weiter vorn (aus einem anderen Rohr)
+    if (MODS.supportTwin && (this.supN = (this.supN || 0) + 1) % 2 === 0) { const a2 = this.aheadOf(best, best.speed * S.dur * 1.05 + T * 0.6);
+      this.meteors.push({ x: clamp(a2.x, T * 0.5, W - T * 0.5), y: clamp(a2.y, T * 0.5, H - T * 0.5), t: -0.25, dur: S.dur, ph: Math.random() * TAU, kind: 'shell' }); }
     this.sfx('shell');
     if (!this.selftest) Lexicon.hint('support', '💥', 'Feuerunterstützung', 'Auf den Bastion-Karten schießt die Artillerie der Wacht während der Wellen ab und zu auf dichte Rudel. Ein goldener Kreis zeigt, wo die Granate einschlägt.');
   }
@@ -11398,7 +11408,7 @@ class Game {
     const en = this.enemies.filter(e => e.alive && !e.flying && !(e.dug > 0)), R2 = (T * Q.radius) ** 2, dmg = Q.dmg + this.waveNumber * Q.per;
     this.shakeIt(7); this.sfx('rockfall'); this.sfx('rockhit');
     for (const e of en) e.stunT = Math.max(e.stunT || 0, e.boss || e.chief ? 0.12 : Q.stun);
-    for (const t of this.towers) if (t.type !== 'wall') t.shookT = Math.max(t.shookT || 0, Q.jam);
+    if (!MODS.quakeProof) for (const t of this.towers) if (t.type !== 'wall') t.shookT = Math.max(t.shookT || 0, Q.jam);   // Forschung „Stoßdämpfer“: Türme schießen weiter
     for (let i = 0; i < Q.n && en.length; i++) {
       const c = en[Math.floor(Math.random() * en.length)]; let kills = 0; this.dmgSrc = 'quake';
       for (const e of this.enemies) if (e.alive && !e.flying && !(e.dug > 0) && dist2(e.x, e.y, c.x, c.y) < R2) { e.takeDamage(e.boss || e.chief ? dmg * 0.4 : dmg, false, null, this); if (!e.alive) kills++; }
@@ -22070,6 +22080,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       const smk = this._metSmk || (this._metSmk = new THREE.Color('#2a2420'));
       for (const m of game.meteors) {
         if (m.kind === 'shell') {   // Granate: Abschuss hinter der Mauer (Mündungsblitz, Rauch), hoher Bogen, dünne Rauchspur, goldener Zielkreis am Boden
+          if (m.t < 0) continue;   // zweite Granate der Doppelsalve: noch nicht abgefeuert
           const k = clamp(m.t / m.dur, 0, 1), x = this.X(m.x), z = this.Z(m.y), GM = this.gunMuz, guns = GM && GM.map === game.map && GM.list.length ? GM.list : null;
           // Lager mit Geschützen: jede Granate kommt aus einem der Rohre (Batterie feuert verteilt), sonst von weit hinter der Mauer
           const gn = guns ? guns[Math.floor(Math.abs(m.ph) * 977) % guns.length] : null, x0 = gn ? gn.x : x + Math.sin(m.ph) * 3, z0 = gn ? gn.z : -ROWS / 2 - 4.5, y0 = gn ? gn.y : 3.2;
@@ -23122,8 +23133,8 @@ const UI = {
     $('startBtn').textContent = sel.tab === 'free' ? '▶ Einsatz starten' : weekly ? '▶ Wochenevent starten' : daily ? '▶ Tagesmission starten' : chal ? '🔥 Herausforderung Level ' + (L + 1) + ' starten' : '▶ Level ' + (L + 1) + ' starten';
   },
   renderResearch() {
-    const RICO = { eco: '💰', tactic: '🎯', build: '🏛', special: '☢', trap: '💣', hero: '🤖' };
-    const groups = [['eco', 'Wirtschaft & Basis'], ['tactic', 'Taktik'], ['build', 'Bautechnik · Podium'], ['special', 'Spezialwaffen'], ['trap', 'Fallen'], ['hero', 'Held Volt']].concat(Object.keys(CONFIG.towers).map(k => [k, CONFIG.towers[k].name]));
+    const RICO = { eco: '💰', tactic: '🎯', build: '🏛', terrain: '🗺', special: '☢', trap: '💣', hero: '🤖' };
+    const groups = [['eco', 'Wirtschaft & Basis'], ['tactic', 'Taktik'], ['build', 'Bautechnik · Podium'], ['terrain', 'Gelände & Lager'], ['special', 'Spezialwaffen'], ['trap', 'Fallen'], ['hero', 'Held Volt']].concat(Object.keys(CONFIG.towers).map(k => [k, CONFIG.towers[k].name]));
     let h = `<div class="research-top"><span class="st">${Meta.starsFree()} ★ verfügbar</span>
       <span class="help">Sterne bekommst du für Kampagnen-Level, Erfolge, Tagesmissionen und Wochenevents. Forschung wirkt dauerhaft in allen Spielen (außer im Hintergrund-Demo).</span>
       <button id="resReset">↺ Alles zurücksetzen</button></div><div class="research-grid">`;
