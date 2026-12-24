@@ -7003,6 +7003,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 5, items: [
+    { v: 5, icon: '🌋', kind: 'Wochenevent', name: 'Bebenwoche', text: 'Neue Wochenregel ab Januar: Ab Welle 5 bebt jede dritte Welle die Erde. Breit aufstellen statt alles auf einen Fleck, +20 % Kopfgeld.' },
     { v: 5, icon: '🌋', kind: 'Ereignis', name: 'Erdbeben', text: 'Neues Wellen-Ereignis: Alle paar Sekunden bebt die Erde. Bodenbestien stolpern, Brocken brechen aus dem Boden, volle Steinbögen stürzen ein. Die Türme setzen bei jedem Stoß kurz aus. +35 % Kopfgeld.' },
     { v: 5, icon: '🧱', kind: 'Karten', name: 'Brüchige Bögen', text: 'Auf den Ruinenkarten spannen sich alte Steinbögen über den Weg. Läuft eine schwere Bestie darunter durch oder bebt ein Stampfer daneben, stürzt der Bogen ein und begräbt alles ringsum.' },
     { v: 5, icon: '🪨', kind: 'Karten', name: 'Steinschlag', text: 'In den Schluchten lösen sich während der Wellen Brocken vom Hang und poltern auf Bestien nahe der Wand, in den offenen Gewölben bröckelt die Decke. Das Geröll bremst danach ein paar Sekunden.' },
@@ -7540,6 +7541,7 @@ const CONFIG = {
       { id: 'shields', icon: '🔰', name: 'Schildfront',   desc: 'Schildbestien ab Welle 5, Brutsäcke ab Welle 6', shield: 5, splitter: 6 },
       { id: 'powder',  icon: '💥', name: 'Pulverwoche',   desc: 'Glutbäuche schon ab Welle 5 und doppelt so viele: hol sie früh vom Weg, mitten in der Meute. +15 % Kopfgeld', wave: { bloat: 5, bloatMul: 2 }, reward: 0.15, from: '2026-W53' },
       { id: 'horns',   icon: '🦏', name: 'Hornwoche',     desc: 'Hornböcke schon ab Welle 8 und doppelt so viele: Laser, Railgun und Stampfer statt Dauerfeuer', wave: { horn: 8, hornMul: 2 }, from: '2026-W53' },
+      { id: 'quakes',  icon: '🌋', name: 'Bebenwoche',    desc: 'Ab Welle 5 bebt jede dritte Welle die Erde: Bestien stolpern, Brocken brechen aus dem Boden, Türme wanken kurz. Breite Verteidigung statt einzelner Brennpunkte, +20 % Kopfgeld', evId: 'quake', evFrom: 5, evEvery: 3, reward: 0.2, from: '2027-W01' },
     ],
   },
   /* Herausforderung: jedes gewonnene Kampagnen-Level lässt sich noch einmal mit einer harten Regel spielen (immer Normal).
@@ -11670,6 +11672,8 @@ class Game {
     if ((this.map.entries || []).some(e => e.late === n)) return null;
     const h = hashStr(this.map.def.id) % C.every, dw = 7 + hashStr(this.map.def.id + '/duel') % 5;
     if (CONFIG.waves.composition(n, this.waveOpts || {}).some(q => CONFIG.enemies[q.type].boss)) return null;
+    { const WE = this.daily && this.daily.event;   // Wochenregel mit festem Wellen-Ereignis (Bebenwoche): ab evFrom jede evEvery-te Welle
+      if (WE && WE.evId && n >= (WE.evFrom || C.from) && (n - (WE.evFrom || C.from)) % (WE.evEvery || 3) === 0) { const E = C.list.find(e => e.id === WE.evId); if (E) return E; } }
     if ((n + h) % C.every) {   // Zweikampf: einmal früh je Karte, dann alle every Wellen (die erste freie Welle im Fenster, keine Ereignis-, Boss- oder Durchbruchwelle)
       if (n < dw) return null; const b0 = n - (n - dw) % CONFIG.duel.every, wo = this.waveOpts || {};
       for (let m = b0; m < b0 + 3; m++) { if (!((m + h) % C.every) || (this.map.entries || []).some(e => e.late === m) || CONFIG.waves.composition(m, wo).some(q => CONFIG.enemies[q.type].boss)) continue; return m === n ? C.list.find(e => e.id === 'duel') : null; }
