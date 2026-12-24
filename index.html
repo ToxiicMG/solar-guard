@@ -6748,6 +6748,8 @@ const CONFIG = {
       if (n >= pw && (n - pw) % 3 === 1) g.push({ type: 'prism', count: Math.round((1 + Math.floor((c - pw) / 6)) * (o.prismMul || 1)), interval: 1.8 });
       const hb = o.horn || 17;   // Hornbock: härtet unter Dauerfeuer, verlangt Laser, Railgun oder den Stampfer
       if (n >= hb && (n - hb) % 3 === 0) g.push({ type: 'horn', count: 1 + Math.floor((c - hb) / 6), interval: 2.1 });
+      const gb = o.bloat || 9;   // Glutbauch: platzt im Tod und reißt die Meute mit, zündet sich an Türmen selbst
+      if (n >= gb && (n - gb) % 3 === 1) g.push({ type: 'bloat', count: 2 + Math.floor((c - gb) / 5), interval: 1.4 });
       const cw = o.carrier || 16;   // Schwarmträger: fliegt und wirft Brütlinge auf den Weg
       if (n >= cw && n >= ff && (n - cw) % 4 === 2) g.push({ type: 'carrier', count: 1 + Math.floor((c - cw) / 8), interval: 3 });
       const mw = o.mother || 15;
@@ -6941,6 +6943,7 @@ const CONFIG = {
                 revive: { delay: 2.4, hp: 0.5, reward: 0.5 } },   // steht nach delay s mit hp-Anteil wieder auf (Kopfgeld beim zweiten Mal × reward)
     ram:      { name: 'Rammschild', desc: 'Trägt eine schwere Platte vor sich her: Treffer von vorn prallen ab', hp: 140, speed: 0.95, reward: 14, armor: 2, lives: 1, radius: 0.38, color: '#8a7a6a', shape: 'tank',
                 front: { block: 0.7, cone: 0.5 } },   // block = Anteil, der von vorn abprallt; cone = cos des halben Öffnungswinkels (0,5 = 120° vorne)
+    bloat:    { name: 'Glutbauch', desc: 'Prall voll Brenngas: platzt im Tod und reißt Bestien ringsum mit. Kommt er an einen Turm heran, zündet er sich selbst', hp: 70, speed: 1.0, reward: 10, armor: 0, lives: 1, radius: 0.34, color: '#e0702a', shape: 'splitter', blast: { r: 1.3, dmg: 0.8, stun: 3.5, trig: 1.12 } },
     horn:     { name: 'Hornbock', desc: 'Jeder Treffer härtet seine Hornhaut: Schnellfeuer prallt ab, Laser und schwere Treffer gehen durch', hp: 150, speed: 0.95, reward: 14, armor: 2, lives: 1, radius: 0.4, color: '#8a6a3a', shape: 'tank',
                 harden: { per: 1.5, max: 12, decay: 3.2 } },   // je Treffer +1 Stufe (max), je Stufe +per Panzerung, baut decay Stufen pro Sekunde ab
     prism:    { name: 'Spiegelkäfer', desc: 'Spiegelpanzer lenkt Laser, Tesla und Plasma ab', hp: 100, speed: 1.05, reward: 13, armor: 1, lives: 1, radius: 0.36, color: '#bcd8ec', shape: 'tank',
@@ -6958,6 +6961,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 4, items: [
+    { v: 4, icon: '💥', kind: 'Bestie', name: 'Glutbauch', text: 'Ab Welle 9: prall voll Brenngas. Fällt er mitten in der Meute, reißt er die Bestien ringsum mit. Kommt er an einen Turm heran, zündet er sich selbst und legt die Türme kurz lahm.' },
     { v: 4, icon: '💠', kind: 'Held', name: 'Volt: Durchschlag', text: 'Auf Stufe 10 wird jeder 4. Schuss von Volt zum Strahl, der alles in der Linie mit dreifachem Schaden durchschlägt. Dazu der Erfolg „Auf einen Streich“.' },
     { v: 3, icon: '🧪', kind: 'Falle', name: 'Gasfalle', text: 'Neue Falle (Taste X): Die erste Bestie öffnet das Ventil, 7 s lang frisst eine Giftwolke durch jede Panzerung. Feuer darin lässt sie verpuffen, Nachbarwolken und Öl zünden mit. Zwei Forschungen dazu.' },
     { v: 3, icon: '🗡️', kind: 'Wellen-Ereignis', name: 'Zweikampf', text: 'Ein Champion der Bestien fordert Volt heraus: Türme kratzen ihn kaum, Volt trifft voll. Gewinnt Volt, gibt es reiche Beute, viel Erfahrung und den Erfolg „Champion gefällt“.' },
@@ -7009,6 +7013,7 @@ const CONFIG = {
     revenant: { good: 'Fällt er, steht er nach gut zwei Sekunden mit halbem Leben wieder auf. Erst beim zweiten Mal bleibt er liegen.', bad: 'Feuer hält ihn unten: brennend erlegt (Plasma, Ölbrand, Glutregen) zerfällt er. Auch ein Aasschlinger frisst seine Leiche.', tip: 'Plasmawerfer oder Ölfleck dorthin, wo er fällt, oder genug Türme hinter diese Stelle. Die glimmende Leiche zeigt, wo er gleich wieder aufsteht.' },
     crier:    { good: 'Alle paar Sekunden ein Kriegsschrei: alle Bodenbestien um ihn herum rennen kurz gut ein Drittel schneller.', bad: 'Selbst nicht zäh. Ohne ihn bleibt die Meute langsam.', tip: 'Ihn zuerst erledigen: Railgun auf „Stärkster“ oder einen Turm an den Anfang des Weges. Frostfeld bremst die rasende Meute, ein EMP unterbricht den Schrei.' },
     ram:      { good: 'Schiebt eine schwere Eisenplatte vor sich her: Treffer von Türmen vor ihm prallen zu 70 % ab.', bad: 'Seiten und Rücken sind ungeschützt, und die Platte macht ihn langsam.', tip: 'Türme an Kurven oder hinter seinem Weg treffen ihn voll. Der Stoß des Stampfers erschüttert die Platte, dann hält sie nichts mehr ab.' },
+    bloat:    { good: 'Läuft er an einem Turm vorbei, zündet er sich selbst: Türme im Umkreis feuern 3,5 s nicht.', bad: 'Wenig Leben, keine Panzerung. Fällt er mitten in der Meute, reißt die Explosion die Bestien ringsum mit und entzündet Öl und Gas.', tip: 'Hol ihn mit Raketenwerfer, Railgun oder Kanone vom Weg, bevor er die erste Turmreihe erreicht. Am besten, wenn die Meute dicht um ihn läuft. Bollwerke zünden ihn nicht.' },
     horn:     { good: 'Jeder Treffer, den die Panzerung abfängt, härtet seine Hornhaut weiter: bis zu 18 Panzerung. Blaster-Dauerfeuer und Blitzketten prallen dann fast nur noch ab.', bad: 'Die Härte baut sich schnell wieder ab. Der Laser brennt durch jede Panzerung, ein Stoß des Stampfers sprengt die Kruste ganz.', tip: 'Laser oder Railgun auf ihn, einen Stampfer an seinen Weg. Viele kleine Türme gleichzeitig machen ihn nur härter.' },
     prism:    { good: 'Sein Spiegelpanzer lenkt die Hälfte von Laser-, Tesla- und Plasmaschaden ab. Ein Teil davon prallt als Querschläger in andere Bestien.', bad: 'Gegen Kugeln, Granaten und Raketen hilft der Spiegel nicht. Ein Stoß des Stampfers lässt ihn kurz springen.', tip: 'Blaster, Kanone, Railgun oder Raketen an seinen Weg. Steht ein Stampfer daneben, treffen auch Laser und Tesla wieder voll.' },
     scav:     { good: 'Frisst gefallene Bestien in seiner Nähe: jedes Mal mehr Leben, nach der dritten und sechsten Mahlzeit Panzerung, und er wird sichtbar größer.', bad: 'Allein ist er schwach. Je mehr er frisst, desto träger wird er.', tip: 'Erledige ihn zuerst, bevor die Meute um ihn herum stirbt: Railgun oder Laser auf ihn, oder ihn mit dem Frostfeld von der Gruppe trennen.' },
@@ -9097,6 +9102,10 @@ class Enemy {
     if (this.chief) this.chiefUpdate(dt, game);
     else if (this.bdef) this.bossUpdate(dt, game);
     if (this.burnT > 0) { this.burnT -= dt; game.dotHit = true; this.takeDamage(this.burn * dt, true, this.burnSrc, game); game.dotHit = false; if (!this.alive) return; }
+    if (this.cfg.blast && !game.demo && !(this.dug > 0) && !this.jump && (this._bk = (this._bk || 0) - dt) <= 0) {   // Glutbauch: neben einem Turm zündet er sich selbst
+      this._bk = 0.1; const R2 = (this.cfg.blast.trig * T) ** 2; let nr = false;
+      for (const t of game.towers) if (t.type !== 'wall') { const d2 = dist2(t.x, t.y, this.x, this.y); if (d2 < R2) { game.bloatBoom(this, true); return; } if (d2 < R2 * 4) nr = true; }
+      this.near = nr; }
     if (this.cfg.stealth) {
       if (this.revealT > 0) this.revealT -= dt;
       this._rc = (this._rc || 0) - dt;
@@ -10538,6 +10547,7 @@ const ACHIEVEMENTS = [
   { id: 'ash8',      icon: '🔥', name: 'Gründliche Arbeit',    desc: 'Verbrenne in einem Spiel acht Wiedergänger, bevor sie wieder aufstehen.', test: (p, g) => !!g && (g.stats.ashed || 0) >= 8 },
   { id: 'ion20',     icon: '⛈️', name: 'Blitzableiter',        desc: 'Erlege in einem Spiel 20 Bestien mit Blitzen aus dem Ionensturm.', test: (p, g) => !!g && (g.stats.ionKills || 0) >= 20 },
   { id: 'napalm12',  icon: '🔥', name: 'Flammenmeer',          desc: 'Erlege mit einer einzigen Brandwalze zwölf Bestien.', test: (p, g) => !!g && !!g.stats.napalm12 },
+  { id: 'bloat4',    icon: '💥', name: 'Lauffeuer',            desc: 'Ein platzender Glutbauch reißt vier Bestien mit in den Tod.', test: (p, g) => !!g && !!g.stats.bloatChain },
   { id: 'cap5',      icon: '💠', name: 'Auf einen Streich',    desc: 'Volt trifft auf der Höchststufe mit einem Durchschlag fünf Bestien auf einmal.', test: (p, g) => !!g && !!g.stats.capHit },
   { id: 'gas3',      icon: '💥', name: 'Kettenreaktion',       desc: 'Lass drei Giftwolken der Gasfalle in einer Kettenreaktion verpuffen.', test: (p, g) => !!g && !!g.stats.gasChain },
   { id: 'duel1',     icon: '🗡️', name: 'Champion gefällt',     desc: 'Lass Volt einen Champion im Zweikampf erlegen.', test: (p, g) => !!g && (g.stats.duelWin || 0) >= 1 },
@@ -11663,6 +11673,24 @@ class Game {
     if (fire) this.gasBoom(tr, S, R);
   }
   /** Verpuffung: die Giftwolke zündet (Kettenreaktion zu Nachbarwolken und Ölflecken über explosion → igniteNear) */
+  /** Glutbauch platzt: der Feuerball trifft Bestien ringsum und zündet Öl und Gas; zündet er sich an einem Turm selbst, liegen die Türme ringsum kurz lahm */
+  bloatBoom(e, self) {
+    if (e.boomed) return; e.boomed = true;
+    if (self) { if (!e.alive) return; e.alive = false; if (e.wave) e.wave.alive--; this.stats.bloatSelf = (this.stats.bloatSelf || 0) + 1; }
+    const B = e.cfg.blast, R = B.r * T, D = e.maxHp * B.dmg, src = this.dmgSrc; let n = 0, k = 0, tn = 0;
+    this.dmgSrc = 'bloat';
+    for (const o of this.enemies) if (o !== e && o.alive && !o.flying && !(o.dug > 0) && dist2(o.x, o.y, e.x, e.y) <= (R + o.radius * 0.5) ** 2) { o.takeDamage(D, true, null, this); n++; if (!o.alive) k++; }
+    this.dmgSrc = src;
+    if (self) for (const t of this.towers) if (t.type !== 'wall' && dist2(t.x, t.y, e.x, e.y) <= (R * 1.05) ** 2) { t.jamT = Math.max(t.jamT || 0, B.stun); tn++; }
+    this.explosion(e.x, e.y, R, true); this.fx3d('blastFx', e.x, e.y, R / T); this.particles.fire(e.x, e.y, R * 0.6, 8);
+    this.particles.burst(e.x, e.y, { count: 12, colors: ['#5a2a14', '#3a1a0c', '#ff8a3a'], speed: 170, life: 0.6, size: 3, type: 'debris', gravity: 300, drag: 1.4 });
+    this.shakeIt(self ? 6 : 4); this.sfx('bigexplode', e.x);
+    if (this.selftest) return;
+    if (self) { this.floatText(e.x, e.y - 30, '💥 ' + (tn ? tn + (tn > 1 ? ' Türme' : ' Turm') + ' lahm' : 'Selbstzündung'), '#ff9a5a', 14);
+      Lexicon.hint('bloat', '💥', 'Glutbauch', 'Er hat sich an deinen Türmen selbst gezündet. Hol Glutbäuche früher vom Weg, am besten mitten in der Meute: dann reißt ihre Explosion die Bestien mit.'); }
+    else if (k >= 2) this.floatText(e.x, e.y - 30, '💥 Mitgerissen ×' + k, '#ffb070', 14);
+    if (!self && k >= 4 && !this.stats.bloatChain) { this.stats.bloatChain = 1; this.floatText(e.x, e.y - 46, '💥 Lauffeuer!', '#ffd08a', 16); Meta.check(this); }
+  }
   gasBoom(tr, S, R) {
     if (tr.dead) return; tr.dead = true;
     const D = this.specialDamage(S.boom), RB = R * 1.3, src = this.dmgSrc; this.dmgSrc = 'tr:gas';
@@ -11892,7 +11920,7 @@ class Game {
     this.activeWaves.push(w);
     // Flankentor: bricht in seiner Welle auf (Banner, Beben, das Tor sprengt seine Riegel)
     const brk = (this.map.entries || []).map((e, i) => e.late === this.waveNumber ? i : -1).filter(i => i >= 0);
-    if (!this.demo && this.waveNumber >= CONFIG.goldCarrier.from) { const cand = w.queue.filter(q => q.type !== 'boss' && q.type !== 'mini' && !q.chief); if (cand.length) cand[Math.floor(cand.length * (0.25 + Math.random() * 0.6))].gold = true; }
+    if (!this.demo && this.waveNumber >= CONFIG.goldCarrier.from) { const cand = w.queue.filter(q => q.type !== 'boss' && q.type !== 'mini' && q.type !== 'bloat' && !q.chief); if (cand.length) cand[Math.floor(cand.length * (0.25 + Math.random() * 0.6))].gold = true; }
     const eC = this.curseN('elite');
     const chE = this.chal === 'elite';   // Herausforderung „Elitejagd“: ab Welle 3 immer, und mehr davon
     if (!this.demo && !this.selftest && this.waveNumber >= (chE ? 3 : CONFIG.elite.from) && (chE || Math.random() < CONFIG.elite.chance + eC * 0.3)) {   // Elite-Bestien
@@ -11901,7 +11929,7 @@ class Game {
       for (let i = 0; i < n; i++) { const q = cand.splice(Math.floor(cand.length * (0.2 + Math.random() * 0.7)), 1)[0]; if (q) q.elite = ks[Math.floor(Math.random() * ks.length)]; }
     }
     if (w.ev && w.ev.duel && this.hero && !this.demo) {   // Zweikampf: eine kräftige Bodenbestie im ersten Drittel wird zum Champion
-      const NO = ['mini', 'egg', 'broodmother', 'burrower', 'splitter', 'stealth', 'healer', 'jammer'];
+      const NO = ['mini', 'egg', 'broodmother', 'burrower', 'splitter', 'stealth', 'healer', 'jammer', 'bloat'];
       const cand = w.queue.filter(q => { const C = CONFIG.enemies[q.type]; return !C.boss && !C.flying && !C.mech && !q.chief && !q.gold && !q.elite && q.pod === undefined && !NO.includes(q.type); });
       const from = Math.floor(cand.length * 0.25), q = cand.slice(from).find(q => q.type === 'tank' || q.type === 'horn' || q.type === 'ram') || cand[from];
       if (q) q.duel = true;
@@ -12125,6 +12153,7 @@ class Game {
       }
       this.particles.ring(e.x, e.y, T * 0.8, e.cfg.splitType ? '#ffb070' : '#86e89a');
     }
+    if (e.cfg.blast && !this.demo) this.bloatBoom(e, false);
     this.earn(e.reward);
     this.addScore(e.reward * CONFIG.score.killMul);
     if (!this.demo && !e.boss && !e.chief && e.type !== 'egg' && !e.cfg.devour && !e.dvc) this.devour(e);
@@ -13871,6 +13900,7 @@ const R3D = {
     crier:    { glb: 'sg_monster_stealth',  size: 1.02, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 8,  amp: 0.3,  glow: 2.2, tint: ['#4a0c08', 0.5], rim: '#ff5a3a' },
     revenant: { glb: 'sg_monster_standard', size: 0.86, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 6.5, amp: 0.32, glow: 1.8, tint: ['#0a1612', 0.72], rim: '#5ae0c0' },
     ram:      { glb: 'sg_monster_shield',   size: 1.08, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 5,  amp: 0.22, glow: 1.4, tint: ['#2a2420', 0.45], plate: true, rim: '#ffb070', iconYaw: 0.35 },
+    bloat:    { glb: 'sg_monster_healer',   size: 0.78, yaw: Math.PI / 2, y: 0.12, mon: 'jelly', gait: 3.4, amp: 0.12, glow: 0.9, swz: true, rim: '#ff7a2a' },   // Glutbauch: geäderte Gasblase, glüht von innen
     horn:     { glb: 'sg_monster_tank',     size: 1.16, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 4.6, amp: 0.2,  glow: 1.2, tint: ['#4a3420', 0.55], rim: '#ffa850', iconYaw: 0.3 },
     prism:    { glb: 'sg_monster_tank',     size: 1.05, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 5.5, amp: 0.24, glow: 1.8, tint: ['#b8c8d8', 0.6], chrome: 3.4, rim: '#bfe8ff' },
     scav:     { glb: 'sg_monster_standard', size: 0.95, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 6,  amp: 0.27, glow: 1.6, tint: ['#3a2a0a', 0.42], rim: '#ffcf4a' },
@@ -14901,7 +14931,8 @@ float mnN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
              mix(mix(mnH(i + vec3(0, 0, 1)), mnH(i + vec3(1, 0, 1)), f.x), mix(mnH(i + vec3(0, 1, 1)), mnH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.3 + 7.7) * 0.15; }`)
         .replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.22)) * 1.05;
+        diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.22)) * 1.05;${cfg.swz ? `
+        diffuseColor.rgb = vec3(diffuseColor.g * 0.9, diffuseColor.g * 0.24, diffuseColor.b * 0.1);   // Glutbauch: grüne Brutsäcke werden zu glühenden Gassäcken, die Haut rotbraun` : ''}
         if (uWound > 0.01) {
           // Wunden: je weniger Leben, desto mehr aufgerissene, nass glänzende Stellen; darunter herablaufendes Blut und Spritzer
           vec3 q = vMonN * vec3(6.0, 4.2, 4.2) + uWSeed;
@@ -14921,11 +14952,12 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
           vec3 dc = diffuseColor.rgb; float mxc = max(max(dc.r, dc.g), dc.b), mnc = min(min(dc.r, dc.g), dc.b);
           float sat = (mxc - mnc) / (mxc + 0.001);
           totalEmissiveRadiance += dc * smoothstep(0.55, 0.9, sat) * smoothstep(0.4, 0.78, mxc) * uGlow;   // nur helle, satte Stellen (Augen, Kristalle) – nicht die ganze braune Haut
-          totalEmissiveRadiance += vec3(0.34, 0.06, 0.02) * pow(1.0 - clamp(dot(nonPerturbedNormal, normalize(vViewPosition)), 0.0, 1.0), 4.6) * min(uGlow, 1.8) * 0.3;
+          totalEmissiveRadiance += vec3(0.34, 0.06, 0.02) * pow(1.0 - clamp(dot(nonPerturbedNormal, normalize(vViewPosition)), 0.0, 1.0), 4.6) * min(uGlow, 1.8) * 0.3;${cfg.swz ? `
+          totalEmissiveRadiance += vec3(1.0, 0.34, 0.05) * smoothstep(0.05, 0.25, dc.r - dc.b * 1.5) * smoothstep(0.1, 0.35, dc.r) * 0.22;   // Gassäcke glimmen von innen` : ''}
         }`);
     };
-    mat.userData.monKey = 'mon' + mode;
-    mat.customProgramCacheKey = () => 'mon' + mode;
+    const mk = 'mon' + mode + (cfg.swz ? 'S' : ''); mat.userData.monKey = mk;
+    mat.customProgramCacheKey = () => mk;
     return U.uGait;
   },
   /** Kanten-Licht je Bestienart: Stimmungs-Licht plus Kennfarbe der Art (wie in der Gegnerliste), damit man die Arten im Gewühl auseinanderhält */
@@ -15103,7 +15135,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       m.traverse(o => { if (!o.isMesh) return; const n = (o.name + ' ' + (o.parent && o.parent.name)).toLowerCase(); o.material = n.includes('kette') ? tr : n.includes('rohr') ? gun : hull; });
     }
     m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material && o.material.envMapIntensity !== undefined && cfg.glb !== 'titan_koloss') o.material.envMapIntensity = 1.2; } });
-    if (cfg.tint) { const tc = new THREE.Color(cfg.tint[0]); m.traverse(o => { if (o.isMesh && o.material && o.material.color) { o.material = o.material.clone(); o.material.color.lerp(tc, cfg.tint[1]); } }); }
+    if (cfg.tint) { const tc = new THREE.Color(cfg.tint[0]); m.traverse(o => { if (o.isMesh && o.material && o.material.color) { o.material = o.material.clone(); o.material.color.lerp(tc, cfg.tint[1]); if (cfg.emi && o.material.emissive) o.material.emissive.set(cfg.emi); } }); }
     if (cfg.plate) {   // Rammschild: gewölbte, verschrammte Eisenplatte vor dem Kopf, Verstärkungsband und drei Dornen nach vorn
       const H = sz.y * k * 0.95, R = cfg.size * 0.31, pm = this._plateM || (this._plateM = (() => { const q = this.grimeMat('#7a6e62', 0.85, 0.36, { rustMix: 0.65 }); q.side = THREE.DoubleSide; return q; })());
       const pl = new THREE.Group(); pl.name = 'plate'; pl.rotation.z = 0.3; pl.position.x = cfg.size * 0.2; body.add(pl);   // nach hinten geneigt wie ein Räumschild: von oben gut zu sehen
@@ -16171,6 +16203,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       // Ödland: giftig schimmernde Tümpel im Umland
       const quad = this.g('bioQuad', () => { const q = new THREE.PlaneGeometry(2.2, 2.2); q.rotateX(-Math.PI / 2); return q; }), pt = ptexF();
       const tm = M.toxic2 || (M.toxic2 = poolMat('#0a1006', 0.08, 0.9, '#3c7a12', 0.1)); tm.alphaMap = pt; tm.metalness = 0.15; tm.needsUpdate = true;
+      if (tm.userData.envK) { tm.userData.envK = 0.5; tm.envMapIntensity = 0.5 * this.envScale(); }   // trübe Brühe spiegelt matt, kein grellgelber Schimmer im Fackellicht
       // trübe Brühe statt grüner Farbscheibe: Himmel spiegelt sich (Fresnel), treibende Algenhaut, ab und zu steigt eine Gasblase auf
       if (!tm.userData.tox) { tm.userData.tox = true; tm.customProgramCacheKey = () => 'toxicPool';
         const uSkyW = this.uSkyW || (this.uSkyW = { value: new THREE.Color(0.2, 0.22, 0.24) }); if (this.look) uSkyW.value.set(this.look.sky).multiplyScalar(this.look === this.LOOKS.night ? 0.28 : 0.32);
@@ -16189,7 +16222,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
               float ring = smoothstep(0.03, 0.0, abs(length(cf - (vec2(tH(cc + 3.1), tH(cc + 5.7)) - 0.5) * 0.5) - ph * 0.32)) * step(0.62, h) * (1.0 - ph) * (1.0 - tScum);
               outgoingLight += vec3(0.16, 0.3, 0.08) * ring; }
             #include <opaque_fragment>`); }; }
-      const cr = M.toxCrust || (M.toxCrust = poolMat('#3a3628', 0.95, 0.32)); cr.alphaMap = pt; cr.metalness = 0; cr.needsUpdate = true;
+      const cr = M.toxCrust || (M.toxCrust = poolMat('#2a261c', 0.95, 0.3)); cr.alphaMap = pt; cr.metalness = 0; cr.needsUpdate = true;
       // giftiger Tümpel mit etwas größerem, blassem Rand aus Ablagerungen (gleiche Form, gleiche Drehung)
       const tl = spots(9, deco, 0.9);
       if (tl.length) {
@@ -17506,6 +17539,10 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     if (!list.length) return;
     const S = this.sceneKit(), K = S.K, M = this.M, b = this.builder();
     const crate = (x, y, z, s, ry) => b.add(rnd() < 0.5 ? M.crateA : M.crateB, S.box, x, y + s * 0.35, z, 0, ry, 0, s, s * 0.7, s * 0.85);
+    // Stab zwischen zwei Punkten (Zylinder entlang der Verbindung)
+    const UP = new THREE.Vector3(0, 1, 0), sv = new THREE.Vector3(), sq = new THREE.Quaternion(), se = new THREE.Euler();
+    const seg = (mat, geo, ax, ay, az, bx, by, bz, r) => { sv.set(bx - ax, by - ay, bz - az); const L = sv.length(); sq.setFromUnitVectors(UP, sv.multiplyScalar(1 / L)); se.setFromQuaternion(sq);
+      b.add(mat, geo, (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, se.x, se.y, se.z, r, L, r); };
     // Fass mit Sicken (zwei Rollreifen), Bördelrand und Spundloch; liegend mit Reifen quer zur Achse
     const rib = this.g('scBarRib', () => new THREE.TorusGeometry(1, 0.06, 4, 18).rotateX(Math.PI / 2));
     const barrel = (x, z, mat, tip) => {
@@ -17519,7 +17556,15 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       const { x, z } = p, v = rnd(), ry = rnd() * TAU;
       if (SC === 'bastion') {
         if (v < 0.5) { crate(x - 0.12, 0, z, 0.42, ry); crate(x + 0.2, 0, z + 0.12, 0.34, ry + 0.3); crate(x - 0.05, 0.29, z + 0.02, 0.3, ry + 0.8); }
-        else { for (let k = 0; k < 7; k++) { const a = ry + (k - 3) * 0.36; b.add(S.sand, S.sbag, x + Math.cos(a) * 0.34, 0.07 + (k % 2) * 0.0, z + Math.sin(a) * 0.34, 0, -a + Math.PI / 2, 0); if (k > 0 && k < 6) b.add(S.sand, S.sbag, x + Math.cos(a + 0.18) * 0.34, 0.19, z + Math.sin(a + 0.18) * 0.34, 0, -a - 0.18 + Math.PI / 2, 0); } barrel(x - 0.04, z - 0.02, M.hazard); }
+        else { for (let k = 0; k < 7; k++) { const a = ry + (k - 3) * 0.36; b.add(S.sand, S.sbag, x + Math.cos(a) * 0.34, 0.07 + (k % 2) * 0.0, z + Math.sin(a) * 0.34, 0, -a + Math.PI / 2, 0); if (k > 0 && k < 6) b.add(S.sand, S.sbag, x + Math.cos(a + 0.18) * 0.34, 0.19, z + Math.sin(a + 0.18) * 0.34, 0, -a - 0.18 + Math.PI / 2, 0); }
+          // Mörserstellung im Sandsackring: Bodenplatte, schräg stehendes Rohr mit Zweibein, daneben eine offene Granatkiste
+          const md = ry + Math.PI, tl = 0.7, dx = Math.cos(md) * Math.sin(tl), dy = Math.cos(tl), dz = Math.sin(md) * Math.sin(tl), bx = x - dx * 0.08, bz = z - dz * 0.08;
+          b.add(S.steel, S.cyl8, bx, 0.03, bz, 0, 0, 0, 0.12, 0.03, 0.12);
+          seg(S.steel, S.cyl, bx, 0.04, bz, bx + dx * 0.46, 0.04 + dy * 0.46, bz + dz * 0.46, 0.034);
+          seg(M.dark, S.cyl, bx + dx * 0.42, 0.04 + dy * 0.42, bz + dz * 0.42, bx + dx * 0.47, 0.04 + dy * 0.47, bz + dz * 0.47, 0.042);
+          for (const s of [-1, 1]) { const px = bx + dx * 0.3, py = 0.04 + dy * 0.3, pz = bz + dz * 0.3; seg(M.dark, S.cyl8, px, py, pz, px - Math.sin(md) * 0.12 * s + Math.cos(md) * 0.05, 0.005, pz + Math.cos(md) * 0.12 * s + Math.sin(md) * 0.05, 0.011); }
+          const cx = x - Math.cos(md + 1.6) * 0.17, cz = z - Math.sin(md + 1.6) * 0.17; b.add(rnd() < 0.5 ? M.crateA : M.crateB, S.box, cx, 0.045, cz, 0, ry, 0, 0.16, 0.09, 0.12);
+          for (let k = 0; k < 3; k++) b.add(S.tank, S.cyl8, cx + Math.cos(ry) * (k - 1) * 0.045, 0.1, cz - Math.sin(ry) * (k - 1) * 0.045, 0, 0, 0, 0.016, 0.06, 0.016); }
       } else if (SC === 'gewoelbe') {
         if (v < 0.45) { // Säulenstumpf mit Kerzen
           const h = 0.35 + rnd() * 0.5; b.add(K.stoneDark, K.sbox(0.5, 0.14, 0.5), x, 0.07, z, 0, ry, 0); b.add(S.statue, K.scyl(0.17, 0.19, h, 12), x, 0.14 + h / 2, z, 0, ry, 0);
@@ -20553,6 +20598,10 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
           this.addGlow(ex, 0.08, ez, e.revived ? 0.7 : 0.5, 0.35, 0.95, 0.8, (e.revived ? 0.3 : 0.14) * pu);
           if (e.revived) { const wc = this._rvC || (this._rvC = new THREE.Color('#5ae0c0')); for (let i = 0; i < 2; i++) { const h = (this.time * 0.9 + i * 0.5 + e.phase) % 1; this.addSmoke(ex - Math.cos(e.angle) * h * 0.4, hy + h * 0.5, ez - Math.sin(e.angle) * h * 0.4, 0.2 + h * 0.25, wc, 0.22 * (1 - h)); } } }
         if (e.plateT > 0) this.addGlow(this.X(e.x + Math.cos(e.angle) * e.radius * 1.05), enemyZ(e) / T * 0.55, this.Z(e.y + Math.sin(e.angle) * e.radius * 1.05), 0.45, 1, 0.72, 0.4, e.plateT * 4);   // Rammschild: Treffer funkt an der Platte
+        if (e.cfg.blast) {   // Glutbauch: Gasblase glimmt im Bauch und pocht, neben einem Turm schnell und hell; der Leib bläht sich mit
+          const pu = 0.5 + 0.5 * Math.sin(this.time * (e.near ? 15 : 5.5) + e.phase), ex = this.X(e.x), ez = this.Z(e.y);
+          this.addGlow(ex, 0.24, ez, 0.22 + 0.1 * pu, 1, 0.45, 0.12, (e.near ? 0.45 : 0.2) * (0.6 + 0.4 * pu)); this.addGlow(ex, 0.07, ez, 0.62, 1, 0.42, 0.1, 0.07 + (e.near ? 0.12 : 0.05) * pu);
+          o.body.scale.setScalar(1 + (e.near ? 0.08 : 0.04) * pu); }
         if (e.cfg.harden && e.hard > 0.5) {   // Hornbock: gehärtete Haut glimmt kupfern (Materialfarbe weiter unten), heiße Funken lösen sich, ab 70 % glüht der Boden
           const q = Math.min(1, e.hard / e.cfg.harden.max);
           if (q > 0.4 && !game.paused && !game.demo && Math.random() < dt * 7 * q && game.particles.list.length < 380) game.particles.burst(e.x + (Math.random() - 0.5) * e.radius, e.y + (Math.random() - 0.5) * e.radius, { count: 1, colors: ['#ffb050', '#ffd8a0'], speed: 55, life: 0.4, size: 1.4, type: 'spark', z: enemyZ(e) * 0.9 });
@@ -22979,6 +23028,7 @@ const UI = {
       return { name: CONFIG.hero.name, sub: 'Held · Stufe ' + (g.hero ? g.hero.level : 1), img: this._sIcons.hero, em: CONFIG.hero.icon, color: CONFIG.hero.color };
     }
     if (key === 'barrel') return { name: 'Sprengfässer', sub: 'Am Weg', em: '🛢️', color: '#ff6a3a' };
+    if (key === 'bloat') return { name: 'Glutbäuche', sub: 'Geplatzte Bestien', em: '💥', color: '#ff7a2a' };
     if (key === 'meteor') return { name: 'Glutregen', sub: 'Wellen-Ereignis', em: '☄️', color: '#ff8a3a' };
     if (key === 'ion') return { name: 'Ionensturm', sub: 'Wellen-Ereignis', em: '⛈️', color: '#9fc8ff' };
     if (key === 'chain') return { name: 'Kettenreaktion', sub: 'Reliquie', em: '⛓️', color: '#ff9a3a' };
