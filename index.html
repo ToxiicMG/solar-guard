@@ -23815,7 +23815,7 @@ const UI = {
         if (show) { const S = CONFIG.stars; ls.innerHTML = [0, 1, 2].map(i => `<b class="${i < n ? 'on' : ''}">★</b>`).join(''); ls.title = `Sternekurs: 3 ★ bei höchstens ${S.three} verlorenen Leben, 2 ★ bei höchstens ${S.two}`; }
         if (drop) { ls.classList.remove('lost'); void ls.offsetWidth; ls.classList.add('lost'); }
       } }
-    setText($('wave'), game.waveNumber + ' / ' + (isFinite(game.totalWaves) ? game.totalWaves : '∞'));
+    setText($('wave'), game.overtime ? game.waveNumber + ' · ⏱+' + Math.max(0, game.waveNumber - game.overtime.from) : game.waveNumber + ' / ' + (isFinite(game.totalWaves) ? game.totalWaves : '∞'));   // Überstunden: Wellen über dem Ziel
     setText($('score'), fmt(game.score));
     const can = game.canCallNext() && !game.demo;
     $('nextWaveBtn').disabled = !can;
