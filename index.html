@@ -19964,6 +19964,27 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     return { root, ring, col, n };
   },
   /** Sprengfässer: drei rostrote Fässer mit gelbem Warnband auf einer Palette, oben eine rote Blinklampe; daneben die verkohlten Reste (nach der Explosion sichtbar) */
+  /** Stahlfass (Höhe 1, Radius 1, mittig): Falz unten und oben, zwei Rollsicken, leicht vertiefter Deckel – statt eines glatten Zylinders */
+  drumGeo() { return this.g('drumLathe', () => {
+    const P = [[0, 0.03], [0.88, 0.0], [0.97, 0.004], [1.0, 0.02], [1.0, 0.036], [0.972, 0.048], [0.972, 0.3], [1.018, 0.318], [1.018, 0.338], [0.972, 0.356],
+      [0.972, 0.644], [1.018, 0.662], [1.018, 0.682], [0.972, 0.7], [0.972, 0.952], [1.0, 0.964], [1.0, 0.984], [0.965, 0.996], [0.94, 0.972], [0, 0.972]];
+    return new THREE.LatheGeometry(P.map(([r, y]) => new THREE.Vector2(r, y - 0.5)), 26);
+  }); },
+  /** Lack fürs Sprengfass: rot, an Falz und Sicken abgeschlagen, Rostläufer nach unten, unten Dreck */
+  drumMat() {
+    if (this.M.drumRed) return this.M.drumRed;
+    const R = seededRandom(3301);
+    const t = this.canvasTex(256, 128, (g, w, h) => {
+      g.fillStyle = 'rgb(128,30,20)'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 900; i++) { const v = R(); g.fillStyle = `rgba(${v < 0.5 ? '70,14,8' : '190,70,48'},${0.08 + R() * 0.14})`; g.fillRect(R() * w, R() * h, 1 + R() * 4, 1 + R() * 3); }
+      for (let i = 0; i < 26; i++) { const x = R() * w, y0 = R() * h * 0.7, L = 10 + R() * 46, gr = g.createLinearGradient(0, y0, 0, y0 + L);   // Rostläufer
+        gr.addColorStop(0, 'rgba(90,40,16,0.55)'); gr.addColorStop(1, 'rgba(90,40,16,0)'); g.fillStyle = gr; g.fillRect(x, y0, 1 + R() * 2.5, L); }
+      for (const [y, n] of [[h * 0.03, 40], [h * 0.97, 40], [h * 0.34, 22], [h * 0.68, 22]]) for (let i = 0; i < n; i++) {   // Lack abgeplatzt an Kanten und Sicken: blankes, dunkles Blech
+        g.fillStyle = `rgba(${R() < 0.5 ? '58,54,50' : '96,60,34'},${0.5 + R() * 0.4})`; const ww = 2 + R() * 9, hh = 1 + R() * 4; g.fillRect(R() * w, y + (R() - 0.5) * 9 - hh / 2, ww, hh); }
+      const gr = g.createLinearGradient(0, h * 0.6, 0, h); gr.addColorStop(0, 'rgba(50,34,22,0)'); gr.addColorStop(1, 'rgba(50,34,22,0.6)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);   // Dreck unten
+    }, true, true);
+    return (this.M.drumRed = this.std('#ffffff', 0.42, 0.52, { map: t, bumpMap: t, bumpScale: 0.5 }));
+  },
   buildBarrels(W3, b) {
     const M = this.M, rnd = seededRandom(b.c * 13 + b.r * 7 + 5), warnY = M.warnY || (M.warnY = this.std('#d8a420', 0.3, 0.5)), red = M.barrelRed || (M.barrelRed = this.std('#7a1a10', 0.45, 0.5));
     const cyl = this.g('podCyl', () => new THREE.CylinderGeometry(1, 1, 1, 12)), box = this.g('swBox', () => new THREE.BoxGeometry(1, 1, 1));
@@ -19971,11 +19992,11 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     const full = new THREE.Group(), fb = this.builder(); root.add(full);
     fb.add(M.rustDark, box, 0, 0.03, 0, 0, rnd() * 0.4, 0, 0.62, 0.05, 0.56);
     const pos = [[-0.15, -0.1], [0.15, -0.08], [0, 0.16]];
-    pos.forEach(([x, z], i) => { const ry = rnd() * TAU;
-      fb.add(red, cyl, x, 0.24, z, 0, ry, 0, 0.13, 0.36, 0.13);
-      fb.add(warnY, cyl, x, 0.3, z, 0, ry, 0, 0.134, 0.05, 0.134);
-      fb.add(M.dark, cyl, x, 0.42, z, 0, ry, 0, 0.135, 0.015, 0.135);
-      fb.add(M.dark, cyl, x, 0.08, z, 0, ry, 0, 0.135, 0.015, 0.135); });
+    const drum = this.drumGeo(), drumM = this.drumMat(), haz = this.hazMat();
+    pos.forEach(([x, z], i) => { const ry = rnd() * TAU, tl = (rnd() - 0.5) * 0.05;
+      fb.add(drumM, drum, x, 0.24, z, tl, ry, -tl, 0.13, 0.36, 0.13);
+      fb.add(haz, this.g('drumBand', () => new THREE.CylinderGeometry(1, 1, 1, 26, 1, true)), x, 0.24, z, tl, ry, -tl, 0.1276, 0.075, 0.1276);   // Warnband zwischen den Sicken (gleich fein unterteilt wie das Fass, sonst sticht es durch)
+      for (const [bx, bz, br] of [[0.06, 0.03, 0.022], [-0.07, -0.02, 0.014]]) { const c = Math.cos(ry), sn = Math.sin(ry); fb.add(M.dark, cyl, x + bx * c + bz * sn, 0.42, z - bx * sn + bz * c, 0, 0, 0, br, 0.016, br); } });   // Spundkappen
     full.add(fb.build('barrels'));
     const lamp = new THREE.Mesh(this.g('swBall', () => new THREE.SphereGeometry(1, 12, 8)), M.swRed || (M.swRed = this.glowMat('#ff2a12', 5))); lamp.scale.setScalar(0.035); lamp.position.set(0, 0.46, 0.16); full.add(lamp);
     const wreck = new THREE.Group(), wb = this.builder(); root.add(wreck); wreck.visible = false;
