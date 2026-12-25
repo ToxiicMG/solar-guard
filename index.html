@@ -18995,7 +18995,12 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         b.add(mat, K.sbox(len - 0.1, 1.55, 1.25, 1), x, 1.52, z);
         b.add(S.steel, roofGeo, x, 1.39, z, 0, 0, 0, len - 0.02, 1.1, 1.1);
         for (let k = 0; k <= Math.round(len / 0.6); k++) b.add(S.steel, S.box, x - len / 2 + 0.05 + k * (len - 0.1) / Math.round(len / 0.6), 1.52, z, 0, 0, 0, 0.05, 1.55, 1.28);
-        b.add(M.dark, S.box, x, 1.4, z + 0.635, 0, 0, 0, 1.3, 1.25, 0.02); b.add(S.steel, S.box, x, 2.05, z + 0.66, 0, 0, 0, 1.6, 0.05, 0.04);
+        // Schiebetür: Bretter in Wagenfarbe mit Stahlrahmen, Z-Strebe und Griff, obere und untere Laufschiene (vorher eine schwarze Fläche wie ein Loch)
+        const dx0 = x + (R() - 0.5) * 0.3; b.add(mat, S.box, dx0, 1.4, z + 0.645, 0, 0, 0, 1.3, 1.25, 0.03);
+        for (const [ox, oy, w, h] of [[0, 0.61, 1.34, 0.05], [0, -0.61, 1.34, 0.05], [-0.65, 0, 0.05, 1.25], [0.65, 0, 0.05, 1.25]]) b.add(S.steel, S.box, dx0 + ox, 1.4 + oy, z + 0.665, 0, 0, 0, w, h, 0.02);
+        b.add(S.steel, S.box, dx0, 1.4, z + 0.668, 0, 0, Math.atan2(1.17, 1.22), 0.04, Math.hypot(1.17, 1.22), 0.02);
+        b.add(K.iron, S.box, dx0 + 0.52, 1.35, z + 0.69, 0, 0, 0, 0.03, 0.22, 0.03);
+        b.add(S.steel, S.box, x, 2.05, z + 0.66, 0, 0, 0, 2.9, 0.05, 0.04); b.add(S.steel, S.box, x, 0.76, z + 0.66, 0, 0, 0, 2.9, 0.04, 0.04);
       }
     };
     // Fabrikhalle aus Ziegeln mit Sheddach (Glasfronten zum Spielfeld)
