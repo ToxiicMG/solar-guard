@@ -13019,7 +13019,7 @@ class Game {
     c.save();
     if (this.shake > 0) c.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
     c.drawImage(view.bg, 0, 0, W, H);
-    this.drawEntrance(c); this.drawGoal(c);
+    this.drawEntrance(c); this.drawCore(c);
 
     // ---- Welt (wird vom Licht beleuchtet) ----
     for (const t of this.towers) t.drawAura(c, this.time);
@@ -13317,7 +13317,7 @@ class Game {
     for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (i + 0.5) * Math.PI / 6; c.save(); c.rotate(a); c.fillRect(T * 0.52, -3, T * 0.1, 6); c.restore(); }
     c.restore();
   }
-  drawGoal(c) {
+  drawCore(c) {   // 2D-Ersatzdarstellung: Kern am Ziel (hieß früher wie drawGoal und wurde von dessen zweiter Fassung überdeckt)
     const g = this.map.goal, t = this.time, p = 0.5 + 0.5 * Math.sin(t * 2.5);
     GFX.glow(c, g.x, g.y, T * (1.3 + 0.15 * p), '#ffc83a', 0.5 + 0.2 * p);
     if (ASSETS.ready) {
@@ -18384,7 +18384,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       for (const e of [-1.1, 1.1]) b.add(S.wood, S.cyl8, x + Math.sin(ry) * e * s, 0.55 * s, z + Math.cos(ry) * e * s, 0, 0, 0, 0.03, 1.15 * s, 0.03);
     };
     // Kistenlager, Fässer, Planen
-    const stack = (x, z) => { const ry = R() * 0.6 - 0.3; for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const h = R() < 0.6 ? 2 : 1; for (let l = 0; l < h; l++) b.add(R() < 0.5 ? M.crateA : M.crateB, S.box, x + (i - 1) * 0.46 * Math.cos(ry) + (j - 0.5) * 0.46 * Math.sin(ry), 0.19 + l * 0.38, z - (i - 1) * 0.46 * Math.sin(ry) + (j - 0.5) * 0.46 * Math.cos(ry), 0, ry + (R() - 0.5) * 0.15, 0, 0.44, 0.38, 0.44); } };
+    const stack = (x, z, full) => { const ry = R() * 0.6 - 0.3; for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const h = full || R() < 0.6 ? 2 : 1; for (let l = 0; l < h; l++) b.add(R() < 0.5 ? M.crateA : M.crateB, S.box, x + (i - 1) * 0.46 * Math.cos(ry) + (j - 0.5) * 0.46 * Math.sin(ry), 0.19 + l * 0.38, z - (i - 1) * 0.46 * Math.sin(ry) + (j - 0.5) * 0.46 * Math.cos(ry), 0, ry + (R() - 0.5) * 0.15, 0, 0.44, 0.38, 0.44); } return ry; };
     const kind = map.def.camp || this.CAMP_OF[map.def.thumb || map.def.id] || 'heerlager';
     const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0);
     const strut = (mat, x0, y0, z0, x1, y1, z1, r = 0.03, geo = S.cyl8) => { _v.set(x1 - x0, y1 - y0, z1 - z0); const L = _v.length(); if (L < 1e-4) return; _q.setFromUnitVectors(_Y, _v.multiplyScalar(1 / L)); _e.setFromQuaternion(_q); b.add(mat, geo, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, _e.x, _e.y, _e.z, r, L, r); };
@@ -18445,8 +18445,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     if (kind === 'heerlager') {
       fieldGun(-4.2, -hh - 3.6, Math.PI / 2 - 1.05, 0.68, 0.62); fieldGun(3.7, -hh - 3.6, Math.PI / 2 + 1.0, 0.68, 0.62);   // Rohre zeigen schräg übers Mauerwerk aufs Feld (von vorn gesehen bliebe nur der Schild)
       for (const [x, z, ry] of [[-10.6, -hh - 4.4, 0.08], [10.4, -hh - 4.6, -0.1]]) tent(x, z, ry);
-      stack(-11.6, -hh - 2.4); stack(6.3, -hh - 5.4); stack(-2.4, -hh - 5.0); stack(-6.6, -hh - 5.2); stack(11.8, -hh - 2.3);
-      b.add(S.canvas, S.box, 6.3, 0.79, -hh - 5.4, 0, 0.1, 0, 1.5, 0.06, 1.05);
+      stack(-11.6, -hh - 2.4); const tRy = stack(6.3, -hh - 5.4, true); stack(-2.4, -hh - 5.0); stack(-6.6, -hh - 5.2); stack(11.8, -hh - 2.3);
+      b.add(S.canvas, this.tarpGeo(), 6.3, 0.785, -hh - 5.4, 0, tRy, 0, 2.36, 1, 1.6);   // Plane über dem Kistenstapel: hängt an den Seiten herab statt als Brett darüber zu schweben
       for (const [x, z] of [[-6.2, -hh - 2.2], [8.4, -hh - 2.4], [0.6, -hh - 2.0]]) for (let k = 0; k < 4; k++) b.add(k % 2 ? S.pipeR : this.drumMat(), S.cyl, x + (k % 2) * 0.27, 0.17, z + (k >> 1) * 0.27, 0, 0, 0, 0.12, 0.34, 0.12);
     } else if (kind === 'artillerie') {
       // Artilleriestellung: drei schwere Geschütze mit Schutzschild, Granatpyramiden, Munitionskarren, Messturm
@@ -19981,6 +19981,19 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     return { root, ring, col, n };
   },
   /** Sprengfässer: drei rostrote Fässer mit gelbem Warnband auf einer Palette, oben eine rote Blinklampe; daneben die verkohlten Reste (nach der Explosion sichtbar) */
+  /** Abdeckplane über einem Stapel (Breite/Tiefe 1, Oberseite y = 0): flach mit leichtem Durchhang und Falten, die Ränder hängen
+      gut 0,3 tief herab und wellen sich; außen leicht abstehend */
+  tarpGeo() { return this.g('tarpDrape', () => {
+    const n = 28, g = new THREE.PlaneGeometry(1, 1, n, n).rotateX(-Math.PI / 2), P = g.attributes.position, m = 0.2, E = 0.5 - m;
+    for (let i = 0; i < P.count; i++) {
+      const u = P.getX(i), v = P.getZ(i), ex = Math.max(0, Math.abs(u) - E) / m, ez = Math.max(0, Math.abs(v) - E) / m, t = Math.max(ex, ez);   // t: 0 oben, 1 am Saum
+      const fold = 0.012 * Math.sin(u * 23 + v * 7) + 0.008 * Math.sin(v * 31 - u * 5);
+      const x = Math.sign(u) * Math.min(Math.abs(u), E) + Math.sign(u) * ex * 0.03, z = Math.sign(v) * Math.min(Math.abs(v), E) + Math.sign(v) * ez * 0.03;
+      const sag = (1 - t) * 0.018 * (1 - (u / E) ** 2) * (1 - (v / E) ** 2), y = -sag + fold * (0.4 + t) - t * (0.34 + 0.05 * Math.sin(u * 17 + v * 13));
+      P.setXYZ(i, x * 1.0, y, z * 1.0);
+    }
+    g.computeVertexNormals(); return g;
+  }); },
   /** Stahlfass (Höhe 1, Radius 1, mittig): Falz unten und oben, zwei Rollsicken, leicht vertiefter Deckel – statt eines glatten Zylinders */
   drumGeo() { return this.g('drumLathe', () => {
     const P = [[0, 0.03], [0.88, 0.0], [0.97, 0.004], [1.0, 0.02], [1.0, 0.036], [0.972, 0.048], [0.972, 0.3], [1.018, 0.318], [1.018, 0.338], [0.972, 0.356],
@@ -19988,7 +20001,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     return new THREE.LatheGeometry(P.map(([r, y]) => new THREE.Vector2(r, y - 0.5)), 26);
   }); },
   /** Lack fürs Sprengfass: rot, an Falz und Sicken abgeschlagen, Rostläufer nach unten, unten Dreck */
-  drumMat() {
+  drumRedMat() {
     if (this.M.drumRed) return this.M.drumRed;
     const R = seededRandom(3301);
     const t = this.canvasTex(256, 128, (g, w, h) => {
@@ -20009,7 +20022,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     const full = new THREE.Group(), fb = this.builder(); root.add(full);
     fb.add(M.rustDark, box, 0, 0.03, 0, 0, rnd() * 0.4, 0, 0.62, 0.05, 0.56);
     const pos = [[-0.15, -0.1], [0.15, -0.08], [0, 0.16]];
-    const drum = this.drumGeo(), drumM = this.drumMat(), haz = this.hazMat();
+    const drum = this.drumGeo(), drumM = this.drumRedMat(), haz = this.hazMat();
     pos.forEach(([x, z], i) => { const ry = rnd() * TAU, tl = (rnd() - 0.5) * 0.05;
       fb.add(drumM, drum, x, 0.24, z, tl, ry, -tl, 0.13, 0.36, 0.13);
       fb.add(haz, this.g('drumBand', () => new THREE.CylinderGeometry(1, 1, 1, 26, 1, true)), x, 0.24, z, tl, ry, -tl, 0.1276, 0.075, 0.1276);   // Warnband zwischen den Sicken (gleich fein unterteilt wie das Fass, sonst sticht es durch)
