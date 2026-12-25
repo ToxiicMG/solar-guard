@@ -240,6 +240,7 @@
   .shop-item .mst.on{display:block}
   .mst-panel{margin-bottom:14px;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid var(--line)}
   .mst-panel h4{font-size:14px;font-weight:900;margin-bottom:8px}
+  .end-grid.svc-grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;margin-top:2px} .end-grid.svc-grid div{padding:6px 10px} .end-grid.svc-grid b{font-size:16px}
   .mst-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
   .mst-card{--m:#7d8894;display:flex;gap:8px;align-items:center;padding:6px 8px 6px 6px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid color-mix(in srgb,var(--m) 35%,transparent);position:relative}
   .mst-card canvas{width:46px;height:46px;flex:none;border-radius:9px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--m) 30%,#3b342b),#15120e 80%)}
@@ -1376,7 +1377,7 @@ body:has(#startScreen:not(.hidden)) #topbar,body:has(#startScreen:not(.hidden)) 
     </div>
     <div id="tab-research" class="tab hidden"><div id="researchList"></div></div>
     <div id="tab-codex" class="tab hidden"><div id="codexList"></div></div>
-    <div id="tab-ach" class="tab hidden"><div id="mstPanel"></div><div id="skinPanel"></div><div id="achList" class="ach-grid"></div></div>
+    <div id="tab-ach" class="tab hidden"><div id="svcPanel"></div><div id="mstPanel"></div><div id="skinPanel"></div><div id="achList" class="ach-grid"></div></div>
     <div id="playRow">
       <h3 id="diffHead">Schwierigkeitsgrad</h3>
       <div id="diffList" class="diffs"></div>
@@ -23282,7 +23283,17 @@ const UI = {
     $('codexList').innerHTML = `<div class="cx-top"><b>${c.got} / ${c.all}</b> entdeckt<div class="bar"><i style="width:${(c.got / c.all * 100).toFixed(0)}%"></i></div></div>` + c.secs.map(S => `<h3 class="cx-h">${S.title} <span class="help">${S.sub}</span></h3><div class="cx-grid">` + S.items.map(it =>
       `<div class="cx${it.ok ? ' done' : ''}"><span class="ic${it.img ? ' img' : ''}">${it.img ? this.enemyImg(it.img) : it.ic}</span><span class="tx"><span class="an">${it.ok ? it.name : '???'}</span><span class="ad">${it.ok ? it.txt : 'Noch nicht entdeckt.'}</span>${it.ok && it.st ? '<span class="st">' + it.st + '</span>' : ''}</span></div>`).join('') + '</div>').join('');
   },
+  /** Dienstakte: die Zahlen aus allen Einsätzen (oben im Erfolge-Tab) */
+  renderService() {
+    const el = $('svcPanel'); if (!el) return;
+    const p = Meta.load(), s = p.stats, won = Object.values(p.camp || {}).filter(c => c && c.won).length;
+    const items = [['Abschüsse', fmt(s.kills || 0)], ['Bosse besiegt', fmt(s.bosses || 0)], ['Einsätze', fmt(s.games || 0)], ['Siege', fmt(s.wins || 0)],
+      ['Level gewonnen', won + ' / ' + CONFIG.campaign.length], ['Sterne', fmt(Meta.starsEarned()) + ' ★'], ['Endlos-Rekord', s.endless ? 'Welle ' + s.endless : '–'],
+      ['Überstunden-Rekord', s.overtime ? s.overtime + (s.overtime === 1 ? ' Welle' : ' Wellen') : '–'], ['Tagesmissionen', fmt(s.dailyWins || 0)]];
+    el.innerHTML = `<div class="mst-panel"><h4>🎖 Dienstakte <span class="help">· deine Zahlen aus allen Einsätzen</span></h4><div class="end-grid svc-grid">${items.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div></div>`;
+  },
   renderAchievements() {
+    this.renderService();
     this.renderMastery();
     this.renderSkins();
     const p = Meta.load();
