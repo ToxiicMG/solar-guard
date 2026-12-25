@@ -7004,7 +7004,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 6, items: [
-    { v: 6, icon: '⏱', kind: 'Neu', name: 'Überstunden', text: 'Nach einem Sieg kannst du auf dem Endbildschirm „Weiterkämpfen“: Die Wellen gehen weiter, ohne Ende und jede härter als die letzte. Der Sieg und die Sterne bleiben gezählt, es geht um Punkte und deinen Überstunden-Rekord. Zwei neue Erfolge: 10 und 25 Wellen über dem Ziel.' },
+    { v: 6, icon: '⏱', kind: 'Neu', name: 'Überstunden', text: 'Nach einem Sieg kannst du auf dem Endbildschirm „Weiterkämpfen“: Die Wellen gehen weiter, ohne Ende und jede härter als die letzte. Ab der sechsten Welle über dem Ziel kommen Flüche der Tiefe dazu, dafür zählen deine Punkte mehr. Der Sieg und die Sterne bleiben gezählt, es geht um Punkte und deinen Überstunden-Rekord. Zwei neue Erfolge: 10 und 25 Wellen über dem Ziel.' },
     { v: 5, icon: '🌋', kind: 'Wochenevent', name: 'Bebenwoche', text: 'Neue Wochenregel ab Januar: Ab Welle 5 bebt jede dritte Welle die Erde. Breit aufstellen statt alles auf einen Fleck, +20 % Kopfgeld.' },
     { v: 5, icon: '🌋', kind: 'Ereignis', name: 'Erdbeben', text: 'Neues Wellen-Ereignis: Alle paar Sekunden bebt die Erde. Bodenbestien stolpern, Brocken brechen aus dem Boden, volle Steinbögen stürzen ein. Die Türme setzen bei jedem Stoß kurz aus. +35 % Kopfgeld.' },
     { v: 5, icon: '🧱', kind: 'Karten', name: 'Brüchige Bögen', text: 'Auf den Ruinenkarten spannen sich alte Steinbögen über den Weg. Läuft eine schwere Bestie darunter durch oder bebt ein Stampfer daneben, stürzt der Bogen ein und begräbt alles ringsum.' },
@@ -11787,7 +11787,7 @@ class Game {
     if (C.id === 'air') this.waveOpts = Object.assign({}, this.waveOpts || {}, { airMul: ((this.waveOpts || {}).airMul || 1) * 1.5 });
     this.banner = { text: '♾ FLUCH DER TIEFE: ' + C.icon + ' ' + C.name.toUpperCase(), sub: 'Ab jetzt: ' + C.desc + '  ·  Punkte ×' + (1 + this.curses.length * CONFIG.curses.score).toFixed(1).replace('.', ','), life: 3.6, max: 3.6, boss: true };
     this.shakeIt(4); this.sfx('boss');
-    if (!this.selftest) Lexicon.hint('curse', '♾', 'Flüche der Tiefe', 'Im Endlos-Modus kommt alle 10 Wellen ein Fluch dazu: die Bestien werden dauerhaft stärker, dafür zählen deine Punkte mehr. Die Flüche stehen oben links neben den Reliquien.');
+    if (!this.selftest) Lexicon.hint('curse', '♾', 'Flüche der Tiefe', 'Im Endlos-Modus (alle 10 Wellen) und in den Überstunden (alle 8 Wellen) kommt ein Fluch dazu: die Bestien werden dauerhaft stärker, dafür zählen deine Punkte mehr. Die Flüche stehen oben links neben den Reliquien.');
     if (typeof UI !== 'undefined') UI.relicBar();
   }
   floatText(x, y, text, color = '#ffd84a', size = 14) { this.texts.push({ x, y, text, color, size, life: 1.1, max: 1.1 }); }
@@ -12280,7 +12280,8 @@ class Game {
   startNextWave() {
     this.waveNumber++;
     if (this.overtime) this.otHp = Math.pow(CONFIG.overtime.hp, this.waveNumber - this.overtime.from);
-    const newCurse = this.endless && !this.demo && !this.selftest && this.waveNumber > CONFIG.curses.every && (this.waveNumber - 1) % CONFIG.curses.every === 0;
+    const otk = this.overtime ? this.waveNumber - this.overtime.from : 0;   // Überstunden: ab der 6. Welle über dem Ziel alle 8 Wellen ein Fluch
+    const newCurse = !this.demo && !this.selftest && ((this.endless && this.waveNumber > CONFIG.curses.every && (this.waveNumber - 1) % CONFIG.curses.every === 0) || (otk >= 6 && (otk - 6) % 8 === 0));
     if (newCurse) this.addCurse();
     if (typeof UI !== 'undefined' && UI._repT) UI.hideWaveReport();
     const w = new Wave(this.waveNumber, this);
