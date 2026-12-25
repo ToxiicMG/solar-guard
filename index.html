@@ -18378,10 +18378,14 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     const S = this.sceneKit(), K = S.K, M = this.M, hw = COLS / 2, hh = ROWS / 2, b = this.builder(), R = seededRandom(hashStr(map.def.id) + 606), GM = this.gunMuz = { map, list: [] };
     const ok = (x, z, m = 0.6) => !nearPath(x, z, m) && !this.lmBlocked(map, x, z, 0.3);
     // Zelte (Firstzelt mit Stangen und Abspannleinen)
-    const tentG = this.g('scTent', () => { const s = new THREE.Shape(); s.moveTo(-0.9, 0); s.lineTo(0, 1.05); s.lineTo(0.9, 0); s.lineTo(-0.9, 0); const g = new THREE.ExtrudeGeometry(s, { depth: 2.1, bevelEnabled: false }); g.translate(0, 0, -1.05); return g; });
+    const tentG = this.tentGeo();
     const tent = (x, z, ry, s = 1) => {
       b.add(S.canvas, tentG, x, 0, z, 0, ry, 0, s); b.add(S.char, S.box, x + Math.sin(ry) * 1.06 * s, 0.38 * s, z + Math.cos(ry) * 1.06 * s, 0, ry, 0, 0.5 * s, 0.7 * s, 0.02);
       for (const e of [-1.1, 1.1]) b.add(S.wood, S.cyl8, x + Math.sin(ry) * e * s, 0.55 * s, z + Math.cos(ry) * e * s, 0, 0, 0, 0.03, 1.15 * s, 0.03);
+      // Abspannleinen mit Heringen: vom Stangenkopf und von den Bahnen schräg zum Boden
+      const cr = Math.cos(ry), sr = Math.sin(ry), W = (lx, lz) => [x + (lx * cr + lz * sr) * s, z + (-lx * sr + lz * cr) * s], rope = M.tentRope || (M.tentRope = this.std('#5d4a33', 0, 0.9));
+      for (const [ax, ay, az, gx, gz] of [[0, 1.12, 1.1, 0, 1.8], [0, 1.12, -1.1, 0, -1.8], [0.5, 0.47, 0.6, 1.3, 0.75], [-0.5, 0.47, 0.6, -1.3, 0.75], [0.5, 0.47, -0.6, 1.3, -0.75], [-0.5, 0.47, -0.6, -1.3, -0.75]]) {
+        const [x0, z0] = W(ax, az), [x1, z1] = W(gx, gz); strut(rope, x0, ay * s, z0, x1, 0.02, z1, 0.007); b.add(S.wood, S.box, x1, 0.03, z1, 0.3, ry, 0, 0.03, 0.08, 0.03); }
     };
     // Kistenlager, Fässer, Planen
     const stack = (x, z, full) => { const ry = R() * 0.6 - 0.3; for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const h = full || R() < 0.6 ? 2 : 1; for (let l = 0; l < h; l++) b.add(R() < 0.5 ? M.crateA : M.crateB, S.box, x + (i - 1) * 0.46 * Math.cos(ry) + (j - 0.5) * 0.46 * Math.sin(ry), 0.19 + l * 0.38, z - (i - 1) * 0.46 * Math.sin(ry) + (j - 0.5) * 0.46 * Math.cos(ry), 0, ry + (R() - 0.5) * 0.15, 0, 0.44, 0.38, 0.44); } return ry; };
@@ -19503,7 +19507,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         for (let k = 0; k < 5; k++) { const a = R() * TAU; b.add(CM.lavaG, S.box, x + Math.cos(a) * s * 0.62, y0 + 0.25 * s + R() * s * 0.5, z + Math.sin(a) * s * 0.58, R() * 2, a, R() * 2, 0.09, 0.09, s * (0.8 + R() * 0.5)); }
         this.braziers.push([x, z + s * 0.6, y0 + 0.3 * s, 0.9 * s]); this.stacks.push({ x, y: y0 + s, z, v: 0.4, steam: true, s: 0.5 * s }); }
       { const x = -8.8, z = -hh - 1.5, y0 = H(x, z), ry = 0.3 + Math.PI / 2, sc = 0.8, cs = Math.cos(ry), sn = Math.sin(ry);   // Firstzelt der Späher mit Abspannleinen, davor ein Messtisch
-        b.add(S.canvas, this.g('scTent', () => { const sh = new THREE.Shape(); sh.moveTo(-0.9, 0); sh.lineTo(0, 1.05); sh.lineTo(0.9, 0); sh.lineTo(-0.9, 0); const g = new THREE.ExtrudeGeometry(sh, { depth: 2.1, bevelEnabled: false }); g.translate(0, 0, -1.05); return g; }), x, y0, z, 0, ry, 0, sc);
+        b.add(S.canvas, this.tentGeo(), x, y0, z, 0, ry, 0, sc);
         b.add(S.char || M.dark, S.box, x + sn * 1.06 * sc, y0 + 0.36 * sc, z + cs * 1.06 * sc, 0, ry, 0, 0.5 * sc, 0.68 * sc, 0.02);
         for (const e of [-1.1, 1.1]) { b.add(S.wood, S.cyl8, x + sn * e * sc, y0 + 0.55 * sc, z + cs * e * sc, 0, 0, 0, 0.03, 1.15 * sc, 0.03);
           const tx = x + sn * e * sc, tz = z + cs * e * sc, px = x + sn * e * 1.7 * sc, pz = z + cs * e * 1.7 * sc; strut(CM.rope, tx, y0 + 1.08 * sc, tz, px, H(px, pz) + 0.02, pz, 0.008, S.cyl8); }
@@ -19981,6 +19985,24 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     return { root, ring, col, n };
   },
   /** Sprengfässer: drei rostrote Fässer mit gelbem Warnband auf einer Palette, oben eine rote Blinklampe; daneben die verkohlten Reste (nach der Explosion sichtbar) */
+  /** Firstzelt (Breite 1,8, Höhe 1,05, Länge 2,1, Boden y = 0): Firstleine hängt zwischen den Stangen leicht durch, die Bahnen sacken
+      zwischen First und Boden ein und haben Falten, unten steht der Saum etwas ab; Giebel als Dreiecke. Statt eines glatten Prismas */
+  tentGeo() { return this.g('scTent2', () => {
+    const NA = 16, NB = 8, parts = [];
+    for (const sg of [-1, 1]) {
+      const pos = [], uv = [], idx = [];
+      for (let i = 0; i <= NA; i++) for (let j = 0; j <= NB; j++) {
+        const a = i / NA * 2 - 1, bb = j / NB, ends = 1 - a ** 4, ry = 1.05 - 0.05 * ends;
+        const sag = 0.06 * Math.sin(Math.PI * bb) * ends + 0.008 * Math.sin(a * 9 + bb * 5 + sg) * ends, fl = bb > 0.82 ? (bb - 0.82) / 0.18 * 0.07 : 0;
+        pos.push(sg * (0.9 * bb + fl - 0.76 * sag), ry * (1 - bb) - 0.65 * sag, a * 1.05); uv.push(a * 0.5 + 0.5, bb);
+      }
+      for (let i = 0; i < NA; i++) for (let j = 0; j < NB; j++) { const q = i * (NB + 1) + j, r = q + NB + 1; if (sg > 0) idx.push(q, q + 1, r, r, q + 1, r + 1); else idx.push(q, r, q + 1, r, r + 1, q + 1); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+      parts.push(g.toNonIndexed());
+    }
+    for (const z of [-1, 1]) { const sh = new THREE.Shape(); sh.moveTo(-0.9, 0); sh.lineTo(0.9, 0); sh.lineTo(0, 1.05); sh.closePath(); const g = new THREE.ShapeGeometry(sh); if (z < 0) g.rotateY(Math.PI); g.translate(0, 0, z * 1.05); parts.push(g.toNonIndexed()); }
+    return THREE.mergeGeometries(parts);
+  }); },
   /** Abdeckplane über einem Stapel (Breite/Tiefe 1, Oberseite y = 0): flach mit leichtem Durchhang und Falten, die Ränder hängen
       gut 0,3 tief herab und wellen sich; außen leicht abstehend */
   tarpGeo() { return this.g('tarpDrape', () => {
