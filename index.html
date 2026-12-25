@@ -18727,7 +18727,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         for (const [cx, cz, w, d] of [[(x0 + x1) / 2, z1 + 0.11, x1 - x0 + 0.44, 0.22], [(x0 + x1) / 2, z0 - 0.11, x1 - x0 + 0.44, 0.22], [x0 - 0.11, (z0 + z1) / 2, 0.22, z1 - z0], [x1 + 0.11, (z0 + z1) / 2, 0.22, z1 - z0]]) fb.add(K.stoneDark, K.sbox(w, 0.2, d), cx, 0.1, cz);
       };
       basin(-WX + 0.7, WB + 0.5, WX - 0.7, -hh - 0.9); basin(hw + 0.95, -hh - 0.68, WX - 0.7, hh + 0.4);
-      for (let k = 0; k < 10; k++) { const x = -8 + k * 1.75 + (R() - 0.5) * 0.4, z = -hh - 1.8 + (R() - 0.5) * 0.6; fb.add(K.stoneDark, K.scyl(0.32, 0.36, 0.14, 9), x, 0.08, z, 0, R() * 3, 0); }
+      for (let k = 0; k < 10; k++) { const x = -8 + k * 1.75 + (R() - 0.5) * 0.4, z = -hh - 1.8 + (R() - 0.5) * 0.6; fb.add(K.stoneDark, this.g('stepStone', () => { const g = this.rockGeo(1, 1), P = g.attributes.position, U = new Float32Array(P.count * 2); g.deleteAttribute('color'); for (let i = 0; i < P.count; i++) { U[i * 2] = P.getX(i) * 0.5 + 0.5; U[i * 2 + 1] = P.getZ(i) * 0.5 + 0.5; } g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); return g; }), x, 0.05, z, 0, R() * 3, 0, 0.38, 0.13, 0.32); }   // Trittsteine: gebrochene Platten statt runder Scheiben
       for (const x of [-6.2, 0, 6.2]) { const z = WB + 0.25;
         fb.add(K.stone, K.sbox(0.9, 0.55, 0.5), x, 0.95, z + 0.1); fb.add(K.stoneDark, K.sbox(0.5, 0.12, 0.6), x, 0.95, z + 0.45); fb.add(K.brass, this.g('vSpout', () => new THREE.TorusGeometry(0.16, 0.04, 6, 16)), x, 1.06, z + 0.36);
         fb.add(stream, S.box, x, 0.5, z + 0.72, 0, 0, 0, 0.16, 0.9, 0.04); fb.add(stream, this.g('vSplash', () => new THREE.CylinderGeometry(0.32, 0.4, 0.06, 14, 1, true)), x, 0.08, z + 0.72);
