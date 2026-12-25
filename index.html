@@ -14096,6 +14096,22 @@ const R3D = {
     g.translate(-c.x, -c.y, -c.z); g.scale(2.1 / sz.x, 2 / sz.y, 2.05 / sz.z);
     return this.creaseNormals(g, 0.6);
   },
+  /** Gesteinsbrocken (Erz, Schotter): Kugel von schrägen Bruchebenen zu wenigen scharfkantigen Flächen beschnitten, Ausdehnung etwa ±1.
+      Statt glatter Knubbel, die wie Kartoffeln oder Kürbisse aussehen. Mit leerem uv, damit er sich mit anderen Teilen verschmelzen lässt */
+  chunkGeo(seed) { return this.g('chunk' + seed, () => {
+    let g = new THREE.IcosahedronGeometry(1, 1); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = THREE.mergeVertices(g);
+    const p = g.attributes.position, v = new THREE.Vector3(), R = seededRandom(seed * 4517 + 29), planes = [];
+    for (let i = 0; i < 9; i++) { const n = new THREE.Vector3(R() * 2 - 1, R() * 2 - 1, R() * 2 - 1).normalize(); planes.push([n, 0.5 + R() * 0.32]); }
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).normalize(); let r = 1;
+      for (const [n, d] of planes) { const c = v.dot(n); if (c > 1e-3) r = Math.min(r, d / c); }
+      r *= 0.94 + 0.12 * R(); p.setXYZ(i, v.x * r, v.y * r, v.z * r);
+    }
+    g.computeBoundingBox(); const bb = g.boundingBox, c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
+    g.translate(-c.x, -c.y, -c.z); g.scale(2 / sz.x, 2 / sz.y, 2 / sz.z);
+    const ng = this.creaseNormals(g, 0.82); ng.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(ng.attributes.position.count * 2), 2));
+    return ng;
+  }); },
   /** Normalen mit Knickwinkel: über flache Rundungen weich, an Felskanten (Winkel > ~37°) scharf */
   creaseNormals(g, cosLim) {
     const ng = g.toNonIndexed(), P = ng.attributes.position, n = P.count / 3, fn = new Float32Array(n * 3), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), key = (i) => P.getX(i).toFixed(4) + ',' + P.getY(i).toFixed(4) + ',' + P.getZ(i).toFixed(4), at = new Map();
@@ -19339,7 +19355,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     }
     // Akzent je Schluchtkarte: Kupfermine, Steinkreis, Steinbruch, Meteoritensplitter, versunkener Koloss, gefrorener Wasserfall, Forschungsstation, Felsentreppe
     const CM = this._cnM || (this._cnM = {
-      ore: this.std('#9a5a36', 0.6, 0.5, { envMapIntensity: 1.3 }), verd: this.std('#4a7d6c', 0.2, 0.7), gangue: this.stoneMat(this.std('#5d554c', 0, 0.92)),
+      // Kupfererz: kantig und matt-metallisch (stoneMat bricht die Fläche auf), nicht glatt wie Obst
+      ore: this.stoneMat(this.std('#86533a', 0.72, 0.44, { envMapIntensity: 1.2 })), verd: this.stoneMat(this.std('#3d6b5a', 0.1, 0.78)), gangue: this.stoneMat(this.std('#5d554c', 0, 0.92)),
       cut: this.stoneMat(this.std('#a49482', 0, 0.88)), sand: this.std('#7d6142', 0, 0.98),
       ice: this.std('#bfe6f5', 0.05, 0.12, { transparent: true, opacity: 0.86, envMapIntensity: 2.2 }), iceGlow: this.glowMat('#6fd4ff', 1.6),
       lavaG: this.glowMat('#ff4a10', 2.2), hutW: this.grimeMat('#c9c4b8', 0.3, 0.6, { rustMix: 0.2, grimeScale: 0.6 }), hutO: this.grimeMat('#c4561f', 0.3, 0.55, { rustMix: 0.3, grimeScale: 0.6 }),
@@ -19379,9 +19396,11 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       for (let z = mz + 0.1; z < -hh - 0.5; z += 0.5) for (const dx of [-0.32, 0.32]) b.add(K.iron, S.box, mx + dx, H(mx, z) + 0.1, z, 0, 0, 0, 0.05, 0.06, 0.52);
       { const cx = mx, cz = -hh - 1.3, cy = H(cx, cz) + 0.34; b.add(S.pipeR, this.g('cnCart', () => new THREE.CylinderGeometry(0.62, 0.45, 0.5, 4, 1).rotateY(Math.PI / 4)), cx, cy + 0.3, cz, 0, 0, 0, 0.8, 1, 1.1);
         for (const dx of [-0.32, 0.32]) for (const dz of [-0.3, 0.3]) b.add(K.iron, S.cyl, cx + dx, cy - 0.12, cz + dz, 0, 0, Math.PI / 2, 0.13, 0.06, 0.13);
-        for (let k = 0; k < 5; k++) b.add(k % 2 ? CM.verd : CM.ore, lump, cx + (R() - 0.5) * 0.5, cy + 0.55, cz + (R() - 0.5) * 0.6, R(), R() * 6, R(), 0.22, 0.18, 0.22); }
-      for (const [hx, hz, s] of [[2.4, -hh - 1.6, 1.4], [3.8, -hh - 2.2, 1.8], [-7.6, -hh - 1.5, 1.3]]) { b.add(CM.gangue, lump, hx, H(hx, hz) + 0.05 * s, hz, 0, R() * 6, 0, 0.8 * s, 0.32 * s, 0.55 * s);   // Halde: taubes Gestein mit eingesprengten Kupfer- und Grünspanbrocken
-        for (let k = 0; k < 12; k++) { const v = k % 6, r = (R() - 0.5), q = (R() - 0.5); b.add(v < 3 ? CM.gangue : v < 5 ? CM.ore : CM.verd, lump, hx + r * s * 1.5, H(hx, hz) + (0.12 + (0.5 - Math.abs(r)) * 0.25) * s, hz + q * s * 0.8, R(), R() * 6, R(), (v < 3 ? 0.24 : 0.15) * s, (v < 3 ? 0.18 : 0.12) * s, (v < 3 ? 0.24 : 0.15) * s); } }
+        for (let k = 0; k < 11; k++) { const sc = 0.1 + R() * 0.07; b.add(k % 3 === 2 ? CM.verd : k % 3 ? CM.gangue : CM.ore, this.chunkGeo(k % 4), cx + (R() - 0.5) * 0.62, cy + 0.5 + R() * 0.1, cz + (R() - 0.5) * 0.74, R() * 6, R() * 6, R() * 6, sc, sc * (0.7 + R() * 0.3), sc); } }   // Ladung: Erz, taubes Gestein, Grünspan
+      for (const [hx, hz, s] of [[2.4, -hh - 1.6, 1.4], [3.8, -hh - 2.2, 1.8], [-7.6, -hh - 1.5, 1.3]]) { const ra = R() * 6, ca = Math.cos(ra), sa = Math.sin(ra), y0 = H(hx, hz); b.add(CM.gangue, lump, hx, y0 + 0.02 * s, hz, 0, ra, 0, 0.8 * s, 0.24 * s, 0.55 * s);   // Halde: flacher Schutthaufen aus taubem Gestein mit eingesprengten Kupfer- und Grünspanbrocken
+        for (let k = 0; k < 26; k++) { const v = k % 6, lx = (R() - 0.5) * 1.5 * s, lz = (R() - 0.5) * 1.0 * s, e = 1 - (lx / (0.8 * s)) ** 2 - (lz / (0.55 * s)) ** 2; if (e < 0.05) continue;
+          const big = v < 3, sc = (big ? 0.13 : 0.085) * s * (0.75 + R() * 0.5);
+          b.add(big ? CM.gangue : v < 5 ? CM.ore : CM.verd, this.chunkGeo(k % 4), hx + lx * ca + lz * sa, y0 + 0.02 * s + 0.24 * s * Math.sqrt(e) * 0.92, hz - lx * sa + lz * ca, R() * 6, R() * 6, R() * 6, sc, sc * 0.75, sc); } }
       lantern(mx - 1.55, mz + 0.55); lantern(mx + 1.5, mz + 0.6, 1.4);
       { const fx = 5.6, fz = -hh - 5.9, fy = H(fx, fz), h = 4.2;
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) strut(S.wood, fx + sx * 0.9, fy, fz + sz * 0.9, fx + sx * 0.3, fy + h, fz + sz * 0.3, 0.09);
