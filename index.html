@@ -14130,6 +14130,51 @@ const R3D = {
   duneGeo() { return this.g('bioDune', () => { const d = new THREE.SphereGeometry(1, 40, 16, 0, TAU, 0, Math.PI / 2), P0 = d.attributes.position;
     for (let i = 0; i < P0.count; i++) P0.setY(i, this.duneY(P0.getX(i), P0.getZ(i)));
     d.computeVertexNormals(); return d; }); },
+  /** Sandsack: plattes Kissen mit abgebundenem Zipfel (+x), dünnere Ränder, leichte Beulen. Länge 0,48, Höhe 0,15, Breite 0,24.
+      v = 0..2: eigene Beulen und eigener Streifen der Jute-Textur (andere Färbung), damit ein Wall nicht aus lauter gleichen Säcken besteht */
+  sandbagGeo(v = 0) { return this.g('sbag' + v, () => {
+    const g = new THREE.SphereGeometry(1, 16, 11); g.rotateZ(-Math.PI / 2);   // Pole auf der x-Achse: der +x-Pol wird zum Zipfel
+    const P = g.attributes.position, U = g.attributes.uv, R = seededRandom(733 + v * 97), ph = R() * 6, ph2 = R() * 6, sp = (a, e) => Math.sign(a) * Math.pow(Math.abs(a), e);
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i), t = Math.max(0, (x - 0.5) / 0.5), pinch = 1 - 0.74 * Math.pow(t, 1.5);
+      let cy = sp(y, 0.5), cz = sp(z, 0.62), cx = sp(x, x > 0 ? 0.75 : 0.4);
+      cy *= pinch * (1 - 0.34 * cz * cz); cz *= pinch * (1 - 0.12 * cy * cy); cx += 0.13 * t * t;
+      cy += (0.06 * Math.sin(cx * 6 + ph) * Math.cos(cz * 4 + ph2) + 0.03 * Math.sin(cz * 9 + ph2)) * pinch * Math.abs(y);
+      P.setXYZ(i, cx * 0.21, cy * 0.075, cz * 0.12); U.setX(i, (U.getX(i) + v) / 3);
+    }
+    // Normalen über die Naht hinweg glätten: an verschmolzenen Punkten berechnen und zurückkopieren
+    const m = g.clone(); m.deleteAttribute('uv'); m.deleteAttribute('normal'); const mm = THREE.mergeVertices(m, 1e-4); mm.computeVertexNormals();
+    const key = (a, b, c) => Math.round(a * 2e3) + ',' + Math.round(b * 2e3) + ',' + Math.round(c * 2e3), N = new Map(), MP = mm.attributes.position, MN = mm.attributes.normal;
+    for (let i = 0; i < MP.count; i++) N.set(key(MP.getX(i), MP.getY(i), MP.getZ(i)), i);
+    const GN = g.attributes.normal;
+    for (let i = 0; i < P.count; i++) { const j = N.get(key(P.getX(i), P.getY(i), P.getZ(i))); if (j !== undefined) GN.setXYZ(i, MN.getX(j), MN.getY(j), MN.getZ(j)); }
+    return g;
+  }); },
+  /** Jute-Stoff für Sandsäcke: Leinwandbindung, Längsnaht, Schnur am Zipfel, Dreck. Drei Streifen (u) mit eigener Färbung, siehe sandbagGeo */
+  sandbagMat() {
+    if (this.M.sandbag) return this.M.sandbag;
+    const R = seededRandom(9127);
+    const t = this.canvasTex(192, 128, (g, w, h) => {
+      const bw = w / 3, tones = [[188, 176, 150], [168, 162, 136], [196, 172, 138]];
+      for (let bnd = 0; bnd < 3; bnd++) {
+        const [r0, g0, b0] = tones[bnd], x0 = bnd * bw;
+        for (let y = 0; y < h; y++) for (let x = 0; x < bw; x++) {   // Leinwandbindung: Kette und Schuss im Wechsel, fein und flau
+          const k = (x + y) % 2 ? 1.04 : 0.95, n = 0.93 + R() * 0.14;
+          g.fillStyle = `rgb(${r0 * k * n | 0},${g0 * k * n | 0},${b0 * k * n | 0})`; g.fillRect(x0 + x, y, 1, 1);
+        }
+        g.fillStyle = 'rgba(40,30,20,0.35)'; g.fillRect(x0 + bw * 0.5 - 1, 0, 2, h);   // Längsnaht
+        g.fillStyle = 'rgba(30,22,14,0.55)'; g.fillRect(x0, h * 0.13, bw, h * 0.035);   // Schnur am Zipfel
+        for (let i = 0; i < 14; i++) {   // Dreck, Feuchtigkeit, Flecken
+          const cx = x0 + R() * bw, cy = R() * h, rr = 4 + R() * 16, gr = g.createRadialGradient(cx, cy, 0, cx, cy, rr);
+          gr.addColorStop(0, `rgba(${R() < 0.5 ? '45,35,22' : '70,60,40'},${0.2 + R() * 0.3})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(x0, 0, bw, h);
+        }
+        const gr = g.createLinearGradient(0, h * 0.55, 0, h); gr.addColorStop(0, 'rgba(40,30,20,0)'); gr.addColorStop(1, 'rgba(40,30,20,0.35)'); g.fillStyle = gr; g.fillRect(x0, 0, bw, h);   // Boden-Ende schmutziger
+      }
+    }, false, true);
+    t.wrapS = THREE.RepeatWrapping;
+    return (this.M.sandbag = this.std('#7b715d', 0, 0.97, { map: t, bumpMap: t, bumpScale: 0.9 }));
+  },
   builder() {
     const parts = {}, M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
     const api = {
@@ -17347,7 +17392,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       // Funkstation: Bunker mit drehendem Radarschirm und Antennen, oben rechts liegende Treibstofftanks
       const bx = -6.2, bz = 4.6;
       const bc = M.bunkerC || (M.bunkerC = this.std('#a4a7a5', 0, 0.94, { map: this.bunkerTex() }));
-      const sandbag = M.sandbag || (M.sandbag = this.std('#6b5a43', 0, 0.96));
+      const sandbag = this.sandbagMat();
       const warnY = M.warnY || (M.warnY = this.std('#d8a420', 0.3, 0.5));
       // Sockel, Hauptkörper, abgesetzte Deckplatte mit Überstand
       b.add(M.concreteDark, box, bx, 0.05, bz, 0, 0, 0, 2.42, 0.1, 1.62);
@@ -17369,8 +17414,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       // Lüfterrohre auf dem Dach
       for (const [ox, oz] of [[-0.75, -0.35], [-0.45, -0.35]]) { b.add(M.metal, this.g('ventP', () => new THREE.CylinderGeometry(0.05, 0.05, 1, 10)), bx + ox, 1.13, bz + oz, 0, 0, 0, 1, 0.24, 1); b.add(M.dark, this.g('ventC', () => new THREE.CylinderGeometry(0.085, 0.085, 0.04, 10)), bx + ox, 1.27, bz + oz); }
       // Sandsackwall vor der Front
-      { const sb = this.g('sandbag', () => { const g = new THREE.CapsuleGeometry(0.075, 0.16, 4, 8); g.rotateZ(Math.PI / 2); g.scale(1, 0.62, 0.95); return g; }), R = seededRandom(4471);
-        for (let row = 0; row < 2; row++) for (let i = 0; i < 6 - row; i++) b.add(sandbag, sb, bx - 0.95 + (i + row * 0.5) * 0.29, 0.05 + row * 0.085, bz + 1.02 + (R() - 0.5) * 0.03, 0, (R() - 0.5) * 0.25, (R() - 0.5) * 0.08); }
+      { const R = seededRandom(4471);
+        for (let row = 0; row < 2; row++) for (let i = 0; i < 6 - row; i++) b.add(sandbag, this.sandbagGeo((i + row * 2) % 3), bx - 0.95 + (i + row * 0.5) * 0.29, 0.045 + row * 0.08, bz + 1.02 + (R() - 0.5) * 0.03, 0, (R() < 0.5 ? 0 : Math.PI) + (R() - 0.5) * 0.25, (R() - 0.5) * 0.06, 0.64); }
       b.add(M.metal, this.g('hxMast', () => new THREE.CylinderGeometry(0.07, 0.1, 1, 10)), bx + 0.5, 1.2, bz, 0, 0, 0, 1, 0.75, 1);
       for (const ox of [-0.85, -0.55]) b.add(M.dark, this.g('lmLeg', () => new THREE.CylinderGeometry(0.035, 0.035, 1, 5)), bx + ox, 1.5, bz + 0.3, 0, 0, 0, 0.6, 1.4, 0.6);
       const g = new THREE.Group(); g.position.set(bx + 0.5, 1.6, bz); W3.add(g);
@@ -18113,7 +18158,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       corr: this.std('#7d827f', 0.6, 0.55, { map: corr, bumpMap: corr, bumpScale: 1 }),
       fence: new THREE.MeshStandardMaterial({ color: '#8c8f8c', metalness: 0.7, roughness: 0.5, alphaMap: wire, alphaTest: 0.5, side: THREE.DoubleSide }),
       canvas: this.grimeMat('#58553f', 0, 0.95, { rustMix: 0.15, grimeScale: 0.9 }),
-      sand: M.sandbag || (M.sandbag = this.std('#6b5a43', 0, 0.96)),
+      sand: this.sandbagMat(),
       statue: this.stoneMat(this.std('#8a847a', 0, 0.86)),
       wood: this.std('#3a2c22', 0, 0.9), char: this.std('#17130f', 0, 0.95), wax: this.std('#d9cfb4', 0, 0.7),
       redW: this.std('#8e2a1e', 0.2, 0.6), whiteW: this.std('#cfcac0', 0.2, 0.6),
@@ -18124,7 +18169,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       cyl8: this.g('scCyl8', () => new THREE.CylinderGeometry(1, 1, 1, 8)),
       sph: this.g('scSph', () => new THREE.SphereGeometry(1, 16, 10)),
       dome: this.g('scDome', () => new THREE.SphereGeometry(1, 22, 6, 0, TAU, 0, Math.PI / 2)),
-      sbag: this.g('scSbag', () => new THREE.CapsuleGeometry(0.11, 0.24, 3, 8).rotateZ(Math.PI / 2).scale(1, 0.7, 1.05)),
+      get sbag() { this._sbK = ((this._sbK || 0) + 1) % 3; return R3D.sandbagGeo(this._sbK); },   // reihum drei Sackformen
     };
     S.poolGeo = this.g('scPool', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
     return S;
@@ -18192,7 +18237,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       const { x, z } = p, v = rnd(), ry = rnd() * TAU;
       if (SC === 'bastion') {
         if (v < 0.5) { crate(x - 0.12, 0, z, 0.42, ry); crate(x + 0.2, 0, z + 0.12, 0.34, ry + 0.3); crate(x - 0.05, 0.29, z + 0.02, 0.3, ry + 0.8); }
-        else { for (let k = 0; k < 7; k++) { const a = ry + (k - 3) * 0.36; b.add(S.sand, S.sbag, x + Math.cos(a) * 0.34, 0.07 + (k % 2) * 0.0, z + Math.sin(a) * 0.34, 0, -a + Math.PI / 2, 0); if (k > 0 && k < 6) b.add(S.sand, S.sbag, x + Math.cos(a + 0.18) * 0.34, 0.19, z + Math.sin(a + 0.18) * 0.34, 0, -a - 0.18 + Math.PI / 2, 0); }
+        else { for (let k = 0; k < 5; k++) { const a = ry + (k - 2) * 0.6, f = rnd() < 0.5 ? 0 : Math.PI; b.add(S.sand, S.sbag, x + Math.cos(a) * 0.42, 0.045, z + Math.sin(a) * 0.42, 0, -a + Math.PI / 2 + f + (rnd() - 0.5) * 0.16, (rnd() - 0.5) * 0.06, 0.66); if (k < 4) b.add(S.sand, S.sbag, x + Math.cos(a + 0.3) * 0.41, 0.125, z + Math.sin(a + 0.3) * 0.41, 0, -a - 0.3 + Math.PI / 2 + Math.PI - f + (rnd() - 0.5) * 0.16, (rnd() - 0.5) * 0.06, 0.64); }
           // Mörserstellung im Sandsackring: Bodenplatte, schräg stehendes Rohr mit Zweibein, daneben eine offene Granatkiste
           const md = ry + Math.PI, tl = 0.7, dx = Math.cos(md) * Math.sin(tl), dy = Math.cos(tl), dz = Math.sin(md) * Math.sin(tl), bx = x - dx * 0.08, bz = z - dz * 0.08;
           b.add(S.steel, S.cyl8, bx, 0.03, bz, 0, 0, 0, 0.12, 0.03, 0.12);
@@ -18312,7 +18357,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     const occ = [], add0 = b.add; b.add = (mat, geo, x, y, z, rx, ry, rz, sx = 1, sy, sz = sx) => { occ.push(x, z, Math.min(1.2, 0.5 * Math.max(Math.abs(sx), Math.abs(sz)))); return add0(mat, geo, x, y, z, rx, ry, rz, sx, sy ?? sx, sz); };
     // Geschützstellung (sc = Größe, el = Rohrerhöhung): Sandsackring, Drehbühne mit Zahnkranz, Lafette, Panzerschild, Rohr mit Mündungsbremse
     const fieldGun = (x, z, a, sc = 1, el = 0.5) => {
-      const nB = Math.round(26 * sc), rB = 1.6 * sc; for (let L = 0; L < (sc < 1 ? 3 : 4); L++) for (let k = 0; k < nB; k++) { const t = (k + (L % 2) * 0.5) / nB * TAU; if (Math.abs(Math.sin((t - a) / 2)) > 0.95) continue; b.add(S.sand, S.sbag, x + Math.cos(t) * rB, 0.07 + L * 0.13, z + Math.sin(t) * rB, 0, -t + Math.PI / 2, 0, 1.25); }
+      const nB = Math.round(TAU * 1.6 * sc / 0.56), rB = 1.6 * sc, sr = seededRandom(Math.round(x * 97 + z * 31)); for (let L = 0; L < (sc < 1 ? 3 : 4); L++) for (let k = 0; k < nB; k++) { const t = (k + (L % 2) * 0.5) / nB * TAU; if (Math.abs(Math.sin((t - a) / 2)) > 0.95) continue; b.add(S.sand, S.sbag, x + Math.cos(t) * (rB + (sr() - 0.5) * 0.05), 0.085 + L * 0.15, z + Math.sin(t) * (rB + (sr() - 0.5) * 0.05), 0, -t + Math.PI / 2 + (sr() < 0.5 ? 0 : Math.PI) + (sr() - 0.5) * 0.14, (sr() - 0.5) * 0.05, 1.22); }
       b.add(M.concreteDark, K.scyl(1.0, 1.05, 0.14, 24), x, 0.07 * sc, z, 0, 0, 0, sc); b.add(S.steel, K.scyl(0.72, 0.78, 0.18, 22), x, 0.23 * sc, z, 0, 0, 0, sc);
       const ca = Math.cos(a), sa = Math.sin(a), ce = Math.cos(el), se = Math.sin(el), Y0 = 0.85, HP = Math.PI / 2, ax0 = (s, n = 0) => [s * ce - n * se, Y0 + s * se + n * ce];
       const GP = M.gunPaint || (M.gunPaint = this.grimeMat('#3c3f37', 0.45, 0.6, { rustMix: 0.45, grimeScale: 1.2 }));
