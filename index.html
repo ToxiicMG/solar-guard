@@ -563,7 +563,7 @@
   .chal-btn.on .sw{background:#ff8a3c} .chal-btn.on .sw::after{left:19px;background:#fff}
   .chal-btn.locked{opacity:.55;filter:grayscale(.6)}
   .end-chal{font-size:20px;font-weight:900;color:#ffb070;margin-top:6px;text-shadow:0 0 14px rgba(255,120,40,.6)}
-  #contBtn small{display:block;font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:none;opacity:.85;margin-top:3px}
+  #contBtn small,#otBtn small{display:block;font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:none;opacity:.85;margin-top:3px}
   .skins{margin-bottom:14px;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid var(--line)}
   .skins h4{font-size:14px;font-weight:900;margin-bottom:8px}
   .skin-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
@@ -1444,6 +1444,7 @@ body:has(#startScreen:not(.hidden)) #topbar,body:has(#startScreen:not(.hidden)) 
     <div id="endDmg"></div>
     <div class="start-row">
       <button id="nextLvlBtn" class="primary big">▶ Nächstes Level</button>
+      <button id="otBtn" class="big ot-btn" style="display:none"></button>
       <button id="contBtn" class="primary big" style="display:none"></button>
       <button id="againBtn" class="primary big">↻ Nochmal</button>
       <button id="endMenuBtn" class="big">⌂ Hauptmenü</button>
@@ -7002,7 +7003,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 5, items: [
+  news: { v: 6, items: [
+    { v: 6, icon: '⏱', kind: 'Neu', name: 'Überstunden', text: 'Nach einem Sieg kannst du auf dem Endbildschirm „Weiterkämpfen“: Die Wellen gehen weiter, ohne Ende und jede härter als die letzte. Der Sieg und die Sterne bleiben gezählt, es geht um Punkte und deinen Überstunden-Rekord. Zwei neue Erfolge: 10 und 25 Wellen über dem Ziel.' },
     { v: 5, icon: '🌋', kind: 'Wochenevent', name: 'Bebenwoche', text: 'Neue Wochenregel ab Januar: Ab Welle 5 bebt jede dritte Welle die Erde. Breit aufstellen statt alles auf einen Fleck, +20 % Kopfgeld.' },
     { v: 5, icon: '🌋', kind: 'Ereignis', name: 'Erdbeben', text: 'Neues Wellen-Ereignis: Alle paar Sekunden bebt die Erde. Bodenbestien stolpern, Brocken brechen aus dem Boden, volle Steinbögen stürzen ein. Die Türme setzen bei jedem Stoß kurz aus. +35 % Kopfgeld.' },
     { v: 5, icon: '🧱', kind: 'Karten', name: 'Brüchige Bögen', text: 'Auf den Ruinenkarten spannen sich alte Steinbögen über den Weg. Läuft eine schwere Bestie darunter durch oder bebt ein Stampfer daneben, stürzt der Bogen ein und begräbt alles ringsum.' },
@@ -7624,6 +7626,8 @@ const CONFIG = {
     drop:   { icon: '🥚', name: 'Brutabwurf' },
   },
   endless: { countCap: 34 },
+  // Überstunden: nach einem Sieg weiterkämpfen – je Welle über dem Ziel werden die Bestien um diesen Faktor zäher (zusätzlich zur normalen Kurve)
+  overtime: { hp: 1.08 },
   // Flüche der Tiefe (nur Endlos): alle 10 Wellen (ab Welle 11) kommt einer dazu – Bestien dauerhaft stärker, Punkte zählen mehr
   curses: { every: 10, score: 0.2, list: [
     { id: 'armor',  icon: '⛓️', name: 'Eisenhaut',    desc: 'Alle Bestien +1 Panzer' },
@@ -8021,7 +8025,7 @@ const Story = {
   },
   /** am Levelende: Funkspruch vor dem Ergebnis-Bildschirm */
   onEnd(g, show) {
-    const id = this.camp(g) ? (g.victory ? 'w' + g.levelIndex : 'lose') : null;
+    const id = this.camp(g) && !g.overtime ? (g.victory ? 'w' + g.levelIndex : 'lose') : null;
     const d = g.finale ? 1200 : 0;   // Schlussmoment am Sonnenkern erst ausspielen
     if (id && this.want(id)) setTimeout(() => { if (game === g) this.play(id, () => setTimeout(show, 120)); else show(); }, 1300 + d);
     else setTimeout(show, 900 + d);
@@ -9113,7 +9117,7 @@ class Enemy {
     // offene Karten: Ausgleich für lange Labyrinth-Wege wächst erst mit (am Anfang steht noch kein Labyrinth)
     const mh = game.mapDef.hpMul || 1, mapMul = game.mapDef.open ? 0.8 + (mh - 0.8) * Math.min(1, (waveNum - 1) / 11) : mh;
     const bossMul = !cfg.boss ? 1 : game.level && game.level.bossMul ? game.level.bossMul : game.daily && game.daily.bossMul ? game.daily.bossMul : 1;
-    this.maxHp = Math.round(cfg.hp * Game.hpMultiplier(1 + (waveNum - 1) * (game.hpN || 1), !game.endless) * d.hpMul * mapMul * (game.levelHpMul || 1) * (game.relicHp || 1) * bossMul);
+    this.maxHp = Math.round(cfg.hp * Game.hpMultiplier(1 + (waveNum - 1) * (game.hpN || 1), !game.endless) * d.hpMul * mapMul * (game.levelHpMul || 1) * (game.relicHp || 1) * (game.otHp || 1) * bossMul);
     this.hp = this.maxHp; this.hpShown = this.maxHp;
     this.speed = cfg.speed * T * d.speedMul * (game.speedMul || 1) * (game.weather ? (cfg.flying ? game.weather.airSpeed || 1 : game.weather.groundSpeed || 1) : 1);
     this.armor = cfg.armor > 0 ? cfg.armor + Math.floor(waveNum / wcfg.armorEvery) : 0;
@@ -10679,6 +10683,8 @@ const ACHIEVEMENTS = [
   { id: 'maze70',    icon: '🧱', name: 'Labyrinth-Architekt',  desc: 'Zwinge die Bestien auf einer offenen Karte auf einen Weg von 70 Feldern.', test: (p, g) => !!g && g.best.route >= 70 },
   { id: 'endless40', icon: '♾️', name: 'Ausdauer',             desc: 'Erreiche Welle 40 im Endlos-Modus.', prog: p => [p.stats.endless, 40] },
   { id: 'endless60', icon: '🛡️', name: 'Unaufhaltsam',         desc: 'Erreiche Welle 60 im Endlos-Modus.', stars: 2, prog: p => [p.stats.endless, 60] },
+  { id: 'overtime10', icon: '⏱', name: 'Überstunden',          desc: 'Kämpfe nach einem Sieg weiter und halte 10 Wellen über dem Ziel.', prog: p => [p.stats.overtime || 0, 10] },
+  { id: 'overtime25', icon: '⏱', name: 'Doppelschicht',        desc: 'Halte nach einem Sieg 25 Wellen über dem Ziel.', stars: 2, prog: p => [p.stats.overtime || 0, 25] },
   { id: 'daily3',    icon: '📅', name: 'Pflichtbewusst',       desc: 'Schaffe 3 Tagesmissionen.', prog: p => [p.stats.dailyWins, 3] },
   { id: 'daily10',   icon: '🗓️', name: 'Stammgast',            desc: 'Schaffe 10 Tagesmissionen.', stars: 2, prog: p => [p.stats.dailyWins, 10] },
   { id: 'chal3',     icon: '🔥', name: 'Harter Brocken',       desc: 'Schaffe 3 Herausforderungen.', stars: 2, prog: p => [Meta.chalTotal(), 3] },
@@ -11019,7 +11025,7 @@ const SaveGame = {
   read() { try { const d = JSON.parse(localStorage.getItem(this.KEY)); if (!d || d.v !== 1) return null; if (d.daily && d.daily !== Meta.today()) return null; if (d.weekly && d.weekly !== Meta.week().key) return null; return d; } catch (e) { return null; } },
   clear() { try { localStorage.removeItem(this.KEY); } catch (e) {} },
   /** nur in ruhigen Momenten sichern: keine Welle aktiv, keine Bestie auf dem Feld */
-  quiet(g) { return g && !g.demo && g.state === 'playing' && g.activeWaves.length === 0 && g.enemies.length === 0 && !g.selftest; },
+  quiet(g) { return g && !g.demo && g.state === 'playing' && g.activeWaves.length === 0 && g.enemies.length === 0 && !g.selftest && !g.overtime; },
   write(g) {
     if (!this.quiet(g)) return false;
     const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily && !g.weekly ? Meta.today() : null, weekly: g.weekly ? g.daily.week : null, chal: g.chal || null, ct: g.chalTypes && g.chalTypes.length ? g.chalTypes : undefined,
@@ -12273,6 +12279,7 @@ class Game {
   }
   startNextWave() {
     this.waveNumber++;
+    if (this.overtime) this.otHp = Math.pow(CONFIG.overtime.hp, this.waveNumber - this.overtime.from);
     const newCurse = this.endless && !this.demo && !this.selftest && this.waveNumber > CONFIG.curses.every && (this.waveNumber - 1) % CONFIG.curses.every === 0;
     if (newCurse) this.addCurse();
     if (typeof UI !== 'undefined' && UI._repT) UI.hideWaveReport();
@@ -12775,6 +12782,11 @@ class Game {
     const bonus = Math.round((wc.clearBonusBase + wc.clearBonusPerWave * w.number) * this.diff.rewardMul);
     this.earn(bonus);
     this.addScore(CONFIG.score.perWave * w.number);
+    if (this.overtime && !this.selftest) {   // Überstunden: Rekord live mitzählen (Erfolge kommen sofort), einmal „neuer Rekord“ melden
+      const O = this.overtime, held = w.number - O.from, p = Meta.load();
+      if (held > (p.stats.overtime || 0)) { p.stats.overtime = held; Meta.save(); Meta.check(this); }
+      if (O.rec > 0 && held > O.rec && !O.recShown) { O.recShown = true; this.banner = { text: '⏱ NEUER REKORD', sub: held + ' Wellen Überstunden, weiter so!', life: 2.6, max: 2.6 }; }
+    }
     this.stats.wavesCleared++; this.q('wave');
     if (w.hard) { this.waveRec(w.number).hard = 1; this.q('hard'); this.stats.hardWaves = (this.stats.hardWaves || 0) + 1; this.addScore(CONFIG.score.perWave * w.number * (CONFIG.hard.score - 1)); }
     if (w.gl && !w.gl.st) this.goalEnd(w, !!w.gl.d.ban && !(w.gl.d.id === 'clean' && this.waveRec(w.number).leaked));
@@ -12891,6 +12903,7 @@ class Game {
   endGame(victory) {
     if (this.state !== 'playing') return;
     if (this.demo) { startDemo(); return; }
+    if (this.overtime) { this.endOvertime(); return; }
     if (victory) this.q('win');
     this.state = 'over'; this.victory = victory;
     if (this.meta) {
@@ -12903,6 +12916,35 @@ class Game {
     if (this.meta) this.result = Meta.recordGame(this);
     this.sfx(victory ? 'victory' : 'defeat');
     this.startFinale(victory);
+    UI.showEnd(this);
+  }
+  /** Überstunden: nach dem Sieg auf derselben Karte weiterkämpfen. Der Sieg (Sterne, Freischaltung) ist schon gezählt;
+      jetzt kommen Wellen ohne Ende, jede zäher als die letzte – es zählen Punkte, der Überstunden-Rekord und zwei Erfolge */
+  canOvertime() { return this.state === 'over' && this.victory && this.meta && !this.overtime && !this.endless && !this.daily && !this.chal && !this.demo && !this.selftest; }
+  startOvertime() {
+    if (!this.canOvertime()) return false;
+    const p = Meta.load();
+    this.overtime = { from: this.waveNumber, rec: p.stats.overtime || 0, recShown: false }; this.newAch = [];
+    this.state = 'playing'; this.victory = false; this.finale = null; this.totalWaves = Infinity; this.paused = false; this.slowmo = 0;
+    this.nextWaveTimer = CONFIG.waves.breakTime + 3; SaveGame.clear();
+    this.banner = { text: '⏱ ÜBERSTUNDEN', sub: 'Der Sieg ist gezählt. Jetzt kommen Wellen ohne Ende, jede härter als die letzte. Wie lange hältst du?', life: 4.5, max: 4.5 };
+    this.sfx('wave');
+    return true;
+  }
+  /** Überstunden vorbei: Rekord und Highscore sichern (keine zweite Wertung des Spiels, keine Fortsetzung), dann Endbildschirm */
+  endOvertime() {
+    const O = this.overtime; O.held = Math.max(0, this.waveNumber - 1 - O.from);
+    this.state = 'over'; this.victory = false; this.checkpoint = null; SaveGame.clear();
+    this.result = { ach: [] };
+    if (!this.selftest) {
+      const p = Meta.load(); O.record = O.held > O.rec; p.stats.overtime = Math.max(p.stats.overtime || 0, O.held);
+      if (this.levelIndex !== null) { const c = Meta.campEntry(this.levelIndex); c.best = Math.max(c.best || 0, this.score); c.ot = Math.max(c.ot || 0, O.held); }
+      Meta.save(); this.result.ach = Meta.check(this, true);
+    }
+    this.newHighscore = this.cont ? false : Highscores.submit(this.mapDef.id, { score: this.score, diff: this.diffKey, wave: this.waveNumber, victory: true, date: new Date().toISOString().slice(0, 10) });
+    this.sfx('defeat');
+    this.startFinale(false);
+    this.banner = { text: 'ÜBERSTUNDEN VORBEI', sub: O.held + ' Wellen über dem Ziel gehalten', life: 2.4, max: 2.4, boss: true };
     UI.showEnd(this);
   }
   /** Schlussmoment am Sonnenkern (nur Optik, bevor der Endbildschirm kommt): Sieg = goldene Druckwellen und Lichtsäule, die über alle Türme laufen; Niederlage = der Kern bricht in Explosionen zusammen */
@@ -22838,6 +22880,7 @@ const UI = {
     });
     $('againBtn').addEventListener('click', () => { $('endScreen').classList.add('hidden'); startGame(game.mapIndex, game.diffKey, game.levelIndex, game.opts); });
     $('nextLvlBtn').addEventListener('click', () => { $('endScreen').classList.add('hidden'); startGame(0, game.diffKey, game.levelIndex + 1); });
+    $('otBtn').addEventListener('click', () => { if (!game || !game.canOvertime()) return; SFX.init(); $('endScreen').classList.add('hidden'); $('statsScreen').classList.add('hidden'); UI.hideWaveReport(); game.startOvertime(); });
     document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => { SFX.init(); SFX.play('click'); this.showTab(b.dataset.tab); }));
     $('endMenuBtn').addEventListener('click', () => { $('endScreen').classList.add('hidden'); this.showStart(); });
     $('startBtn').addEventListener('click', () => this.startSelected());
@@ -23068,7 +23111,7 @@ const UI = {
       const CD = Meta.chalDef(sel.level), won = !!(c && c.won), chOn = !!sel.chal && won;
       const chBtn = `<button class="chal-btn${chOn ? ' on' : ''}${won ? '' : ' locked'}" id="chalBtn"><span>🔥 Herausforderung: ${CD.icon} ${CD.name}<small>${won ? CD.desc + ' · immer Normal · ' + (c.ch ? '✓ geschafft' : '+' + CONFIG.challenge.reward + ' ★') : 'Wird nach dem ersten Sieg in diesem Level freigeschaltet'}</small></span>${won ? '<span class="sw"></span>' : '<span style="margin-left:auto">🔒</span>'}</button>`;
       const twl = L.towers;
-      li.innerHTML = `<div class="li-t"><b>Level ${sel.level + 1}: ${m.name}</b> <span class="help">· ${L.waves} Wellen${c && c.best ? ' · Bestwert ' + fmt(c.best) : ''}</span><p>${L.intro}${(B => B ? ` <b style="color:${B.color}">⚠ Endboss: ${B.name}</b> mit ${B.phases.length + 1} Phasen (${B.phases.map(k => CONFIG.chiefPhases[k].icon + ' ' + CONFIG.chiefPhases[k].name).join(', ')}).` : '')(CONFIG.chiefs[sel.level])}${gateNote(m)}${levelNews(sel.level, m)}</p>${chBtn}</div><div class="tw">${twl.map(t => this.towerImg(t)).join('')}</div>`;
+      li.innerHTML = `<div class="li-t"><b>Level ${sel.level + 1}: ${m.name}</b> <span class="help">· ${L.waves} Wellen${c && c.best ? ' · Bestwert ' + fmt(c.best) : ''}${c && c.ot ? ' · ⏱ ' + c.ot + ' Überstunden' : ''}</span><p>${L.intro}${(B => B ? ` <b style="color:${B.color}">⚠ Endboss: ${B.name}</b> mit ${B.phases.length + 1} Phasen (${B.phases.map(k => CONFIG.chiefPhases[k].icon + ' ' + CONFIG.chiefPhases[k].name).join(', ')}).` : '')(CONFIG.chiefs[sel.level])}${gateNote(m)}${levelNews(sel.level, m)}</p>${chBtn}</div><div class="tw">${twl.map(t => this.towerImg(t)).join('')}</div>`;
       $('chalBtn').onclick = () => { SFX.init(); if (!won) { SFX.play('error'); return; } sel.chal = !sel.chal; SFX.play('click'); this.renderCampaign(); this.renderDiffs(); Thumbs.fill(); };
     }
     this.placeLevelInfo();
@@ -23880,15 +23923,18 @@ const UI = {
     $('statsList').innerHTML = list.length ? list.map(o => this.srcRow(g, o, max)).join('') : '<div class="empty">Noch kein Schaden in dieser Welle</div>';
   },
   showEnd(g) {
-    const title = $('endTitle'), L = g.level, R = g.result || {};
-    title.textContent = g.endless ? '♾️ WELLE ' + g.waveNumber : g.victory ? 'SIEG' : 'NIEDERLAGE';
-    title.classList.toggle('lose', !g.victory && !g.endless);
-    $('endSub').textContent = g.endless ? 'Du hast ' + Math.max(0, g.waveNumber - 1) + ' Wellen im Endlos-Modus überstanden. Rekord: Welle ' + Meta.load().stats.endless + '.'
+    const title = $('endTitle'), L = g.level, R = g.result || {}, OT = g.overtime && g.state === 'over' ? g.overtime : null;
+    title.textContent = OT ? '⏱ ÜBERSTUNDEN' : g.endless ? '♾️ WELLE ' + g.waveNumber : g.victory ? 'SIEG' : 'NIEDERLAGE';
+    title.classList.toggle('lose', !g.victory && !g.endless && !OT);
+    $('endSub').textContent = OT ? (L ? 'Level ' + (g.levelIndex + 1) : '„' + g.mapDef.name + '“') + ' ist gewonnen. Danach hast du noch ' + OT.held + (OT.held === 1 ? ' Welle' : ' Wellen') + ' über dem Ziel gehalten.'
+        + (OT.record ? ' Neuer Überstunden-Rekord!' : ' Dein Rekord: ' + (Meta.load().stats.overtime || 0) + ' Wellen.')
+      : g.endless ? 'Du hast ' + Math.max(0, g.waveNumber - 1) + ' Wellen im Endlos-Modus überstanden. Rekord: Welle ' + Meta.load().stats.endless + '.'
       : g.victory && g.chal ? 'Herausforderung „' + g.chalDef.name + '“ in Level ' + (g.levelIndex + 1) + ' geschafft!'
       : !g.victory && g.chal === 'onelife' ? 'Eine Bestie hat das Ziel erreicht – die Herausforderung „Ein Leben“ ist vorbei (Welle ' + g.waveNumber + ').'
       : g.victory ? (L ? 'Level ' + (g.levelIndex + 1) + ' geschafft! Die Stellung „' + g.mapDef.name + '“ ist gehalten.' : g.weekly ? 'Wochenevent „' + g.daily.event.name + '“ geschafft!' : g.daily ? 'Tagesmission geschafft!' : 'Der Sonnenkern ist gerettet! Alle ' + g.totalWaves + ' Wellen wurden abgewehrt.')
       : 'Die Schrottbrut hat den Sonnenkern überrannt – in Welle ' + g.waveNumber + '.';
     let st = '';
+    if (OT) st += `<div class="end-chal">⏱ ${OT.held} ${OT.held === 1 ? 'Welle' : 'Wellen'} Überstunden${OT.record ? ' · neuer Rekord' : ''} · der Sieg bleibt gezählt</div>`;
     if (g.victory && L && g.chal) st += `<div class="end-stars">🔥</div><div class="end-chal">${R.chal ? 'Herausforderung geschafft · +' + CONFIG.challenge.reward + ' ★' : 'Herausforderung erneut geschafft'}</div>`;
     else if (g.victory && L) { let h = ''; for (let i = 0; i < 3; i++) h += `<span class="st${i < (R.stars || 0) ? ' on' : ' off'}" style="animation-delay:${0.5 + i * 0.42}s">★</span>`; st += `<div class="end-stars anim">${h}${R.master ? '<span class="crown st on" style="animation-delay:1.8s">👑</span>' : ''}</div>`;
       for (let i = 0; i < (R.stars || 0); i++) setTimeout(() => { if (!$('endScreen').classList.contains('hidden')) SFX.play(i === 2 ? 'wave' : 'up'); }, 650 + i * 420); }
@@ -23912,13 +23958,13 @@ const UI = {
       }).join('')}</div>`;
     }
     // Ausblick: nächstes Level lockt mit neuen Türmen
-    if (g.victory && L && !g.chal && g.levelIndex < CONFIG.campaign.length - 1) {
+    if ((g.victory || OT) && L && !g.chal && g.levelIndex < CONFIG.campaign.length - 1) {
       const NL = CONFIG.campaign[g.levelIndex + 1], nm = CONFIG.maps.find(x => x.id === NL.map), nw = NL.towers.filter(t => !CONFIG.campaign[g.levelIndex].towers.includes(t));
       const th = Thumbs.load()[nm.thumb || nm.id];
       st += `<div class="end-next">${th ? `<img src="${th}" alt="">` : ''}<div><small>ALS NÄCHSTES · LEVEL ${g.levelIndex + 2}</small><b>${nm.name}</b><span>${nw.length ? '🆕 Neu: ' + nw.map(t => CONFIG.towers[t].name).join(', ') : CONFIG.chiefs[g.levelIndex + 1] ? '⚠ Endboss: ' + CONFIG.chiefs[g.levelIndex + 1].name : nm.desc || ''}</span></div></div>`;
     }
     // Niederlage: gezielter Tipp zur Bestie, die am meisten durchkam
-    if (!g.victory && !g.endless) {
+    if (!g.victory && !g.endless && !OT) {
       const lt = g.stats.leakT || {}, worst = Object.keys(lt).sort((a, b) => lt[b] - lt[a])[0], lx = worst && CONFIG.lexicon && CONFIG.lexicon[worst];
       if (worst) st += `<div class="end-tip"><b>💡 ${CONFIG.enemies[worst].name}: ${lt[worst]} Leben verloren</b><span>${lx && lx.tip ? lx.tip : 'Baue früh mehr Türme und verbessere sie, bevor die großen Wellen kommen.'}</span></div>`;
     }
@@ -23942,8 +23988,11 @@ const UI = {
     { const top = g.statSources('all').slice(0, 5), mx = top.length ? top[0].dmg : 0;
       $('endDmg').innerHTML = top.length ? `<h3>Schaden pro Turm</h3><div class="slist">${top.map(o => this.srcRow(g, o, mx)).join('')}</div><button id="endStatsBtn" style="margin-top:10px">📊 Ganze Statistik</button>` : '';
       const b = $('endStatsBtn'); if (b) b.onclick = () => this.openStats('all'); }
-    const hasNext = g.victory && L && !g.chal && g.levelIndex < CONFIG.campaign.length - 1;
+    const hasNext = (g.victory || OT) && L && !g.chal && g.levelIndex < CONFIG.campaign.length - 1;
     $('nextLvlBtn').style.display = hasNext ? '' : 'none';
+    { const ob = $('otBtn'), can = g.canOvertime(), rec = can ? Meta.load().stats.overtime || 0 : 0;
+      ob.style.display = can ? '' : 'none';
+      if (can) ob.innerHTML = `⏱ Weiterkämpfen<small>Überstunden: Wellen ohne Ende, nur für Punkte${rec ? ' · Rekord ' + rec : ''}</small>`; }
     const cp = g.checkpoint, canCont = !g.victory && !!cp && (g.cont || 0) < 2, cb = $('contBtn');
     cb.style.display = canCont ? '' : 'none';
     if (canCont) cb.innerHTML = `⟲ Ab Welle ${cp.wave + 1} weiter<small>${(g.cont || 0) ? 'Letzte Chance' : 'Zweite Chance'} · ${cp.lives} ❤ · ${fmt(cp.money)} 💰 · ${L ? 'Sieg zählt 1 ★' : 'ohne Highscore'}</small>`;
