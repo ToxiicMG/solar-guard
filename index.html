@@ -19694,8 +19694,20 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     } else if (kind === 'treppe') {
       // in die Klippe gehauene Treppe mit Laternen, Schrein mit Feuer oben auf der Kante
       const flights = [[-9.2, -hh - 2.4, -2.6, -hh - 4.6], [-2.6, -hh - 4.6, -8.0, -hh - 6.7]];
-      for (const [x0, z0, x1, z1] of flights) { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 0.34), ry = -Math.atan2(z1 - z0, x1 - x0);
-        for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = H(x, z); b.add(CM.cut, S.box, x, y + 0.02, z, 0, ry, 0, 0.36, 0.24, 1.0); if (i % 9 === 4) { const px = x - Math.sin(ry) * 0.6, pz = z - Math.cos(ry) * 0.6; b.add(S.wood, S.box, px, y + 0.6, pz, 0, 0, 0, 0.08, 1.2, 0.08); b.add(K.iron, S.box, px, y + 1.25, pz, 0, 0, 0, 0.14, 0.18, 0.14); this.scFx.push({ k: 'lamp', x: px, y: y + 1.25, z: pz, s: 0.3 }); } } }
+      // Stufen: gefaste Blöcke, tief in den Hang gesetzt (keine schwebenden Klötze), Höhe auf gleiche Steigung gerastert, leicht verschoben und abgetreten;
+      // Schnee in den Winkeln an der Setzstufe; Laternen an Pfosten mit Ausleger
+      const cube = this.g('chamCube', () => { const c = 0.06, a = 0.5 - c, sh = new THREE.Shape(); sh.moveTo(-a, -a); sh.lineTo(a, -a); sh.lineTo(a, a); sh.lineTo(-a, a); sh.closePath();
+        const g = new THREE.ExtrudeGeometry(sh, { depth: 1 - 2 * c, bevelEnabled: true, bevelThickness: c, bevelSize: c, bevelSegments: 1, steps: 1, curveSegments: 1 }); g.translate(0, 0, -(1 - 2 * c) / 2); return g; });
+      const snowy = map.def.biome === 'snow' || map.def.look === 'snow', snowC = CM.snowC || (CM.snowC = this.std('#e9eef2', 0, 0.85)), RISE = 0.17;
+      for (const [x0, z0, x1, z1] of flights) { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 0.34), ry = -Math.atan2(z1 - z0, x1 - x0), L = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / L, dz = (z1 - z0) / L;
+        for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = Math.ceil((H(x, z) + 0.03) / RISE) * RISE, w = 1.0 + (R() - 0.5) * 0.1, sx = (R() - 0.5) * 0.05;
+          b.add(CM.cut, cube, x - dz * sx, y - 0.32, z + dx * sx, (R() - 0.5) * 0.02, ry + (R() - 0.5) * 0.05, (R() - 0.5) * 0.03, 0.39, 0.64, w);
+          if (snowy && R() < 0.6) { const sw = w * (0.3 + R() * 0.45), so = (R() - 0.5) * (w - sw); b.add(snowC, lump, x + dx * 0.12 - dz * so, y, z + dz * 0.12 + dx * so, 0, ry + Math.PI / 2, 0, sw * 0.5, 0.045, 0.09); }
+          if (i % 9 === 4) { const px = x - Math.sin(ry) * 0.62, pz = z - Math.cos(ry) * 0.62, ax = x - Math.sin(ry) * 0.36, az = z - Math.cos(ry) * 0.36;
+            b.add(S.wood, S.box, px, y + 0.55, pz, 0, R() * 0.3, 0, 0.09, 1.5, 0.09); strut(K.iron, px, y + 1.22, pz, ax, y + 1.25, az, 0.018, S.cyl8);
+            b.add(K.iron, S.box, ax, y + 1.2, az, 0, 0, 0, 0.13, 0.02, 0.13); b.add(S.lampW, S.box, ax, y + 1.11, az, 0, 0, 0, 0.08, 0.13, 0.08); b.add(K.iron, K.pyr(0.11, 0.07), ax, y + 1.0, az, Math.PI, 0, 0);
+            for (const [ox, oz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.add(K.iron, S.box, ax + ox * 0.045, y + 1.11, az + oz * 0.045, 0, 0, 0, 0.012, 0.16, 0.012);
+            this.scFx.push({ k: 'lamp', x: ax, y: y + 1.11, z: az, s: 0.3 }); } } }
       { const x = -2.6, z = -hh - 4.6, y = H(x, z); b.add(CM.cut, S.box, x, y + 0.04, z, 0, 0, 0, 1.4, 0.3, 1.4); }
       { const x = -8.6, z = -hh - 7.3, y0 = H(x, z); b.add(K.stoneDark, K.sbox(2.2, 0.3, 1.8), x, y0 + 0.15, z); b.add(K.stone, K.sbox(1.8, 1.9, 1.4), x, y0 + 1.25, z); b.add(K.slate, K.pyr(1.5, 1.2), x, y0 + 2.8, z); b.add(K.voidM, K.arch(0.7, 1.3), x, y0 + 0.3, z + 0.71);
         this.braziers.push([x, z + 0.4, y0 + 0.65, 1.0]); this.gothicBanner(W3, b, x + 1.0, y0 + 2.1, z + 0.75, 0, 0.9); }
