@@ -19382,7 +19382,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     const S = this.sceneKit(), K = S.K, M = this.M, hw = COLS / 2, hh = ROWS / 2, b = this.builder(), R = seededRandom(hashStr(map.def.id) + 909), H = this.groundH;
     const kind = map.def.gorge || this.GORGE_OF[map.def.thumb || map.def.id] || 'mine';
     // Felsplatten dort weglassen, wo Treppe, Eisfall, Stollen oder Steinbruch im Hang liegen
-    const clear = { treppe: [[-10.2, -hh - 8.2, -1.8, -hh - 1.8]], eisfall: [[-4.8, -hh - 7, -0.2, -hh - 1.8]], mine: [[-5.0, -hh - 4.4, -1.4, -hh - 1.8]], steinbruch: [[-10.6, -hh - 6.4, 4.2, -hh - 1.8]] }[kind] || [];
+    const clear = { treppe: [[-10.2, -hh - 8.2, -1.8, -hh - 1.8]], eisfall: [[-4.8, -hh - 7, -0.2, -hh - 1.8]], mine: [[-5.0, -hh - 4.4, -1.4, -hh - 1.8]], steinbruch: [[-10.6, -hh - 6.4, 4.2, -hh - 1.8]], station: [[4.6, -hh - 4.6, 8.6, -hh - 1.6]] }[kind] || [];   // Station: Stellplatz der Schneeraupe
     const slabs = [];
     for (const back of [true, false]) {
       const z0 = back ? 2.3 : 2.9, Wd = back ? 4.4 : 3.0, rows = back ? [0.15, 0.45, 0.78, 1.05] : [0.2, 0.55, 0.9];
@@ -19615,33 +19615,69 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       tower = false;
       const dome = this.g('cnDome', () => new THREE.SphereGeometry(1, 20, 8, 0, TAU, 0, Math.PI / 2));
       for (const [x, z, r, m] of [[-6.0, -hh - 1.9, 1.3, CM.hutO], [-3.0, -hh - 2.2, 1.0, CM.hutW], [2.8, -hh - 1.9, 1.15, CM.hutW]]) { const y0 = H(x, z);
-        b.add(M.concreteDark, K.scyl(r + 0.15, r + 0.2, 0.2, 20), x, y0 + 0.1, z); b.add(m, dome, x, y0 + 0.2, z, 0, 0, 0, r, r * 0.85, r);
-        for (let k = 0; k < 4; k++) b.add(S.steel, this.g('cnRib', () => new THREE.TorusGeometry(1, 0.02, 4, 24, Math.PI)), x, y0 + 0.2, z, 0, k * Math.PI / 4, 0, r + 0.01, r * 0.85 + 0.01, r + 0.01);
-        b.add(m, K.sbox(0.7, 0.9, 0.6), x, y0 + 0.62, z + r * 0.92); b.add(M.dark, S.box, x, y0 + 0.55, z + r * 0.92 + 0.31, 0, 0, 0, 0.42, 0.66, 0.02);
-        b.add(this.worksMats().glass, S.box, x + r * 0.55, y0 + 0.75, z + r * 0.62, 0, 0.75, 0, 0.32, 0.18, 0.04); this.lightPool(W3, x, z + r + 0.6, 1.2, 0.03, 0.55); }
+        // Kuppel steht auf einem dünnen Stahlrost mit sechs Stelzen (Schnee weht darunter durch) statt auf einem dicken schwarzen Sockel
+        const yd = y0 + 0.34, snowC = CM.snowC || (CM.snowC = this.std('#e9eef2', 0, 0.85)), gl = CM.cabWin || (CM.cabWin = this.glowMat('#ffc47a', 0.55)), GV = CM.galv || (CM.galv = this.grimeMat('#80868b', 0.65, 0.5, { rustMix: 0.15, grimeScale: 0.5 }));   // verzinkter Stahl statt fast schwarzem Stahl
+        b.add(K.iron, this.g('cnDeck', () => new THREE.CylinderGeometry(1, 1, 1, 28)), x, yd - 0.035, z, 0, 0, 0, r + 0.1, 0.05, r + 0.1);
+        b.add(GV, this.g('cnDeckRim', () => new THREE.CylinderGeometry(1, 1, 1, 28, 1, true)), x, yd - 0.05, z, 0, 0, 0, r + 0.12, 0.09, r + 0.12);
+        for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + 0.3, lx = x + Math.cos(a) * (r + 0.02), lz = z + Math.sin(a) * (r + 0.02), gy = H(lx, lz), lh = yd - 0.09 - gy + 0.05;
+          b.add(GV, S.cyl8, lx, gy - 0.05 + lh / 2, lz, 0, 0, 0, 0.04, lh, 0.04); b.add(K.iron, S.box, lx, gy + 0.015, lz, 0, a, 0, 0.16, 0.03, 0.16);
+          if (k % 2 === 0) strut(GV, lx, gy + 0.06, lz, x + Math.cos(a + 0.52) * (r + 0.02), yd - 0.1, z + Math.sin(a + 0.52) * (r + 0.02), 0.014, S.cyl8); }
+        b.add(m, dome, x, yd, z, 0, 0, 0, r, r * 0.85, r);
+        for (let k = 0; k < 4; k++) b.add(GV, this.g('cnRib', () => new THREE.TorusGeometry(1, 0.02, 4, 24, Math.PI)), x, yd, z, 0, k * Math.PI / 4, 0, r + 0.01, r * 0.85 + 0.01, r + 0.01);
+        b.add(GV, this.g('cnRing', () => new THREE.TorusGeometry(1, 0.022, 4, 40).rotateX(Math.PI / 2)), x, yd + r * 0.85 * 0.42, z, 0, 0, 0, r * 0.907 + 0.012, 1, r * 0.907 + 0.012);
+        b.add(snowC, this.g('cnDomeSnow', () => new THREE.SphereGeometry(1, 22, 5, 0, TAU, 0, 0.62)), x, yd, z, 0.07, R() * 6, -0.05, r * 1.025, r * 0.85 * 1.03, r * 1.025);   // Schneekappe
+        // Schleuse: Tonnengewölbe auf Kasten, Stahlschott mit Bullauge (warmes Licht von innen), Griff, Lampe darüber
+        const ez = z + r * 0.88, fz = ez + 0.3;
+        b.add(m, S.box, x, yd + 0.21, ez, 0, 0, 0, 0.72, 0.42, 0.6);
+        b.add(m, this.g('cnArch', () => new THREE.CylinderGeometry(1, 1, 1, 14, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2)), x, yd + 0.42, ez, 0, 0, 0, 0.36, 0.36, 0.6);
+        b.add(GV, this.g('cnArchRim', () => new THREE.TorusGeometry(1, 0.03, 4, 14, Math.PI)), x, yd + 0.42, fz, 0, 0, 0, 0.36, 0.36, 1);
+        for (const sx of [-1, 1]) b.add(GV, S.box, x + sx * 0.36, yd + 0.21, fz, 0, 0, 0, 0.06, 0.42, 0.06);
+        b.add(m, S.box, x, yd + 0.33, fz + 0.012, 0, 0, 0, 0.46, 0.62, 0.03); b.add(GV, S.box, x, yd + 0.33, fz + 0.004, 0, 0, 0, 0.52, 0.68, 0.02);
+        b.add(K.iron, S.box, x, yd + 0.33, fz + 0.03, 0, 0, 0, 0.5, 0.03, 0.02);
+        b.add(gl, this.g('cnPort', () => new THREE.CylinderGeometry(1, 1, 1, 14).rotateX(Math.PI / 2)), x, yd + 0.5, fz + 0.03, 0, 0, 0, 0.075, 0.075, 0.02);
+        b.add(K.iron, this.g('cnPortR', () => new THREE.TorusGeometry(1, 0.18, 4, 14)), x, yd + 0.5, fz + 0.035, 0, 0, 0, 0.085, 0.085, 0.085);
+        b.add(K.iron, S.box, x + 0.16, yd + 0.27, fz + 0.045, 0, 0, 0, 0.025, 0.14, 0.03);
+        b.add(snowC, S.box, x, yd + 0.8, ez - 0.02, 0, 0, 0, 0.5, 0.04, 0.5);
+        b.add(S.lampW, S.box, x, yd + 0.83, fz + 0.04, 0, 0, 0, 0.14, 0.05, 0.06); this.scFx.push({ k: 'lamp', x, y: yd + 0.8, z: fz + 0.12, s: 0.26 });
+        b.add(gl, S.box, x + r * 0.55, yd + 0.55, z + r * 0.62, 0, 0.75, 0, 0.3, 0.16, 0.035); b.add(GV, S.box, x + r * 0.55, yd + 0.55, z + r * 0.62 - 0.01, 0, 0.75, 0, 0.36, 0.22, 0.03);
+        if (r > 1.1) { b.add(GV, S.cyl8, x - r * 0.35, yd + r * 0.85 + 0.15, z - r * 0.2, 0, 0, 0, 0.06, 0.5, 0.06); this.stacks.push({ x: x - r * 0.35, y: yd + r * 0.85 + 0.42, z: z - r * 0.2, v: 0.25, s: 0.22 }); }
+        else b.add(K.iron, S.cyl8, x + r * 0.3, yd + r * 0.85 + 0.5, z - r * 0.25, 0, 0, 0, 0.012, 1.2, 0.012);
+        this.lightPool(W3, x, z + r + 0.6, 1.2, 0.03, 0.55); }
       { const x = 0.2, z = -hh - 2.6, y0 = H(x, z), h = 6.0; for (const sx of [-1, 1]) for (const sz of [-1, 1]) strut(S.steel, x + sx * 0.45, y0, z + sz * 0.45, x + sx * 0.08, y0 + h, z + sz * 0.08, 0.03, S.cyl8);
         for (let y = 0.8; y < h; y += 0.9) { const w = 0.45 - y / h * 0.37; for (const [ax, az, bx2, bz2] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) strut(S.steel, x + ax * w, y0 + y, z + az * w, x + bx2 * w, y0 + y, z + bz2 * w, 0.015, S.cyl8); }
         b.add(S.steel, this.g('cnDish', () => new THREE.SphereGeometry(0.5, 14, 6, 0, TAU, 0, Math.PI * 0.32)), x, y0 + h * 0.75, z + 0.25, 1.2, 0, 0); this.scFx.push({ k: 'blink', x, y: y0 + h + 0.15, z, c: [2, 0.25, 0.1], ph: 0.2 }); }
       // Schneeraupe: Kettenlaufwerk mit Profil und runden Enden, Motorhaube, verglaste Kabine mit Lichtleiste und Schnee auf dem Dach, Räumschild, Ladefläche mit Kisten, Auspuff
       { const x = 6.4, z = -hh - 1.7, y0 = H(x, z) + 0.05, gl = CM.cabWin || (CM.cabWin = this.glowMat('#ffc47a', 0.55)), rnd = this.g('cnTrackEnd', () => new THREE.CylinderGeometry(0.21, 0.21, 0.36, 14).rotateX(Math.PI / 2));
-        for (const sz of [-0.55, 0.55]) { b.add(M.dark, S.box, x, y0 + 0.28, z + sz, 0, 0, 0, 1.8, 0.42, 0.36); for (const ex of [-0.9, 0.9]) b.add(M.dark, rnd, x + ex, y0 + 0.28, z + sz);
-          for (let k = 0; k < 4; k++) b.add(K.iron, S.cyl, x - 0.8 + k * 0.53, y0 + 0.27, z + sz, Math.PI / 2, 0, 0, 0.15, 0.385, 0.15);
-          for (let k = 0; k < 11; k++) b.add(K.iron, S.box, x - 0.9 + k * 0.18, y0 + 0.5, z + sz, 0, 0, 0, 0.05, 0.03, 0.37);
-          b.add(CM.hutO, S.box, x, y0 + 0.55, z + sz, 0, 0, 0, 2.05, 0.05, 0.42); }
+        // Kettenlaufwerk: Gummikette als Schlaufe (Ober- und Untertrum, offene Rundungen), darin Treibrad mit Zähnen, Leitrad und vier Laufrollen mit Naben; Stollen außen
+        const GV = CM.galv || (CM.galv = this.grimeMat('#80868b', 0.65, 0.5, { rustMix: 0.15, grimeScale: 0.5 })), RB = CM.rubber || (CM.rubber = this.std('#1f1d1b', 0, 0.92));
+        const ringE = this.g('cnTrackEndO', () => new THREE.CylinderGeometry(0.21, 0.21, 0.36, 16, 1, true, 0, Math.PI).rotateX(Math.PI / 2)), whl = this.g('cnWheel', () => new THREE.CylinderGeometry(1, 1, 1, 16).rotateX(Math.PI / 2));
+        for (const sz of [-0.55, 0.55]) { const so = Math.sign(sz);
+          for (const yy of [0.1, 0.46]) b.add(RB, S.box, x, y0 + yy, z + sz, 0, 0, 0, 1.8, 0.06, 0.36);
+          b.add(RB, ringE, x + 0.9, y0 + 0.28, z + sz); b.add(RB, ringE, x - 0.9, y0 + 0.28, z + sz, 0, 0, Math.PI);
+          for (const ex of [-0.9, 0.9]) { b.add(GV, whl, x + ex, y0 + 0.28, z + sz, 0, 0, 0, 0.16, 0.16, 0.3); b.add(K.iron, whl, x + ex, y0 + 0.28, z + sz + so * 0.01, 0, 0, 0, 0.07, 0.07, 0.32); }
+          for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; b.add(K.iron, S.box, x + 0.9 + Math.cos(a) * 0.17, y0 + 0.28 + Math.sin(a) * 0.17, z + sz, 0, 0, a, 0.05, 0.035, 0.2); }
+          for (let k = 0; k < 4; k++) { const wx = x - 0.6 + k * 0.4; b.add(GV, whl, wx, y0 + 0.27, z + sz, 0, 0, 0, 0.15, 0.15, 0.28); b.add(K.iron, whl, wx, y0 + 0.27, z + sz + so * 0.01, 0, 0, 0, 0.055, 0.055, 0.31); }
+          for (let k = 0; k < 12; k++) { const gx = x - 0.83 + k * 0.15; b.add(K.iron, S.box, gx, y0 + 0.495, z + sz, 0, 0, 0, 0.045, 0.025, 0.37); b.add(RB, S.box, gx, y0 + 0.1, z + sz + so * 0.185, 0, 0, 0, 0.05, 0.085, 0.02); b.add(RB, S.box, gx, y0 + 0.46, z + sz + so * 0.185, 0, 0, 0, 0.05, 0.085, 0.02); }
+          b.add(CM.hutO, S.box, x, y0 + 0.55, z + sz, 0, 0, 0, 2.05, 0.05, 0.42); b.add(GV, S.box, x, y0 + 0.535, z + sz + so * 0.21, 0, 0, 0, 2.05, 0.07, 0.015); }
         b.add(CM.hutO, K.sbox(1.95, 0.42, 1.25), x, y0 + 0.78, z);
         b.add(CM.hutO, K.sbox(0.72, 0.34, 1.15), x + 0.58, y0 + 1.15, z); for (let k = 0; k < 4; k++) b.add(M.dark, S.box, x + 0.95, y0 + 1.1, z - 0.36 + k * 0.24, 0, 0, 0, 0.02, 0.2, 0.14);
         b.add(CM.hutO, K.sbox(0.95, 0.72, 1.2), x - 0.25, y0 + 1.35, z);
-        b.add(gl, S.box, x + 0.235, y0 + 1.45, z, 0, 0, -0.12, 0.02, 0.36, 1.02);
-        for (const sz of [-0.61, 0.61]) { b.add(gl, S.box, x - 0.25, y0 + 1.47, z + sz, 0, 0, 0, 0.78, 0.3, 0.02); b.add(M.dark, S.box, x - 0.25, y0 + 1.47, z + sz * 1.003, 0, 0, 0, 0.03, 0.3, 0.02); }
-        b.add(gl, S.box, x - 0.735, y0 + 1.47, z, 0, 0, 0, 0.02, 0.3, 0.9);
+        const cg = CM.cabGl || (CM.cabGl = this.std('#1a2630', 0.4, 0.08, { emissive: new THREE.Color('#ffb060'), emissiveIntensity: 0.14, envMapIntensity: 1.6 }));   // Glas: dunkel spiegelnd, innen schwach warm
+        b.add(cg, S.box, x + 0.235, y0 + 1.45, z, 0, 0, -0.12, 0.02, 0.36, 1.02); for (const fz of [-0.53, 0, 0.53]) b.add(CM.hutO, S.box, x + 0.24, y0 + 1.45, z + fz, 0, 0, -0.12, 0.03, 0.38, 0.05);
+        for (const sz of [-0.61, 0.61]) { b.add(cg, S.box, x - 0.25, y0 + 1.47, z + sz, 0, 0, 0, 0.78, 0.3, 0.02); b.add(CM.hutO, S.box, x - 0.25, y0 + 1.47, z + sz * 1.003, 0, 0, 0, 0.05, 0.32, 0.02);
+          b.add(GV, S.box, x + 0.3, y0 + 1.5, z + sz * 1.12, 0, 0, 0, 0.02, 0.14, 0.09); b.add(K.iron, S.box, x + 0.25, y0 + 1.5, z + sz * 1.06, 0, 0, 0, 0.1, 0.015, 0.015);   // Spiegel
+          for (let k = 0; k < 3; k++) b.add(K.iron, S.box, x - 0.55, y0 + 0.66 + k * 0.14, z + sz * 1.0 + Math.sign(sz) * 0.04, 0, 0, 0, 0.22, 0.025, 0.06); }   // Trittstufen
+        b.add(cg, S.box, x - 0.735, y0 + 1.47, z, 0, 0, 0, 0.02, 0.3, 0.9);
         b.add(CM.snowC || (CM.snowC = this.std('#e9eef2', 0, 0.85)), K.sbox(0.98, 0.07, 1.16), x - 0.25, y0 + 1.75, z);
         b.add(K.iron, S.box, x + 0.12, y0 + 1.8, z, 0, 0, 0, 0.12, 0.06, 1.0);
         for (let k = 0; k < 4; k++) { const lz = z - 0.39 + k * 0.26; b.add(S.lampW, S.box, x + 0.19, y0 + 1.8, lz, 0, 0, 0, 0.04, 0.07, 0.12); }
         this.scFx.push({ k: 'lamp', x: x + 0.3, y: y0 + 1.8, z: z - 0.26, s: 0.28 }, { k: 'lamp', x: x + 0.3, y: y0 + 1.8, z: z + 0.26, s: 0.28 });
         b.add(S.lampW, S.box, x + 0.95, y0 + 0.95, z - 0.45, 0, 0, 0, 0.04, 0.12, 0.16); b.add(S.lampW, S.box, x + 0.95, y0 + 0.95, z + 0.45, 0, 0, 0, 0.04, 0.12, 0.16); this.scFx.push({ k: 'lamp', x: x + 1.05, y: y0 + 0.95, z: z - 0.45, s: 0.3 }, { k: 'lamp', x: x + 1.05, y: y0 + 0.95, z: z + 0.45, s: 0.3 });
-        b.add(K.iron, S.box, x + 1.3, y0 + 0.36, z, 0, 0, -0.32, 0.07, 0.5, 1.6); b.add(M.hazard, S.box, x + 1.345, y0 + 0.5, z, 0, 0, -0.32, 0.02, 0.12, 1.6);
+        b.add(GV, S.box, x + 1.3, y0 + 0.36, z, 0, 0, -0.32, 0.07, 0.5, 1.6); b.add(M.hazard, S.box, x + 1.345, y0 + 0.5, z, 0, 0, -0.32, 0.02, 0.12, 1.6);
+        for (const rz2 of [-0.6, 0, 0.6]) b.add(K.iron, S.box, x + 1.25, y0 + 0.34, z + rz2, 0, 0, -0.32, 0.06, 0.44, 0.04); b.add(K.iron, S.box, x + 1.38, y0 + 0.13, z, 0, 0, -0.32, 0.05, 0.05, 1.62);   // Räumschild verzinkt, Rippen hinten, Schürfleiste
         for (const sz of [-0.4, 0.4]) strut(K.iron, x + 0.98, y0 + 0.62, z + sz, x + 1.24, y0 + 0.42, z + sz, 0.03);
-        b.add(S.wood, S.box, x - 0.95, y0 + 1.17, z - 0.25, 0, 0.1, 0, 0.36, 0.36, 0.4); b.add(S.wood, S.box, x - 0.92, y0 + 1.12, z + 0.3, 0, -0.15, 0, 0.3, 0.26, 0.32);
+        b.add(S.wood, S.box, x - 0.95, y0 + 1.17, z - 0.25, 0, 0.04, 0, 0.36, 0.36, 0.4); b.add(S.wood, S.box, x - 0.94, y0 + 1.17, z + 0.24, 0, -0.04, 0, 0.32, 0.36, 0.42); b.add(S.canvas, this.tarpGeo(), x - 0.945, y0 + 1.355, z, 0, 0, 0, 0.62, 0.9, 1.4);   // Ladung unter Plane
+        for (const sz of [-0.62, 0.62]) strut(CM.rope || S.steel, x - 1.18, y0 + 1.0, z + sz * 0.8, x - 0.95, y0 + 1.36, z + sz * 0.55, 0.008, S.cyl8);
         b.add(S.steel, S.cyl8, x + 0.25, y0 + 1.62, z - 0.5, 0, 0, 0, 0.04, 0.7, 0.04); this.stacks.push({ x: x + 0.25, y: y0 + 1.95, z: z - 0.5, v: 0.25, s: 0.25 });
         b.add(K.iron, S.cyl8, x - 0.6, y0 + 2.25, z + 0.5, 0, 0, 0, 0.012, 1.0, 0.012); }
       for (const [x, z] of [[-8.4, -hh - 1.4], [4.4, -hh - 1.2]]) { const y0 = H(x, z); for (let k = 0; k < 5; k++) b.add(k % 2 ? this.drumMat() : S.pipeR, S.cyl, x + (k % 3) * 0.3 - 0.3, y0 + 0.17 + (k > 2 ? 0.34 : 0), z + (k % 2) * 0.28, 0, 0, 0, 0.13, 0.34, 0.13); }
