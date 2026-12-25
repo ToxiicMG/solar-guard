@@ -14072,15 +14072,15 @@ const R3D = {
   rockGeo(r, detail, lo = 0.42, hi = 1.0) {
     let g = new THREE.IcosahedronGeometry(1, detail); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = THREE.mergeVertices(g);
     const p = g.attributes.position, v = new THREE.Vector3(), R = seededRandom(57 + detail * 11), planes = [];
-    for (let i = 0; i < 8; i++) { const n = new THREE.Vector3(R() * 2 - 1, (R() * 2 - 1) * 0.75, R() * 2 - 1).normalize(); planes.push([n, 0.66 + R() * 0.22]); }
-    planes.push([new THREE.Vector3(0.12, 1, -0.08).normalize(), 0.78], [new THREE.Vector3(0, -1, 0), 0.3]);   // schräge Kuppe, flacher Boden
+    for (let i = 0; i < 10; i++) { const n = new THREE.Vector3(R() * 2 - 1, (R() * 2 - 1) * 0.75, R() * 2 - 1).normalize(); planes.push([n, 0.46 + R() * 0.2]); }
+    planes.push([new THREE.Vector3(0.12, 1, -0.08).normalize(), 0.66], [new THREE.Vector3(0, -1, 0), 0.3]);   // schräge Kuppe, flacher Boden
     const nz = (x, y, z) => Math.sin(x * 5.1 + 5) * Math.cos(y * 4.3 - 3.5) + Math.sin(z * 6.7 + x * 2.1 + 6.5) * 0.6;
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i).normalize(); let k = 1;
       for (const [n, d] of planes) { const c = v.dot(n); if (c > 1e-3) k = Math.min(k, d / c); }
       k *= 1 + 0.035 * nz(v.x, v.y, v.z); p.setXYZ(i, v.x * k * r, v.y * k * r, v.z * k * r);
     }
-    g = this.creaseNormals(g, 0.72);
+    g = this.creaseNormals(g, 0.86);
     const P = g.attributes.position, c = new Float32Array(P.count * 3);
     for (let i = 0; i < P.count; i++) { const y = P.getY(i) / r, t = lo + (hi - lo) * Math.min(1, Math.max(0, (y + 0.3) / 1.1 + 0.08 * nz(P.getZ(i) / r, P.getX(i) / r, y))); c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = t; }
     g.setAttribute('color', new THREE.BufferAttribute(c, 3));
