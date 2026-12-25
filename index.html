@@ -19464,13 +19464,14 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       const cx = -1.0, cz = -hh - 2.4, Rr = 3.6;
       for (let k = 0; k < 9; k++) { const a = Math.PI + 0.15 + k / 8 * (Math.PI - 0.3), x = cx + Math.cos(a) * Rr * 1.5, z = cz + Math.sin(a) * Rr * 0.55, h = 1.8 + R() * 1.5, lean = k === 3 ? 0.5 : (R() - 0.5) * 0.12, y0 = H(x, z);
         b.add(CM.cut, lump, x, y0 - 0.1, z, lean, (R() - 0.5) * 0.4, (R() - 0.5) * 0.1, 0.42, h * 0.8, 0.3);
-        if (k % 2 === 0 && k !== 3) b.add(K.win, this.g('cnRune', () => new THREE.CircleGeometry(0.17, 14)), x, y0 + h * 0.5, z + 0.36); }
+        if (k % 2 === 0 && k !== 3) b.add(this.runeMat(), this.g('cnRune', () => new THREE.CircleGeometry(0.17, 14)), x, y0 + h * 0.5, z + 0.36); }
       b.add(CM.cut, S.box, cx + 0.4, H(cx, cz + 1.6) + 0.25, cz + 1.6, 0, 0.2, 0, 1.6, 0.5, 0.8);
       fireAt(cx + 0.4, cz + 0.6, 1.8);
       b.add(CM.cut, lump, cx - 2.2, H(cx - 2.2, cz + 1.1) + 0.2, cz + 1.1, 1.3, 0.4, 0.2, 0.38, 1.1, 0.28);
     } else if (kind === 'steinbruch') {
       // Steinbruch: abgestufte Schnittkanten in der Klippe, gestapelte Quader, Holzkran mit hängendem Block
       tower = false;
+      const GR = CM.groove || (CM.groove = this.std('#2b2621', 0, 1));   // Fugen und Bohrlöcher: tiefer Schatten im Stein, nicht reines Schwarz (sah aus wie Linealstriche)
       // Quader mit gefasten Kanten, am Fuß Splitter
       const cube = this.g('chamCube', () => { const c = 0.06, a = 0.5 - c, sh = new THREE.Shape(); sh.moveTo(-a, -a); sh.lineTo(a, -a); sh.lineTo(a, a); sh.lineTo(-a, a); sh.closePath();
         const g = new THREE.ExtrudeGeometry(sh, { depth: 1 - 2 * c, bevelEnabled: true, bevelThickness: c, bevelSize: c, bevelSegments: 1, steps: 1, curveSegments: 1 }); g.translate(0, 0, -(1 - 2 * c) / 2); return g; });
@@ -19480,10 +19481,10 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
           b.add(CM.cut, cube, cx, top - hT / 2, z + (R() - 0.5) * 0.04, 0, (R() - 0.5) * 0.01, 0, w + 0.02, hT, 1.2); }
         let x = -9.5, n = 0;
         while (x < 3.3) { const w = 1.2 + R() * 0.4, jx = x + w, top = H(Math.min(jx, 3.4), z) + 0.8 + t * 0.55; n++;
-          if (jx < 3.4) { b.add(K.voidM, S.box, jx, top - 0.6, fz + 0.005, 0, 0, 0, 0.03, 1.2, 0.02); b.add(K.voidM, S.box, jx, top + 0.005, z, 0, 0, 0, 0.03, 0.02, 1.18); }
-          if (R() < 0.5) b.add(K.voidM, S.box, x + w / 2, top - 0.62, fz + 0.005, 0, 0, 0, w, 0.025, 0.02);
-          if (t === 1 && n === 4) { b.add(K.voidM, S.box, x + w / 2, top - 0.5, fz - 0.02, 0, 0, 0, w - 0.04, 1.0, 0.1); for (let k = 0; k < 4; k++) b.add(CM.cut, lump, x + w / 2 + (R() - 0.5) * w * 0.8, H(x, z - 1.05) + 0.85, fz + 0.15 + R() * 0.3, R() * 3, R() * 6, R() * 3, 0.1 + R() * 0.08); }
-          else if (t < 3 && R() < 0.6) { const nH = 4 + Math.floor(R() * 4), x0 = x + w * 0.1; for (let k = 0; k < nH; k++) b.add(K.voidM, S.box, x0 + k * (w * 0.8 / (nH - 1)), top - 0.15, fz + 0.01, 0, 0, 0, 0.03, 0.28, 0.02); }
+          if (jx < 3.4) { b.add(GR, S.box, jx, top - 0.6, fz + 0.005, 0, 0, 0, 0.03, 1.2, 0.02); b.add(GR, S.box, jx, top + 0.005, z, 0, 0, 0, 0.03, 0.02, 1.18); }
+          if (R() < 0.5) b.add(GR, S.box, x + w / 2, top - 0.62, fz + 0.005, 0, 0, 0, w, 0.025, 0.02);
+          if (t === 1 && n === 4) { b.add(GR, S.box, x + w / 2, top - 0.5, fz - 0.02, 0, 0, 0, w - 0.04, 1.0, 0.1); for (let k = 0; k < 4; k++) b.add(CM.cut, lump, x + w / 2 + (R() - 0.5) * w * 0.8, H(x, z - 1.05) + 0.85, fz + 0.15 + R() * 0.3, R() * 3, R() * 6, R() * 3, 0.1 + R() * 0.08); }
+          else if (t < 3 && R() < 0.6) { const nH = 3 + Math.floor(R() * 3), x0 = x + w * 0.15; for (let k = 0; k < nH; k++) { const hh2 = 0.14 + R() * 0.14; b.add(GR, S.box, x0 + k * (w * 0.7 / (nH - 1)) + (R() - 0.5) * 0.04, top - hh2 / 2 - 0.01, fz + 0.008, 0, 0, 0, 0.022, hh2, 0.016); } }
           if (t === 0 && R() < 0.6) for (let k = 0; k < 3; k++) b.add(CM.cut, lump, x + R() * w, H(x, z) + 0.05, fz + 0.15 + R() * 0.3, R() * 3, R() * 6, R() * 3, 0.09 + R() * 0.08);
           x = jx; }
         if (t === 3) for (let k = 0; k < 7; k++) { const lx = -9 + k * 1.9 + R(); b.add(M.rock, lump, lx, H(lx, z) + 0.8 + t * 0.55, z - 0.3, R(), R() * 6, R(), 0.9 + R() * 0.5, 0.4, 0.8); } }
@@ -19491,8 +19492,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       { const x = -6.6, z = -hh - 1.4, y0 = H(x, z);
         for (const dz of [-0.3, 0.3]) b.add(S.wood, S.box, x, y0 + 0.06, z + dz, 0, 0, 0, 1.7, 0.12, 0.14);
         b.add(CM.cut, cube, x, y0 + 0.56, z, 0, 0.04, 0, 1.3, 0.88, 0.9);
-        for (let k = 0; k < 6; k++) { const wx = x - 0.5 + k * 0.2; b.add(K.iron, S.box, wx, y0 + 1.04, z + 0.02, 0, 0, 0, 0.045, 0.12, 0.08); b.add(K.voidM, S.box, wx, y0 + 0.995, z + 0.02, 0, 0, 0, 0.07, 0.01, 0.04); }
-        b.add(K.voidM, S.box, x, y0 + 0.75, z + 0.455, 0, 0, 0, 1.0, 0.012, 0.01); }
+        for (let k = 0; k < 6; k++) { const wx = x - 0.5 + k * 0.2; b.add(K.iron, S.box, wx, y0 + 1.04, z + 0.02, 0, 0, 0, 0.045, 0.12, 0.08); b.add(GR, S.box, wx, y0 + 0.995, z + 0.02, 0, 0, 0, 0.07, 0.01, 0.04); }
+        b.add(GR, S.box, x, y0 + 0.75, z + 0.455, 0, 0, 0, 1.0, 0.012, 0.01); }
       { const x = -2.4, z = -hh - 1.3, y0 = H(x, z); let yy = y0;
         [[1.3, 0.26, 0.85], [1.15, 0.24, 0.8], [1.0, 0.22, 0.72]].forEach(([w, h, d], i) => { for (const dx of [-w * 0.32, w * 0.32]) b.add(S.wood, S.box, x + dx, yy + 0.04, z, 0, 0, 0, 0.1, 0.08, d + 0.1); yy += 0.08;
           b.add(CM.cut, cube, x + (R() - 0.5) * 0.06, yy + h / 2, z, 0, (R() - 0.5) * 0.06, 0, w, h, d); yy += h; }); }
@@ -19997,6 +19998,19 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     return { root, ring, col, n };
   },
   /** Sprengfässer: drei rostrote Fässer mit gelbem Warnband auf einer Palette, oben eine rote Blinklampe; daneben die verkohlten Reste (nach der Explosion sichtbar) */
+  /** Eingeritztes Sonnenrad auf den Menhiren: dunkle Rillen (Ring, Innenring, zwölf Strahlen), in denen schwach Glut glimmt.
+      Vorher stand dort die Bleiglas-Fenstertextur und sah aus wie ein kleines Fenster im Stein */
+  runeMat() {
+    if (this.M.rune) return this.M.rune;
+    const t = this.canvasTex(128, 128, (g, w, h) => {
+      g.clearRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineCap = 'round'; const c = w / 2;
+      g.lineWidth = 11; g.beginPath(); g.arc(c, c, w * 0.4, 0, TAU); g.stroke();
+      g.lineWidth = 9; g.beginPath(); g.arc(c, c, w * 0.15, 0, TAU); g.stroke();
+      g.lineWidth = 8; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + 0.13; g.beginPath(); g.moveTo(c + Math.cos(a) * w * 0.22, c + Math.sin(a) * w * 0.22); g.lineTo(c + Math.cos(a) * w * (i % 2 ? 0.31 : 0.36), c + Math.sin(a) * w * (i % 2 ? 0.31 : 0.36)); g.stroke(); }
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(c, c, w * 0.06, 0, TAU); g.fill();
+    }, false, true);
+    return (this.M.rune = this.std('#1e1712', 0, 1, { map: t, transparent: true, depthWrite: false, emissive: new THREE.Color('#ff7a2a'), emissiveMap: t, emissiveIntensity: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }));   // durchscheinend statt alphaTest: dünne Rillen verschwanden sonst in den Mipmaps
+  },
   /** Firstzelt (Breite 1,8, Höhe 1,05, Länge 2,1, Boden y = 0): Firstleine hängt zwischen den Stangen leicht durch, die Bahnen sacken
       zwischen First und Boden ein und haben Falten, unten steht der Saum etwas ab; Giebel als Dreiecke. Statt eines glatten Prismas */
   tentGeo() { return this.g('scTent2', () => {
