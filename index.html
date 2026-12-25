@@ -18770,7 +18770,14 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       const glowC = this._vGlowC || (this._vGlowC = this.glowMat('#5fe8ff', 1.8)), scr = this._vScr || (this._vScr = this.glowMat('#7dffb0', 1.2));
       for (const [y, m, r] of [[0.32, S.pipeS, 0.16], [0.62, K.brass, 0.11], [0.88, S.pipeR, 0.13]]) fb.add(m, this.g('rfPipeL', () => new THREE.CylinderGeometry(1, 1, 1, 12)), 0, y, WB + 0.55, 0, 0, Math.PI / 2, r, 2 * WX - 1.2, r);
       for (let x = -WX + 1.6; x < WX - 1.2; x += 1.6) { fb.add(glowC, this.g('vRingG', () => new THREE.TorusGeometry(0.19, 0.025, 6, 18).rotateY(Math.PI / 2)), x, 0.32, WB + 0.55); fb.add(S.steel, S.box, x + 0.5, 0.55, WB + 0.4, 0, 0, 0, 0.12, 1.1, 0.25); }
-      for (const z of [-3.6, 0.2, 3.6]) if (ok(hw + 2.6, z, 0.6)) { fb.add(S.steel, K.scyl(0.36, 0.42, 2.2, 14), hw + 2.65, 1.1, z); for (const y of [0.6, 1.2, 1.8]) fb.add(glowC, K.scyl(0.39, 0.39, 0.06, 14), hw + 2.65, y, z); fb.add(K.brass, S.dome, hw + 2.65, 2.2, z, 0, 0, 0, 0.36, 0.25, 0.36); }
+      // Energiespeicher: Steinsockel, Stahlkörper mit Längsrippen, schmale Leuchtbänder zwischen Messingmanschetten, Kuppel mit Isolatorstapel (vorher glatte Zylinder wie Batterien)
+      for (const z of [-3.6, 0.2, 3.6]) if (ok(hw + 2.6, z, 0.6)) { const cx = hw + 2.65;
+        fb.add(K.stoneDark, K.scyl(0.55, 0.6, 0.26, 14), cx, 0.13, z); fb.add(S.steel, K.scyl(0.34, 0.4, 2.0, 14), cx, 1.26, z);
+        for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; fb.add(K.iron, S.box, cx + Math.cos(a) * 0.38, 1.26, z + Math.sin(a) * 0.38, 0, -a, 0, 0.05, 1.96, 0.05); }
+        for (const y of [0.75, 1.3, 1.85]) { fb.add(glowC, K.scyl(0.405, 0.405, 0.035, 14), cx, y, z); for (const d of [-0.055, 0.055]) fb.add(K.brass, K.scyl(0.43, 0.43, 0.05, 14), cx, y + d, z); }
+        fb.add(K.brass, S.dome, cx, 2.26, z, 0, 0, 0, 0.36, 0.22, 0.36);
+        for (let k = 0; k < 3; k++) fb.add(k % 2 ? K.iron : S.steel, K.scyl(0.13 - k * 0.02, 0.13 - k * 0.02, 0.05, 12), cx, 2.5 + k * 0.08, z);
+        fb.add(K.brass, S.cyl8, cx, 2.8, z, 0, 0, 0, 0.02, 0.3, 0.02); }
       // Sonnenmaschine
       { const x = 0.3, z = -hh - 1.95;
         fb.add(K.stoneDark, K.scyl(1.15, 1.3, 0.35, 16), x, 0.17, z); fb.add(K.brass, K.scyl(0.5, 0.65, 0.6, 12), x, 0.65, z);
