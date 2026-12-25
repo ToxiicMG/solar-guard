@@ -6741,6 +6741,7 @@ const CONFIG = {
   beacon: { hp: 100, range: 1.15, dps: 3, heavy: 6, boss: 20, money: 40, perWave: 6 },   // Peilsender (Wellen-Ereignis): Leben, Angriffsradius (Felder), Schaden/s je Bestie (schwer, Boss), Belohnung
   weak: { first: 6, every: 10, jitter: 4, open: 3.2, dmg: 0.07, chief: 0.035, stun: 1.0 },   // Boss-Schwachstelle: erstes Mal nach first s, dann alle every…+jitter s für open s; Treffer = dmg·Leben (Endboss chief), Betäubung stun s   // Hochpodest: teuer, Turm darauf schießt über andere Türme hinweg, etwas mehr Reichweite
   sellRefund: 0.7,       // 70 % des investierten Geldes beim Verkauf
+  freshSell: 8,          // Fehlkauf: unverbesserter Turm ohne Treffer gibt in derselben Wellenpause oder in den ersten 8 s alles zurück
 
   difficulties: {
     // countMul: mehr Bestien pro Welle (Rückmeldung: „zu wenig Viecher, auf Schwer wird es nicht schwer“); rewardMul gleicht das Kopfgeld aus
@@ -7007,6 +7008,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 6, items: [
+    { v: 6, icon: '💰', kind: 'Bedienung', name: 'Fehlkauf zurücknehmen', text: 'Falsch gebaut? Ein neuer Turm, der noch nicht verbessert ist und nichts getroffen hat, gibt in derselben Wellenpause oder in den ersten 8 Sekunden das ganze Geld zurück. In der Turmkarte steht dann „↩ Zurücknehmen“ statt „Verkaufen“.' },
     { v: 6, icon: '⏱', kind: 'Neu', name: 'Überstunden', text: 'Nach einem Sieg kannst du auf dem Endbildschirm „Weiterkämpfen“: Die Wellen gehen weiter, ohne Ende und jede härter als die letzte. Ab der sechsten Welle über dem Ziel kommen Flüche der Tiefe dazu, dafür zählen deine Punkte mehr. Der Sieg und die Sterne bleiben gezählt, es geht um Punkte und deinen Überstunden-Rekord. Zwei neue Erfolge: 10 und 25 Wellen über dem Ziel.' },
     { v: 5, icon: '🌋', kind: 'Wochenevent', name: 'Bebenwoche', text: 'Neue Wochenregel ab Januar: Ab Welle 5 bebt jede dritte Welle die Erde. Breit aufstellen statt alles auf einen Fleck, +20 % Kopfgeld.' },
     { v: 5, icon: '🌋', kind: 'Ereignis', name: 'Erdbeben', text: 'Neues Wellen-Ereignis: Alle paar Sekunden bebt die Erde. Bodenbestien stolpern, Brocken brechen aus dem Boden, volle Steinbögen stürzen ein. Die Türme setzen bei jedem Stoß kurz aus. +35 % Kopfgeld.' },
@@ -9868,7 +9870,10 @@ class Tower {
   }
   get maxLevel() { return this.cfg.levels.length - 1; }
   get upgradeCost() { return this.level < this.maxLevel ? this.cfg.levels[this.level + 1].cost : null; }
-  get sellValue() { return Math.floor(this.invested * (CONFIG.sellRefund + (MODS.sell || 0))); }
+  /** Fehlkauf: frisch gebaut, nicht verbessert, noch nichts getroffen – in derselben Wellenpause oder in den ersten Sekunden gibt es alles zurück */
+  get fresh() { const g = this.g; return !!g && this.builtT !== undefined && this.level === 0 && !(this.upT > 0) && !(this.damageDealt > 0) && !(this.kills > 0)
+    && (g.time - this.builtT < CONFIG.freshSell || (!this.builtLive && this.builtW === g.waveNumber && g.activeWaves.length === 0)); }
+  get sellValue() { return this.fresh ? this.invested : Math.floor(this.invested * (CONFIG.sellRefund + (MODS.sell || 0))); }
 
   findTarget(enemies) {
     const range = this.range; let best = null, bestVal = -Infinity, blk = false;
@@ -11062,7 +11067,7 @@ const SaveGame = {
       if (!g.tcfg[q.type] || !g.map.canBuild(q.c, q.r) || g.towerAt(q.c, q.r)) continue;
       { const w = (g.wrecks || []).find(w => w.c === q.c && w.r === q.r); if (w) w.gone = true; }
       const t = new Tower(q.type, q.c, q.r); t.g = g;
-      t.level = Math.min(q.l, t.maxLevel); t.invested = q.inv; t.targetMode = q.m || 'first'; t.damageDealt = q.dmg || 0; t.bonusDealt = q.bd || 0; t.kills = q.k || 0; t.spec = q.sp || null; t.podium = !!q.pd; t.dropAnim = 0; t.vet = CONFIG.vet.kills.filter(k => t.kills >= k).length;
+      t.builtT = undefined; t.level = Math.min(q.l, t.maxLevel); t.invested = q.inv; t.targetMode = q.m || 'first'; t.damageDealt = q.dmg || 0; t.bonusDealt = q.bd || 0; t.kills = q.k || 0; t.spec = q.sp || null; t.podium = !!q.pd; t.dropAnim = 0; t.vet = CONFIG.vet.kills.filter(k => t.kills >= k).length;
       g.towers.push(t); if (g.map.open) g.map.setBlocked(q.c, q.r, true);
     }
     for (const q of d.traps || []) if (SPC[q.k] && g.trapCellOk(q.c, q.r)) g.traps.push({ k: q.k, c: q.c, r: q.r, x: (q.c + 0.5) * T, y: (q.r + 0.5) * T, t: q.t, max: SPC[q.k].time || 0, horiz: !!q.h, seed: Math.random(), hp: q.hp, hpMax: q.hm, open: !!q.o });
@@ -11838,6 +11843,7 @@ class Game {
     this.money -= cost; this.goalHit('nobuild');
     if (this.nodes.length && !this.demo && !this.selftest) Lexicon.hint('node', '◆', 'Kraftknoten', 'Die leuchtenden Sechseck-Platten verstärken den Turm, der darauf steht: Glutader (rot) +25 % Schaden, Hochwarte (blau) +20 % Reichweite, Taktknoten (gelb) +20 % Feuerrate.');
     const t = new Tower(type, c, r); t.g = this; t.angle = t.pathAngle(this);   // landet schon mit Blick auf den Weg
+    t.builtT = this.time; t.builtW = this.waveNumber; t.builtLive = this.activeWaves.length > 0 || this.enemies.length > 0;   // für den Fehlkauf (volle Erstattung)
     this.towers.push(t); this.stats.built++;
     if (newType) { this.chalTypes.push(type); this.applyChalTypes(); this.floatText((c + 0.5) * T, (r + 0.5) * T - 22, '🎲 Turmtyp ' + this.chalTypes.length + '/3: ' + CONFIG.towers[type].name, '#ffb070', 13); }
     if (this.map.open) this.map.setBlocked(c, r, true);
@@ -11923,14 +11929,14 @@ class Game {
   }
   sellTower(t) {
     if (this.noSell) { this.floatText(t.x, t.y - 20, 'Herausforderung: kein Verkaufen', '#ff9a6a', 13); this.sfx('error'); return false; }
-    const v = t.sellValue;
-    this.money += v;
+    const v = t.sellValue, fr = t.fresh;
+    this.money += v; if (fr) this.stats.built = Math.max(0, this.stats.built - 1);   // Fehlkauf zurückgenommen: zählt nicht als gebaut
     this.towers = this.towers.filter(x => x !== t); t.sold = true; this.soldTowers.push(t);
     if (this.map.open) this.map.setBlocked(t.col, t.row, false);
     if (this.selectedTower === t) this.selectedTower = null;
     this.particles.burst(t.x, t.y, { count: 12, colors: ['#9aa5b5', '#6b7685', '#ffd84a'], speed: 90, life: 0.8, size: 4, type: 'debris', gravity: 160 });
     for (let i = 0; i < 5; i++) this.particles.smoke(t.x + (Math.random() - 0.5) * T * 0.6, t.y, 5);
-    this.floatText(t.x, t.y, '+' + v, '#ffd84a');
+    this.floatText(t.x, t.y, (fr ? '↩ +' : '+') + v, '#ffd84a');
     this.sfx('sell');
   }
 
@@ -23684,7 +23690,7 @@ const UI = {
         ${up !== null && !(t.upT > 0) ? `<div class="muted uptime">⏱ Stufe ${t.level + 1} dauert ${secs(game.upgradeDuration(t.level + 1, up))}</div>` : ''}
         <div class="actions">
           <button data-action="upgrade" id="upBtn" class="primary">${t.upT > 0 ? '⏳ Ausbau <span id="upPct">0</span> %' : up === null ? '★ Max. Stufe' : '⬆ Ausbau 💰' + up}</button>
-          ${game.noSell ? '<button class="danger" disabled title="Herausforderung: kein Verkaufen">🔒 Verkaufen</button>' : `<button data-action="sell" class="danger">Verkaufen +${t.sellValue}</button>`}
+          ${game.noSell ? '<button class="danger" disabled title="Herausforderung: kein Verkaufen">🔒 Verkaufen</button>' : `<button data-action="sell" class="danger" id="sellBtn">${t.fresh ? '↩ Zurücknehmen +' + t.sellValue : 'Verkaufen +' + t.sellValue}</button>`}
         </div>
         ${c.kind !== 'buff' && c.kind !== 'wall' ? `<div class="actions" style="grid-template-columns:1fr;margin-top:6px"><button data-action="over" id="ovBtn" class="over" title="${CONFIG.over.dur} s lang ${overTxt(t)[1]}, danach kurz überhitzt">🔥 Volllast</button></div>` : ''}
         ${t.nd ? `<div class="note" style="color:${t.nd.color}">◆ Steht auf einem Kraftknoten (${t.nd.name}): ${t.nd.desc}</div>` : ''}
@@ -23740,6 +23746,7 @@ const UI = {
     if (ob) { const O = CONFIG.over; ob.disabled = !(t.ovT > 0) && !game.canOverdrive(t); ob.classList.toggle('on', t.ovT > 0);
       setText(ob, t.ovT > 0 ? '🔥 Volllast! ' + Math.ceil(t.ovT) + ' s' : t.hotT > 0 ? '♨ Überhitzt' : t.ovCd > 0 ? '♨ Kühlt ab ' + Math.ceil(t.ovCd) + ' s' : '🔥 Volllast (Q) · ' + O.dur + ' s ' + overTxt(t)[0]); }
     if (up) up.disabled = t.upT > 0 || t.upgradeCost === null || game.money < t.upgradeCost;
+    { const sb = $('sellBtn'); if (sb) setText(sb, t.fresh ? '↩ Zurücknehmen +' + t.sellValue : 'Verkaufen +' + t.sellValue); }   // Fehlkauf-Fenster läuft ab
     const pb = $('podBtn'); if (pb) pb.disabled = game.money < game.podiumCost;
     if (t.upT > 0) { const pc = $('upPct'); if (pc) setText(pc, String(Math.round((1 - t.upT / (t.upMax || 1)) * 100))); else { this.renderInfo(); return; } }
     if (this._buffT !== t || this._buffKey !== (t.dmgMul || 1) + ':' + (t.rngMul || 1) + ':' + t.level + ':' + (t.spec || '') + ':' + (t.vet || 0)) { this.renderInfo(); return; }
