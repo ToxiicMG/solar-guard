@@ -19205,7 +19205,11 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       for (const sx of [-1, 1]) { const hT = sx < 0 ? 9.6 : 4.6, tx = sx * 3.85; b.add(K.stone, K.sbox(1.7, hT, 1.7), tx, hT / 2, cz - 0.4); b.add(K.stoneDark, K.sbox(1.9, 0.5, 1.9), tx, 0.25, cz - 0.4);
         if (sx < 0) { b.add(K.voidM, K.arch(0.6, 1.5), tx, 7.3, cz + 0.455); b.add(K.voidM, K.arch(0.45, 1.1), tx, 4.6, cz + 0.455); for (const [cx2, cz2] of [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]) b.add(K.stoneDark, K.sbox(0.3, 0.9, 0.3), tx + cx2, hT + 0.45, cz - 0.4 + cz2); }
         else { for (let k = 0; k < 10; k++) rub.push({ x: tx + (R() - 0.5) * 2.6, z: cz + 0.6 + R() * 1.4, s: 1.0 + R() * 1.6 }); } }
-      for (let k = 0; k < 8; k++) b.add(K.stone, K.sbox(0.5 + R() * 0.4, 0.3 + R() * 0.2, 0.4 + R() * 0.3), (R() - 0.5) * 6, 0.15, cz + 0.8 + R() * 1.2, R() * 0.4, R() * 3, R() * 0.4);
+      // Schutt vor der Fassade: wenige herabgestürzte Mauerstücke, schräg und halb im Boden, dazwischen viele kantige Brocken (statt acht ordentlich liegender Ziegelkisten)
+      { const chunk = this.g('meteorRock', () => { const g = this.rockGeo(1, 2); g.deleteAttribute('color'); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g; });
+        for (let k = 0; k < 4; k++) { const sz = [[0.7, 0.45, 0.5], [0.55, 0.35, 0.45], [0.8, 0.3, 0.42], [0.45, 0.4, 0.4]][k], x = -2.6 + k * 1.7 + (R() - 0.5) * 0.8, z = cz + 0.9 + R() * 1.0;
+          b.add(K.stone, K.sbox(sz[0], sz[1], sz[2]), x, sz[1] * 0.25, z, (R() - 0.5) * 0.9, R() * 3, (R() - 0.5) * 0.9);
+          for (let j = 0; j < 6; j++) { const sc = 0.1 + R() * 0.16; b.add(j % 3 ? K.stone : K.stoneDark, chunk, x + (R() - 0.5) * 1.3, 0.01, z + (R() - 0.3) * 0.9, (R() - 0.5) * 0.8, R() * 6, (R() - 0.5) * 0.8, sc * 1.2, sc * 0.75, sc); } } }
       this.braziers.push([1.6, cz + 0.9, 0.25, 1.8]); this.stacks.push({ x: 1.6, y: 0.7, z: cz + 0.9, v: 0.8 }); this.lightPool(W3, 1.6, cz + 1.2, 2.0, 0.03, 0.8);
     } else if (kind === 'uhrturm') {
       // Uhrturm mit glimmendem Zifferblatt, abgebrochener Krone und herabgestürzter Glocke
