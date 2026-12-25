@@ -7012,7 +7012,7 @@ const CONFIG = {
   news: { v: 6, items: [
     { v: 6, icon: '⏩', kind: 'Bedienung', name: 'Auto-Wellen', text: 'Neu in der Wellenvorschau unten links: „⏩ Auto“. Ist es an, kommt nach jeder geschafften Welle die nächste schon nach 2 Sekunden, mit Bonusgeld wie beim „Start“. Gut für schnelle Runden, zum Bauen einfach wieder abschalten.' },
     { v: 6, icon: '💰', kind: 'Bedienung', name: 'Fehlkauf zurücknehmen', text: 'Falsch gebaut? Ein neuer Turm, der noch nicht verbessert ist und nichts getroffen hat, gibt in derselben Wellenpause oder in den ersten 8 Sekunden das ganze Geld zurück. In der Turmkarte steht dann „↩ Zurücknehmen“ statt „Verkaufen“.' },
-    { v: 6, icon: '⏱', kind: 'Neu', name: 'Überstunden', text: 'Nach einem Sieg kannst du auf dem Endbildschirm „Weiterkämpfen“: Die Wellen gehen weiter, ohne Ende und jede härter als die letzte. Ab der sechsten Welle über dem Ziel kommen Flüche der Tiefe dazu, dafür zählen deine Punkte mehr. Der Sieg und die Sterne bleiben gezählt, es geht um Punkte und deinen Überstunden-Rekord. Zwei neue Erfolge: 10 und 25 Wellen über dem Ziel.' },
+    { v: 6, icon: '⏱', kind: 'Neu', name: 'Überstunden', text: 'Nach einem Sieg kannst du auf dem Endbildschirm „Weiterkämpfen“: Die Wellen gehen weiter, ohne Ende und jede härter als die letzte. Ab der sechsten Welle über dem Ziel kommen Flüche der Tiefe dazu, dafür zählen deine Punkte mehr. Der Sieg und die Sterne bleiben gezählt, es geht um Punkte und deinen Überstunden-Rekord. Zwei neue Erfolge: 10 und 25 Wellen über dem Ziel, sie schalten die Lackierungen Brünierstahl und Kriegsrost frei.' },
     { v: 5, icon: '🌋', kind: 'Wochenevent', name: 'Bebenwoche', text: 'Neue Wochenregel ab Januar: Ab Welle 5 bebt jede dritte Welle die Erde. Breit aufstellen statt alles auf einen Fleck, +20 % Kopfgeld.' },
     { v: 5, icon: '🌋', kind: 'Ereignis', name: 'Erdbeben', text: 'Neues Wellen-Ereignis: Alle paar Sekunden bebt die Erde. Bodenbestien stolpern, Brocken brechen aus dem Boden, volle Steinbögen stürzen ein. Die Türme setzen bei jedem Stoß kurz aus. +35 % Kopfgeld.' },
     { v: 5, icon: '🧱', kind: 'Karten', name: 'Brüchige Bögen', text: 'Auf den Ruinenkarten spannen sich alte Steinbögen über den Weg. Läuft eine schwere Bestie darunter durch oder bebt ein Stampfer daneben, stürzt der Bogen ein und begräbt alles ringsum.' },
@@ -7585,6 +7585,8 @@ const CONFIG = {
     { id: 'neon',   name: 'Neon',          icon: '💠', ach: 'chal3',   tint: '#161c30', mix: 0.82, metal: 0.55, rough: 0.3, rim: '#20ffe8', rim0: 0.8, rimK: 1.4 },
     { id: 'chrome', name: 'Spiegelchrom',  icon: '🪞', ach: 'kills2k', tint: '#9fb0c4', mix: 0.88, metal: 1, rough: 0.08, env: 3.6, rim: '#bfe2ff', rim0: 0.55 },
     { id: 'gold',   name: 'Solargold',     icon: '👑', ach: 'camp40',  tint: '#ffc94a', mix: 0.78, metal: 1, rough: 0.22, env: 2.0, rim: '#fff1b0', rim0: 0.15 },
+    { id: 'blued',  name: 'Brünierstahl',  icon: '⏱', ach: 'overtime10', tint: '#2c4a7e', mix: 0.84, metal: 0.7, rough: 0.36, env: 0.8, rim: '#8fbaff', rim0: 0.22 },
+    { id: 'rust',   name: 'Kriegsrost',    icon: '🩸', ach: 'overtime25', tint: '#9a4f22', mix: 0.82, metal: 0.2, rough: 0.9 },
   ],
   /* Endbosse: das letzte Level jedes Kapitels (Kampagnen-Index) endet mit einem Endboss statt einem der Kolosse.
      hp = Vielfaches der Koloss-Lebenspunkte dieser Welle, scale = Größe, phases = Fähigkeiten, die beim Unterschreiten
