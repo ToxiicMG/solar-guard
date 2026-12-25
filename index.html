@@ -184,6 +184,8 @@
   #wavePrev .gt.ev{background:rgba(150,30,60,.28);border-color:rgba(255,80,110,.55);color:#ffc0cc}
   #wavePrev .gt.hard{cursor:pointer;background:rgba(60,20,20,.35);border-color:rgba(200,80,70,.45);color:#e8b0a8}
   #wavePrev .gt.hard.on{background:linear-gradient(180deg,#8a1a14,#5a0e0a);border-color:#ff5a3a;color:#fff;box-shadow:0 0 10px rgba(255,70,40,.5)}
+  #wavePrev .gt.auto{cursor:pointer;background:rgba(30,50,70,.35);border-color:rgba(120,180,230,.4);color:#a8cfee}
+  #wavePrev .gt.auto.on{background:linear-gradient(180deg,#1d5a8a,#0f3556);border-color:#5ab8ff;color:#fff;box-shadow:0 0 10px rgba(80,170,255,.45)}
   #wavePrev .gt.goal{background:rgba(40,120,70,.22);border-color:rgba(110,230,150,.5);color:#bff5cf}
   #wavePrev .gt.warn{background:rgba(255,70,40,.22);border-color:rgba(255,90,60,.6);color:#ffd0b8}
   #wavePrev .ch em{width:12px;height:12px;border-radius:50%;display:inline-block;margin:0 2px}
@@ -7008,6 +7010,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 6, items: [
+    { v: 6, icon: '⏩', kind: 'Bedienung', name: 'Auto-Wellen', text: 'Neu in der Wellenvorschau unten links: „⏩ Auto“. Ist es an, kommt nach jeder geschafften Welle die nächste schon nach 2 Sekunden, mit Bonusgeld wie beim „Start“. Gut für schnelle Runden, zum Bauen einfach wieder abschalten.' },
     { v: 6, icon: '💰', kind: 'Bedienung', name: 'Fehlkauf zurücknehmen', text: 'Falsch gebaut? Ein neuer Turm, der noch nicht verbessert ist und nichts getroffen hat, gibt in derselben Wellenpause oder in den ersten 8 Sekunden das ganze Geld zurück. In der Turmkarte steht dann „↩ Zurücknehmen“ statt „Verkaufen“.' },
     { v: 6, icon: '⏱', kind: 'Neu', name: 'Überstunden', text: 'Nach einem Sieg kannst du auf dem Endbildschirm „Weiterkämpfen“: Die Wellen gehen weiter, ohne Ende und jede härter als die letzte. Ab der sechsten Welle über dem Ziel kommen Flüche der Tiefe dazu, dafür zählen deine Punkte mehr. Der Sieg und die Sterne bleiben gezählt, es geht um Punkte und deinen Überstunden-Rekord. Zwei neue Erfolge: 10 und 25 Wellen über dem Ziel.' },
     { v: 5, icon: '🌋', kind: 'Wochenevent', name: 'Bebenwoche', text: 'Neue Wochenregel ab Januar: Ab Welle 5 bebt jede dritte Welle die Erde. Breit aufstellen statt alles auf einen Fleck, +20 % Kopfgeld.' },
@@ -8304,7 +8307,7 @@ const Tutorial = {
 /** Einstellungen (gespeichert): Lautstärken, Kamera, Zugänglichkeit, Tastenbelegung */
 const Settings = {
   KEY: 'solarguard_settings',
-  DEF: { vMaster: 100, vSfx: 100, vMusic: 100, cam: 'tilt', dof: 1, shake: 1, flash: 1, cb: 0, text: 100, story: 1, fps: 60, keys: {} },
+  DEF: { vMaster: 100, vSfx: 100, vMusic: 100, cam: 'tilt', dof: 1, shake: 1, flash: 1, cb: 0, text: 100, story: 1, fps: 60, autoWave: 0, keys: {} },
   d: null,
   load() {
     if (!this.d) { let s = {}; try { s = JSON.parse(localStorage.getItem(this.KEY)) || {}; } catch (e) {} this.d = Object.assign({}, this.DEF, s); this.d.keys = Object.assign({}, s.keys || {}); }
@@ -12874,6 +12877,9 @@ class Game {
     if (this.nextWaveTimer !== null && this.waveNumber < this.totalWaves) {
       this.nextWaveTimer -= dt;
       if (this.nextWaveTimer <= 0) this.startNextWave();
+      else if (this.waveNumber > 0 && this.enemies.length === 0 && this.activeWaves.length === 0 && !this.demo && !this.selftest && Settings.get('autoWave')) {   // „Auto“: Feld leer → nach 2 s die nächste Welle rufen (mit Bonus)
+        this.autoT = (this.autoT || 0) + dt; if (this.autoT >= 2) { this.autoT = 0; this.callNextWave(); }
+      } else this.autoT = 0;
     }
     for (const w of this.activeWaves) w.update(dt, this);
     for (const e of this.enemies) if (e.alive) e.update(dt, this);
@@ -22859,6 +22865,9 @@ const UI = {
     // Wellen-Vorschau unten: antippen startet die nächste Welle ebenfalls
     $('wavePrev').addEventListener('click', e => { if (!game || game.demo) return;
       if (e.target.closest('.hard')) { e.stopPropagation(); if (game.toggleHard()) this.wavePreview(); return; }   // Welle verstärken an/aus
+      if (e.target.closest('.auto')) { e.stopPropagation(); const on = !Settings.get('autoWave'); Settings.set('autoWave', on ? 1 : 0); SFX.play('click'); this.wavePreview();   // Wellen automatisch rufen an/aus
+        game.floatText(W / 2, H * 0.3, on ? '⏩ Auto an: die nächste Welle kommt von selbst' : '⏩ Auto aus', '#8fd0ff', 15);
+        if (on) Lexicon.hint('autoWave', '⏩', 'Automatisch weiter', 'Ist „Auto“ an, kommt nach jeder geschafften Welle die nächste schon nach 2 Sekunden, mit Bonusgeld wie beim „Start“. Zum Bauen und Verbessern einfach wieder abschalten.'); return; }
       { const ch = e.target.closest('.ch[data-k]'); if (ch && CONFIG.enemies[ch.dataset.k]) { e.stopPropagation(); SFX.play('click'); Lexicon.show(ch.dataset.k); return; } }   // Bestie antippen: Lexikon-Karte
       { const gt = e.target.closest('.gt'); if (gt && gt.title) { e.stopPropagation(); SFX.play('click'); const t = gt.textContent.trim(), ic = gt.querySelector('svg, .gi'), m = t.match(/^(\S+)\s+(.*)$/); Lexicon.info(ic ? ic.outerHTML : m ? m[1] : '💡', ic || !m ? t : m[2], gt.title); return; } }   // Ereignis, Bonusziel, Torplan: Erklärung
       if (game.canCallNext()) game.callNextWave(); });
@@ -23536,7 +23545,7 @@ const UI = {
   wavePreview() {
     const el = $('wavePrev'), g = game;
     const show = !!g && !g.demo && g.state === 'playing' && g.waveNumber < g.totalWaves;
-    const key = show ? (g.waveNumber + 1) + ':' + (R3D.modelsReady ? 1 : 0) + ':' + (g.hardNext ? 1 : 0) : '';
+    const key = show ? (g.waveNumber + 1) + ':' + (R3D.modelsReady ? 1 : 0) + ':' + (g.hardNext ? 1 : 0) + ':' + (Settings.get('autoWave') ? 1 : 0) : '';
     if (this._wpKey === key) return; this._wpKey = key;
     if (!show) { el.classList.remove('on'); return; }
     const n = g.waveNumber + 1, cnt = {};
@@ -23554,6 +23563,7 @@ const UI = {
         if (P && P.mode === 'pack') return `<span class="gt" title="Stoßtrupps abwechselnd aus allen Eingängen">⇄ Stoßtrupps</span>`;
         return '';
       })(); })()
+      + `<span class="gt auto${Settings.get('autoWave') ? ' on' : ''}" aria-label="Automatisch weiter">⏩ Auto</span>`
       + `<span class="go" title="Nächste Welle sofort starten – bringt Bonusgeld">▶ Start <small id="wpBonus"></small></span>`;
     el.classList.add('on');
   },
