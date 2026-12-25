@@ -920,6 +920,7 @@
     .end-title{font-size:34px !important}
     .end-stars{font-size:36px}
     .end-grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:5px;margin-top:10px}
+    #endScreen .start-row .big{padding:10px 12px} #endScreen #otBtn small{display:none}   /* vier Knöpfe (mit „Weiterkämpfen“) in einer Zeile */
     .end-grid div{padding:6px 9px}
     .end-grid b{font-size:16px}
     .menu-panel{margin:auto}
@@ -1416,6 +1417,7 @@ body:has(#startScreen:not(.hidden)) #topbar,body:has(#startScreen:not(.hidden)) 
     <button id="photoBtn">📷 Fotomodus</button>
     <button id="setBtn">⚙ Einstellungen</button>
     <button id="restartBtn">↻ Neu starten</button>
+    <button id="otEndBtn" style="display:none">⏱ Überstunden beenden</button>
     <div class="toggle-row"><button id="menuMuteBtn">🔊 Ton an</button><button id="brightBtn">☀ Hell</button><button id="gfxBtn">🔍 Scharf</button><button id="musicBtn">🎵 Musik an</button><button id="hapBtn" style="display:none">📳 Vibration an</button><button id="lexBtn">🆕 Gegner-Hinweise an</button></div>
     <label class="mus-row"><span>🎵 Musik</span><input type="range" id="musVol2" min="0" max="100" step="5" aria-label="Musiklautstärke"><b id="musPct2">100 %</b></label>
     <button id="mainMenuBtn" class="danger">⌂ Hauptmenü</button>
@@ -7627,7 +7629,7 @@ const CONFIG = {
   },
   endless: { countCap: 34 },
   // Überstunden: nach einem Sieg weiterkämpfen – je Welle über dem Ziel werden die Bestien um diesen Faktor zäher (zusätzlich zur normalen Kurve)
-  overtime: { hp: 1.08 },
+  overtime: { hp: 1.06 },   // zusammen mit der normalen Kurve und den Flüchen (alle 8 Wellen) etwa +13 % je Welle
   // Flüche der Tiefe (nur Endlos): alle 10 Wellen (ab Welle 11) kommt einer dazu – Bestien dauerhaft stärker, Punkte zählen mehr
   curses: { every: 10, score: 0.2, list: [
     { id: 'armor',  icon: '⛓️', name: 'Eisenhaut',    desc: 'Alle Bestien +1 Panzer' },
@@ -12784,7 +12786,7 @@ class Game {
     this.earn(bonus);
     this.addScore(CONFIG.score.perWave * w.number);
     if (this.overtime && !this.selftest) {   // Überstunden: Rekord live mitzählen (Erfolge kommen sofort), einmal „neuer Rekord“ melden
-      const O = this.overtime, held = w.number - O.from, p = Meta.load();
+      const O = this.overtime, held = w.number - O.from, p = Meta.load(); O.done = Math.max(O.done || 0, held);
       if (held > (p.stats.overtime || 0)) { p.stats.overtime = held; Meta.save(); Meta.check(this); }
       if (O.rec > 0 && held > O.rec && !O.recShown) { O.recShown = true; this.banner = { text: '⏱ NEUER REKORD', sub: held + ' Wellen Überstunden, weiter so!', life: 2.6, max: 2.6 }; }
     }
@@ -12932,17 +12934,21 @@ class Game {
     this.sfx('wave');
     return true;
   }
+  /** Überstunden-Ergebnis sichern (einmal): Rekord gesamt und je Level, Bestwert, Highscore. Auch beim Verlassen übers Hauptmenü */
+  otRecord() {
+    const O = this.overtime; if (!O || O.saved || this.selftest || this.demo) return [];
+    O.saved = true; O.held = O.done || 0;
+    const p = Meta.load(); O.record = O.held > O.rec; p.stats.overtime = Math.max(p.stats.overtime || 0, O.held);
+    if (this.levelIndex !== null) { const c = Meta.campEntry(this.levelIndex); c.best = Math.max(c.best || 0, this.score); c.ot = Math.max(c.ot || 0, O.held); }
+    Meta.save();
+    this.newHighscore = this.cont ? false : Highscores.submit(this.mapDef.id, { score: this.score, diff: this.diffKey, wave: this.waveNumber, victory: true, date: new Date().toISOString().slice(0, 10) });
+    return Meta.check(this, true);
+  }
   /** Überstunden vorbei: Rekord und Highscore sichern (keine zweite Wertung des Spiels, keine Fortsetzung), dann Endbildschirm */
   endOvertime() {
-    const O = this.overtime; O.held = Math.max(0, this.waveNumber - 1 - O.from);
+    const O = this.overtime; O.held = O.done || 0;
     this.state = 'over'; this.victory = false; this.checkpoint = null; SaveGame.clear();
-    this.result = { ach: [] };
-    if (!this.selftest) {
-      const p = Meta.load(); O.record = O.held > O.rec; p.stats.overtime = Math.max(p.stats.overtime || 0, O.held);
-      if (this.levelIndex !== null) { const c = Meta.campEntry(this.levelIndex); c.best = Math.max(c.best || 0, this.score); c.ot = Math.max(c.ot || 0, O.held); }
-      Meta.save(); this.result.ach = Meta.check(this, true);
-    }
-    this.newHighscore = this.cont ? false : Highscores.submit(this.mapDef.id, { score: this.score, diff: this.diffKey, wave: this.waveNumber, victory: true, date: new Date().toISOString().slice(0, 10) });
+    this.result = { ach: this.otRecord() };
     this.sfx('defeat');
     this.startFinale(false);
     this.banner = { text: 'ÜBERSTUNDEN VORBEI', sub: O.held + ' Wellen über dem Ziel gehalten', life: 2.4, max: 2.4, boss: true };
@@ -22872,7 +22878,8 @@ const UI = {
     $('statsBtn').addEventListener('click', () => this.openStats('all'));
     $('statsBack').addEventListener('click', () => this.closeStats());
     $('restartBtn').addEventListener('click', () => { $('menuScreen').classList.add('hidden'); startGame(game.mapIndex, game.diffKey, game.levelIndex, game.opts); });
-    $('mainMenuBtn').addEventListener('click', () => { $('menuScreen').classList.add('hidden'); if (game && game.meta && game.waveNumber > 0) SaveGame.write(game); this.showStart(); });
+    $('mainMenuBtn').addEventListener('click', () => { $('menuScreen').classList.add('hidden'); if (game && game.overtime) game.otRecord(); else if (game && game.meta && game.waveNumber > 0) SaveGame.write(game); this.showStart(); });
+    $('otEndBtn').addEventListener('click', () => { $('menuScreen').classList.add('hidden'); if (game && game.overtime && game.state === 'playing') { game.paused = false; game.endGame(false); } });
     $('contBtn').addEventListener('click', () => {
       const cp = game && game.checkpoint; if (!cp) return;
       $('endScreen').classList.add('hidden');
@@ -23325,6 +23332,7 @@ const UI = {
     this.wasPaused = game.paused; game.paused = true;
     if (typeof BuildPop !== 'undefined' && BuildPop.close) BuildPop.close(); $('musPop').classList.add('hidden');
     try { $('pauseInfo').innerHTML = this.pauseInfo(game); } catch (e) { $('pauseInfo').innerHTML = ''; }
+    $('otEndBtn').style.display = game.overtime ? '' : 'none';
     $('menuScreen').classList.remove('hidden');
   },
   /** Kopfzeile im Pausenmenü: Einsatz, Welle und (in der Kampagne) auf welchem Sternekurs man gerade liegt */
@@ -23998,7 +24006,7 @@ const UI = {
     cb.style.display = canCont ? '' : 'none';
     if (canCont) cb.innerHTML = `⟲ Ab Welle ${cp.wave + 1} weiter<small>${(g.cont || 0) ? 'Letzte Chance' : 'Zweite Chance'} · ${cp.lives} ❤ · ${fmt(cp.money)} 💰 · ${L ? 'Sieg zählt 1 ★' : 'ohne Highscore'}</small>`;
     $('againBtn').classList.toggle('primary', !hasNext && !canCont);
-    Story.onEnd(g, () => $('endScreen').classList.remove('hidden'));
+    Story.onEnd(g, () => { if (game === g && g.state === 'over') $('endScreen').classList.remove('hidden'); });   // nicht, wenn inzwischen weitergespielt wird (Überstunden)
   },
 };
 function secs(x) { return (x < 10 ? (Math.round(x * 2) / 2) : Math.round(x)).toString().replace('.', ',') + ' s'; }
