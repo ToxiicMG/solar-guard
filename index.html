@@ -18539,8 +18539,20 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     const dx = hw + 3.6;
     for (let k = 0; k < 14; k++) for (let L = 0; L < 2; L++) { const z = -3.2 + k * 0.4 + L * 0.2; if (z > 2.6) continue; b.add(S.sand, S.sbag, dx - 1.2, 0.07 + L * 0.13, z, 0, Math.PI / 2, 0, 1.2, 1.1, 1.2); }
     stack(dx + 0.3, -1.8); stack(dx + 0.4, 1.4);
-    { const x = dx + 1.6, z = -0.1; for (let k = 0; k < 3; k++) { const a = k / 3 * TAU; b.add(S.steel, S.cyl8, x + Math.cos(a) * 0.32, 0.75, z + Math.sin(a) * 0.32, Math.sin(a) * 0.22, 0, -Math.cos(a) * 0.22, 0.025, 1.55, 0.025); }
-      b.add(M.dark, S.cyl, x, 1.62, z, 0, 0, Math.PI / 2 - 0.35, 0.2, 0.36, 0.2); b.add(S.lampW, this.g('scLens', () => new THREE.CircleGeometry(0.17, 18)), x - 0.2, 1.68, z, 0, -Math.PI / 2, 0); this.scFx.push({ k: 'lamp', x: x - 0.24, y: 1.69, z, s: 0.55 }); }
+    // Suchscheinwerfer: Dreibein mit Fußplatten und Kopfstück, Gabel mit Drehzapfen, Lampentrommel mit Frontring, Kühlrippen und Rückdeckel
+    { const x = dx + 1.6, z = -0.1, el = 0.35, d = new THREE.Vector3(-Math.cos(el), Math.sin(el), 0), cy = 1.8, GP = M.gunPaint || (M.gunPaint = this.grimeMat('#3c3f37', 0.45, 0.6, { rustMix: 0.45, grimeScale: 1.2 }));
+      const ax = (t) => [x + d.x * t, cy + d.y * t, z], eZ = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d)), rz = Math.PI / 2 - el;
+      for (let k = 0; k < 3; k++) { const a = k / 3 * TAU + 0.5, ca = Math.cos(a), sa = Math.sin(a);   // Beine unten weit gespreizt, oben am Kopfstück zusammen
+        strut(S.steel, x + ca * 0.52, 0.02, z + sa * 0.52, x + ca * 0.07, 1.5, z + sa * 0.07, 0.026);
+        b.add(S.steel, S.box, x + ca * 0.53, 0.012, z + sa * 0.53, 0, -a, 0, 0.12, 0.025, 0.09); }
+      b.add(S.steel, S.cyl, x, 1.52, z, 0, 0, 0, 0.08, 0.09, 0.08); b.add(S.steel, S.cyl8, x, 1.6, z, 0, 0, 0, 0.04, 0.1, 0.04);   // Kopfstück, Drehzapfen
+      b.add(GP, S.box, x, 1.64, z, 0, 0, 0, 0.09, 0.04, 0.56); for (const sz of [-1, 1]) b.add(GP, S.box, x, 1.73, z + sz * 0.255, 0, 0, 0, 0.08, 0.22, 0.035);   // Gabel
+      b.add(S.steel, S.cyl8, x, cy, z, Math.PI / 2, 0, 0, 0.035, 0.6, 0.035);   // Schwenkachse durch die Gabel
+      b.add(GP, S.cyl, ...ax(0), 0, 0, rz, 0.19, 0.36, 0.19);   // Trommel
+      b.add(S.steel, this.g('slBezel', () => new THREE.TorusGeometry(0.19, 0.028, 6, 22)), ...ax(0.175), eZ.x, eZ.y, eZ.z);   // Frontring
+      for (let k = 0; k < 4; k++) b.add(GP, S.cyl, ...ax(-0.04 - k * 0.04), 0, 0, rz, 0.215, 0.014, 0.215);   // Kühlrippen
+      b.add(S.steel, S.cyl, ...ax(-0.2), 0, 0, rz, 0.13, 0.05, 0.13); b.add(S.steel, S.box, ...ax(-0.06), 0, 0, -el, 0.24, 0.025, 0.03);   // Rückdeckel, Griff
+      const [lx, ly, lz] = ax(0.182); b.add(S.lampW, this.g('scLens', () => new THREE.CircleGeometry(0.17, 18)), lx, ly, lz, eZ.x, eZ.y, eZ.z); this.scFx.push({ k: 'lamp', x: lx - 0.04, y: ly + 0.01, z: lz, s: 0.55 }); }
     // Fahnenmasten am Tor zum Lager
     for (const sx of [-1, 1]) { const x = sx * 1.9, z = -hh - 2.0; if (!ok(x, z)) continue; b.add(K.iron, S.cyl8, x, 1.4, z, 0, 0, 0, 0.035, 2.8, 0.035); b.add(K.brass, S.sph, x, 2.84, z, 0, 0, 0, 0.06); b.add(K.iron, S.box, x, 2.61, z + 0.065, 0, 0, 0, 0.03, 0.03, 0.13); this.gothicBanner(W3, b, x, 2.6, z + 0.13, 0, 1.15); }
     const grp = b.build('yard'); grp.traverse(o => { if (o.isMesh && o.material.emissiveIntensity) o.castShadow = false; }); W3.add(grp);
