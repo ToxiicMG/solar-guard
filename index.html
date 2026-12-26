@@ -17216,11 +17216,23 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       const cx = 7.4, cz = -3.2, ins = M.insul || (M.insul = this.std('#8a5a3a', 0.1, 0.3));
       b.add(M.concreteDark, box, cx, 0.07, cz, 0, 0, 0, 2.6, 0.14, 1.4);
       const caps = [[-0.8, 0], [0, 0.1], [0.8, 0]].map(([ox, oz]) => [cx + ox, cz + oz]);
+      // Kondensatoren ausgearbeitet: verschmutzter Stahlkessel mit Ringsicken, Fußflansch mit Schrauben und Deckel; darauf ein glasierter Porzellan-Isolator
+      // (Kern mit abwechselnd großen und kleinen Schirmen) statt vier glatter Scheiben; dazu ein Schaltkasten mit Warnstreifen am Rand des Sockels
+      const capM = M.capSteel || (M.capSteel = this.grimeMat('#6a7075', 0.4, 0.55, { rustMix: 0.25, grimeScale: 1.3 })), porc = M.porcelain || (M.porcelain = this.std('#6e3a22', 0.05, 0.22));
       for (const [x, z] of caps) {
-        b.add(M.metal, this.g('capBody', () => new THREE.CylinderGeometry(0.24, 0.24, 1, 16)), x, 0.64, z, 0, 0, 0, 1, 1, 1);
-        for (let i = 0; i < 4; i++) b.add(ins, this.g('insDisc', () => new THREE.CylinderGeometry(0.11, 0.11, 0.05, 12)), x, 1.2 + i * 0.09, z);
+        b.add(capM, this.g('capBody', () => new THREE.CylinderGeometry(0.24, 0.24, 1, 16)), x, 0.64, z, 0, 0, 0, 1, 1, 1);
+        for (const y of [0.38, 0.64, 0.9]) b.add(capM, this.g('capRib', () => { const g = new THREE.TorusGeometry(0.245, 0.018, 6, 24); g.rotateX(Math.PI / 2); return g; }), x, y, z);
+        b.add(M.dark, this.g('capFoot', () => new THREE.CylinderGeometry(0.31, 0.31, 0.06, 16)), x, 0.17, z);
+        for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + 0.3; b.add(M.metal, this.g('capBolt', () => new THREE.CylinderGeometry(0.018, 0.018, 0.04, 6)), x + Math.cos(a) * 0.28, 0.215, z + Math.sin(a) * 0.28); }
+        b.add(M.dark, this.g('capLid', () => new THREE.CylinderGeometry(0.255, 0.255, 0.05, 16)), x, 1.155, z);
+        b.add(M.hazard, box, x, 0.77, z + 0.242, 0, 0, 0, 0.15, 0.09, 0.012); b.add(M.dark, box, x, 0.77, z + 0.249, 0, 0, 0, 0.11, 0.012, 0.004);
+        b.add(porc, this.g('insCore', () => new THREE.CylinderGeometry(0.05, 0.06, 0.42, 10)), x, 1.38, z);
+        for (let i = 0; i < 6; i++) { const k = i % 2 ? 0.74 : 1; b.add(porc, this.g('insShed', () => new THREE.CylinderGeometry(0.06, 0.12, 0.035, 14)), x, 1.21 + i * 0.065, z, 0, 0, 0, k, 1, k); }
+        b.add(copper, this.g('insCap', () => new THREE.CylinderGeometry(0.055, 0.065, 0.05, 10)), x, 1.565, z);
         b.add(copper, this.g('capBall', () => new THREE.SphereGeometry(0.09, 10, 8)), x, 1.62, z);
       }
+      b.add(M.dark, box, cx + 1.12, 0.5, cz + 0.45, 0, 0, 0, 0.3, 0.72, 0.3); b.add(M.hazard, box, cx + 1.12, 0.8, cz + 0.6, 0, 0, 0, 0.3, 0.06, 0.012);
+      b.add(M.metal, box, cx + 1.12, 0.88, cz + 0.45, 0, 0, 0, 0.34, 0.04, 0.34); b.add(M.metal, box, cx + 1.0, 0.52, cz + 0.605, 0, 0, 0, 0.02, 0.1, 0.02);
       fx.push({ k: 'arcs', pts: caps.map(([x, z]) => [x, 1.62, z]), t0: 0 });
     } else if (key === 'kurzschluss') {
       // umgestürzter Strommast mit funkenden Kabelenden und ein Umspannwerk, in dem Lichtbögen überschlagen
