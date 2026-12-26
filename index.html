@@ -19555,6 +19555,13 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       for (let z = mz + 0.1; z < -hh - 0.5; z += 0.5) for (const dx of [-0.32, 0.32]) b.add(K.iron, S.box, mx + dx, H(mx, z) + 0.1, z, 0, 0, 0, 0.05, 0.06, 0.52);
       { const cx = mx, cz = -hh - 1.3, cy = H(cx, cz) + 0.34; b.add(S.pipeR, this.g('cnCart', () => new THREE.CylinderGeometry(0.62, 0.45, 0.5, 4, 1).rotateY(Math.PI / 4)), cx, cy + 0.3, cz, 0, 0, 0, 0.8, 1, 1.1);
         for (const dx of [-0.32, 0.32]) for (const dz of [-0.3, 0.3]) b.add(K.iron, S.cyl, cx + dx, cy - 0.12, cz + dz, 0, 0, Math.PI / 2, 0.13, 0.06, 0.13);
+        // Lore ausgearbeitet: Spurkranz an jedem Rad, Achsen, zwei Längsträger, Kupplungen vorn und hinten, Eisenrand oben und Bandeisen an den Seiten
+        for (const dz of [-0.3, 0.3]) { b.add(K.iron, S.cyl, cx, cy - 0.12, cz + dz, 0, 0, Math.PI / 2, 0.028, 0.74, 0.028); for (const dx of [-0.32, 0.32]) { b.add(K.iron, S.cyl, cx + dx * 0.86, cy - 0.12, cz + dz, 0, 0, Math.PI / 2, 0.155, 0.016, 0.155); b.add(K.iron, S.cyl, cx + dx * 1.12, cy - 0.12, cz + dz, 0, 0, Math.PI / 2, 0.04, 0.03, 0.04); } }
+        for (const dx of [-0.2, 0.2]) b.add(K.iron, S.box, cx + dx, cy - 0.02, cz, 0, 0, 0, 0.06, 0.08, 0.96);
+        for (const dz of [-0.56, 0.56]) { b.add(K.iron, S.box, cx, cy - 0.02, cz + dz, 0, 0, 0, 0.46, 0.08, 0.06); b.add(K.iron, S.box, cx, cy - 0.02, cz + dz * 1.12, 0, 0, 0, 0.07, 0.05, 0.12); }
+        for (const dz of [-0.48, 0.48]) b.add(K.iron, S.box, cx, cy + 0.55, cz + dz, 0, 0, 0, 0.74, 0.05, 0.04);
+        for (const dx of [-0.35, 0.35]) b.add(K.iron, S.box, cx + dx, cy + 0.55, cz, 0, 0, 0, 0.04, 0.05, 0.98);
+        for (const sd of [-1, 1]) for (const dz of [-0.22, 0.22]) b.add(K.iron, S.box, cx + sd * 0.305, cy + 0.3, cz + dz, 0, 0, sd * 0.19, 0.025, 0.52, 0.05);
         for (let k = 0; k < 11; k++) { const sc = 0.1 + R() * 0.07; b.add(k % 3 === 2 ? CM.verd : k % 3 ? CM.gangue : CM.ore, this.chunkGeo(k % 4), cx + (R() - 0.5) * 0.62, cy + 0.5 + R() * 0.1, cz + (R() - 0.5) * 0.74, R() * 6, R() * 6, R() * 6, sc, sc * (0.7 + R() * 0.3), sc); } }   // Ladung: Erz, taubes Gestein, Grünspan
       for (const [hx, hz, s] of [[2.4, -hh - 1.6, 1.4], [3.8, -hh - 2.2, 1.8], [-7.6, -hh - 1.5, 1.3]]) { const ra = R() * 6, ca = Math.cos(ra), sa = Math.sin(ra), y0 = H(hx, hz); b.add(CM.gangue, lump, hx, y0 + 0.02 * s, hz, 0, ra, 0, 0.8 * s, 0.24 * s, 0.55 * s);   // Halde: flacher Schutthaufen aus taubem Gestein mit eingesprengten Kupfer- und Grünspanbrocken
         for (let k = 0; k < 26; k++) { const v = k % 6, lx = (R() - 0.5) * 1.5 * s, lz = (R() - 0.5) * 1.0 * s, e = 1 - (lx / (0.8 * s)) ** 2 - (lz / (0.55 * s)) ** 2; if (e < 0.05) continue;
