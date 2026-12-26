@@ -20686,10 +20686,11 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     })));
     seal.rotation.x = -Math.PI / 2; seal.position.y = 0.03; seal.renderOrder = 3;
     // verschlossen: von unten hochgedrückte, geborstene Bodenplatten (Zeltform), durch die Fugen glüht es rot; ein paar lose Brocken
+    // eigene Steinplatten ohne Schneehaube: sie kommen von unten durch die Decke (im Schnee sonst ein weißer sechszackiger Stern)
     const sb = this.builder(), rb = this.builder(), nS = 6;
     for (let i = 0; i < nS; i++) {
       const a = i / nS * TAU + rnd() * 0.3, d = 0.17 + rnd() * 0.05, tilt = 0.2 + rnd() * 0.14, w = 0.27 + rnd() * 0.07;
-      sb.add(M.rock2, plate, Math.cos(a) * d, 0.035 + tilt * 0.1, Math.sin(a) * d, (rnd() - 0.5) * 0.2, -a + (rnd() - 0.5) * 0.3, tilt, w, 0.05, 0.17 + rnd() * 0.06);
+      sb.add(M.tunPlate || (M.tunPlate = this.stoneMat(this.std('#36312d', 0, 0.9))), plate, Math.cos(a) * d, 0.035 + tilt * 0.1, Math.sin(a) * d, (rnd() - 0.5) * 0.2, -a + (rnd() - 0.5) * 0.3, tilt, w, 0.05, 0.17 + rnd() * 0.06);
     }
     for (let i = 0; i < 9; i++) { const a = rnd() * TAU, d = 0.36 + rnd() * 0.16, sz = 0.03 + rnd() * 0.04; rb.add(rnd() < 0.5 ? M.rock : M.rock2, rock, Math.cos(a) * d, sz * 0.3, Math.sin(a) * d, rnd(), rnd() * TAU, rnd(), sz * 1.3, sz, sz * 1.1); }
     const mound = new THREE.Group(); mound.add(sb.build('tunMound'), rb.build('tunMoundR')); mound.visible = false; g.add(mound);
