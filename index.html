@@ -17421,7 +17421,18 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       const R = seededRandom(81), az = -5.0, broken = new Set([3, 7]);
       for (let i = 0; i < 10; i++) {
         const x = -9.2 + i * 1.6;
-        if (broken.has(i)) { b.add(stone, box, x - 0.6, 0.4, az, 0, 0, 0, 0.32, 0.8, 0.5); for (let k = 0; k < 4; k++) b.add(stone, box, x + (R() - 0.5) * 1.2, 0.12, az + 0.4 + R() * 0.6, R(), R(), R(), 0.3 + R() * 0.2, 0.22, 0.3); continue; }
+        if (broken.has(i)) {
+          // Bruchstelle ausgearbeitet: Pfeilerstumpf mit gezackter Oberkante, abgebrochene Bogensteine an den Nachbarbögen, das abgestürzte Rinnenstück
+          // lehnt schräg am Stumpf, Quader liegen flach (statt wild verdrehter Klötze), dazu Splitter im Staub
+          b.add(stone, box, x - 0.6, 0.4, az, 0, 0, 0, 0.32, 0.8, 0.5);
+          b.add(stone, box, x - 0.63, 0.85, az - 0.09, 0, 0, 0.14, 0.27, 0.13, 0.3); b.add(stone, box, x - 0.58, 0.83, az + 0.15, 0.1, 0, -0.1, 0.22, 0.09, 0.17);
+          b.add(stone, box, x + 0.71, 1.33, az, 0, 0, 0.32, 0.22, 0.32, 0.44); b.add(stone, box, x - 0.73, 1.4, az + 0.02, 0, 0, -0.26, 0.18, 0.24, 0.42);
+          { const rz = -0.6, cx = x + 0.02, cy = 0.45, c = Math.cos(rz), sn = Math.sin(rz);
+            b.add(M.concreteDark, box, cx, cy, az + 0.06, 0, 0, rz, 1.3, 0.08, 0.5);
+            for (const sz of [-1, 1]) b.add(stone, box, cx - sn * 0.06, cy + c * 0.06, az + 0.06 + sz * 0.23, 0, 0, rz, 1.3, 0.13, 0.05); }
+          for (let k = 0; k < 3; k++) { const w = 0.26 + R() * 0.14, h = 0.15 + R() * 0.08; b.add(stone, box, x + 0.3 + (R() - 0.5) * 1.0, h / 2, az + 0.45 + R() * 0.45, (R() - 0.5) * 0.12, R() * 3, (R() - 0.5) * 0.12, w, h, 0.22 + R() * 0.1); }
+          for (let k = 0; k < 7; k++) { const sc = 0.045 + R() * 0.05; b.add(k % 3 ? stone : M.concreteDark, this.chipRockGeo(), x + (R() - 0.5) * 1.5, sc * 0.45, az + 0.3 + R() * 0.8, R(), R() * 3, R(), sc * 1.3, sc, sc * 1.1); }
+          continue; }
         b.add(M.archStone || (M.archStone = this.stoneMat(this.std('#d4cec4', 0, 0.9, { map: (() => { const t = this.gothicKit().stone.map.clone(); t.repeat.set(0.42, 0.42); t.needsUpdate = true; return t; })() }))), this._spanG, x, 0, az);
         b.add(M.concreteDark, box, x, 1.62, az, 0, 0, 0, 1.62, 0.1, 0.56);
         // Moos- und Wasserspuren unter der Rinne, Gesims als Steinleiste
