@@ -1227,6 +1227,7 @@ button.big{letter-spacing:.12em}
   #topbar{flex-wrap:nowrap}
   #topbar>*{flex-shrink:0}
   #topbar .brand{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #topbar .brand small{overflow:hidden;text-overflow:ellipsis}   /* lange Kartennamen („Kurzschluss im Sandsturm“) enden mit … statt hart abgeschnitten */
   #topbar .spacer{flex:1 1 0;min-width:0}
   #nextBonus{display:inline-block;min-width:5.4em;text-align:left;font-variant-numeric:tabular-nums}
 }
@@ -24563,6 +24564,7 @@ function startGame(mapIndex, diffKey, levelIndex = null, opts = {}, resuming = f
   const g = game;
   $('mapLabel').textContent = g.level ? 'Level ' + (levelIndex + 1) + ' · ' + g.mapDef.name + ' · ' + (g.chal ? '🔥 ' + g.chalDef.name : g.diff.label)
     : g.weekly ? 'Wochenevent · ' + g.daily.event.name + ' · ' + g.mapDef.name : g.daily ? 'Tagesmission · ' + g.mapDef.name : g.mapDef.name + ' · ' + (g.endless ? 'Endlos · ' : '') + g.diff.label;
+  $('mapLabel').title = $('mapLabel').textContent;
   if (g.chal) g.banner = { text: '🔥 HERAUSFORDERUNG · ' + g.chalDef.name.toUpperCase(), sub: 'Level ' + (levelIndex + 1) + ' · ' + g.chalDef.desc, life: 5, max: 5 };
   else if (g.level) g.banner = { text: 'LEVEL ' + (levelIndex + 1) + ' · ' + g.mapDef.name.toUpperCase(), sub: g.level.intro, life: 5, max: 5 };
   else if (g.weekly) g.banner = { text: 'WOCHENEVENT · ' + g.daily.event.name.toUpperCase(), sub: g.daily.event.desc + '  ·  Bestenliste dieser Woche läuft', life: 5, max: 5 };
