@@ -16696,7 +16696,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       const ptex = ptexF();
       const quad = this.g('bioQuad', () => { const q = new THREE.PlaneGeometry(2.2, 2.2); q.rotateX(-Math.PI / 2); return q; });
       const m = M.puddle2 || (M.puddle2 = poolMat('#222b34', 0.03, 0.86));
-      m.alphaMap = ptex; m.metalness = 0.25; m.roughness = 0.07; m.userData.envK = 0.3; m.envMapIntensity = 0.3 * this.envScale(); m.needsUpdate = true;   // gedämpfte Umgebungsspiegelung: bei flacher Kamera leuchteten die Pfützen fast weiß wie Papierschnipsel
+      m.alphaMap = ptex; m.metalness = 0.25; m.roughness = 0.07; m.userData.envK = 0.14; m.envMapIntensity = 0.14 * this.envScale(); m.needsUpdate = true;   // gedämpfte Umgebungsspiegelung: bei flacher Kamera leuchteten die Pfützen fast weiß wie Papierschnipsel bzw. hellgraue Farbkleckse (Helligkeit gemessen ~190/255) – jetzt dunkler, der Wolkenzug bleibt sichtbar
       // Himmelsspiegelung mit ziehenden Wolken und feinem Kräuseln, damit die Fläche nicht wie eine einfarbige Scheibe wirkt
       if (!m.userData.sky) { m.userData.sky = true; m.customProgramCacheKey = () => 'puddleSky';
         const uSkyW = this.uSkyW || (this.uSkyW = { value: new THREE.Color(0.2, 0.22, 0.24) }); if (this.look) uSkyW.value.set(this.look.sky).multiplyScalar(this.look === this.LOOKS.night ? 0.28 : 0.32);
@@ -16707,7 +16707,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
               float rip = sin(dot(vPw.xz, vec2(9.0, 6.0)) + uTime * 2.2 + cl2 * 8.0) * 0.5 + 0.5;
               outgoingLight *= 0.62 + 0.75 * smoothstep(0.25, 0.8, cl) + 0.08 * rip;
               float ndv = clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), fr = 0.36 + 0.3 * pow(1.0 - ndv, 2.0);   // Fresnel: von oben sieht man eher den dunklen Grund, flach mehr Himmel
-              outgoingLight += uSkyW * fr * (0.34 + 0.46 * smoothstep(0.25, 0.8, cl)) * (0.9 + 0.1 * rip); }   // Himmel spiegelt sich: Pfütze heller als der nasse Boden statt schwarzes Loch
+              outgoingLight += uSkyW * fr * (0.16 + 0.52 * smoothstep(0.25, 0.8, cl)) * (0.9 + 0.1 * rip); }   // Himmel spiegelt sich: Pfütze heller als der nasse Boden statt schwarzes Loch
             #include <opaque_fragment>`); }; }
       // nasser, dunkler Erdsaum um jede Pfütze (gleiche Form, etwas größer) – Wasser sitzt im Boden statt wie eine Scheibe darauf
       const wr = M.wetRim || (M.wetRim = poolMat('#0c0e10', 0.35, 0.26)); wr.alphaMap = ptex; wr.metalness = 0; wr.userData.envK = 0.35; wr.envMapIntensity = 0.35 * this.envScale(); wr.needsUpdate = true;
@@ -16855,6 +16855,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
             .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.8, tScum);')
             .replace('#include <opaque_fragment>', `{ float cl = texture2D(uCloud, vPw.xz * 0.09 + vec2(uTime * 0.012, uTime * 0.005)).r;
               float ndv = clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), fr = 0.45 + 0.55 * pow(1.0 - ndv, 2.0);
+              outgoingLight *= 1.0 - 0.8 * pow(1.0 - ndv, 3.0) * (1.0 - tScum);   // flach gesehen spiegelte die Brühe die helle Umgebung wie ein hellgrauer Farbklecks – dort gedämpft
               outgoingLight += uSkyW * vec3(0.8, 0.95, 0.75) * fr * (0.04 + 0.1 * smoothstep(0.25, 0.8, cl)) * (1.0 - tScum * 0.85);
               vec2 cc = floor(vPw.xz * 3.0), cf = fract(vPw.xz * 3.0) - 0.5; float h = tH(cc), ph = fract(uTime * (0.12 + h * 0.1) + h * 7.0);
               float ring = smoothstep(0.03, 0.0, abs(length(cf - (vec2(tH(cc + 3.1), tH(cc + 5.7)) - 0.5) * 0.5) - ph * 0.32)) * step(0.62, h) * (1.0 - ph) * (1.0 - tScum);
