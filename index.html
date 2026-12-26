@@ -22022,7 +22022,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         }
         for (const mt of o.mats) {
           if (fl) { mt.emissive.setRGB(1, 0.9, 0.78); mt.emissiveIntensity = e.hitFlash * 3.2; }
-          else if (fr) { mt.emissive.setRGB(0.18, 0.5, 1); mt.emissiveIntensity = 0.16; }
+          else if (fr) { mt.emissive.setRGB(0.3, 0.6, 1); mt.emissiveIntensity = mt.emissiveMap ? 0.5 : 0.07; }   // Frost: nur ein kalter Hauch auf der Haut (0.16 wirkte wie hellblaues Plastik), Leuchtteile werden eisblau
           else if (e.burnT > 0 && !mt.emissiveMap) { mt.emissive.setRGB(1, 0.22, 0.03); mt.emissiveIntensity = 0.06 + 0.04 * Math.sin(this.time * 19 + e.phase * 3); }   // Brand: Glut flackert auf der Haut
           else if (e.chief && !mt.emissiveMap && e.cact.includes('rage')) { mt.emissive.set(e.chief.color); mt.emissiveIntensity = 0.14 + 0.08 * Math.sin(this.time * 12); }
           else if (e.hard > 1) { const q = Math.min(1, e.hard / e.cfg.harden.max);   // Hornbock: gehärtete Haut glüht bernsteinfarben, die Leuchtteile werden heiß
