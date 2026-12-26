@@ -17237,7 +17237,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         b.add(M.dark, this.g('capLid', () => new THREE.CylinderGeometry(0.255, 0.255, 0.05, 16)), x, 1.155, z);
         b.add(M.hazard, box, x, 0.77, z + 0.242, 0, 0, 0, 0.15, 0.09, 0.012); b.add(M.dark, box, x, 0.77, z + 0.249, 0, 0, 0, 0.11, 0.012, 0.004);
         b.add(porc, this.g('insCore', () => new THREE.CylinderGeometry(0.05, 0.06, 0.42, 10)), x, 1.38, z);
-        for (let i = 0; i < 6; i++) { const k = i % 2 ? 0.74 : 1; b.add(porc, this.g('insShed', () => new THREE.CylinderGeometry(0.06, 0.12, 0.035, 14)), x, 1.21 + i * 0.065, z, 0, 0, 0, k, 1, k); }
+        for (let i = 0; i < 6; i++) { const k = i % 2 ? 0.74 : 1; b.add(porc, this.g('insShed', () => new THREE.LatheGeometry([new THREE.Vector2(0.05, -0.006), new THREE.Vector2(0.118, -0.014), new THREE.Vector2(0.122, -0.008), new THREE.Vector2(0.115, -0.001), new THREE.Vector2(0.05, 0.016)], 16)), x, 1.21 + i * 0.065, z, 0, 0, 0, k, 1, k); }
         b.add(copper, this.g('insCap', () => new THREE.CylinderGeometry(0.055, 0.065, 0.05, 10)), x, 1.565, z);
         b.add(copper, this.g('capBall', () => new THREE.SphereGeometry(0.09, 10, 8)), x, 1.62, z);
       }
@@ -17260,7 +17260,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         b.add(M.black || M.dark, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.022, 6, false)); }
       fx.push(...cables);
       // Umspannwerk
-      const tx = 8, tz = 3, ins = M.insul || (M.insul = this.std('#8a5a3a', 0.1, 0.3)), copper = M.copper || (M.copper = this.std('#b87333', 1, 0.35));
+      const tx = 8, tz = 3, ins = M.insul || (M.insul = this.std('#8a5a3a', 0.1, 0.3)), copper = M.copper || (M.copper = this.std('#b87333', 1, 0.35)), porc = M.porcelain || (M.porcelain = this.std('#6e3a22', 0.05, 0.22));
       b.add(M.concreteDark, box, tx, 0.06, tz, 0, 0, 0, 3.2, 0.12, 3.6);
       // Leistungstransformatoren: lackierter Kessel, Kühlrippen-Batterie mit Sammelrohren, Ausdehnungsgefäß, drei Durchführungen, Warnschild
       const trafo = M.trafoM || (M.trafoM = this.grimeMat('#56604f', 0.45, 0.58, { rustMix: 0.3, grimeScale: 1.8 })), pipeG = this.g('lmPipe', () => new THREE.CylinderGeometry(0.09, 0.09, 1, 12));
@@ -17271,12 +17271,22 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         for (const y of [0.2, 0.8]) b.add(M.dark, pipeG, cx - 0.52, y, cz, Math.PI / 2, 0, 0, 0.35, 0.8, 0.35);
         b.add(trafo, this.g('trafoCons', () => { const g = new THREE.CylinderGeometry(0.12, 0.12, 0.62, 16); g.rotateX(Math.PI / 2); return g; }), cx + 0.22, 1.16, cz);
         for (const dz of [-0.2, 0.2]) b.add(M.dark, box, cx + 0.22, 1.02, cz + dz, 0, 0, 0, 0.04, 0.16, 0.04);
-        for (let k = 0; k < 3; k++) { const bz2 = cz - 0.25 + k * 0.25; for (let d = 0; d < 4; d++) b.add(ins, this.g('bushDisc', () => new THREE.CylinderGeometry(0.06, 0.06, 0.035, 10)), cx - 0.18, 1.0 + d * 0.06, bz2); b.add(copper, this.g('bushCap', () => new THREE.CylinderGeometry(0.025, 0.035, 0.06, 8)), cx - 0.18, 1.25, bz2); }
+        // Durchführungen: Porzellankörper mit abwechselnd großen und kleinen Schirmen auf einem Flansch, Kupferkappe (vorher vier dicke Scheiben wie ein Münzstapel)
+        for (let k = 0; k < 3; k++) { const bz2 = cz - 0.25 + k * 0.25; b.add(M.dark, this.g('bushFl', () => new THREE.CylinderGeometry(0.055, 0.06, 0.03, 12)), cx - 0.18, 0.965, bz2);
+          b.add(porc, this.g('insCore', () => new THREE.CylinderGeometry(0.05, 0.06, 0.42, 10)), cx - 0.18, 1.11, bz2, 0, 0, 0, 0.62, 0.66, 0.62);
+          for (let i = 0; i < 5; i++) { const q = (i % 2 ? 0.74 : 1) * 0.58; b.add(porc, this.g('insShed', () => new THREE.LatheGeometry([new THREE.Vector2(0.05, -0.006), new THREE.Vector2(0.118, -0.014), new THREE.Vector2(0.122, -0.008), new THREE.Vector2(0.115, -0.001), new THREE.Vector2(0.05, 0.016)], 16)), cx - 0.18, 1.0 + i * 0.048, bz2, 0, 0, 0, q, 0.8, q); }
+          b.add(copper, this.g('bushCap', () => new THREE.CylinderGeometry(0.025, 0.035, 0.06, 8)), cx - 0.18, 1.27, bz2); }
+        // Versteifungsrippen am Kessel (vorne, hinten, Stirnseite) und Buchholz-Rohr zum Ausdehnungsgefäß
+        for (const e of [-1, 1]) for (const u of [-0.25, 0.08, 0.38]) b.add(trafo, box, cx + u, 0.5, cz + e * 0.425, 0, 0, 0, 0.04, 0.76, 0.03);
+        for (const v of [-0.22, 0.22]) b.add(trafo, box, cx + 0.49, 0.5, cz + v, 0, 0, 0, 0.03, 0.76, 0.04);
+        b.add(M.dark, this.g('lmPipeS', () => new THREE.CylinderGeometry(0.022, 0.022, 1, 8)), cx + 0.1, 1.02, cz - 0.12, 0, 0, 0.9, 1, 0.24, 1);
         b.add(M.warnY || (M.warnY = this.std('#d8a420', 0.3, 0.5)), box, cx + 0.48, 0.55, cz, 0, 0, Math.PI / 4, 0.012, 0.16, 0.16);
       }
       const posts = [];
-      for (let i = 0; i < 3; i++) { const x = tx + 0.9, z = tz - 1 + i, h = 1.35; b.add(M.metal, this.g('insPost', () => new THREE.CylinderGeometry(0.05, 0.07, 1, 8)), x, h / 2, z, 0, 0, 0, 1, h, 1); for (let k = 0; k < 5; k++) b.add(ins, this.g('insDisc', () => new THREE.CylinderGeometry(0.11, 0.11, 0.05, 12)), x, h + 0.04 + k * 0.08, z); b.add(copper, this.g('capBall', () => new THREE.SphereGeometry(0.09, 10, 8)), x, h + 0.48, z); posts.push([x, h + 0.48, z]); }
-      for (let i = 0; i < 9; i++) b.add(M.metal, leg, tx - 1.55 + (i % 3) * 1.55, 0.4, tz - 1.75 + Math.floor(i / 3) * 1.75, 0, 0, 0, 0.9, 0.8, 0.9);
+      for (let i = 0; i < 3; i++) { const x = tx + 0.9, z = tz - 1 + i, h = 1.35; b.add(M.metal, this.g('insPost', () => new THREE.CylinderGeometry(0.05, 0.07, 1, 8)), x, h / 2, z, 0, 0, 0, 1, h, 1); b.add(M.dark, box, x, 0.03, z, 0, 0, 0, 0.26, 0.06, 0.26); b.add(M.dark, this.g('bushFl', () => new THREE.CylinderGeometry(0.055, 0.06, 0.03, 12)), x, h + 0.01, z, 0, 0, 0, 1.4, 1, 1.4); b.add(porc, this.g('insCore', () => new THREE.CylinderGeometry(0.05, 0.06, 0.42, 10)), x, h + 0.23, z); for (let k = 0; k < 6; k++) { const q = k % 2 ? 0.74 : 1; b.add(porc, this.g('insShed', () => new THREE.LatheGeometry([new THREE.Vector2(0.05, -0.006), new THREE.Vector2(0.118, -0.014), new THREE.Vector2(0.122, -0.008), new THREE.Vector2(0.115, -0.001), new THREE.Vector2(0.05, 0.016)], 16)), x, h + 0.06 + k * 0.065, z, 0, 0, 0, q, 1, q); } b.add(copper, this.g('capBall', () => new THREE.SphereGeometry(0.09, 10, 8)), x, h + 0.48, z); posts.push([x, h + 0.48, z]); }
+      for (let i = 0; i < 9; i++) if (i !== 4) b.add(M.metal, leg, tx - 1.55 + (i % 3) * 1.55, 0.4, tz - 1.75 + Math.floor(i / 3) * 1.75, 0, 0, 0, 0.9, 0.8, 0.9);
+      // Schutzgeländer zwischen den Pfosten (vorher standen die Stäbe allein herum), zwei Holme
+      for (const y of [0.42, 0.78]) { for (const e of [-1, 1]) { b.add(M.metal, box, tx, y, tz + e * 1.75, 0, 0, 0, 3.1, 0.035, 0.035); b.add(M.metal, box, tx + e * 1.55, y, tz, 0, 0, 0, 0.035, 0.035, 3.5); } }
       fx.push({ k: 'arcs', pts: posts, t0: 0.7 }, { k: 'blink', x: tx - 0.5, y: 1.08, z: tz - 0.8, c: [2, 0.25, 0.1] });
     } else if (key === 'sonnenkern') {
       // Sonnenspiegel: Spiegelfeld bündelt Licht auf einen schwebenden Kristall, der einen Strahl in den Himmel schickt
