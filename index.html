@@ -908,7 +908,7 @@
     .maps{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
     .map-card .nm{font-size:14px}
     .research-grid,.ach-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
-    #playRow{position:sticky;bottom:0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px -14px 0;padding:8px 14px;padding-bottom:max(8px,env(safe-area-inset-bottom));
+    #playRow{position:sticky;bottom:-14px;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px -14px 0;padding:8px 14px;padding-bottom:calc(max(8px,env(safe-area-inset-bottom)) + 14px);
       background:linear-gradient(180deg,#241d16,#1a1510);border-top:1px solid rgba(226,172,78,.2);border-radius:0 0 16px 16px;box-shadow:0 -10px 24px rgba(0,0,0,.45)}
     .start-row{flex:1 1 auto}
     .start-row .big{flex:1;white-space:nowrap}
