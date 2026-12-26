@@ -13534,7 +13534,8 @@ const R3D = {
       this._bumpSafe = CH.bumpmap_pars_fragment !== b0;
     } catch (e) {}
     // Kulissen-Ausschnitt bei gedrehter Kamera: Materialien mit SG_CUT verwerfen Bildpunkte außerhalb des Spielfelds, deren Sichtstrahl
-    // von der Kamera aus auf dem Brett landen würde – hohe Säulen, Häuser und Tanks der Kulisse verdecken dann nicht mehr das Feld
+    // von der Kamera aus auf dem Brett landen würde – hohe Säulen, Häuser und Tanks der Kulisse verdecken dann nicht mehr das Feld.
+    // Die Stärke (uCut0.z) verschiebt die Schnittkante statt zu rastern: halb gedreht wird weniger, aber immer sauber abgeschnitten
     try {
       const CH = THREE.ShaderChunk, c0 = new Float32Array(4);
       CH.clipping_planes_pars_vertex += '\n#ifdef SG_CUT\nvarying vec3 vCutW;\n#endif\n';
@@ -13549,7 +13550,8 @@ if ( uCut0.z > 0.0 ) {
     vec2 cutG = cameraPosition.xz + ( vCutW.xz - cameraPosition.xz ) * ( cameraPosition.y / ( cameraPosition.y - vCutW.y ) );
     vec2 cutI = uCut0.xy - abs( cutG );
     float cutD = min( cutI.x, cutI.y );
-    float cutZ = smoothstep( 0.3, 0.8, cutOut ) * smoothstep( 0.25, 0.5, vCutW.y ) * uCut0.z;
+    float cutZ = smoothstep( 0.3, 0.8, cutOut ) * smoothstep( 0.25, 0.5, vCutW.y );
+    cutD -= ( 1.0 - uCut0.z ) * 12.0;
     float cutA = ( gl_FrontFacing ? smoothstep( 0.0, 0.2, cutD ) : smoothstep( - 0.6, - 0.4, cutD ) ) * cutZ;
     if ( cutA > 0.0 && cutA >= fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) ) discard;
   }
