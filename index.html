@@ -19531,7 +19531,9 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       b.add(charW, S.box, cx + 0.6, 0.06, cz + 0.2, 0, 0.7, 0, 0.11, 0.1, 0.9); for (let k = 0; k < 8; k++) rub.push({ x: cx + (R() - 0.5) * 2.8, z: cz + (R() - 0.3) * 2.6, s: 0.8 + R() * 1.2 });
       this.braziers.push([cx + 0.3, cz - 0.4, 0.25, 1.5]); this.stacks.push({ x: cx + 0.3, y: 0.7, z: cz - 0.4, v: 0.7 }); } }
     for (let i = 0; i < 9; i++) { const xx = -hw - 2 - R() * 4.5, zz = (R() - 0.5) * 2 * (hh + 2.5); if (!ok(xx, zz, 0.8) || Math.abs(zz - entryZ) < 2.2) continue;
-      const len = 1.0 + R() * 1.6, hgt = 0.6 + R() * 1.6, ry = R() * TAU; b.add(K.stone, K.sbox(len, hgt, 0.3), xx, hgt / 2, zz, 0, ry, 0); if (len > 1.6) b.add(K.voidM, K.arch(0.38, 0.7), xx + Math.sin(ry) * 0.152, 0.15, zz + Math.cos(ry) * 0.152, 0, ry, 0);
+      // Mauerrest mit gestufter Bruchkante statt glattem Kasten (höchste Stelle je Rest verschieden)
+      const len = 1.0 + R() * 1.6, hgt = 0.6 + R() * 1.6, ry = R() * TAU, pk = Math.sin(xx * 12.9898 + zz * 78.233) * 0.3 * len;
+      b.add(K.stone, this.ruinWallGeo(len, hgt + 0.15, pk, Math.round((xx + 40) * 53 + (zz + 40) * 11)), xx, 0, zz, 0, ry, 0); if (len > 1.6 && hgt > 1.15) b.add(K.voidM, K.arch(0.38, 0.7), xx + Math.sin(ry) * 0.152, 0.15, zz + Math.cos(ry) * 0.152, 0, ry, 0);
       for (let k = 0; k < 3; k++) rub.push({ x: xx + (R() - 0.5) * 1.6, z: zz + (R() - 0.5) * 1.2, s: 0.6 + R() * 0.9 }); }
     // Straßenlaternen vor der Häuserzeile, umgestürzte mit Stumpf auf dem Sockel, abgeknicktem Mast, Laternenkopf mit Haube und Glasscherben am Boden
     const lampCap = this.g('ruLampR', () => new THREE.CylinderGeometry(0.03, 0.17, 1, 4).rotateY(Math.PI / 4));
