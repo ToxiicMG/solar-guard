@@ -1226,6 +1226,14 @@ button.big{letter-spacing:.12em}
   #topbar .nw-long{display:none}
   #topbar .stat{min-width:0;padding-right:9px;gap:6px}
 }
+/* iPad quer (1133–1260 breit): der Spieltitel wurde zu „SONNENWAC…“ abgeschnitten – etwas kleiner und enger gesetzt passt er ganz */
+@media (orientation:landscape) and (min-height:521px) and (max-width:1260px){
+  #topbar .brand{font-size:15px;letter-spacing:.06em;margin-right:0}
+  #topbar .brand small{letter-spacing:.08em}
+}
+@media (orientation:landscape) and (min-height:521px) and (max-width:1160px){
+  #topbar .brand small{letter-spacing:.03em;font-size:9.5px}
+}
 @media (orientation:landscape) and (min-height:521px) and (max-width:1120px){
   #topbar .brand{font-size:14px;letter-spacing:.05em;margin-right:0}
   #topbar .stat .ico{width:24px;height:24px;font-size:13px}
