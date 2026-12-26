@@ -24134,7 +24134,7 @@ const UI = {
           + (g.canHard(n) ? `<span class="gt hard${g.hardNext ? ' on' : ''}" title="Antippen: Welle ${n} verstärken – Bestien +${Math.round((CONFIG.hard.hp - 1) * 100)} % Leben und gepanzert, dafür Kopfgeld ×${String(CONFIG.hard.reward).replace('.', ',')}">👹 ${g.hardNext ? 'Verstärkt ×' + String(CONFIG.hard.reward).replace('.', ',') : 'Verstärken?'}</span>` : '');
         return evs + (() => {
         if (br >= 0) return `<span class="gt warn" title="${E[br].side === 'I' ? 'Die Brut bricht durch den Boden' : 'Ein Flankentor bricht auf'}">⚠ ${E[br].side === 'I' ? 'Tunnel bricht auf' : 'Tor bricht auf'}</span>`;
-        if (P && P.mode === 'focus') return `<span class="gt" title="Die ganze Welle kommt ${g.gateVia(P.gate)}">⇢ ${g.gateVia(P.gate).replace(/^durch(s| den) /, '')}</span>`;
+        if (P && P.mode === 'focus') return `<span class="gt" title="Die ganze Welle kommt ${g.gateVia(P.gate)}">⇢ ${g.gateVia(P.gate).replace(/^durchs (obere|untere|mittlere) /, '$1s ').replace(/^durch den ([^ ]+)en Tunnel/, '$1er Tunnel').replace(/^durch(s| den) /, '')}</span>`;
         if (P && P.mode === 'pack') return `<span class="gt" title="Stoßtrupps abwechselnd aus allen Eingängen">⇄ Stoßtrupps</span>`;
         return '';
       })(); })()
