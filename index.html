@@ -18429,9 +18429,9 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
           const h = 0.45 + rnd() * 0.5; b.add(K.stoneDark, K.sbox(0.78, 0.1, 0.24), x, 0.05, z, 0, ry, 0);
           // Wand mit gestufter Bruchkante (feinere Lagen, links höher) statt glatter Platte mit aufgesetzten Klötzchen; die Zufallszahlen der alten Krone werden weiter gezogen, damit alles Übrige gleich liegt
           let hk = 0; for (let k = 0; k < 4; k++) { rnd(); rnd(); hk += (0.03 + rnd() * 0.12) * (1.5 - k * 0.3) / 4; rnd(); rnd(); rnd(); }
-          b.add(K.stone, this.ruinWallGeo(0.7, h + hk * 1.2, -0.04, Math.round((x + 40) * 89 + (z + 40) * 7), 0.18, 0.05), x, 0.1, z, 0, ry, 0);
+          b.add(K.stone, this.ruinWallGeo(0.7, h + hk * 1.2, 0.3, Math.round((x + 40) * 89 + (z + 40) * 7), 0.18, 0.05, 1.0), x, 0.1, z, 0, ry, 0);   // höchste Stelle an der Ecke, fällt nach links ab (mittig sah es wie ein Stufenhäuschen aus)
           { const [px, pz] = P(0.08, 0.005); b.add(K.voidM, K.sbox(0.16, 0.22, 0.19), px, 0.1 + h * 0.55, pz, 0, ry, 0); b.add(K.stoneDark, K.sbox(0.24, 0.04, 0.22), px, 0.1 + h * 0.55 - 0.13, pz, 0, ry, 0); }
-          { const [px, pz] = P(0.26, 0.16); b.add(K.stone, K.sbox(0.18, h * 0.6, 0.45), px, 0.1 + h * 0.3, pz, 0, ry, 0); }
+          { const [px, pz] = P(0.26, 0.16); b.add(K.stone, this.ruinWallGeo(0.45, h * 0.85, 0.2, Math.round((x + 40) * 31 + (z + 40) * 17), 0.18, 0.05, 1.0), px, 0.1, pz, 0, ry + Math.PI / 2, 0); }   // Seitenwand: an der Ecke hoch, nach hinten gebrochen
           // Schutt davor: ein abgestürzter Quader lehnt schräg an der Mauer, dazu kantige Brocken und ein paar Steinsplitter (statt sechs gleich großer Klötzchen)
           { const [px, pz] = P(-0.12 + (rnd() - 0.5) * 0.2, -0.17); b.add(K.stone, K.sbox(0.2, 0.12, 0.15), px, 0.09, pz, 0.55, ry + (rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.3); }
           for (let k = 0; k < 3; k++) { const [px, pz] = P((rnd() - 0.5) * 0.7, -0.2 - rnd() * 0.25); b.add(k % 2 ? K.stone : K.stoneDark, K.sbox(0.1 + rnd() * 0.05, 0.07, 0.08), px, 0.03, pz, rnd() * 0.4, rnd() * 3, rnd() * 0.4); }
@@ -23875,13 +23875,13 @@ const UI = {
     let h = '';
     if (tab === 'audio') {
       h = slider('vMaster', 'Gesamtlautstärke') + slider('vSfx', 'Effekte', 'Schüsse, Explosionen, Knöpfe') + slider('vMusic', 'Musik')
-        + row('Ton', 'Taste ' + Keys.label('mute'), onoff('mute', !SFX.muted)) + row('Musik', '', onoff('music', Music.on))
+        + row('Ton', UI._noKeys ?? (UI._noKeys = matchMedia('(hover: none)').matches) ? '' : 'Taste ' + Keys.label('mute'), onoff('mute', !SFX.muted)) + row('Musik', '', onoff('music', Music.on))
         + (Haptics.ok ? row('Vibration', 'nur auf dem Handy', onoff('hap', Haptics.on)) : '');
     } else if (tab === 'gfx') {
       h = row('Qualität', 'Flüssig hilft auf älteren Geräten', seg('gfx', Object.entries(R3D.GFX).map(([k, g]) => [k, g.label]), R3D.gfx))
         + row('Bildrate', 'Begrenzt spart Akku und hält das Gerät kühler. Menü und Pause laufen immer sparsam', seg('fps', [[30, '🔋 30 Sparmodus'], [60, '60 Standard'], ['max', 'Maximum']], S.get('fps')))
         + row('Helligkeit', '', seg('bright', R3D.BRIGHT.map(b => [b[0], b[1]]), R3D.bright))
-        + row('Kamera', 'Schräg zeigt mehr Tiefe, Steil mehr Übersicht. Drehen: mittlere Maustaste, Shift+Mausrad, Tasten , und . oder zwei Finger', seg('cam', [['tilt', '📐 Schräg'], ['top', '⬇ Steil']], S.get('cam')))
+        + row('Kamera', 'Schräg zeigt mehr Tiefe, Steil mehr Übersicht. Drehen: ' + ((UI._noKeys ?? (UI._noKeys = matchMedia('(hover: none)').matches)) ? 'mit zwei Fingern' : 'mittlere Maustaste, Shift+Mausrad, Tasten , und . oder zwei Finger'), seg('cam', [['tilt', '📐 Schräg'], ['top', '⬇ Steil']], S.get('cam')))
         + row('Tiefenunschärfe', 'Hintergrund hinter dem Spielfeld leicht weich', onoff('dof', S.get('dof')));
     } else if (tab === 'acc') {
       h = row('Farbsehschwäche', 'Passt die Farben im Spiel an, Lebensbalken werden blau, gelb, rot', seg('cb', [[0, 'Aus'], [2, 'Rot-Grün (Deuteranopie)'], [1, 'Rot (Protanopie)'], [3, 'Blau-Gelb (Tritanopie)']], S.get('cb')))
