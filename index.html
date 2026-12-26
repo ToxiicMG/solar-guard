@@ -19562,8 +19562,12 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       for (let k = 0; k < 9; k++) { const a = Math.PI + 0.15 + k / 8 * (Math.PI - 0.3), x = cx + Math.cos(a) * Rr * 1.5, z = cz + Math.sin(a) * Rr * 0.55, h = 1.8 + R() * 1.5, lean = k === 3 ? 0.5 : (R() - 0.5) * 0.12, y0 = H(x, z);
         b.add(CM.cut, lump, x, y0 - 0.1, z, lean, (R() - 0.5) * 0.4, (R() - 0.5) * 0.1, 0.42, h * 0.8, 0.3);
         if (k % 2 === 0 && k !== 3) b.add(this.runeMat(), this.g('cnRune', () => new THREE.CircleGeometry(0.17, 14)), x, y0 + h * 0.5, z + 0.36); }
-      b.add(CM.cut, S.box, cx + 0.4, H(cx, cz + 1.6) + 0.25, cz + 1.6, 0, 0.2, 0, 1.6, 0.5, 0.8);
+      // statt eines liegenden Steinquaders (wirkte wie eine Grabplatte): Feuerstelle mit Ring aus Bruchsteinen und daneben ein runder, flacher Sonnenstein mit eingeritztem, glimmendem Sonnenrad
       fireAt(cx + 0.4, cz + 0.6, 1.8);
+      for (let k = 0; k < 10; k++) { const a = k / 10 * TAU + R() * 0.2, x = cx + 0.4 + Math.cos(a) * 0.55, z = cz + 0.6 + Math.sin(a) * 0.48, sc = 0.13 + R() * 0.07; b.add(CM.cut, this.meteorRockGeo(), x, H(x, z) + sc * 0.45, z, R() * 3, R() * 6, R() * 3, sc, sc * 0.75, sc); }
+      { const x = cx + 1.55, z = cz + 1.45, y = H(x, z); b.add(CM.cut, this.g('cnSunStone', () => new THREE.CylinderGeometry(0.6, 0.64, 0.24, 28)), x, y + 0.08, z, 0.04, R(), -0.03);
+        b.add(this.sunCarveMat(), this.g('cnSunDisc', () => new THREE.CircleGeometry(0.5, 24)), x, y + 0.205, z, -Math.PI / 2 + 0.04, 0, 0);
+        for (let k = 0; k < 5; k++) { const a = R() * TAU, px = x + Math.cos(a) * 0.72, pz = z + Math.sin(a) * 0.72, sc = 0.05 + R() * 0.05; b.add(CM.cut, this.meteorRockGeo(), px, H(px, pz) + sc * 0.3, pz, R() * 3, R() * 6, R() * 3, sc, sc * 0.7, sc); } }
       b.add(CM.cut, lump, cx - 2.2, H(cx - 2.2, cz + 1.1) + 0.2, cz + 1.1, 1.3, 0.4, 0.2, 0.38, 1.1, 0.28);
     } else if (kind === 'steinbruch') {
       // Steinbruch: abgestufte Schnittkanten in der Klippe, gestapelte Quader, Holzkran mit hängendem Block
@@ -20171,6 +20175,18 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       g.fillStyle = '#fff'; g.beginPath(); g.arc(c, c, w * 0.06, 0, TAU); g.fill();
     }, false, true);
     return (this.M.rune = this.std('#1e1712', 0, 1, { map: t, transparent: true, depthWrite: false, emissive: new THREE.Color('#ff7a2a'), emissiveMap: t, emissiveIntensity: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }));   // durchscheinend statt alphaTest: dünne Rillen verschwanden sonst in den Mipmaps
+  },
+  /** eingemeißelte Sonne für den Sonnenstein: Scheibe mit Ring und sechzehn kurzen Strahlen außen, schwach glimmend */
+  sunCarveMat() {
+    if (this.M.sunCarve) return this.M.sunCarve;
+    const t = this.canvasTex(128, 128, (g, w, h) => {
+      g.clearRect(0, 0, w, h); g.strokeStyle = '#fff'; g.fillStyle = '#fff'; const c = w / 2;
+      g.beginPath(); g.arc(c, c, w * 0.13, 0, TAU); g.fill();
+      g.lineWidth = 7; g.beginPath(); g.arc(c, c, w * 0.25, 0, TAU); g.stroke();
+      for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, r0 = w * 0.32, r1 = w * (i % 2 ? 0.4 : 0.46), d = 0.07;
+        g.beginPath(); g.moveTo(c + Math.cos(a - d) * r0, c + Math.sin(a - d) * r0); g.lineTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1); g.lineTo(c + Math.cos(a + d) * r0, c + Math.sin(a + d) * r0); g.closePath(); g.fill(); }
+    }, false, true);
+    return (this.M.sunCarve = this.std('#1e1712', 0, 1, { map: t, transparent: true, depthWrite: false, emissive: new THREE.Color('#ff7a2a'), emissiveMap: t, emissiveIntensity: 0.4, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -2 }));
   },
   /** Firstzelt (Breite 1,8, Höhe 1,05, Länge 2,1, Boden y = 0): Firstleine hängt zwischen den Stangen leicht durch, die Bahnen sacken
       zwischen First und Boden ein und haben Falten, unten steht der Saum etwas ab; Giebel als Dreiecke. Statt eines glatten Prismas */
