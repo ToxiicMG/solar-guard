@@ -10897,10 +10897,23 @@ const Meta = {
 
   /* ---- Tagesmission ---- */
   today() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
+  /** Karte der Tagesmission: ab dem 27.12.2026 nie dieselbe wie am Vortag (sonst kam z. B. die Wendeltreppe zweimal hintereinander).
+      Frühere Tage bleiben, wie sie waren; die Ersatzwahl nutzt eine eigene Zufallszahl, Regeln und Modifikatoren ändern sich nicht. */
+  dailyMapIdx(date, n) {
+    const raw = ds => Math.floor(seededRandom(hashStr('solarguard-daily-' + ds))() * n), C = this._dmi || (this._dmi = new Map()), key = date + '|' + n;
+    if (date <= '2026-12-26') return raw(date);
+    if (C.has(key)) return C.get(key);
+    const t = new Date('2026-12-26T12:00:00'), fmt = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    let prev = raw('2026-12-26');
+    for (let k = 0; k < 20000; k++) { t.setDate(t.getDate() + 1); const ds = fmt(t); let i = raw(ds);
+      if (i === prev && n > 1) i = (i + 1 + Math.floor(seededRandom(hashStr('solarguard-daily-alt-' + ds))() * (n - 1))) % n;
+      C.set(ds + '|' + n, i); prev = i; if (ds >= date) break; }
+    return C.has(key) ? C.get(key) : raw(date);
+  },
   dailyDef(date = this.today()) {
     const rnd = seededRandom(hashStr('solarguard-daily-' + date));
     // Tagesmission nur auf Karten mit festem Weg (Labyrinth-Karten sind dafür zu knifflig)
-    const maps = CONFIG.maps.filter(m => !m.open && !m.campaignOnly), map = maps[Math.floor(rnd() * maps.length)];
+    const maps = CONFIG.maps.filter(m => !m.open && !m.campaignOnly), map = maps[(rnd(), this.dailyMapIdx(date, maps.length))];
     const pool = CONFIG.daily.modifiers.slice(), mods = [];
     while (mods.length < 2) mods.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
     const D = CONFIG.daily, d = { date, map: map.id, waves: D.waves, mods, moneyMul: D.money, hpMul: D.hpMul, speedMul: 1, rewardMul: D.kill, bossMul: D.bossMul, lives: 0, towers: null, splitter: 8, shield: 10 };
