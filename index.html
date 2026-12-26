@@ -16672,7 +16672,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       const ptex = ptexF();
       const quad = this.g('bioQuad', () => { const q = new THREE.PlaneGeometry(2.2, 2.2); q.rotateX(-Math.PI / 2); return q; });
       const m = M.puddle2 || (M.puddle2 = poolMat('#222b34', 0.03, 0.86));
-      m.alphaMap = ptex; m.metalness = 0.25; m.userData.envK = 0.7; m.envMapIntensity = 0.7 * this.envScale(); m.needsUpdate = true;
+      m.alphaMap = ptex; m.metalness = 0.25; m.roughness = 0.07; m.userData.envK = 0.3; m.envMapIntensity = 0.3 * this.envScale(); m.needsUpdate = true;   // gedämpfte Umgebungsspiegelung: bei flacher Kamera leuchteten die Pfützen fast weiß wie Papierschnipsel
       // Himmelsspiegelung mit ziehenden Wolken und feinem Kräuseln, damit die Fläche nicht wie eine einfarbige Scheibe wirkt
       if (!m.userData.sky) { m.userData.sky = true; m.customProgramCacheKey = () => 'puddleSky';
         const uSkyW = this.uSkyW || (this.uSkyW = { value: new THREE.Color(0.2, 0.22, 0.24) }); if (this.look) uSkyW.value.set(this.look.sky).multiplyScalar(this.look === this.LOOKS.night ? 0.28 : 0.32);
@@ -16682,7 +16682,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
             .replace('#include <opaque_fragment>', `{ float cl = texture2D(uCloud, vPw.xz * 0.09 + vec2(uTime * 0.012, uTime * 0.005)).r, cl2 = texture2D(uCloud, vPw.xz * 0.31 - vec2(uTime * 0.02, 0.0)).r;
               float rip = sin(dot(vPw.xz, vec2(9.0, 6.0)) + uTime * 2.2 + cl2 * 8.0) * 0.5 + 0.5;
               outgoingLight *= 0.62 + 0.75 * smoothstep(0.25, 0.8, cl) + 0.08 * rip;
-              float ndv = clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), fr = 0.5 + 0.5 * pow(1.0 - ndv, 2.0);   // Fresnel: von oben sieht man eher den dunklen Grund, flach mehr Himmel
+              float ndv = clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), fr = 0.36 + 0.3 * pow(1.0 - ndv, 2.0);   // Fresnel: von oben sieht man eher den dunklen Grund, flach mehr Himmel
               outgoingLight += uSkyW * fr * (0.34 + 0.46 * smoothstep(0.25, 0.8, cl)) * (0.9 + 0.1 * rip); }   // Himmel spiegelt sich: Pfütze heller als der nasse Boden statt schwarzes Loch
             #include <opaque_fragment>`); }; }
       // nasser, dunkler Erdsaum um jede Pfütze (gleiche Form, etwas größer) – Wasser sitzt im Boden statt wie eine Scheibe darauf
