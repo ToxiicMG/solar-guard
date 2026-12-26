@@ -18021,7 +18021,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       this.stacks.push({ x, y: H - 0.5, z, v: 0.8 + R2() * 0.5 });
     }
     // ---- Ruinen im Umland: Säulenstümpfe, umgestürzte Trommeln (glatter Stein statt Ziegelmuster), Mauerreste mit leeren Spitzbögen ----
-    let nR = 0; const ST = this.colStoneMat();
+    let nR = 0; const ST = this.colStoneMat(), R3 = seededRandom(hashStr(map.def.id) + 515);
     for (let i = 0; i < 400 && nR < 24; i++) {
       const x = (R2() - 0.5) * 36, z = (R2() - 0.5) * 25;
       if (Math.abs(x) < hw + 1.3 && Math.abs(z) < hh + 1.3) continue;
@@ -18045,6 +18045,12 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         b.add(K.stone, K.sbox(w1, h1, 0.3), x + cs * t1, hgt + h1 / 2 - 0.06, z + sn * t1, 0, ry, 0);
         if (len > 1.3) for (const side of [-1, 1]) b.add(K.voidM, K.arch(0.36, 0.62), x + Math.sin(ry) * side * 0.152, 0.12, z + Math.cos(ry) * side * 0.152, 0, ry + (side < 0 ? Math.PI : 0), 0);
         for (let j = 0; j < 4; j++) { const t = (R2() - 0.5) * len * 1.6; b.add(K.stoneDark, K.sbox(0.14 + R2() * 0.1, 0.1, 0.12 + R2() * 0.1), x + cs * t + (R2() - 0.5) * 0.5, 0.05, z + sn * t + (R2() - 0.5) * 0.5, 0, R2() * 3, 0); }
+        // ausgearbeitet (eigener Zufall, damit die Anordnung der übrigen Ruinen gleich bleibt): Sockelschicht, stufig abbröckelnde Enden, ein schräg anliegender Quader, Steinsplitter
+        b.add(K.stoneDark, K.sbox(len + 0.12, 0.14, 0.4), x, 0.02, z, 0, ry, 0);
+        for (const e of [-1, 1]) if (R3() < 0.75) { const hs = hgt * (0.35 + R3() * 0.3), ws = 0.18 + R3() * 0.14, o = e * (len / 2 + ws / 2 - 0.01); b.add(K.stone, K.sbox(ws, hs, 0.3), x + cs * o, hs / 2 - 0.05, z + sn * o, 0, ry, 0);
+          if (R3() < 0.6) { const o2 = e * (len / 2 + ws + 0.07), h2 = hs * 0.45; b.add(K.stone, K.sbox(0.15, h2, 0.28), x + cs * o2, h2 / 2 - 0.04, z + sn * o2, 0, ry, (R3() - 0.5) * 0.2); } }
+        { const t = (R3() - 0.5) * len * 0.6, side = R3() < 0.5 ? -1 : 1, nx = Math.sin(ry) * side, nz = Math.cos(ry) * side; b.add(K.stone, K.sbox(0.34, 0.2, 0.26), x + cs * t + nx * 0.3, 0.12, z + sn * t + nz * 0.3, side * 0.5, ry, (R3() - 0.5) * 0.3); }
+        for (let j = 0; j < 6; j++) { const t = (R3() - 0.5) * len * 1.4, side = R3() < 0.5 ? -1 : 1, d = 0.24 + R3() * 0.4, sc = 0.04 + R3() * 0.05; b.add(j % 2 ? K.stoneDark : ST, this.chipRockGeo(), x + cs * t + Math.sin(ry) * side * d, sc * 0.35, z + sn * t + Math.cos(ry) * side * d, R3() * 3, R3() * 6, R3() * 3, sc, sc * 0.75, sc); }
       }
     }
     const grp = b.build('gothic');
