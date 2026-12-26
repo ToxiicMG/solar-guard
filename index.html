@@ -10972,7 +10972,7 @@ const Meta = {
   },
   weekLeft() {
     const ms = Math.max(0, this.week().end - Date.now()), h = Math.floor(ms / 36e5), d = Math.floor(h / 24);
-    return d >= 1 ? d + ' T ' + (h % 24) + ' Std' : h >= 1 ? h + ' Std ' + Math.floor(ms / 6e4) % 60 + ' Min' : Math.max(1, Math.floor(ms / 6e4)) + ' Min';
+    return d >= 1 ? d + ' T' + (h % 24 ? ' ' + (h % 24) + ' Std' : '') : h >= 1 ? h + ' Std' + (Math.floor(ms / 6e4) % 60 ? ' ' + Math.floor(ms / 6e4) % 60 + ' Min' : '') : Math.max(1, Math.floor(ms / 6e4)) + ' Min';   // „1 T“ statt „1 T 0 Std“
   },
   /** evId: Regel erzwingen (nur für den Selbsttest) */
   weeklyDef(key = this.week().key, evId = null) {
