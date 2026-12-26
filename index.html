@@ -23255,13 +23255,14 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       m.updateMatrixWorld(true); const sp = new THREE.Box3().setFromObject(m).getBoundingSphere(new THREE.Sphere()), dir = this._icDir || (this._icDir = new THREE.Vector3(1.0, 0.95, 1.2).normalize());
       cam.position.copy(sp.center).addScaledVector(dir, sp.radius / Math.sin(cam.fov * Math.PI / 360) * (fly ? 0.8 : 0.68)); cam.lookAt(sp.center); }
     else {
-    const sc = { boss: 0.75, tank: 1.15, flyer: 1.2 }[type] || 1.35; m.scale.setScalar(sc);
+    const sc = { boss: 0.75, tank: 1.15, flyer: 1.2, egg: 2.1 }[type] || 1.35; m.scale.setScalar(sc);   // Brutei ist winzig: im Bild größer, sonst nur ein Fleck im Kodex
     s.add(m); cam.position.set(1.0, 0.95, 1.2); cam.lookAt(0, type === 'boss' ? 0.1 : 0.0, 0);
     }
     this.snapshot(s, cam, 136, 136, { canvas, transparent: true });
     s.remove(m); if (rim) this.updEnemyRim(type);
   },
   mapThumb(def, canvas) {
+    if (this.cutU0) this.cutU0[2] = 0;   // Vorschaubild immer ohne Kulissen-Ausschnitt (die Werte stammen sonst vom letzten, evtl. gedrehten Bild)
     const prev = this.map, map = new GameMap(def);
     this.setMap(map);
     const cam = new THREE.PerspectiveCamera(30, 480 / 288, 0.5, 200);
