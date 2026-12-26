@@ -18342,14 +18342,14 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
   },
   /** kleiner Splitter (wenig Flächen, für viele Brocken), gleiche Attribute wie meteorRock */
   /** Mauerrest: Wandscheibe (0,3 dick) mit gestufter Bruchkante – Höhen auf Ziegellagen (0,1) gerundet, steigen zur Stelle pk hin an, an den Enden niedrig */
-  ruinWallGeo(len, H, pk, seed) {
-    return this.g(`ruinW_${len.toFixed(2)}_${H.toFixed(2)}_${pk.toFixed(2)}_${seed}`, () => {
-      const R = seededRandom(seed), sh = new THREE.Shape(), n = Math.max(6, Math.round(len / 0.13)), hs = [];
-      for (let i = 0; i <= n; i++) { const u = -len / 2 + len * i / n, d = Math.min(1, Math.abs(u - pk) / (len * 0.55)); hs.push(Math.max(0.15, Math.round((H * (1 - 0.72 * Math.pow(d, 1.25)) + (R() - 0.5) * 0.16) / 0.1) * 0.1)); }
+  ruinWallGeo(len, H, pk, seed, dep = 0.3, step = 0.1) {
+    return this.g(`ruinW_${len.toFixed(2)}_${H.toFixed(2)}_${pk.toFixed(2)}_${seed}_${dep}_${step}`, () => {
+      const R = seededRandom(seed), sh = new THREE.Shape(), n = Math.max(6, Math.round(len / (step * 1.3))), hs = [];
+      for (let i = 0; i <= n; i++) { const u = -len / 2 + len * i / n, d = Math.min(1, Math.abs(u - pk) / (len * 0.55)); hs.push(Math.max(step * 1.5, Math.round((H * (1 - 0.72 * Math.pow(d, 1.25)) + (R() - 0.5) * step * 1.6) / step) * step)); }
       sh.moveTo(-len / 2, 0); sh.lineTo(-len / 2, hs[0]);
       for (let i = 1; i <= n; i++) { const u = -len / 2 + len * i / n; sh.lineTo(u, hs[i - 1]); if (hs[i] !== hs[i - 1]) sh.lineTo(u, hs[i]); }
       sh.lineTo(len / 2, 0); sh.closePath();
-      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.3, bevelEnabled: false }); g.translate(0, 0, -0.15);
+      const g = new THREE.ExtrudeGeometry(sh, { depth: dep, bevelEnabled: false }); g.translate(0, 0, -dep / 2);
       const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 1.2, uv.getY(i) / 1.2);
       return g; });
   },
@@ -18426,8 +18426,10 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       } else if (SC === 'ruinen') {
         const ca = Math.cos(ry), sa = Math.sin(ry), P = (u, w) => [x + ca * u + sa * w, z - sa * u + ca * w], CS = this.colStoneMat(), chip = this.chipRockGeo();
         if (v < 0.5) { // Mauerecke: Sockelband, ausgebrochene Krone in Stufen, Fensterlaibung, Schutt davor
-          const h = 0.45 + rnd() * 0.5; b.add(K.stoneDark, K.sbox(0.78, 0.1, 0.24), x, 0.05, z, 0, ry, 0); b.add(K.stone, K.sbox(0.7, h, 0.18), x, 0.1 + h / 2, z, 0, ry, 0);
-          for (let k = 0; k < 4; k++) { const [px, pz] = P(-0.27 + k * 0.15 + (rnd() - 0.5) * 0.03, (rnd() - 0.5) * 0.02); const hh2 = (0.03 + rnd() * 0.12) * (1.5 - k * 0.3); b.add(K.stone, K.sbox(0.14, hh2, 0.18), px, 0.1 + h + hh2 / 2 - 0.01, pz, (rnd() - 0.5) * 0.12, ry + (rnd() - 0.5) * 0.12, (rnd() - 0.5) * 0.3); }
+          const h = 0.45 + rnd() * 0.5; b.add(K.stoneDark, K.sbox(0.78, 0.1, 0.24), x, 0.05, z, 0, ry, 0);
+          // Wand mit gestufter Bruchkante (feinere Lagen, links höher) statt glatter Platte mit aufgesetzten Klötzchen; die Zufallszahlen der alten Krone werden weiter gezogen, damit alles Übrige gleich liegt
+          let hk = 0; for (let k = 0; k < 4; k++) { rnd(); rnd(); hk += (0.03 + rnd() * 0.12) * (1.5 - k * 0.3) / 4; rnd(); rnd(); rnd(); }
+          b.add(K.stone, this.ruinWallGeo(0.7, h + hk * 1.2, -0.04, Math.round((x + 40) * 89 + (z + 40) * 7), 0.18, 0.05), x, 0.1, z, 0, ry, 0);
           { const [px, pz] = P(0.08, 0.005); b.add(K.voidM, K.sbox(0.16, 0.22, 0.19), px, 0.1 + h * 0.55, pz, 0, ry, 0); b.add(K.stoneDark, K.sbox(0.24, 0.04, 0.22), px, 0.1 + h * 0.55 - 0.13, pz, 0, ry, 0); }
           { const [px, pz] = P(0.26, 0.16); b.add(K.stone, K.sbox(0.18, h * 0.6, 0.45), px, 0.1 + h * 0.3, pz, 0, ry, 0); }
           // Schutt davor: ein abgestürzter Quader lehnt schräg an der Mauer, dazu kantige Brocken und ein paar Steinsplitter (statt sechs gleich großer Klötzchen)
