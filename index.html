@@ -20077,9 +20077,16 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     if (map.rocks && map.rocks.length) {
       const list = [];
       for (const k of map.rocks) for (let j = 0; j < 3; j++) list.push({ x: k.c + 0.5 - COLS / 2 + (rnd() - 0.5) * 0.45, z: k.r + 0.5 - ROWS / 2 + (rnd() - 0.5) * 0.45, s: 1.5 + rnd() * 1.1, a: rnd() });
-      const rk = new THREE.InstancedMesh(this.g('rockOpen', () => this.rockGeo(0.2, 1)), this.M.rock, list.length), d = new THREE.Object3D();
-      list.forEach((it, i) => { d.position.set(it.x, 0.05 * it.s, it.z); d.scale.set(it.s, it.s * (0.7 + it.a * 0.5), it.s * 0.9); d.rotation.set(it.a * 2, it.a * 9, it.a); d.updateMatrix(); rk.setMatrixAt(i, d.matrix); });
-      rk.castShadow = rk.receiveShadow = true; W3.add(rk);
+      // drei verschiedene Bruchsteinformen mit scharfen Bruchflächen, Gesteinsschichten und Steinstruktur (vorher dreimal derselbe glatte, facettierte Klumpen), dazu Geröll am Fuß
+      const d = new THREE.Object3D(), groups = [[], [], []]; list.forEach((it, i) => groups[i % 3].push(it));
+      groups.forEach((gl, k) => { if (!gl.length) return;
+        const rk = new THREE.InstancedMesh(this.g('rockOpenC' + k, () => this.cliffGeo(23 + k * 7, PHONE ? 1 : 2)), this.M.cliff, gl.length);
+        gl.forEach((it, i) => { d.position.set(it.x, 0.05 * it.s, it.z); d.scale.set(it.s * 0.21, it.s * 0.2 * (0.7 + it.a * 0.5), it.s * 0.19); d.rotation.set((it.a - 0.5) * 0.6, it.a * 9, (it.a - 0.5) * 0.4); d.updateMatrix(); rk.setMatrixAt(i, d.matrix); });
+        rk.castShadow = rk.receiveShadow = true; W3.add(rk); });
+      { const R5 = seededRandom(hashStr(map.def.id) + 4711), n = map.rocks.length * 7, ch = new THREE.InstancedMesh(this.chunkGeo(5), this.M.cliff, n);
+        map.rocks.forEach((k, j) => { for (let q = 0; q < 7; q++) { const a = R5() * TAU, r = 0.3 + R5() * 0.28, sc = 0.025 + R5() * 0.05;
+          d.position.set(k.c + 0.5 - COLS / 2 + Math.cos(a) * r, sc * 0.3, k.r + 0.5 - ROWS / 2 + Math.sin(a) * r); d.scale.set(sc, sc * 0.7, sc); d.rotation.set(R5() * 3, R5() * 6, R5() * 3); d.updateMatrix(); ch.setMatrixAt(j * 7 + q, d.matrix); } });
+        ch.receiveShadow = true; W3.add(ch); }
     }
     // Eingangs- und Zielfeld markieren
     const mark = this.builder();
