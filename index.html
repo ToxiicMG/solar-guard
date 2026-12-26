@@ -19456,7 +19456,19 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         for (const sz of [-1, 1]) b.add(K.stoneDark, K.sbox(sp, 0.55, 0.2), sx, H + 0.77, vz + sz * (D / 2 + 0.02));
         if (i % 3 === 0) { b.add(K.iron, S.cyl8, sx, H + 1.6, vz + D / 2, 0, 0, 0, 0.04, 1.8, 0.04); b.add(K.iron, S.box, sx, H + 2.5, vz + D / 2, 0, 0, 0, 0.22, 0.3, 0.22); this.scFx.push({ k: 'lamp', x: sx, y: H + 2.5, z: vz + D / 2, s: 0.4 }); } }
       // eingestürzte Fahrbahn: zerbrochene Deckplatten schräg und halb eingesunken in einem großen Schuttkegel (statt gestufter Blöcke)
-      for (const [x, y, z, l, rx, ry, rz] of [[1.1, 0.72, vz + 0.5, 2.0, 0.2, 0.15, 0.42], [-1.0, 0.52, vz + 0.9, 1.6, -0.25, 0.4, -0.35], [-2.3, 0.28, vz + 1.7, 1.3, 0.1, 0.9, -0.12], [2.4, 0.32, vz + 1.4, 1.1, -0.15, -0.6, 0.2]]) b.add(K.stone, K.sbox(l, 0.45, D * 0.8), x, y, z, rx, ry, rz);
+      [[1.1, 0.72, vz + 0.5, 2.0, 0.2, 0.15, 0.42], [-1.0, 0.52, vz + 0.9, 1.6, -0.25, 0.4, -0.35], [-2.3, 0.28, vz + 1.7, 1.3, 0.1, 0.9, -0.12], [2.4, 0.32, vz + 1.4, 1.1, -0.15, -0.6, 0.2]].forEach(([x, y, z, l, rx, ry, rz], i) => {
+        // Deckplatte ausgearbeitet: gestufte Bruchkanten aus vorstehenden Mauerstücken an beiden Enden (statt glatt abgeschnittener Kästen) und ein Rest der
+        // Brüstung auf einer Längskante – so liest man die Platten als abgestürzte Fahrbahn
+        const eu = new THREE.Euler(rx, ry, rz), lv = new THREE.Vector3(), at = (ox, oy, oz) => { lv.set(ox, oy, oz).applyEuler(eu); return [x + lv.x, y + lv.y, z + lv.z]; };
+        const R4 = seededRandom(4243 + i * 17), dd = D * 0.8;
+        b.add(K.stone, K.sbox(l, 0.45, dd), x, y, z, rx, ry, rz);
+        for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) { const w = 0.1 + R4() * 0.16, h = 0.45 * (0.45 + R4() * 0.45), d2 = dd * (0.22 + R4() * 0.1);
+          b.add(K.stone, K.sbox(w, h, d2), ...at(sx * (l / 2 + w / 2 - 0.02), -0.225 + h / 2, (k - 1) * dd * 0.33 + (R4() - 0.5) * 0.08), rx, ry, rz); }
+        const ps = i % 2 ? 1 : -1, pl = l * (0.45 + R4() * 0.35), px = (R4() - 0.5) * (l - pl) * 0.8;
+        b.add(K.stoneDark, K.sbox(pl, 0.4, 0.2), ...at(px, 0.225 + 0.2, ps * (dd / 2 - 0.1)), rx, ry, rz);
+        b.add(K.stoneDark, K.sbox(pl * 0.4, 0.16, 0.2), ...at(px + (R4() < 0.5 ? -1 : 1) * pl * 0.3, 0.225 + 0.48, ps * (dd / 2 - 0.1)), rx, ry, rz);
+        for (let k = 0; k < 3; k++) { const a2 = R4() * TAU, r2 = l * 0.55 + R4() * 0.5; b.add(K.stone, K.sbox(0.22, 0.11, 0.13), x + Math.cos(a2) * r2, 0.055, z + Math.sin(a2) * r2 * 0.6, 0, R4() * 3, (R4() - 0.5) * 0.2); }
+      });
       for (let k = 0; k < 12; k++) { const a = R() * TAU, r = R() * 2.2; rub.push({ x: Math.cos(a) * r * 1.3, z: vz + 0.9 + Math.sin(a) * r * 0.7, s: 2.2 + R() * 2.0 * (1 - r / 2.6) }); }
       for (let k = 0; k < 16; k++) rub.push({ x: (R() - 0.5) * 6.4, z: vz + 0.2 + R() * 3.0, s: 0.8 + R() * 1.4 });
       fire(-5.4, 0.3, vz + 0.6, 1.6, 1.6); fire(9.0, 0.3, vz + 0.8, 1.4, 1.4);
