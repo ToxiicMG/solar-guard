@@ -7917,7 +7917,7 @@ const Lexicon = {
   /** Hinweis auf Wunsch (Antippen eines Chips in der Wellenvorschau): wie hint, aber jederzeit wieder */
   info(icon, title, text) {
     const el = $('lexToast'); el.innerHTML = `<span class="ic">${icon}</span><span><b>${title}</b><small>${text}</small></span>`;
-    const nx = this.after(); el.classList.add('on'); clearTimeout(this._t); this._t = setTimeout(() => { el.classList.remove('on'); nx(); }, 6000); el.onclick = ev => { ev.stopPropagation(); el.classList.remove('on'); clearTimeout(this._t); nx(); };
+    const nx = this.after(); el.classList.add('on'); clearTimeout(this._t); this._t = setTimeout(this._tFn = () => { el.classList.remove('on'); nx(); }, 6000); el.onclick = ev => { ev.stopPropagation(); el.classList.remove('on'); clearTimeout(this._t); nx(); };
   },
   hint(id, icon, title, text) {
     const s = this.seen(), k = 'hint:' + id; if (s.includes(k) || !this.hints) return;
@@ -7929,11 +7929,14 @@ const Lexicon = {
     const h = this.pend && this.pend.shift(), el = $('lexToast'); if (!h) { this._hBusy = false; return; } this._hBusy = true;
     el.innerHTML = `<span class="ic">${h[0]}</span><span><b>${h[1]}</b><small>${h[2]}</small></span>`;
     el.classList.add('on'); clearTimeout(this._t); const go = () => { el.classList.remove('on'); clearTimeout(this._t); this._t = setTimeout(() => this.nextHint(), 380); };
-    this._t = setTimeout(go, this.pend.length ? 5000 : 7000); el.onclick = ev => { ev.stopPropagation(); go(); };
+    this._t = setTimeout(this._tFn = go, this.pend.length ? 5000 : 7000); el.onclick = ev => { ev.stopPropagation(); go(); };
     this.quiet();
   },
   /** Anderes im selben Feld (neue Bestie, Antipp-Erklärung): danach geht es mit wartenden Hinweisen weiter */
   after() { this._hBusy = !!(this.pend && this.pend.length); return () => { if (this.pend && this.pend.length) setTimeout(() => this.nextHint(), 380); else this._hBusy = false; }; },
+  /** Der Hinweis war verdeckt (Erfolgs-Einblendung hatte Vorrang): Lesezeit danach neu starten statt sie unsichtbar ablaufen zu lassen */
+  hold() { const el = $('lexToast'); if (el && el.classList.contains('on')) clearTimeout(this._t); },
+  extend(ms) { const el = $('lexToast'); if (!this._tFn || !el || !el.classList.contains('on')) return; clearTimeout(this._t); this._t = setTimeout(this._tFn, ms); },
   /** Handy hochkant: der Dreh-Tipp steht an derselben Stelle – Hinweis hat Vorrang */
   quiet() { const rh = $('rotateHint'); if (rh) rh.classList.add('gone'); },
   /** kleiner Hinweis am Rand, das Spiel läuft weiter; Antippen öffnet die Karte(n) */
@@ -7941,7 +7944,7 @@ const Lexicon = {
     const el = $('lexToast');
     this.recent = (this.recent || []).filter(x => x !== type).concat(type).slice(-3);
     el.innerHTML = `<span class="ic">🆕</span><span><b>Neu: ${this.recent.map(k => CONFIG.enemies[k].name).join(', ')}</b><small>Antippen für Stärken & Schwächen</small></span>`;
-    const nx = this.after(); el.classList.add('on'); clearTimeout(this._t); this._t = setTimeout(() => { el.classList.remove('on'); this.recent = []; nx(); }, 6000); this.quiet();
+    const nx = this.after(); el.classList.add('on'); clearTimeout(this._t); this._t = setTimeout(this._tFn = () => { el.classList.remove('on'); this.recent = []; nx(); }, 6000); this.quiet();
     el.onclick = ev => { ev.stopPropagation(); el.classList.remove('on'); clearTimeout(this._t); this.queue = this.recent.slice(); this.recent = []; nx(); if (game && this.queue.length) this.show(game, true); };
   },
   show(g, fresh) {
@@ -23913,8 +23916,8 @@ const UI = {
     this._tbusy = true;
     el.innerHTML = `<span class="ic">${a.icon}</span><span><small>${a.kicker || 'Erfolg freigeschaltet · +' + Meta.achStars(a) + ' ★'}</small><b>${a.name}</b><br><span style="font-size:12px;color:#c5d2df">${a.desc}${(sk => sk ? '<br>🎨 Neue Turm-Lackierung: ' + sk.name : '')(CONFIG.skins.find(x => x.ach === a.id))}</span></span>`;
     el.classList.add('show'); if (game && !game.demo) game.sfx('bonus');
-    const lx = $('lexToast'); if (lx) lx.classList.add('yield');   // Erfolg hat Vorrang: der Hinweis oben rechts tritt so lange zurück
-    setTimeout(() => { el.classList.remove('show'); if (lx) lx.classList.remove('yield'); setTimeout(() => this.nextToast(), 450); }, 3400);
+    const lx = $('lexToast'); if (lx) { lx.classList.add('yield'); Lexicon.hold(); }   // Erfolg hat Vorrang: der Hinweis oben rechts tritt so lange zurück (seine Lesezeit ruht)
+    setTimeout(() => { el.classList.remove('show'); if (lx) { lx.classList.remove('yield'); if (!(this._tq && this._tq.length)) Lexicon.extend(4500); } setTimeout(() => this.nextToast(), 450); }, 3400);
   },
   /** kurz schwarz, dann weich aufblenden (überdeckt auch den Kartenaufbau) */
   fadeIn() {
