@@ -887,6 +887,13 @@
     .profile-chip .st{font-size:20px}
     .tabs{margin:10px 0;gap:4px}
     .tabs button{padding:7px 10px;font-size:13px}
+    /* Handy hochkant: die fünf Reiter als ordentliches Raster (3 oben, 2 unten, gleich breit) statt ungleich umbrechender Zeilen mit „Kodex“ allein */
+    @media (max-width:520px) and (orientation:portrait){
+      #tabs{display:grid;grid-template-columns:repeat(6,1fr)}
+      #tabs button{grid-column:span 2;padding:8px 3px;font-size:12px;white-space:nowrap;text-align:center;min-width:0;overflow:hidden;text-overflow:ellipsis}
+      #tabs button:nth-child(n+4){grid-column:span 3}
+    }
+    @media (max-width:374px) and (orientation:portrait){ #tabs button{font-size:11px;letter-spacing:.03em;padding:8px 2px} }
     .levels{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
     .lvl-card .nm{font-size:12px}
     .lvl-card .stars{font-size:13px}
