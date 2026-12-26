@@ -19695,7 +19695,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     const CM = this._cnM || (this._cnM = {
       // Kupfererz: kantig und matt-metallisch (stoneMat bricht die Fläche auf), nicht glatt wie Obst
       ore: this.stoneMat(this.std('#86533a', 0.72, 0.44, { envMapIntensity: 1.2 })), verd: this.stoneMat(this.std('#3d6b5a', 0.1, 0.78)), gangue: this.stoneMat(this.std('#5d554c', 0, 0.92)),
-      cut: this.stoneMat(this.std('#a49482', 0, 0.88)), sand: this.std('#7d6142', 0, 0.98),
+      cut: (() => { const m = this.std('#a49482', 0, 0.88); this.addTopSnow(m, 1, false, [0.5, 0.85]); return this.stoneMat(m); })(), sand: this.std('#7d6142', 0, 0.98),   // Schnittstein: auf Schneekarten Schnee auf Bänken und Quadern
       ice: this.std('#bfe6f5', 0.05, 0.12, { transparent: true, opacity: 0.86, envMapIntensity: 2.2 }), iceGlow: this.glowMat('#6fd4ff', 1.6),
       lavaG: this.glowMat('#ff4a10', 2.2), hutW: this.grimeMat('#c9c4b8', 0.3, 0.6, { rustMix: 0.2, grimeScale: 0.6 }), hutO: this.grimeMat('#c4561f', 0.3, 0.55, { rustMix: 0.3, grimeScale: 0.6 }),
       rope: this.std('#5d4a33', 0, 0.9),
@@ -19775,7 +19775,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     } else if (kind === 'steinbruch') {
       // Steinbruch: abgestufte Schnittkanten in der Klippe, gestapelte Quader, Holzkran mit hängendem Block
       tower = false;
-      const GR = CM.groove || (CM.groove = this.std('#2b2621', 0, 1));   // Fugen und Bohrlöcher: tiefer Schatten im Stein, nicht reines Schwarz (sah aus wie Linealstriche)
+      const GR = CM.groove || (CM.groove = this.std('#2b2621', 0, 1)); if (!GR.userData.snowTop) { GR.userData.snowTop = 1; this.addTopSnow(GR, 1, false, [0.5, 0.85]); GR.needsUpdate = true; }   // Fugen auf den Bänken liegen im Schnee unter der Decke   // Fugen und Bohrlöcher: tiefer Schatten im Stein, nicht reines Schwarz (sah aus wie Linealstriche)
       // Quader mit gefasten Kanten, am Fuß Splitter
       const cube = this.g('chamCube', () => { const c = 0.06, a = 0.5 - c, sh = new THREE.Shape(); sh.moveTo(-a, -a); sh.lineTo(a, -a); sh.lineTo(a, a); sh.lineTo(-a, a); sh.closePath();
         const g = new THREE.ExtrudeGeometry(sh, { depth: 1 - 2 * c, bevelEnabled: true, bevelThickness: c, bevelSize: c, bevelSegments: 1, steps: 1, curveSegments: 1 }); g.translate(0, 0, -(1 - 2 * c) / 2); return g; });
