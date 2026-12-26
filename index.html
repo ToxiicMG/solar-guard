@@ -16114,8 +16114,9 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     if (on) {
       const bm = M.slBeam || (M.slBeam = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
         uniforms: { uCol: { value: new THREE.Color('#e4ecff') }, uI: { value: 1 } },
-        vertexShader: 'varying float vA; varying vec3 vN; varying vec3 vV; void main(){ vA = position.x; vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * mv; }',
-        fragmentShader: 'uniform vec3 uCol; uniform float uI; varying float vA; varying vec3 vN; varying vec3 vV; void main(){ float e = abs(dot(normalize(vN), normalize(vV))); float fall = pow(max(0.0, 1.0 - vA), 1.9) * smoothstep(0.0, 0.04, vA); gl_FragColor = vec4(uCol * uI * pow(e, 2.2) * fall * 0.22, 1.0); }' }));
+        // zeigt der Kegel zur Kamera, sähe man ihn der Länge nach: der ganze Mantel leuchtet und legt einen milchigen Schleier übers Bild – dann gedämpft (vK)
+        vertexShader: 'varying float vA; varying vec3 vN; varying vec3 vV; varying float vK; void main(){ vA = position.x; vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; vN = normalize(normalMatrix * normal); vec3 ax = normalize((modelViewMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz), o = (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; vK = 1.0 - 0.75 * smoothstep(0.25, 0.85, dot(ax, normalize(-o))); gl_Position = projectionMatrix * mv; }',
+        fragmentShader: 'uniform vec3 uCol; uniform float uI; varying float vA; varying vec3 vN; varying vec3 vV; varying float vK; void main(){ float e = abs(dot(normalize(vN), normalize(vV))); float fall = pow(max(0.0, 1.0 - vA), 1.9) * smoothstep(0.0, 0.04, vA); gl_FragColor = vec4(uCol * uI * pow(e, 2.2) * fall * 0.22 * vK, 1.0); }' }));
       if (!this._slMats) this._slMats = new Set(); this._slMats.add(bm);
       const beam = new THREE.Mesh(this.g('slBeam', () => { const g = new THREE.CylinderGeometry(0.14, 1.45, 1, 28, 1, true); g.translate(0, -0.5, 0); g.rotateZ(Math.PI / 2); return g; }), bm);
       beam.scale.set(sl.L, 1, 1); beam.position.x = 0.19; beam.renderOrder = 3; beam.frustumCulled = false; pitchG.add(beam); sl.beam = beam;
