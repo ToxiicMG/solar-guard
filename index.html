@@ -18559,8 +18559,10 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         else if (v < 0.75) { // Steinmann: flache Platten gestapelt, kleiner werdend, Kiesel am Fuß
           let y = 0; for (let k = 0; k < 5; k++) { const s = 0.2 - k * 0.03, h = 0.06 + rnd() * 0.02; b.add(M.rock, bould, x + (rnd() - 0.5) * 0.03, y + h * 0.5, z + (rnd() - 0.5) * 0.03, (rnd() - 0.5) * 0.15, rnd() * 6, (rnd() - 0.5) * 0.15, s * 1.3, h, s); y += h * 0.85; }
           for (let k = 0; k < 4; k++) { const a = rnd() * TAU; b.add(M.rock, bould, x + Math.cos(a) * 0.25, 0.03, z + Math.sin(a) * 0.25, rnd(), rnd() * 6, rnd(), 0.06, 0.05, 0.06); }
-        } else { // Wegweiser: verwitterter Pfahl mit zwei schiefen Schildbrettern und Seil, Fels dahinter
-          const wood = M.trunk; { const [px, pz] = P(0, 0); b.add(wood, S.box, px, 0.32, pz, 0.05, ry, 0.04, 0.06, 0.64, 0.06); const [sx2, sz2] = P(0.13, 0.04); b.add(wood, S.box, sx2, 0.53, sz2, 0, ry, -0.1, 0.26, 0.085, 0.022); const [sx3, sz3] = P(-0.1, 0.04); b.add(wood, S.box, sx3, 0.4, sz3, 0, ry, 0.14, 0.2, 0.07, 0.022); }
+        } else { // Peilpfahl: verwitterter Pfahl mit Kappe, Blechtafel flach auf der Vorderseite, Seil und ein zerfetzter Stofffetzen, der von der Spitze herabhängt (vorher zwei Querbretter: sah aus wie ein Kreuz am Grab)
+          const wood = M.trunk; { const [px, pz] = P(0, 0); b.add(wood, S.box, px, 0.32, pz, 0.05, ry, 0.04, 0.06, 0.64, 0.06); const [cx, cz] = P(-0.013, 0.016); b.add(K.iron, K.sbox(0.075, 0.022, 0.075), cx, 0.645, cz, 0.05, ry, 0.04);
+          const [tx, tz] = P(-0.006, 0.042); b.add(K.iron, K.sbox(0.09, 0.12, 0.01), tx, 0.44, tz, 0.05, ry, 0.1);
+          for (const [u, w, y, rz, l, wd] of [[0.054, 0.014, 0.506, 0.35, 0.2, 0.05], [0.06, 0.022, 0.522, 0.62, 0.14, 0.035]]) { const [fx, fz] = P(u, w); b.add(S.canvas, S.box, fx, y, fz, 0.08, ry, rz, wd, l, 0.006); } }
           { const [px, pz] = P(0.05, 0.035); b.add(M.dark, this.g('scRope', () => new THREE.TorusGeometry(0.045, 0.008, 4, 10)), px, 0.42, pz, Math.PI / 2, ry, 0); }
           { const [px, pz] = P(-0.22, -0.2); b.add(M.rock, bould, px, 0.1, pz, rnd(), rnd() * 6, rnd(), 0.3, 0.22, 0.26); }
         }
@@ -19710,7 +19712,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     const CM = this._cnM || (this._cnM = {
       // Kupfererz: kantig und matt-metallisch (stoneMat bricht die Fläche auf), nicht glatt wie Obst
       ore: this.stoneMat(this.std('#86533a', 0.72, 0.44, { envMapIntensity: 1.2 })), verd: this.stoneMat(this.std('#3d6b5a', 0.1, 0.78)), gangue: this.stoneMat(this.std('#5d554c', 0, 0.92)),
-      cut: (() => { const m = this.std('#a49482', 0, 0.88); this.addTopSnow(m, 1, false, [0.5, 0.85]); return this.stoneMat(m); })(), sand: this.std('#7d6142', 0, 0.98),   // Schnittstein: auf Schneekarten Schnee auf Bänken und Quadern
+      cut: (() => { const m = this.std('#a49482', 0, 0.88); this.addTopSnow(m, 1, false, [0.5, 0.85]); return this.stoneMat(m); })(), sand: (() => { const m = this.std('#7d6142', 0, 0.98); this.addTopSnow(m, 1, false, [0.4, 0.8]); return m; })(),   // Schnittstein: auf Schneekarten Schnee auf Bänken und Quadern
       ice: this.std('#bfe6f5', 0.05, 0.12, { transparent: true, opacity: 0.86, envMapIntensity: 2.2 }), iceGlow: this.glowMat('#6fd4ff', 1.6),
       lavaG: this.glowMat('#ff4a10', 2.2), hutW: this.grimeMat('#c9c4b8', 0.3, 0.6, { rustMix: 0.2, grimeScale: 0.6 }), hutO: this.grimeMat('#c4561f', 0.3, 0.55, { rustMix: 0.3, grimeScale: 0.6 }),
       rope: this.std('#5d4a33', 0, 0.9),
