@@ -18093,15 +18093,15 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         for (let j = 0; j < 3; j++) { const t = (j - 1) * 0.42 + (R2() - 0.5) * 0.1; b.add(ST, K.scyl(0.15, 0.15, 0.36, 16, 0.8), x + cs * t, 0.14, z + sn * t, 0, ry + (R2() - 0.5) * 0.4, Math.PI / 2); }
       } else {
         const len = 1.0 + R2() * 0.9, hgt = 0.7 + R2() * 0.8;
-        b.add(K.stone, K.sbox(len, hgt, 0.3), x, hgt / 2 - 0.05, z, 0, ry, 0);
         const t1 = (R2() - 0.5) * len * 0.4, w1 = len * (0.35 + R2() * 0.3), h1 = 0.2 + R2() * 0.35;
-        b.add(K.stone, K.sbox(w1, h1, 0.3), x + cs * t1, hgt + h1 / 2 - 0.06, z + sn * t1, 0, ry, 0);
+        // Mauerrest als eine Wand mit unregelmäßig gestufter Bruchkante (bricht entlang der Ziegellagen, zur höchsten Stelle hin ansteigend) statt
+        // glatter Kästen mit Aufsatz und Stufen-Enden, die zusammen wie eine Bauklotz-Treppe wirkten
+        b.add(K.stone, this.ruinWallGeo(len, hgt + h1 * 0.8, t1, Math.round((x + 40) * 97 + (z + 40) * 13)), x, -0.05, z, 0, ry, 0);
         if (len > 1.3) for (const side of [-1, 1]) b.add(K.voidM, K.arch(0.36, 0.62), x + Math.sin(ry) * side * 0.152, 0.12, z + Math.cos(ry) * side * 0.152, 0, ry + (side < 0 ? Math.PI : 0), 0);
         for (let j = 0; j < 4; j++) { const t = (R2() - 0.5) * len * 1.6; b.add(K.stoneDark, K.sbox(0.14 + R2() * 0.1, 0.1, 0.12 + R2() * 0.1), x + cs * t + (R2() - 0.5) * 0.5, 0.05, z + sn * t + (R2() - 0.5) * 0.5, 0, R2() * 3, 0); }
-        // ausgearbeitet (eigener Zufall, damit die Anordnung der übrigen Ruinen gleich bleibt): Sockelschicht, stufig abbröckelnde Enden, ein schräg anliegender Quader, Steinsplitter
+        // ausgearbeitet (eigener Zufall, damit die Anordnung der übrigen Ruinen gleich bleibt): Sockelschicht, herabgefallene Steine an den Enden, ein schräg anliegender Quader, Steinsplitter
         b.add(K.stoneDark, K.sbox(len + 0.12, 0.14, 0.4), x, 0.02, z, 0, ry, 0);
-        for (const e of [-1, 1]) if (R3() < 0.75) { const hs = hgt * (0.35 + R3() * 0.3), ws = 0.18 + R3() * 0.14, o = e * (len / 2 + ws / 2 - 0.01); b.add(K.stone, K.sbox(ws, hs, 0.3), x + cs * o, hs / 2 - 0.05, z + sn * o, 0, ry, 0);
-          if (R3() < 0.6) { const o2 = e * (len / 2 + ws + 0.07), h2 = hs * 0.45; b.add(K.stone, K.sbox(0.15, h2, 0.28), x + cs * o2, h2 / 2 - 0.04, z + sn * o2, 0, ry, (R3() - 0.5) * 0.2); } }
+        for (const e of [-1, 1]) if (R3() < 0.6) { const o2 = e * (len / 2 + 0.16 + R3() * 0.12), h2 = 0.12 + R3() * 0.12; b.add(K.stone, K.sbox(0.22, h2, 0.26), x + cs * o2, h2 / 2 - 0.03, z + sn * o2, (R3() - 0.5) * 0.2, ry + (R3() - 0.5) * 0.5, (R3() - 0.5) * 0.25); }
         { const t = (R3() - 0.5) * len * 0.6, side = R3() < 0.5 ? -1 : 1, nx = Math.sin(ry) * side, nz = Math.cos(ry) * side; b.add(K.stone, K.sbox(0.34, 0.2, 0.26), x + cs * t + nx * 0.3, 0.12, z + sn * t + nz * 0.3, side * 0.5, ry, (R3() - 0.5) * 0.3); }
         for (let j = 0; j < 6; j++) { const t = (R3() - 0.5) * len * 1.4, side = R3() < 0.5 ? -1 : 1, d = 0.24 + R3() * 0.4, sc = 0.04 + R3() * 0.05; b.add(j % 2 ? K.stoneDark : ST, this.chipRockGeo(), x + cs * t + Math.sin(ry) * side * d, sc * 0.35, z + sn * t + Math.cos(ry) * side * d, R3() * 3, R3() * 6, R3() * 3, sc, sc * 0.75, sc); }
       }
@@ -18341,6 +18341,18 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     return h + 0.22 * Math.sin(h * 3.9);
   },
   /** kleiner Splitter (wenig Flächen, für viele Brocken), gleiche Attribute wie meteorRock */
+  /** Mauerrest: Wandscheibe (0,3 dick) mit gestufter Bruchkante – Höhen auf Ziegellagen (0,1) gerundet, steigen zur Stelle pk hin an, an den Enden niedrig */
+  ruinWallGeo(len, H, pk, seed) {
+    return this.g(`ruinW_${len.toFixed(2)}_${H.toFixed(2)}_${pk.toFixed(2)}_${seed}`, () => {
+      const R = seededRandom(seed), sh = new THREE.Shape(), n = Math.max(6, Math.round(len / 0.13)), hs = [];
+      for (let i = 0; i <= n; i++) { const u = -len / 2 + len * i / n, d = Math.min(1, Math.abs(u - pk) / (len * 0.55)); hs.push(Math.max(0.15, Math.round((H * (1 - 0.72 * Math.pow(d, 1.25)) + (R() - 0.5) * 0.16) / 0.1) * 0.1)); }
+      sh.moveTo(-len / 2, 0); sh.lineTo(-len / 2, hs[0]);
+      for (let i = 1; i <= n; i++) { const u = -len / 2 + len * i / n; sh.lineTo(u, hs[i - 1]); if (hs[i] !== hs[i - 1]) sh.lineTo(u, hs[i]); }
+      sh.lineTo(len / 2, 0); sh.closePath();
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.3, bevelEnabled: false }); g.translate(0, 0, -0.15);
+      const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 1.2, uv.getY(i) / 1.2);
+      return g; });
+  },
   chipRockGeo() { return this.g('chipRock', () => { const g = this.rockGeo(1, 1); g.deleteAttribute('color'); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g; }); },
   /** verwitterter, glatter Säulenstein (ohne Ziegelmuster), dunkler als der Statuenstein */
   colStoneMat() { return this.M.colStone || (this.M.colStone = this.stoneMat(this.std('#57524c', 0, 0.9))); },
