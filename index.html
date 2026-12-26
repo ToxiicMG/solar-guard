@@ -24218,7 +24218,7 @@ const UI = {
     if (!game || !game.selectedTower) return;
     const t = game.selectedTower, up = $('upBtn'), ob = $('ovBtn');
     if (ob) { const O = CONFIG.over; ob.disabled = !(t.ovT > 0) && !game.canOverdrive(t); ob.classList.toggle('on', t.ovT > 0);
-      setText(ob, t.ovT > 0 ? '🔥 Volllast! ' + Math.ceil(t.ovT) + ' s' : t.hotT > 0 ? '♨ Überhitzt' : t.ovCd > 0 ? '♨ Kühlt ab ' + Math.ceil(t.ovCd) + ' s' : '🔥 Volllast (Q) · ' + O.dur + ' s ' + overTxt(t)[0]); }
+      setText(ob, t.ovT > 0 ? '🔥 Volllast! ' + Math.ceil(t.ovT) + ' s' : t.hotT > 0 ? '♨ Überhitzt' : t.ovCd > 0 ? '♨ Kühlt ab ' + Math.ceil(t.ovCd) + ' s' : '🔥 Volllast ' + (UI._noKeys ?? (UI._noKeys = matchMedia('(hover: none)').matches) ? '' : '(Q) ') + '· ' + O.dur + ' s ' + overTxt(t)[0]); }
     if (up) up.disabled = t.upT > 0 || t.upgradeCost === null || game.money < t.upgradeCost;
     { const sb = $('sellBtn'); if (sb) setText(sb, t.fresh ? '↩ Zurücknehmen +' + t.sellValue : 'Verkaufen +' + t.sellValue); }   // Fehlkauf-Fenster läuft ab
     const pb = $('podBtn'); if (pb) pb.disabled = game.money < game.podiumCost;
