@@ -14081,6 +14081,15 @@ if ( uCut0.z > 0.0 ) {
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.88, 0.94), min(1.0, uSnow * 1.3) * ${k.toFixed(2)} * sp * smoothstep(${up[0].toFixed(2)}, ${up[1].toFixed(2)}, vUp${patchy || tier ? '' : ' + (sp - 0.85) * 0.6'})); }`);
     };
   },
+  /** Schneehaube über ein Material mit eigenem Shader-Zusatz (z. B. grimeMat) legen: erst Schnee einhängen, dann den bisherigen Zusatz, damit der Schnee zuletzt aufgetragen wird */
+  topSnowOver(m, up = [0.55, 0.85]) {
+    if (m.userData.topSnow) return m;
+    const gOB = m.onBeforeCompile, gK = m.customProgramCacheKey();
+    this.addTopSnow(m, 1, false, up);
+    const sOB = m.onBeforeCompile, sK = m.customProgramCacheKey();
+    m.onBeforeCompile = (sh, r) => { sOB.call(m, sh, r); gOB.call(m, sh, r); };
+    m.customProgramCacheKey = () => gK + sK; m.userData.topSnow = 1; return m;
+  },
   addCloudShadows(mat, snowK = 1) {
     mat.customProgramCacheKey = () => 'cloud' + snowK;   // eigenes Shader-Programm je Schnee-Stärke
     mat.onBeforeCompile = sh => {
@@ -19508,12 +19517,12 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       for (let k = 0; k < 10; k++) rub.push({ x: 2.6 + R() * 1.8, z: cz + D / 2 + 0.3 + R() * 1.4, s: 0.8 + R() * 1.4 });
     } else if (kind === 'wrack') {
       // abgestürztes Großschiff: Bug im Boden, Heck mit Triebwerken abgerissen, Brände an der Bruchstelle
-      const cz = -hh - 5.4, hullM = this._hullM || (this._hullM = Object.assign(this.grimeMat('#4b5057', 0.75, 0.45, { rustMix: 0.45, grimeScale: 0.5 }), { side: THREE.DoubleSide }));
+      const cz = -hh - 5.4, hullM = this._hullM || (this._hullM = this.topSnowOver(Object.assign(this.grimeMat('#4b5057', 0.75, 0.45, { rustMix: 0.45, grimeScale: 0.5 }), { side: THREE.DoubleSide })));   // auf Schneekarten Schnee auf dem Rumpfrücken
       const P = [[0.04, 0], [0.5, 0.03], [0.95, 0.09], [1.25, 0.18], [1.42, 0.3], [1.5, 0.45], [1.5, 0.75], [1.42, 0.9], [1.2, 1.0]], rAt = t => { for (let i = 1; i < P.length; i++) if (t <= P[i][1]) { const [r0, y0] = P[i - 1], [r1, y1] = P[i]; return r0 + (r1 - r0) * (t - y0) / (y1 - y0); } return 1.2; };
       const hullGeo = (a, c) => this.g(`ruHull_${a}_${c}`, () => { const pts = P.filter(p => p[1] > a && p[1] < c).map(p => [p[0], p[1]]); pts.unshift([rAt(a), a]); pts.push([rAt(c), c]); return new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 22).rotateZ(-Math.PI / 2); });
       const L = 15, ring = this.g('ruRing', () => new THREE.TorusGeometry(1, 0.045, 5, 28).rotateY(Math.PI / 2));
       // Rumpfband in verblasstem Kriegsrot statt Warnstreifen (die Schrägstreifen wirkten rundum wie Haifischzähne); Bullaugen dunkel, wenige mit schwachem Notlicht statt Bleiglas
-      const livery = this._livM || (this._livM = this.grimeMat('#5e1a14', 0.45, 0.6, { rustMix: 0.35, grimeScale: 0.5 })), winDark = this.M.glass, winLit = this._wrWin || (this._wrWin = this.glowMat('#ff8a3a', 0.6));
+      const livery = this._livM || (this._livM = this.topSnowOver(this.grimeMat('#5e1a14', 0.45, 0.6, { rustMix: 0.35, grimeScale: 0.5 }))), winDark = this.M.glass, winLit = this._wrWin || (this._wrWin = this.glowMat('#ff8a3a', 0.6));
       const piece = (a, c, name, extra) => { const bb = this.builder(); bb.add(hullM, hullGeo(a, c), 0, 0, 0, 0, 0, 0, L, 1, 0.88);
         for (let t = a + 0.08; t < c - 0.02; t += 0.1) bb.add(K.iron, ring, t * L, 0, 0, 0, 0, 0, 1, rAt(t) + 0.01, (rAt(t) + 0.01) * 0.88);
         const tb = a > 0 ? a : c, rb = rAt(tb); bb.add(K.voidM, this.g('ruDisc', () => new THREE.CircleGeometry(1, 20).rotateY(Math.PI / 2)), tb * L + (a > 0 ? 0.5 : -0.5), 0, 0, 0, 0, 0, 1, rb * 0.95, rb * 0.84);
