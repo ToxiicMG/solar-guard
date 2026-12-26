@@ -21336,8 +21336,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         const a = i / n * TAU, r = R * (1 + 0.16 * Math.sin(3 * a + sd) + 0.09 * Math.sin(5 * a + sd * 1.7) + 0.05 * Math.sin(9 * a + sd * 0.6));
         if (i === 0) sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); else sh.lineTo(Math.cos(a) * r, Math.sin(a) * r);
       }
-      o.mat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: K.oilTex, roughness: 0.08, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03, iridescence: 0.8, iridescenceIOR: 1.32, iridescenceThicknessMinimum: 180, iridescenceThicknessMaximum: 620,
-        envMapIntensity: 2.2, transparent: true, opacity: 0.95, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+      o.mat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: K.oilTex, roughness: 0.34, metalness: 0.05, specularIntensity: 0.45, clearcoat: 0.3, clearcoatRoughness: 0.2, iridescence: 0.8, iridescenceIOR: 1.32, iridescenceThicknessMinimum: 180, iridescenceThicknessMaximum: 620,
+        envMapIntensity: 0.9, transparent: true, opacity: 0.95, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });   // Umgebung und Klarlack gedämpft: in flachem Blickwinkel strahlte der Ölfleck sonst als weiße Fläche
       o.mats.push(o.mat);
       const pg = new THREE.ShapeGeometry(sh, 2), pu = pg.attributes.uv, pp = pg.attributes.position;
       for (let i = 0; i < pu.count; i++) pu.setXY(i, pp.getX(i) / (R * 2.8) + 0.5, pp.getY(i) / (R * 2.8) + 0.5);
