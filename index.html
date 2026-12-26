@@ -19396,8 +19396,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       // versunkene Betonplatten mit dunklen Fugen außerhalb des Spielfelds
       for (let i = 0, m = 0; i < 60 && m < 9; i++) { const x = (R() - 0.5) * (COLS + 14), z = hh + 0.8 + R() * 5.5; if (Math.abs(x) < hw - 1 && z < hh + 1.2) continue; if (!ok(x, z, 1.1) || this.inKeep(x, z)) continue;
         const ry = (R() - 0.5) * 0.5, w = 1.6 + R() * 1.4, d = 1.2 + R() * 0.8, tl = (R() - 0.5) * 0.06;
-        b.add(M.concreteDark, S.box, x, 0.02, z, tl, ry, tl * 0.7, w, 0.08, d);
-        b.add(M.dark, S.box, x + Math.cos(ry) * w * 0.02, 0.064, z, 0, ry, 0, 0.03, 0.01, d * 0.96);   // Fuge
+        b.add(M.rfSlab || (M.rfSlab = (() => { const m = this.std('#7a7c7e', 0.2, 0.85); m.map = this.bunkerTex(); this.worldMap(m, 0.6); return this.topSnowOver(m, [-0.4, 0.3]); })()), S.box, x, 0.02, z, tl, ry, tl * 0.7, w, 0.08, d);   // eigenes Material: auf Winterkarten liegt Schnee darauf und an den niedrigen Kanten (sonst schwarze Löcher bzw. schwarze Striche im Schnee)
+        b.add(M.rfJoint || (M.rfJoint = this.topSnowOver(this.std('#2b3139', 0.7, 0.45))), S.box, x + Math.cos(ry) * w * 0.02, 0.064, z, 0, ry, 0, 0.03, 0.01, d * 0.96);   // Fuge (im Winter zugeschneit)
         if (R() < 0.5) b.add(oil, pg, x + (R() - 0.5) * w * 0.4, 0.07, z + (R() - 0.5) * d * 0.4, 0, R() * TAU, 0, 0.5 + R() * 0.5, 1, 0.4 + R() * 0.4); m++; }
     }
     const grp = b.build('refinery'); grp.traverse(o => { if (o.isMesh && o.material.emissiveIntensity) o.castShadow = false; }); W3.add(grp);
