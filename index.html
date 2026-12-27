@@ -11080,11 +11080,16 @@ const Meta = {
   /** evId: Regel erzwingen (nur für den Selbsttest) */
   weeklyDef(key = this.week().key, evId = null) {
     const W = CONFIG.weekly, rnd = seededRandom(hashStr('solarguard-weekly-' + key)), no = parseInt(key.split('-W')[1], 10) || 1;
-    // Karten mit festem Weg, auch die Wetter-Varianten der Kampagne
-    const maps = CONFIG.maps.filter(m => !m.open), map = maps[Math.floor(rnd() * maps.length)];
+    const yr = parseInt(key, 10), j4 = Date.UTC(yr, 0, 4), cw = Math.round((j4 - ((new Date(j4).getUTCDay() + 6) % 7) * 864e5 + (no - 1) * 6048e5 - Date.UTC(1970, 0, 5)) / 6048e5);
+    // Karten mit festem Weg, auch die Wetter-Varianten der Kampagne; ab KW 53/2026 nicht derselbe Weg wie in der Vorwoche (auch nicht als Wetter-Variante)
+    const maps = CONFIG.maps.filter(m => !m.open); let mi = Math.floor(rnd() * maps.length);
+    if (key >= '2026-W53') { const th = new Date(Date.UTC(1970, 0, 5) + (cw - 1) * 6048e5 + 3 * 864e5), py = th.getUTCFullYear(), p4 = Date.UTC(py, 0, 4);
+      const pk = py + '-W' + String(1 + Math.round((th.getTime() - 3 * 864e5 - (p4 - ((new Date(p4).getUTCDay() + 6) % 7) * 864e5)) / 6048e5)).padStart(2, '0');
+      const pm = maps[Math.floor(seededRandom(hashStr('solarguard-weekly-' + pk))() * maps.length)], bs = m => m.thumb || m.id;
+      for (let k = 0; k < maps.length && bs(maps[mi]) === bs(pm); k++) mi = (mi + 1) % maps.length; }
+    const map = maps[mi];
     const EV = W.events.filter(e => !e.from || key >= e.from);   // neue Wochenregeln erst ab ihrer Woche, damit die laufende Woche gleich bleibt
     // ab KW 53/2026 fortlaufend gezählt: die alte Formel (Wochennummer + Jahr) brachte über den Jahreswechsel zweimal dieselbe Regel (KW 53 und KW 1)
-    const yr = parseInt(key, 10), j4 = Date.UTC(yr, 0, 4), cw = Math.round((j4 - ((new Date(j4).getUTCDay() + 6) % 7) * 864e5 + (no - 1) * 6048e5 - Date.UTC(1970, 0, 5)) / 6048e5);
     const ev = (evId && W.events.find(e => e.id === evId)) || EV[key >= '2026-W53' ? (cw + 72) % EV.length : (no + yr) % EV.length];
     return { kind: 'weekly', week: key, date: key, map: map.id, waves: W.waves, event: ev, mods: [ev],
       moneyMul: W.money * (1 + (ev.money || 0)), hpMul: W.hpMul * (1 + (ev.hp || 0)), speedMul: 1 + (ev.speed || 0),
