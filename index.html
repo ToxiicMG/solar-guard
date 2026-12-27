@@ -24401,6 +24401,19 @@ const UI = {
   },
   hideTooltip() { $('tooltip').style.display = 'none'; },
 
+  /** Bestien-Bilder der Legende nachreichen: eins pro Schritt, damit der Levelstart nicht hängt */
+  pumpEnemyIcons() {
+    if (this._eiT) return;
+    const step = () => {
+      this._eiT = 0; const Q = this._eiQ || []; while (Q.length && !Q[0].isConnected) Q.shift();   // Legende inzwischen neu aufgebaut: alte Leinwände überspringen
+      const cv = Q.shift(); if (!cv) return;
+      const k = cv.dataset.enemy;
+      if (!R3D.enemyIcons[k]) { try { const tc = document.createElement('canvas'); tc.width = tc.height = 136; R3D.enemyIcon(k, tc); R3D.enemyIcons[k] = tc; } catch (e) {} }
+      if (cv.isConnected && R3D.enemyIcons[k]) cv.getContext('2d').drawImage(R3D.enemyIcons[k], 0, 0, 68, 68);
+      if (Q.length) this._eiT = setTimeout(step, 50);
+    };
+    this._eiT = setTimeout(step, 30);
+  },
   /* ---------- Info-Panel ---------- */
   renderInfo() {
     const info = $('info');
@@ -24513,8 +24526,8 @@ const UI = {
       if (R3D.ok) {
         R3D.enemyIcons = R3D.enemyIcons || {};
         const k = cv.dataset.enemy;
-        if (!R3D.enemyIcons[k]) { const tc = document.createElement('canvas'); tc.width = tc.height = 136; R3D.enemyIcon(k, tc); R3D.enemyIcons[k] = tc; }
-        cv.getContext('2d').drawImage(R3D.enemyIcons[k], 0, 0, 68, 68);
+        if (R3D.enemyIcons[k]) cv.getContext('2d').drawImage(R3D.enemyIcons[k], 0, 0, 68, 68);
+        else { (this._eiQ = (this._eiQ || []).filter(c => c.isConnected)).push(cv); this.pumpEnemyIcons(); }   // fehlende Bilder einzeln nachreichen statt alle auf einmal: kein Ruckler, wenn gleich nach dem Laden ein Level startet
         return;
       }
       const ic = cv.getContext('2d'); ic.scale(2, 2);
