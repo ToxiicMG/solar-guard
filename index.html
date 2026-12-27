@@ -13451,21 +13451,25 @@ class Game {
     y = this._goalY = this._goalY == null || Math.abs(this._goalY - y) > 300 ? y : this._goalY + (y - this._goalY) * 0.15;   // weich nachrücken
     const bk = y > 50 && this.banner && this.banner.life > 0.25 ? 0 : 1; this._goalBA = this._goalBA == null ? bk : this._goalBA + (bk - this._goalBA) * 0.2;   // tiefer gerückt: solange das Wellen-Banner steht ausblenden (es nennt das Ziel schon)
     const a = (G.st ? clamp((4 - age) / 0.6, 0, 1) : 1) * this._goalBA;
-    const sc = clamp(SW / 1150, 0.74, 1) * (1 + pop * 0.12);
     const col = G.st > 0 ? '#7ef0a0' : G.st < 0 ? '#ff8a7a' : '#ffc860';
     const prog = G.d.n ? '  ' + Math.min(G.prog, G.n) + '/' + G.n : '';
     const tail = G.st > 0 ? '✓ +' + G.reward : G.st < 0 ? '✗ verfehlt' : '+' + G.reward;
-    c.save(); c.globalAlpha = a; c.translate(SW / 2, y); c.scale(sc, sc); c.textBaseline = 'middle';
-    c.font = '800 13px system-ui, sans-serif'; const txt = G.d.icon + ' ' + this.goalText(G) + prog, tw = c.measureText(txt).width;
-    c.font = '900 13px system-ui, sans-serif'; const rw = c.measureText(tail).width;
-    c.font = '900 10px system-ui, sans-serif'; const lw = c.measureText('BONUSZIEL').width;
-    const wd = lw + tw + rw + 46, x0 = -wd / 2;
-    c.fillStyle = 'rgba(12,15,20,0.84)'; rr(c, x0, 0, wd, 28, 6); c.fill();
+    // Handy: zweizeilig (oben BONUSZIEL und Belohnung, darunter die Aufgabe) – einzeilig musste alles auf 0,74 schrumpfen, die Schrift lag unter 10 px
+    const two = SW < 600, fL = two ? 11 : 10, fR = two ? 12 : 13;
+    c.save(); c.font = '800 13px system-ui, sans-serif'; const txt = G.d.icon + ' ' + this.goalText(G) + prog, tw = c.measureText(txt).width;
+    c.font = '900 ' + fR + 'px system-ui, sans-serif'; const rw = c.measureText(tail).width;
+    c.font = '900 ' + fL + 'px system-ui, sans-serif'; const lw = c.measureText('BONUSZIEL').width;
+    const wd = two ? Math.max(tw, lw + rw + 22) + 24 : lw + tw + rw + 46, x0 = -wd / 2, hh = two ? 44 : 28;
+    const sc = Math.min(two ? 0.88 : clamp(SW / 1150, 0.88, 1), (SW - 12) / wd) * (1 + pop * 0.12);   // quer am Handy ist Platz: nicht unter 0,88
+    this._goalH = two ? hh * sc + 8 : 34;
+    c.globalAlpha = a; c.translate(SW / 2, y); c.scale(sc, sc); c.textBaseline = 'middle';
+    c.fillStyle = 'rgba(12,15,20,0.84)'; rr(c, x0, 0, wd, hh, 6); c.fill();
     c.strokeStyle = col; c.globalAlpha = a * (G.st ? 0.9 : 0.55); c.lineWidth = 1.4; c.stroke(); c.globalAlpha = a;
-    if (G.d.n && !G.st) { c.fillStyle = 'rgba(255,200,96,0.22)'; rr(c, x0 + 2, 24, (wd - 4) * clamp(G.prog / G.n, 0, 1), 2.5, 1); c.fill(); }
-    c.textAlign = 'left'; c.fillStyle = col; c.fillText('BONUSZIEL', x0 + 10, 14.5);
-    c.font = '800 13px system-ui, sans-serif'; c.fillStyle = G.st < 0 ? '#c8b8b4' : '#eef2f6'; c.fillText(txt, x0 + 18 + lw, 14.5);
-    c.font = '900 13px system-ui, sans-serif'; c.fillStyle = col; c.textAlign = 'right'; c.fillText(tail, x0 + wd - 10, 14.5);
+    if (G.d.n && !G.st) { c.fillStyle = 'rgba(255,200,96,0.22)'; rr(c, x0 + 2, hh - 4, (wd - 4) * clamp(G.prog / G.n, 0, 1), 2.5, 1); c.fill(); }
+    const yL = two ? 12.5 : 14.5, yT = two ? 30 : 14.5;
+    c.textAlign = 'left'; c.fillStyle = col; c.fillText('BONUSZIEL', x0 + (two ? 12 : 10), yL);
+    c.font = '800 13px system-ui, sans-serif'; c.fillStyle = G.st < 0 ? '#c8b8b4' : '#eef2f6'; c.fillText(txt, two ? x0 + 12 : x0 + 18 + lw, yT);
+    c.font = '900 ' + fR + 'px system-ui, sans-serif'; c.fillStyle = col; c.textAlign = 'right'; c.fillText(tail, x0 + wd - (two ? 12 : 10), yL);
     c.restore(); c.textAlign = 'center';
   }
   drawCountdown(c, SH = H) {
@@ -13490,7 +13494,7 @@ class Game {
     const tst = document.getElementById('toast'), tOff = tst && tst.classList.contains('show') ? tst.offsetHeight + 18 : 0;   // Erfolgs-Hinweis oben nicht überdecken
     // schmal: das Hinweisfenster oben rechts reicht bis in die Mitte – Serien-Anzeige (und das Bonusziel davor) rücken darunter statt verdeckt zu werden
     const lt = SW < 980 && document.getElementById('lexToast'), ltB = lt && lt.classList.contains('on') && !lt.classList.contains('yield') && lt.offsetHeight && lt.offsetLeft < SW / 2 + 200 ? lt.offsetTop + lt.offsetHeight : 0;
-    let y = Math.max((this.enemies.some(e => e.boss && e.alive) ? 112 : 64) + tOff, ltB ? ltB + 34 : 0) + (this._goalVis ? 34 : 0);
+    let y = Math.max((this.enemies.some(e => e.boss && e.alive) ? 112 : 64) + tOff, ltB ? ltB + 34 : 0) + (this._goalVis ? this._goalH || 34 : 0);
     y = this._stkY = this._stkY == null || Math.abs(this._stkY - y) > 300 ? y : this._stkY + (y - this._stkY) * 0.15; const sc0 = clamp(SW / 1150, 0.68, 1), sc = (1 + pop * pop * 0.7) * sc0;
     const SERIF = '"SGHead", "SGCond", system-ui, sans-serif';
     c.save(); c.globalAlpha = a; c.translate(SW / 2, y); c.scale(sc, sc);
