@@ -398,6 +398,12 @@
     .menu-panel .toggle-row,.menu-panel .mus-row{order:2;margin:0}
     .menu-panel .toggle-row{gap:6px} .menu-panel .toggle-row button{flex:1 1 22%;padding:7px 4px;font-size:12px}
   }
+  /* Laptop im Browserfenster (650–760 px hoch) und kleine Handys: die Knopfsäule war gut 10 px zu hoch, „Hauptmenü“ lag unter dem Rand */
+  @media (min-height:521px) and (max-height:760px){
+    .menu-panel h1{font-size:30px}
+    .menu-panel button{margin-top:8px;padding:10px}
+    .menu-panel .toggle-row{margin-top:8px;gap:6px} .menu-panel .toggle-row button{margin-top:0}
+  }
   .overlay{animation:ovIn .22s ease-out}
   @keyframes ovIn{from{opacity:0}}
   #fader{position:fixed;inset:0;background:#090706;z-index:60;pointer-events:none;opacity:0}
@@ -1454,7 +1460,7 @@ body:has(#startScreen:not(.hidden)) #topbar,body:has(#startScreen:not(.hidden)) 
     <button id="setBtn">⚙ Einstellungen</button>
     <button id="restartBtn">↻ Neu starten</button>
     <button id="otEndBtn" style="display:none">⏱ Überstunden beenden</button>
-    <div class="toggle-row"><button id="menuMuteBtn">🔊 Ton an</button><button id="brightBtn">☀ Hell</button><button id="gfxBtn">🔍 Scharf</button><button id="musicBtn">🎵 Musik an</button><button id="hapBtn" style="display:none">📳 Vibration an</button><button id="lexBtn">🆕 Gegner-Hinweise an</button></div>
+    <div class="toggle-row"><button id="menuMuteBtn">🔊 Ton an</button><button id="brightBtn">☀ Hell</button><button id="gfxBtn">🔍 Scharf</button><button id="musicBtn">🎵 Musik an</button><button id="hapBtn" style="display:none">📳 Vibration an</button><button id="lexBtn">🆕 Gegner-Hinweise an</button><button id="fsBtn" style="display:none">⤢ Vollbild</button></div>
     <label class="mus-row"><span>🎵 Musik</span><input type="range" id="musVol2" min="0" max="100" step="5" aria-label="Musiklautstärke"><b id="musPct2">100 %</b></label>
     <button id="mainMenuBtn" class="danger">⌂ Hauptmenü</button>
   </div>
@@ -23567,6 +23573,15 @@ const UI = {
     $('lexBtn').textContent = Lexicon.hintLabel();
     if (Haptics.ok) { const hb = $('hapBtn'); hb.style.display = ''; hb.textContent = Haptics.label(); hb.addEventListener('click', () => { Haptics.toggle(); hb.textContent = Haptics.label(); }); }
     $('lexBtn').addEventListener('click', () => { Lexicon.toggleHints(); $('lexBtn').textContent = Lexicon.hintLabel(); });
+    // Vollbild ohne Adressleiste: vor allem für Android im Browser und den Desktop. iPhone-Safari kann das nicht, vom Home-Bildschirm läuft das Spiel dort ohnehin randlos
+    { const fb = $('fsBtn'), d = document, el = d.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+      const isFs = () => !!(d.fullscreenElement || d.webkitFullscreenElement), lab = () => { fb.textContent = isFs() ? '⤡ Vollbild aus' : '⤢ Vollbild'; };
+      let inst = false; try { inst = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches; } catch (e) {}
+      if (req && (d.fullscreenEnabled || d.webkitFullscreenEnabled) && !inst) {
+        fb.style.display = ''; lab();
+        fb.addEventListener('click', () => { let pr; try { pr = isFs() ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : req.call(el, { navigationUI: 'hide' }); } catch (e) {} if (pr && pr.then) pr.then(lab, lab); setTimeout(lab, 400); setTimeout(lab, 1200); });
+        d.addEventListener('fullscreenchange', lab); d.addEventListener('webkitfullscreenchange', lab); addEventListener('resize', () => setTimeout(lab, 50));
+      } }
     $('brightBtn').textContent = (R3D.BRIGHT.find(b => b[0] === R3D.bright) || R3D.BRIGHT[1])[1];
     $('brightBtn').addEventListener('click', () => { $('brightBtn').textContent = R3D.cycleBright(); });
     { const G = R3D.GFX[R3D.gfx]; R3D.maxDpr = G.cap; R3D.minDpr = G.floor; $('gfxBtn').textContent = G.label; }
