@@ -10889,11 +10889,20 @@ const Meta = {
   quests() {
     const p = this.load(), day = this.dayKey();
     if (!p.quests || p.quests.day !== day) {
-      const R = seededRandom(hashStr('q' + day)), pool = CONFIG.quests.list.slice(), list = [];
-      while (list.length < 3 && pool.length) { const d = pool.splice(Math.floor(R() * pool.length), 1)[0]; list.push({ id: d.id, n: d.n[Math.floor(R() * d.n.length)], prog: 0, done: false }); }
-      p.quests = { day, list, bonus: false };
+      p.quests = { day, list: this.questPick(day), bonus: false };
     }
     return p.quests;
+  },
+  /** Die drei Tagesaufträge eines Tages (dayKey-Format). Ab 28.12.2026 keiner von gestern: dafür vom 27.12.2026 an Tag für Tag weitergerechnet */
+  questPick(day) {
+    const L = CONFIG.quests.list, m = /^(\d+)-(\d+)-(\d+)$/.exec(day);
+    const pick = (k, y) => { const R = seededRandom(hashStr('q' + k)); let pool = L.filter(d => !y.includes(d.id)); if (pool.length < 3) pool = L.slice(); const list = [];
+      while (list.length < 3 && pool.length) { const d = pool.splice(Math.floor(R() * pool.length), 1)[0]; list.push({ id: d.id, n: d.n[Math.floor(R() * d.n.length)], prog: 0, done: false }); } return list; };
+    const days = m ? Math.round((new Date(+m[1], +m[2] - 1, +m[3], 12) - new Date(2026, 11, 27, 12)) / 864e5) : 0;
+    if (!(days > 0 && days <= 4000)) return pick(day, []);
+    let y = pick('2026-12-27', []).map(q => q.id), list = [];
+    for (let i = 1; i <= days; i++) { const d = new Date(2026, 11, 27 + i, 12); list = pick(d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(), y); y = list.map(q => q.id); }
+    return list;
   },
   questDef(id) { return CONFIG.quests.list.find(d => d.id === id); },
   questText(q) { return this.questDef(q.id).text.replace('{n}', fmt(q.n)).replace(/\{([^|{}]*)\|([^|{}]*)\}/g, (m, a, b) => q.n === 1 ? a : b); },
