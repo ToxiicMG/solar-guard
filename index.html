@@ -62,7 +62,7 @@
   .stat .val{font-weight:900;font-size:18px;font-variant-numeric:tabular-nums;line-height:1.05}
   .stat .val{white-space:nowrap}   /* „10 / 30“ nie umbrechen */
   /* Sieg/Niederlage: Knöpfe bleiben unten sichtbar, auch wenn die Werte auf dem Handy gescrollt werden müssen */
-  #endScreen .panel > .start-row,#statsScreen .panel > .start-row{position:sticky;bottom:-2px;z-index:3;margin-top:10px;padding:14px 0 6px;background:linear-gradient(180deg,rgba(9,13,19,0),rgba(9,13,19,.97) 12px,#090d13 18px)}
+  #endScreen .panel > .start-row,#statsScreen .panel > .start-row{position:sticky;bottom:-2px;z-index:3;margin:10px -28px -26px;padding:14px 28px 24px;background:linear-gradient(180deg,rgba(9,13,19,0),rgba(9,13,19,.97) 12px,#090d13 18px)}
   @media (max-width:380px) and (orientation:portrait){ .stat .val{font-size:13.5px!important;letter-spacing:0!important} .stat{padding-right:6px!important;gap:4px!important} }
   .stat small{display:block;font-size:9.5px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.1em}
   .stat.has-st,#topbar .stat.has-st{padding-right:46px}
@@ -153,6 +153,7 @@
   .srow .v{font-weight:900;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
   .srow .v small{display:block;font-weight:700;color:var(--muted);font-size:10px}
   .stats-panel{max-width:780px}
+  #statsScreen{background:radial-gradient(ellipse at center,rgba(3,8,13,.8),rgba(2,5,9,.9))}   /* liegt oft ueber dem Endbildschirm: dessen Text schien durch das Glas */
   .stats-panel .end-grid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
   .stats-panel .end-grid b{font-size:18px}
   .wchart{display:flex;align-items:flex-end;gap:2px;height:120px;padding:10px 6px 18px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
@@ -879,6 +880,7 @@
     .resume #resumeBtn{order:3;flex:1 1 100%;font-size:16px;padding:10px}
     .overlay{padding:6px;padding-left:max(6px,env(safe-area-inset-left));padding-right:max(6px,env(safe-area-inset-right));align-items:flex-start}
     .panel{padding:14px;border-radius:16px}
+    #endScreen .panel > .start-row,#statsScreen .panel > .start-row{margin:10px -14px -14px;padding:14px 14px 12px}
     .start-panel{padding:12px 14px 0}
     .panel h1{font-size:28px}
     .start-head{gap:10px;align-items:center}
@@ -24575,7 +24577,7 @@ const UI = {
     const last = waves.length ? waves[waves.length - 1] : null;
     $('statsTabs').innerHTML = `<button data-s="all" class="${sc === 'all' ? 'on' : ''}">Ganze Runde</button>` + (last ? `<button data-s="${sc !== 'all' ? sc : last}" class="${sc !== 'all' ? 'on' : ''}">Welle ${sc !== 'all' ? sc : last}</button>` : '');
     $('statsTabs').querySelectorAll('button').forEach(b => b.onclick = () => { this.statsScope = b.dataset.s === 'all' ? 'all' : +b.dataset.s; this.renderStats(); });
-    $('statsList').innerHTML = list.length ? list.map(o => this.srcRow(g, o, max)).join('') : '<div class="empty">Noch kein Schaden in dieser Welle</div>';
+    $('statsList').innerHTML = list.length ? list.map(o => this.srcRow(g, o, max)).join('') : `<div class="empty">Noch kein Schaden in dieser ${sc === 'all' ? 'Runde' : 'Welle'}</div>`;
   },
   showEnd(g) {
     const title = $('endTitle'), L = g.level, R = g.result || {}, OT = g.overtime && g.state === 'over' ? g.overtime : null;
