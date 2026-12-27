@@ -6852,6 +6852,13 @@ function embLater(k, fn) {
   if ((emb.c && k in emb.c) || document.getElementById('emb-' + k) || document.readyState !== 'loading') return false;
   document.addEventListener('DOMContentLoaded', fn, { once: true }); return true;
 }
+/** Hinweistexte sind fürs Tippen geschrieben; ist die Maus der Hauptzeiger (Laptop, Mac-App), wird daraus Klicken */
+function tapTxt(s) {
+  if (typeof s !== 'string' || s.indexOf('ipp') < 0 || /anklicken/i.test(s)) return s;
+  if (tapTxt.touch === undefined) { try { tapTxt.touch = matchMedia('(pointer: coarse)').matches; } catch (e) { tapTxt.touch = true; } }
+  if (tapTxt.touch) return s;
+  return s.replace(/Antippen/g, 'Anklicken').replace(/antippen/g, 'anklicken').replace(/\bTippe\b/g, 'Klicke').replace(/\btippe\b/g, 'klicke').replace(/\btippen\b/g, 'klicken');
+}
 function b64Bytes(b64) {
   if (Uint8Array.fromBase64) try { return Uint8Array.fromBase64(b64); } catch (e) {}
   const b = atob(b64), n = b.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = b.charCodeAt(i); return u;
@@ -8041,7 +8048,7 @@ const Lexicon = {
   /** einmaliger Spielhinweis im selben Feld (z. B. Goldträger) */
   /** Hinweis auf Wunsch (Antippen eines Chips in der Wellenvorschau): wie hint, aber jederzeit wieder */
   info(icon, title, text) {
-    const el = $('lexToast'); el.innerHTML = `<span class="ic">${icon}</span><span><b>${title}</b><small>${text}</small></span>`;
+    const el = $('lexToast'); el.innerHTML = `<span class="ic">${icon}</span><span><b>${title}</b><small>${tapTxt(text)}</small></span>`;
     const nx = this.after(); el.classList.add('on'); clearTimeout(this._t); this._t = setTimeout(this._tFn = () => { el.classList.remove('on'); nx(); }, 6000); el.onclick = ev => { ev.stopPropagation(); el.classList.remove('on'); clearTimeout(this._t); nx(); };
   },
   hint(id, icon, title, text) {
@@ -8052,7 +8059,7 @@ const Lexicon = {
   /** Hinweise nacheinander zeigen statt sich gegenseitig zu überschreiben (sonst wäre ein Hinweis für immer verloren) */
   nextHint() {
     const h = this.pend && this.pend.shift(), el = $('lexToast'); if (!h) { this._hBusy = false; return; } this._hBusy = true;
-    el.innerHTML = `<span class="ic">${h[0]}</span><span><b>${h[1]}</b><small>${h[2]}</small></span>`;
+    el.innerHTML = `<span class="ic">${h[0]}</span><span><b>${h[1]}</b><small>${tapTxt(h[2])}</small></span>`;
     el.classList.add('on'); clearTimeout(this._t); const go = () => { el.classList.remove('on'); clearTimeout(this._t); this._t = setTimeout(() => this.nextHint(), 380); };
     this._t = setTimeout(this._tFn = go, this.pend.length ? 5000 : 7000); el.onclick = ev => { ev.stopPropagation(); go(); };
     this.quiet();
@@ -8068,7 +8075,7 @@ const Lexicon = {
   toast(type) {
     const el = $('lexToast');
     this.recent = (this.recent || []).filter(x => x !== type).concat(type).slice(-3);
-    el.innerHTML = `<span class="ic">🆕</span><span><b>Neu: ${this.recent.map(k => CONFIG.enemies[k].name).join(', ')}</b><small>Antippen für Stärken & Schwächen</small></span>`;
+    el.innerHTML = `<span class="ic">🆕</span><span><b>Neu: ${this.recent.map(k => CONFIG.enemies[k].name).join(', ')}</b><small>${tapTxt('Antippen')} für Stärken & Schwächen</small></span>`;
     const nx = this.after(); el.classList.add('on'); clearTimeout(this._t); this._t = setTimeout(this._tFn = () => { el.classList.remove('on'); this.recent = []; nx(); }, 6000); this.quiet();
     el.onclick = ev => { ev.stopPropagation(); el.classList.remove('on'); clearTimeout(this._t); this.queue = this.recent.slice(); this.recent = []; nx(); if (game && this.queue.length) this.show(game, true); };
   },
@@ -8907,7 +8914,7 @@ function levelNews(i, def) {
     if (first(sc => sc === 'schlucht')) n.push('🪨 Neu: Steinschlag. Brocken poltern vom Hang auf Bestien nahe der Wand, das Geröll bremst.');
     if (first((sc, j) => sc === 'ruinen' && j >= CONFIG.arches.from)) n.push('🧱 Neu: Brüchige Bögen über dem Weg. Läuft eine schwere Bestie darunter durch, stürzen sie ein.');
   }
-  return n.length ? '<span class="li-news">' + n.map(x => '<b>' + x + '</b>').join('') + '</span>' : '';   // jede Neuerung in eigener Zeile
+  return n.length ? '<span class="li-news">' + n.map(x => '<b>' + tapTxt(x) + '</b>').join('') + '</span>' : '';   // jede Neuerung in eigener Zeile
 }
 function gateNote(def) {
   if (def.sw) return ' <b style="color:#ffb050">⇅ Weiche: Abzweig antippen oder anklicken, dann laufen die Bestien über den anderen Weg.</b>';
@@ -12014,7 +12021,7 @@ class Game {
     if (!this.selftest) Lexicon.hint('curse', '♾', 'Flüche der Tiefe', 'Im Endlos-Modus (alle 10 Wellen) und in den Überstunden (alle 8 Wellen) kommt ein Fluch dazu: die Bestien werden dauerhaft stärker, dafür zählen deine Punkte mehr. Die Flüche stehen oben links neben den Reliquien.');
     if (typeof UI !== 'undefined') UI.relicBar();
   }
-  floatText(x, y, text, color = '#ffd84a', size = 14) { const t = { x, y, text, color, size, life: 1.1, max: 1.1 }; this.texts.push(t); return t; }
+  floatText(x, y, text, color = '#ffd84a', size = 14) { const t = { x, y, text: tapTxt(text), color, size, life: 1.1, max: 1.1 }; this.texts.push(t); return t; }
   /** Schwebetext, der mit einer Bestie mitwandert (Elite-Name, Goldträger), statt am Spawnpunkt zurückzubleiben */
   followText(e, text, color, size, life = 1.1) { const t = this.floatText(e.x + 6, e.y - 26, text, color, size); t.ent = e; t.ex = e.x; t.ey = e.y; t.life = t.max = life; return t; }
 
@@ -12557,7 +12564,7 @@ class Game {
     if (w.ev && !this.demo && !this.selftest) Lexicon.mark('ev:' + w.ev.id);
     if (w.ev && !this.demo) { this.banner = { text: w.ev.icon + ' ' + w.ev.name.toUpperCase(), sub: 'Welle ' + this.waveNumber + ': ' + w.ev.desc, life: 3.2, max: 3.2, boss: true }; this.shakeIt(2.5); }
     if (w.gate && w.gate.mode !== 'mix' && !w.chief && this.banner) this.banner.sub += '  ·  ' + this.gatePlanText(w.gate);   // Torplan ansagen
-    if (this.map.alt && !this.swUsed && this.waveNumber <= 2 && this.banner && !this.demo) this.banner.sub += '  ·  Tipp: Weiche am Abzweig antippen';
+    if (this.map.alt && !this.swUsed && this.waveNumber <= 2 && this.banner && !this.demo) this.banner.sub += tapTxt('  ·  Tipp: Weiche am Abzweig antippen');
     if (w.gl && this.banner && !this.demo) this.banner.sub += '  ·  🎯 ' + this.goalText(w.gl);
     if (w.hard && this.banner && !this.demo) { this.banner.text = '👹 VERSTÄRKT · ' + this.banner.text; this.banner.sub = 'Zähere, gepanzerte Bestien · Kopfgeld ×' + String(CONFIG.hard.reward).replace('.', ',') + '  ·  ' + this.banner.sub; this.banner.boss = true; this.shakeIt(3); }
     if (brk.length && !this.demo) {
@@ -23900,7 +23907,7 @@ const UI = {
     const items = N.items.filter(i => i.v > seen && (!i.when || i.when())); if (!items.length) { el.classList.add('hidden'); return; }
     const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
     el.innerHTML = `<div class="qc-head"><span class="kicker">✨ NEU IM SPIEL</span><small>${items.length === 1 ? 'Eine Neuerung' : items.length + ' Neuerungen'} seit deinem letzten Besuch</small><button id="newsOk" class="primary nw-ok">Gesehen ✓</button></div><div class="nw-list">`
-      + items.map((i, n) => `<div class="nw-i${n >= 6 ? ' more' : ''}" title="${esc(i.text)}"><span class="ic">${i.icon}</span><span class="tx"><small>${i.kind}</small><b>${i.name}</b><span>${esc(i.text)}</span></span></div>`).join('')
+      + items.map((i, n) => `<div class="nw-i${n >= 6 ? ' more' : ''}" title="${esc(i.text)}"><span class="ic">${i.icon}</span><span class="tx"><small>${i.kind}</small><b>${tapTxt(i.name)}</b><span>${esc(tapTxt(i.text))}</span></span></div>`).join('')
       + (items.length > 6 ? `<button class="nw-all" id="newsAll">Alle ${items.length} zeigen</button>` : '') + '</div>';
     el.classList.remove('hidden'); el.classList.remove('all');
     $('newsOk').onclick = () => { try { localStorage.setItem(K, String(N.v)); } catch (e) {} el.classList.add('hidden'); SFX.init(); SFX.play('click'); };
@@ -24151,7 +24158,7 @@ const UI = {
     const c = this.codexData();
     $('codexCount').textContent = c.got + '/' + c.all;
     $('codexList').innerHTML = `<div class="cx-top"><b>${c.got} / ${c.all}</b> entdeckt<div class="bar"><i style="width:${(c.got / c.all * 100).toFixed(0)}%"></i></div></div>` + c.secs.map(S => `<h3 class="cx-h">${S.title} <span class="help">${S.sub}</span></h3><div class="cx-grid">` + S.items.map(it =>
-      `<div class="cx${it.ok ? ' done' : ''}"><span class="ic${it.img ? ' img' : ''}">${it.img ? this.enemyImg(it.img) : it.ic}</span><span class="tx"><span class="an">${it.ok ? it.name : '???'}</span><span class="ad">${it.ok ? it.txt : 'Noch nicht entdeckt.'}</span>${it.ok && it.st ? '<span class="st">' + it.st + '</span>' : ''}</span></div>`).join('') + '</div>').join('');
+      `<div class="cx${it.ok ? ' done' : ''}"><span class="ic${it.img ? ' img' : ''}">${it.img ? this.enemyImg(it.img) : it.ic}</span><span class="tx"><span class="an">${it.ok ? it.name : '???'}</span><span class="ad">${it.ok ? tapTxt(it.txt) : 'Noch nicht entdeckt.'}</span>${it.ok && it.st ? '<span class="st">' + it.st + '</span>' : ''}</span></div>`).join('') + '</div>').join('');
   },
   /** Dienstakte: die Zahlen aus allen Einsätzen (oben im Erfolge-Tab) */
   renderService() {

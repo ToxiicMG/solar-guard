@@ -1,5 +1,5 @@
 // Offline-Cache. Version wechselt bei jedem Update automatisch.
-const CACHE = 'solarguard-0e174f2a1e';
+const CACHE = 'solarguard-03e671b8d9';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
