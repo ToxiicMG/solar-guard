@@ -904,6 +904,9 @@
       #tabs button{position:relative} #tabs button .badge{position:absolute;top:3px;right:3px;margin:0;padding:0;width:7px;height:7px;border-radius:50%;font-size:0;box-shadow:0 0 6px rgba(255,80,60,.8)}   /* hochkant nur ein Leuchtpunkt in der Ecke: die Zahl schnitt den Reiternamen ab („Forschung…“) */
     }
     @media (max-width:374px) and (orientation:portrait){ #tabs button{font-size:11px;letter-spacing:.03em;padding:8px 2px} }
+    /* größere Schrift (Einstellungen) zoomt das Menü – die Reiter blieben dann abgeschnitten („KAMPA…“): Schrift im Raster etwas kleiner, sichtbar bleibt sie größer als normal */
+    @media (max-width:520px) and (orientation:portrait){ body.ts115 #tabs button{font-size:11px;letter-spacing:.02em;padding:8px 2px} body.ts130 #tabs button{font-size:10px;letter-spacing:0;padding:8px 1px} }
+    @media (max-width:374px) and (orientation:portrait){ body.ts115 #tabs button{font-size:10px;letter-spacing:0} body.ts130 #tabs button{font-size:9px;letter-spacing:0} }
     .levels{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
     .lvl-card .nm{font-size:12px}
     .lvl-card .stars{font-size:13px}
@@ -7772,7 +7775,10 @@ const dist2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx 
 function fitTitle() {
   const h = document.querySelector('.start-head h1'); if (!h || !h.parentElement) return;
   h.style.fontSize = ''; const r = document.createRange(); r.selectNodeContents(h);
-  const tw = r.getBoundingClientRect().width, cw = h.parentElement.getBoundingClientRect().width;
+  const tw = r.getBoundingClientRect().width, pr = h.parentElement.getBoundingClientRect(), hr = h.getBoundingClientRect(), gb = document.getElementById('setBtnStart');
+  // Handy: das Zahnrad schwebt oben rechts über der Titelspalte (bei großer Schrift lief der Titel darunter) – der Titel endet links davon
+  const gr = gb && gb.offsetParent && getComputedStyle(gb).position === 'absolute' ? gb.getBoundingClientRect() : null;
+  const cw = (gr && gr.width && gr.bottom > hr.top && gr.top < hr.bottom ? Math.min(pr.right, gr.left - 6) : pr.right) - pr.left;
   if (tw > cw && cw > 60) h.style.fontSize = Math.max(18, parseFloat(getComputedStyle(h).fontSize) * cw / tw * 0.97) + 'px';
 }
 addEventListener('resize', () => requestAnimationFrame(() => { fitTitle(); if (typeof UI !== 'undefined' && UI.placeLevelInfo) UI.placeLevelInfo(); }));
@@ -8358,7 +8364,7 @@ const Settings = {
     else if (k === 'vMusic') { Music.apply(); if (typeof UI !== 'undefined' && UI.updMusic) UI.updMusic(); }
     else if (k === 'cam' && R3D.ok) { R3D.applyCam(); resize(); }
     else if (k === 'cb') { if (R3D.grade) R3D.grade.uniforms.uCB.value = +this.get('cb') || 0; }
-    else if (k === 'text') { document.body.classList.remove('ts115', 'ts130'); if (+this.get('text') > 100) document.body.classList.add('ts' + this.get('text')); if (typeof resize === 'function') resize(); }
+    else if (k === 'text') { document.body.classList.remove('ts115', 'ts130'); if (+this.get('text') > 100) document.body.classList.add('ts' + this.get('text')); if (typeof resize === 'function') resize(); requestAnimationFrame(fitTitle); }
     else if (k === 'keys') Keys.applyConfig();
   },
   applyAll() { for (const k of ['cb', 'text']) this.apply(k); },
@@ -13296,7 +13302,7 @@ class Game {
       const p = R3D.project((this.pendingCell.c + 0.5) * T, (this.pendingCell.r + 0.5) * T, T * 1.6);
       const nd = this.nodeAt(this.pendingCell.c, this.pendingCell.r);
       this.label(c, 'Nochmal tippen zum Bauen', p.x, p.y, '#ffffff', Math.max(12.5, 13 * ks));
-      if (nd) this.label(c, '◆ ' + nd.name + ': ' + nd.desc, p.x, p.y + 17 * ks, nd.color, 12 * ks);
+      if (nd) this.label(c, '◆ ' + nd.name + ': ' + nd.desc, p.x, p.y + 17 * ks, nd.color, Math.max(11, 12 * ks));
     }
     this.drawBossBar(c, SW);
     this.drawGoal(c, SW);
