@@ -7212,7 +7212,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 18, items: [
+  news: { v: 19, items: [
+    { v: 19, icon: '🏆', kind: 'Wochenevent', name: 'Mit Missionsart', text: 'Ab der neuen Woche hat auch das Wochenevent eine Missionsart, reihum jede Woche eine andere. Sie steht auf der Wochenevent-Karte im Kampagnen-Menü.' },
     { v: 18, icon: '📜', kind: 'Neu', name: 'Lagemeldungen', text: 'Zweimal pro Level (ab Level 3, auch im freien Spiel und im Feldzug) kommt nach einer Welle eine Lagemeldung mit zwei Wegen: Verwundete aufnehmen, eine Reliquie beim Schwarzhändler kaufen, eine verdächtige Kiste aufbrechen, einen Kopfgeld-Vertrag annehmen und mehr. Jede Entscheidung hat ihren Preis.' },
     { v: 17, icon: '🎮', kind: 'Freies Spiel', name: 'Missionsart frei wählbar', text: 'Im freien Spiel gibt es eine neue Zeile „Mission“: Jede Karte lässt sich mit Brutnestern, Konvoi, Sonnenzellen, Belagerung oder Wucherung spielen, auch mit Wetter, Flüchen oder im Endlos-Modus. Auf offenen Karten gehen Belagerung und Wucherung.' },
     { v: 16, icon: '📅', kind: 'Tagesmission', name: 'Jeden Tag eine Missionsart', text: 'Ab dem 28. Dezember hat die Tagesmission zusätzlich eine Missionsart, jeden Tag eine andere: Brutnester, Konvoi, Sonnenzellen, Belagerung, Wucherung oder offene Schlacht. Sie steht auf der Karte im Kampagnen-Menü.' },
@@ -11286,10 +11287,14 @@ const Meta = {
     const EV = W.events.filter(e => !e.from || key >= e.from);   // neue Wochenregeln erst ab ihrer Woche, damit die laufende Woche gleich bleibt
     // ab KW 53/2026 fortlaufend gezählt: die alte Formel (Wochennummer + Jahr) brachte über den Jahreswechsel zweimal dieselbe Regel (KW 53 und KW 1)
     const ev = (evId && W.events.find(e => e.id === evId)) || EV[key >= '2026-W53' ? (cw + 72) % EV.length : (no + yr) % EV.length];
-    return { kind: 'weekly', week: key, date: key, map: map.id, waves: W.waves, event: ev, mods: [ev],
+    const d = { kind: 'weekly', week: key, date: key, map: map.id, waves: W.waves, event: ev, mods: [ev],
       moneyMul: W.money * (1 + (ev.money || 0)), hpMul: W.hpMul * (1 + (ev.hp || 0)), speedMul: 1 + (ev.speed || 0),
       rewardMul: W.kill * (1 + (ev.reward || 0)), bossMul: W.bossMul * (ev.bossMul || 1), lives: ev.lives || 0, towers: null,
       splitter: ev.splitter || 8, shield: ev.shield || 10, wave: Object.assign({}, ev.wave || {}) };
+    // ab KW 53/2026 dazu eine Missionsart, reihum (nie zweimal hintereinander dieselbe)
+    if (key >= '2026-W53') { const M = ['siege', 'nests', 'creep', 'raid', 'convoy', 'none']; d.mis = M[((cw % M.length) + M.length) % M.length];
+      if (d.mis === 'nests') d.nests = 3; if (d.mis === 'convoy') d.convoy = 2; if (d.mis === 'raid') d.raid = 4; if (d.mis === 'siege') d.siege = 1; if (d.mis === 'creep') d.creep = 1; }
+    return d;
   },
   weeklyEntry(key = this.week().key) {
     const p = this.load();
@@ -24838,7 +24843,7 @@ const UI = {
     const wd = Meta.weeklyDef(), wm = CONFIG.maps.find(m => m.id === wd.map), wk = Meta.week(), we = Meta.load().weekly[wd.week], ev = wd.event;
     $('dailyCard').insertAdjacentHTML('beforeend', `<button class="daily weekly${sel.sub === 'weekly' ? ' selected' : ''}" id="weeklyBtn"><img data-thumb="${wm.thumb || wd.map}" alt="">
       <span><span class="kicker" style="white-space:nowrap" title="Kalenderwoche ${wk.no}">🏆 WOCHENEVENT</span><b style="font-size:18px;white-space:nowrap">${ev.icon}&nbsp;${ev.name}</b><br><span class="help">${wm.name}\u00a0· <span style="white-space:nowrap">${wd.waves} Wellen</span></span><br>
-      <span class="tag">${ev.desc}</span></span>
+      <span class="tag">${ev.desc}</span>${wd.mis && wd.mis !== 'none' ? `<span class="tag">${Run.MIS[wd.mis].icon} Mission ${Run.MIS[wd.mis].name}</span>` : ''}</span>
       <span class="dr${we && we.won ? ' done' : ''}">${we && we.won ? '✓ Geschafft' : '+' + CONFIG.weekly.reward + ' ★'}<small>⏳ <span id="wkLeft">${Meta.weekLeft()}</span></small>${we && we.best ? '<small>Rekord ' + fmt(we.best) + '</small>' : ''}</span></button>`);
     if (Run.unlocked() || Run.load()) {   // Zufalls-Feldzug: breite Karte unter Tagesmission und Wochenevent
       const r = Run.load(), pr = Meta.load(), B = r && r.battles[r.n], bm = B && CONFIG.maps.find(m => m.id === B.map), M = B && Run.MIS[B.mis];
@@ -24898,7 +24903,7 @@ const UI = {
     } else if (sel.sub === 'weekly') {
       const tw = Object.keys(CONFIG.towers).filter(k => !CONFIG.towers[k].openOnly), Wx = wm.weather && CONFIG.weather[wm.weather];
       const runs = we && we.runs && we.runs.length ? ' Deine Bestenliste diese Woche: ' + we.runs.map((r, j) => (j + 1) + '. ' + fmt(r.s) + (r.v ? ' ✓' : ' (W ' + r.w + ')')).join(' · ') + '.' : '';
-      li.innerHTML = `<div class="li-t"><b>Wochenevent: ${ev.icon} ${ev.name}</b> <span class="help">· ${wm.name} · ${wd.waves} Wellen · endet in ${Meta.weekLeft()}</span><p>${ev.desc}.${Wx ? ' ' + Wx.icon + ' ' + Wx.name + ': ' + Wx.desc + '.' : ''} Jede Woche eine neue Regel und Karte. Der erste Sieg der Woche bringt ${CONFIG.weekly.reward} Sterne, versuchen darfst du es beliebig oft.${runs}</p></div><div class="tw">${tw.map(t => this.towerImg(t)).join('')}</div>`;
+      li.innerHTML = `<div class="li-t"><b>Wochenevent: ${ev.icon} ${ev.name}</b> <span class="help">· ${wm.name} · ${wd.waves} Wellen · endet in ${Meta.weekLeft()}</span><p>${ev.desc}.${Wx ? ' ' + Wx.icon + ' ' + Wx.name + ': ' + Wx.desc + '.' : ''} Jede Woche eine neue Regel und Karte.${wd.mis && wd.mis !== 'none' ? ' ' + Run.MIS[wd.mis].icon + ' Mission ' + Run.MIS[wd.mis].name + ': ' + Run.MIS[wd.mis].desc : ''} Der erste Sieg der Woche bringt ${CONFIG.weekly.reward} Sterne, versuchen darfst du es beliebig oft.${runs}</p></div><div class="tw">${tw.map(t => this.towerImg(t)).join('')}</div>`;
     } else {
       const L = CONFIG.campaign[sel.level], m = CONFIG.maps.find(x => x.id === L.map), c = Meta.load().camp[sel.level];
       const CD = Meta.chalDef(sel.level), won = !!(c && c.won), chOn = !!sel.chal && won;
@@ -25962,7 +25967,7 @@ function startGame(mapIndex, diffKey, levelIndex = null, opts = {}, resuming = f
   if (g.chal) g.banner = { text: '🔥 HERAUSFORDERUNG · ' + g.chalDef.name.toUpperCase(), sub: 'Level ' + (levelIndex + 1) + ' · ' + g.chalDef.desc, life: 5, max: 5 };
   else if (g.run) { const B = g.run.battles[g.run.n], M = Run.MIS[B.mis]; g.banner = { text: '🗺 GEFECHT ' + (g.run.n + 1) + '/' + g.run.battles.length + ' · ' + g.mapDef.name.toUpperCase(), sub: M.icon + ' ' + M.name + ': ' + M.desc + ' · ' + B.waves + ' Wellen · ❤ ' + g.lives + (g.run.abortNote ? ' · Abgebrochenes Gefecht: −' + CONFIG.run.abort + ' Leben' : ''), life: 5, max: 5 }; }
   else if (g.level) g.banner = { text: 'LEVEL ' + (levelIndex + 1) + ' · ' + g.mapDef.name.toUpperCase(), sub: g.level.intro, life: 5, max: 5 };
-  else if (g.weekly) g.banner = { text: 'WOCHENEVENT · ' + g.daily.event.name.toUpperCase(), sub: g.daily.event.desc + '  ·  Bestenliste dieser Woche läuft', life: 5, max: 5 };
+  else if (g.weekly) g.banner = { text: 'WOCHENEVENT · ' + g.daily.event.name.toUpperCase(), sub: g.daily.event.desc + (g.daily.mis && g.daily.mis !== 'none' ? '  ·  ' + Run.MIS[g.daily.mis].icon + ' Mission ' + Run.MIS[g.daily.mis].name : '') + '  ·  Bestenliste dieser Woche läuft', life: 5, max: 5 };
   else if (g.daily) g.banner = { text: g.daily.fest ? 'SONNENWENDE · TAGESMISSION' : 'TAGESMISSION', sub: g.daily.mods.map(m => m.name + ': ' + (m.short || m.desc)).join('  ·  ') + (g.daily.mis && g.daily.mis !== 'none' ? '  ·  ' + Run.MIS[g.daily.mis].icon + ' Mission ' + Run.MIS[g.daily.mis].name : ''), life: 5, max: 5 };
   else if (g.endless) g.banner = { text: 'ENDLOS-MODUS', sub: 'Wie lange hältst du durch?', life: 4, max: 4 };
   if (menuSelection) { menuSelection.diff = g.daily || g.chal ? menuSelection.diff : diffKey; if (levelIndex !== null) menuSelection.level = levelIndex; }
