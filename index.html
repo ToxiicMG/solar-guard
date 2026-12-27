@@ -24585,7 +24585,7 @@ const UI = {
     title.classList.toggle('lose', !g.victory && !g.endless && !OT);
     $('endSub').textContent = OT ? (L ? 'Level ' + (g.levelIndex + 1) : '„' + g.mapDef.name + '“') + ' ist gewonnen. Danach hast du noch ' + OT.held + (OT.held === 1 ? ' Welle' : ' Wellen') + ' über dem Ziel gehalten.'
         + (OT.record ? ' Neuer Überstunden-Rekord!' : ' Dein Rekord: ' + (Meta.load().stats.overtime || 0) + ' Wellen.')
-      : g.endless ? 'Du hast ' + Math.max(0, g.waveNumber - 1) + ' Wellen im Endlos-Modus überstanden. Rekord: Welle ' + Meta.load().stats.endless + '.'
+      : g.endless ? (() => { const n = Math.max(0, g.waveNumber - 1), rec = Meta.load().stats.endless || 0, W = k => k + (k === 1 ? ' Welle' : ' Wellen'); return 'Du hast ' + W(n) + ' im Endlos-Modus überstanden. ' + (n > 0 && n >= rec ? 'Das ist dein Bestwert.' : 'Bestwert: ' + W(rec) + '.'); })()
       : g.victory && g.chal ? 'Herausforderung „' + g.chalDef.name + '“ in Level ' + (g.levelIndex + 1) + ' geschafft!'
       : !g.victory && g.chal === 'onelife' ? 'Eine Bestie hat das Ziel erreicht – die Herausforderung „Ein Leben“ ist vorbei (Welle ' + g.waveNumber + ').'
       : g.victory ? (L ? 'Level ' + (g.levelIndex + 1) + ' geschafft! Die Stellung „' + g.mapDef.name + '“ ist gehalten.' : g.weekly ? 'Wochenevent „' + g.daily.event.name + '“ geschafft!' : g.daily ? 'Tagesmission geschafft!' : 'Der Sonnenkern ist gerettet! Alle ' + g.totalWaves + ' Wellen wurden abgewehrt.')
