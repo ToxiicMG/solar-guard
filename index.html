@@ -488,7 +488,7 @@
   .level-info .li-t{flex:1;min-width:260px}
   .level-info .li-t b{font-size:17px}
   .level-info .li-t p{color:#dacfba;font-size:13px;margin-top:2px}
-  .level-info .li-t p b{font-size:inherit} .level-info .li-news{display:block;margin-top:4px} .level-info .li-news b{display:block;color:#ffd27a;margin-top:2px}   /* Hinweise im Absatz in Absatzgroesse (17 px galt nur fuer den Titel), Neuerungen je Zeile */
+  .level-info .li-t p b{font-size:inherit} .level-info .li-t p > b,.level-info .li-note{display:block;margin-top:3px} .level-info .li-news{display:block;margin-top:4px} .level-info .li-news b{display:block;color:#ffd27a;margin-top:2px}   /* Hinweise im Absatz in Absatzgroesse (17 px galt nur fuer den Titel), Neuerungen je Zeile */
   .tw{display:flex;gap:5px;flex-wrap:wrap}
   .tw img,.tw .ti-ph{width:42px;height:42px;border-radius:9px;background:radial-gradient(circle at 40% 35%,#3a5a3a,#1d2e1f)} .ti-ph{display:inline-block;vertical-align:middle}
   .rgroup h4 .ti-ph{width:34px;height:34px;border-radius:8px;background:radial-gradient(circle at 40% 35%,#3a5a3a,#1d2e1f)}
@@ -23776,7 +23776,7 @@ const UI = {
       const CD = Meta.chalDef(sel.level), won = !!(c && c.won), chOn = !!sel.chal && won;
       const chBtn = `<button class="chal-btn${chOn ? ' on' : ''}${won ? '' : ' locked'}" id="chalBtn"><span>🔥 Herausforderung: ${CD.icon} ${CD.name}<small>${won ? CD.desc + ' · immer Normal · ' + (c.ch ? '✓ geschafft' : '+' + CONFIG.challenge.reward + ' ★') : 'Wird nach dem ersten Sieg in diesem Level freigeschaltet'}</small></span>${won ? '<span class="sw"></span>' : '<span style="margin-left:auto">🔒</span>'}</button>`;
       const twl = L.towers;
-      li.innerHTML = `<div class="li-t"><b>Level ${sel.level + 1}: ${m.name}</b> <span class="help">· ${L.waves} Wellen${c && c.best ? ' · Bestwert ' + fmt(c.best) : ''}${c && c.ot ? ' · ⏱ ' + c.ot + ' Überstunden' : ''}</span><p>${L.intro}${(B => B ? ` <b style="color:${B.color}">⚠ Endboss: ${B.name}</b> mit ${B.phases.length + 1} Phasen (${B.phases.map(k => CONFIG.chiefPhases[k].icon + ' ' + CONFIG.chiefPhases[k].name).join(', ')}).` : '')(CONFIG.chiefs[sel.level])}${gateNote(m)}${levelNews(sel.level, m)}</p>${chBtn}</div><div class="tw">${twl.map(t => this.towerImg(t)).join('')}</div>`;
+      li.innerHTML = `<div class="li-t"><b>Level ${sel.level + 1}: ${m.name}</b> <span class="help">· ${L.waves} Wellen${c && c.best ? ' · Bestwert ' + fmt(c.best) : ''}${c && c.ot ? ' · ⏱ ' + c.ot + ' Überstunden' : ''}</span><p>${L.intro}${(B => B ? `<span class="li-note"><b style="color:${B.color}">⚠ Endboss: ${B.name}</b> mit ${B.phases.length + 1} Phasen (${B.phases.map(k => CONFIG.chiefPhases[k].icon + ' ' + CONFIG.chiefPhases[k].name).join(', ')}).</span>` : '')(CONFIG.chiefs[sel.level])}${gateNote(m)}${levelNews(sel.level, m)}</p>${chBtn}</div><div class="tw">${twl.map(t => this.towerImg(t)).join('')}</div>`;
       $('chalBtn').onclick = () => { SFX.init(); if (!won) { SFX.play('error'); return; } sel.chal = !sel.chal; SFX.play('click'); this.renderCampaign(); this.renderDiffs(); Thumbs.fill(); };
     }
     this.placeLevelInfo();
