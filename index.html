@@ -24609,7 +24609,7 @@ const UI = {
       const ic = cv.getContext('2d'); ic.scale(2, 2);
       const fake = Object.create(Enemy.prototype);
       const cfg = CONFIG.enemies[cv.dataset.enemy];
-      Object.assign(fake, { cfg, radius: Math.min(cfg.radius * T, 11), x: 17, y: cfg.flying ? 21 : 19, angle: -0.5, phase: 1, hp: 1, maxHp: 1, hpShown: 1, flying: !!cfg.flying, boss: false, slow: 0, hitFlash: 0, armor: 0 });
+      Object.assign(fake, { cfg, type: cv.dataset.enemy, radius: Math.min(cfg.radius * T, 11), x: 17, y: cfg.flying ? 21 : 19, angle: -0.5, phase: 1, hp: 1, maxHp: 1, hpShown: 1, flying: !!cfg.flying, boss: false, slow: 0, hitFlash: 0, armor: 0 });
       fake.drawShadow(ic);
       ic.save(); ic.translate(0, 4); fake.draw(ic, 0); ic.restore();
       ic.clearRect(0, 0, 34, 6);
