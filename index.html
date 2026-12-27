@@ -24137,9 +24137,8 @@ const UI = {
     const D = g.chalDef, n = g.chalTypes.length;
     const extra = g.chal === 'tower3' ? ' · ' + (n ? g.chalTypes.map(k => CONFIG.towers[k].name).join(', ') + ' ' : '') + '(' + n + '/3)' : '';
     el.innerHTML = `<span>🔥</span><span><b>${D.name}</b>${extra}<span class="d"> · ${D.desc}</span></span>`;
-    el.style.top = $('wxChip').classList.contains('on') ? '48px' : '10px';
-    const was = el.classList.contains('open'); el.className = 'on' + (was ? ' open' : '');
-    el.onclick = e => { e.stopPropagation(); el.classList.toggle('open'); };
+    const was = el.classList.contains('open'); el.className = 'on' + (was ? ' open' : ''); this.stackChips();
+    el.onclick = e => { e.stopPropagation(); el.classList.toggle('open'); this.stackChips(); };
   },
   /** Reliquien-Wahl anzeigen (Spiel pausiert, bis gewählt ist) */
   showRelics(g) {
@@ -24170,15 +24169,22 @@ const UI = {
     const cc = {}; for (const r of g.curses || []) cc[r] = (cc[r] || 0) + 1;
     el.innerHTML = Object.entries(cnt).map(([id, n]) => { const r = CONFIG.relics.list.find(x => x.id === id); return `<span title="${r.name}: ${r.desc}">${r.icon}${n > 1 ? `<i>×${n}</i>` : ''}</span>`; }).join('')
       + Object.entries(cc).map(([id, n]) => { const r = CONFIG.curses.list.find(x => x.id === id); return `<span class="curse" title="Fluch der Tiefe – ${r.name}: ${r.desc}">${r.icon}${n > 1 ? `<i>×${n}</i>` : ''}</span>`; }).join('');
-    el.className = 'on'; el.style.top = $('wxChip').classList.contains('on') || $('chChip').classList.contains('on') ? '46px' : '10px';
+    el.className = 'on'; this.stackChips();
+  },
+  /** Wetter, Herausforderung und Reliquien oben links untereinander – nach der echten Höhe (aufgeklappte Erklärungen brechen am Handy mehrzeilig um) */
+  stackChips() {
+    const wx = $('wxChip'), ch = $('chChip'), rb = $('relicBar'), H = e => e.offsetHeight || 28; let y = 10;
+    if (wx.classList.contains('on')) y = 10 + H(wx) + 6;
+    if (ch.classList.contains('on')) { ch.style.top = y + 'px'; y += H(ch) + 6; }
+    if (rb.classList.contains('on')) rb.style.top = y + 'px';
   },
   weatherChip() {
     const el = $('wxChip'), W = game && !game.demo && game.weather;
     clearTimeout(el._t);
-    if (!W) { el.className = ''; return; }
+    if (!W) { el.className = ''; this.stackChips(); return; }
     el.innerHTML = `<span>${W.icon}</span><span><b>${W.name}</b><span class="d"> · ${W.desc}</span></span>`;
-    el.className = 'on open'; el._t = setTimeout(() => el.classList.remove('open'), 7000);
-    el.onclick = e => { e.stopPropagation(); el.classList.toggle('open'); };
+    el.className = 'on open'; this.stackChips(); el._t = setTimeout(() => { el.classList.remove('open'); this.stackChips(); }, 7000);
+    el.onclick = e => { e.stopPropagation(); el.classList.toggle('open'); this.stackChips(); };
   },
   wavePreview() {
     const el = $('wavePrev'), g = game;
