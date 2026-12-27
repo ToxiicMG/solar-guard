@@ -13290,12 +13290,12 @@ class Game {
     c.globalAlpha = 1;
     if (this.aimNuke && this.nukeTarget) {
       const p = R3D.project(this.nukeTarget.x, this.nukeTarget.y, T * 1.6);
-      this.label(c, SPC[this.aimNuke] && SPC[this.aimNuke].trap ? 'Nochmal tippen zum Legen' : 'Nochmal tippen zum Auslösen', p.x, p.y, SPC[this.aimNuke] ? SPC[this.aimNuke].color : '#ffd27a', 13 * ks);
+      this.label(c, SPC[this.aimNuke] && SPC[this.aimNuke].trap ? 'Nochmal tippen zum Legen' : 'Nochmal tippen zum Auslösen', p.x, p.y, SPC[this.aimNuke] ? SPC[this.aimNuke].color : '#ffd27a', Math.max(12.5, 13 * ks));
     }
     if (this.placingType && this.pendingCell && !(typeof BuildPop !== 'undefined' && BuildPop.preview) && this.canPlaceAt(this.pendingCell.c, this.pendingCell.r)) {
       const p = R3D.project((this.pendingCell.c + 0.5) * T, (this.pendingCell.r + 0.5) * T, T * 1.6);
       const nd = this.nodeAt(this.pendingCell.c, this.pendingCell.r);
-      this.label(c, 'Nochmal tippen zum Bauen', p.x, p.y, '#ffffff', 13 * ks);
+      this.label(c, 'Nochmal tippen zum Bauen', p.x, p.y, '#ffffff', Math.max(12.5, 13 * ks));
       if (nd) this.label(c, '◆ ' + nd.name + ': ' + nd.desc, p.x, p.y + 17 * ks, nd.color, 12 * ks);
     }
     this.drawBossBar(c, SW);
@@ -13485,7 +13485,7 @@ class Game {
     // schmal: das Hinweisfenster oben rechts reicht bis in die Mitte – Serien-Anzeige (und das Bonusziel davor) rücken darunter statt verdeckt zu werden
     const lt = SW < 980 && document.getElementById('lexToast'), ltB = lt && lt.classList.contains('on') && !lt.classList.contains('yield') && lt.offsetHeight && lt.offsetLeft < SW / 2 + 200 ? lt.offsetTop + lt.offsetHeight : 0;
     let y = Math.max((this.enemies.some(e => e.boss && e.alive) ? 112 : 64) + tOff, ltB ? ltB + 34 : 0) + (this._goalVis ? 34 : 0);
-    y = this._stkY = this._stkY == null || Math.abs(this._stkY - y) > 300 ? y : this._stkY + (y - this._stkY) * 0.15; const sc = (1 + pop * pop * 0.7) * clamp(SW / 1150, 0.68, 1);
+    y = this._stkY = this._stkY == null || Math.abs(this._stkY - y) > 300 ? y : this._stkY + (y - this._stkY) * 0.15; const sc0 = clamp(SW / 1150, 0.68, 1), sc = (1 + pop * pop * 0.7) * sc0;
     const SERIF = '"SGHead", "SGCond", system-ui, sans-serif';
     c.save(); c.globalAlpha = a; c.translate(SW / 2, y); c.scale(sc, sc);
     if (pop > 0) { const rg = c.createRadialGradient(0, 0, 4, 0, 0, 120); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = a * pop * 0.45; c.fillStyle = rg; c.fillRect(-140, -60, 280, 120); c.globalAlpha = a; }
@@ -13494,7 +13494,7 @@ class Game {
     c.fillStyle = g; c.fillRect(-180, -27, 360, 60);
     c.fillStyle = col; c.globalAlpha = a * 0.85; c.fillRect(-110, -27, 220, 2); c.fillRect(-70, 31, 140, 2); c.globalAlpha = a;
     this.label(c, K.name, 0, -5, col, 30, SERIF);
-    this.label(c, '×' + K.n + (K.bonus ? '   ·   +' + K.bonus + ' Geld' : ''), 0, 19, '#efe3c8', 14);
+    this.label(c, '×' + K.n + (K.bonus ? '   ·   +' + K.bonus + ' Geld' : ''), 0, 19, '#efe3c8', Math.max(14, 11.5 / sc0));   // am Handy sonst unter 10 px
     c.restore();
   }
   drawBanner(c, SW = W, SH = H) {
