@@ -23955,7 +23955,7 @@ const UI = {
     });
     const rb = $('resReset');
     rb.onclick = () => {
-      if (!rb._arm) { rb._arm = true; rb.textContent = 'Wirklich? Nochmal klicken'; setTimeout(() => { rb._arm = false; rb.textContent = '↺ Alles zurücksetzen'; }, 2500); return; }
+      if (!rb._arm) { rb._arm = true; rb.textContent = 'Wirklich? Nochmal ' + ((UI._noKeys ?? (UI._noKeys = matchMedia('(hover: none)').matches)) ? 'tippen' : 'klicken'); setTimeout(() => { rb._arm = false; rb.textContent = '↺ Alles zurücksetzen'; }, 2500); return; }
       Meta.resetResearch(); SFX.play('click'); this.buildStartScreen();
     };
   },
