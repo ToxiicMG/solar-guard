@@ -488,6 +488,7 @@
   .level-info .li-t{flex:1;min-width:260px}
   .level-info .li-t b{font-size:17px}
   .level-info .li-t p{color:#dacfba;font-size:13px;margin-top:2px}
+  .level-info .li-t p b{font-size:inherit} .level-info .li-news{display:block;margin-top:4px} .level-info .li-news b{display:block;color:#ffd27a;margin-top:2px}   /* Hinweise im Absatz in Absatzgroesse (17 px galt nur fuer den Titel), Neuerungen je Zeile */
   .tw{display:flex;gap:5px;flex-wrap:wrap}
   .tw img,.tw .ti-ph{width:42px;height:42px;border-radius:9px;background:radial-gradient(circle at 40% 35%,#3a5a3a,#1d2e1f)} .ti-ph{display:inline-block;vertical-align:middle}
   .rgroup h4 .ti-ph{width:34px;height:34px;border-radius:8px;background:radial-gradient(circle at 40% 35%,#3a5a3a,#1d2e1f)}
@@ -559,7 +560,7 @@
   @keyframes lcGlow{0%,100%{box-shadow:0 0 5px rgba(255,190,70,.25)}50%{box-shadow:0 0 18px rgba(255,190,70,.75);transform:translateY(-2px)}}
   @keyframes lcGot{0%{transform:scale(1)}40%{transform:scale(1.35);box-shadow:0 0 26px rgba(255,210,90,.9)}100%{transform:scale(1)}}
   @media (max-width:700px){.login-card{gap:7px;padding:6px}.login-card .lc-head{min-width:0}.login-card .lc-head small{display:none}.lc-days{gap:3px}.lc-days span{font-size:9px}.lc-days span b{font-size:11px}#loginBtn{padding:6px 8px;font-size:12px}}
-  @media (max-width:480px){.login-card,.quest-card{flex-wrap:wrap;row-gap:5px}.login-card .lc-head,.quest-card .qc-head{flex-basis:100%;max-width:none}}   /* iPhone: Ueberschrift als eigene Zeile, sonst brach „Tag 1“ um und die Auftraege wurden abgeschnitten */
+  @media (max-width:480px){.login-card,.quest-card{flex-wrap:wrap;row-gap:5px}.login-card .lc-head,.quest-card .qc-head{flex-basis:100%;max-width:none}.level-info .li-t{flex-basis:100%}}   /* iPhone: Ueberschrift als eigene Zeile, sonst brach „Tag 1“ um und die Auftraege wurden abgeschnitten */
   .lvl-card .chief{position:absolute;top:8px;right:8px;z-index:2;font-size:15px;background:rgba(40,8,8,.85);border:1px solid rgba(255,90,60,.7);border-radius:8px;padding:0 6px;color:#ffb0a0;box-shadow:0 0 10px rgba(255,60,40,.4)}
   .chs{font-size:.9em;letter-spacing:0;margin-left:3px;filter:grayscale(1);opacity:.3}
   .chs.on{filter:none;opacity:1;text-shadow:0 0 8px rgba(255,120,40,.8)}
@@ -8782,7 +8783,7 @@ function levelNews(i, def) {
     if (first(sc => sc === 'schlucht')) n.push('🪨 Neu: Steinschlag. Brocken poltern vom Hang auf Bestien nahe der Wand, das Geröll bremst.');
     if (first((sc, j) => sc === 'ruinen' && j >= CONFIG.arches.from)) n.push('🧱 Neu: Brüchige Bögen über dem Weg. Läuft eine schwere Bestie darunter durch, stürzen sie ein.');
   }
-  return n.length ? ' <b style="color:#ffd27a">' + n.join(' ') + '</b>' : '';
+  return n.length ? '<span class="li-news">' + n.map(x => '<b>' + x + '</b>').join('') + '</span>' : '';   // jede Neuerung in eigener Zeile
 }
 function gateNote(def) {
   if (def.sw) return ' <b style="color:#ffb050">⇅ Weiche: Abzweig antippen oder anklicken, dann laufen die Bestien über den anderen Weg.</b>';
