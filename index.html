@@ -527,6 +527,7 @@
   .nw-i .tx b{color:#ffe7b0;font-size:12.5px;line-height:1.2}
   .nw-i .tx small{color:#9fd0ff;font-size:9.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
   .nw-i .tx span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#bfb29a;line-height:1.25}
+  .nw-list .nw-i:only-child{grid-column:1/-1} .nw-list .nw-i:only-child .tx span{-webkit-line-clamp:4}   /* eine einzelne Neuigkeit ueber die ganze Breite und ausgeschrieben */
   .news-card:not(.all) .nw-i.more{display:none}
   .nw-all{grid-column:1/-1;padding:4px;font-size:11.5px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.12);color:#e2d6bc}
   @media (max-width:700px){.nw-list{grid-template-columns:1fr 1fr;gap:4px}.nw-i{padding:4px 5px;font-size:10.5px}.nw-i .tx b{font-size:11.5px}}
@@ -1189,6 +1190,7 @@ button.big{letter-spacing:.12em}
   #startScreen.hero-on{justify-content:flex-start;align-items:flex-start;gap:1vw;padding-right:3vw}
   #startScreen.hero-on #menuHero{display:block;position:sticky;top:0;flex:0 0 32vw;max-width:600px;height:calc(100vh - 32px);pointer-events:none}
   #startScreen.hero-on .start-panel{flex:1 1 auto;max-width:min(1040px,64vw);margin:auto 0 auto auto}
+  @media (max-width:1399px){ #startScreen.hero-on #dailyCard{grid-template-columns:1fr} }   /* Laptop mit Volt: zwei Karten nebeneinander quetschten Tagesmission und Wochenevent auf eine schmale Textspalte */
   #menuHero canvas{position:absolute;left:0;bottom:9vh;width:100%;height:calc(100% - 9vh);object-fit:contain;object-position:50% 100%;
     filter:drop-shadow(0 0 36px rgba(70,210,255,.16)) drop-shadow(0 28px 36px rgba(0,0,0,.85));animation:mhIn .9s ease-out both,mhBreathe 7s ease-in-out .9s infinite}
   #menuHero::before{content:'';position:absolute;left:8%;right:8%;bottom:calc(9vh - 6%);height:13%;border-radius:50%;
@@ -7034,7 +7036,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 6, items: [
+  news: { v: 7, items: [
+    { v: 7, icon: '✨', kind: 'Fest', name: 'Leuchtfeuer zum Jahreswechsel', text: 'An Silvester ab 16 Uhr und an Neujahr steigen nach jedem Sieg Leuchtraketen rund um den Sonnenkern auf und zerfallen hoch über der Stellung in Sternregen.' },
     { v: 6, icon: '⏩', kind: 'Bedienung', name: 'Auto-Wellen', text: 'Neu in der Wellenvorschau unten links: „⏩ Auto“. Ist es an, kommt nach jeder geschafften Welle die nächste schon nach 2 Sekunden, mit Bonusgeld wie beim „Start“. Gut für schnelle Runden, zum Bauen einfach wieder abschalten.' },
     { v: 6, icon: '💰', kind: 'Bedienung', name: 'Fehlkauf zurücknehmen', text: 'Falsch gebaut? Ein neuer Turm, der noch nicht verbessert ist und nichts getroffen hat, gibt in derselben Wellenpause oder in den ersten 8 Sekunden das ganze Geld zurück. In der Turmkarte steht dann „↩ Zurücknehmen“ statt „Verkaufen“.' },
     { v: 6, icon: '⏱', kind: 'Neu', name: 'Überstunden', text: 'Nach einem Sieg kannst du auf dem Endbildschirm „Weiterkämpfen“: Die Wellen gehen weiter, ohne Ende und jede härter als die letzte. Ab der sechsten Welle über dem Ziel kommen Flüche der Tiefe dazu, dafür zählen deine Punkte mehr. Der Sieg und die Sterne bleiben gezählt, es geht um Punkte und deinen Überstunden-Rekord. Zwei neue Erfolge: 10 und 25 Wellen über dem Ziel, sie schalten die Lackierungen Brünierstahl und Kriegsrost frei.' },
@@ -23687,7 +23690,7 @@ const UI = {
     if (!(Meta.load().stats.games >= 1)) { try { localStorage.setItem(K, String(N.v)); } catch (e) {} el.classList.add('hidden'); return; }
     const items = N.items.filter(i => i.v > seen); if (!items.length) { el.classList.add('hidden'); return; }
     const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-    el.innerHTML = `<div class="qc-head"><span class="kicker">✨ NEU IM SPIEL</span><small>${items.length} Neuerungen seit deinem letzten Besuch</small><button id="newsOk" class="primary nw-ok">Gesehen ✓</button></div><div class="nw-list">`
+    el.innerHTML = `<div class="qc-head"><span class="kicker">✨ NEU IM SPIEL</span><small>${items.length === 1 ? 'Eine Neuerung' : items.length + ' Neuerungen'} seit deinem letzten Besuch</small><button id="newsOk" class="primary nw-ok">Gesehen ✓</button></div><div class="nw-list">`
       + items.map((i, n) => `<div class="nw-i${n >= 6 ? ' more' : ''}" title="${esc(i.text)}"><span class="ic">${i.icon}</span><span class="tx"><small>${i.kind}</small><b>${i.name}</b><span>${esc(i.text)}</span></span></div>`).join('')
       + (items.length > 6 ? `<button class="nw-all" id="newsAll">Alle ${items.length} zeigen</button>` : '') + '</div>';
     el.classList.remove('hidden'); el.classList.remove('all');
