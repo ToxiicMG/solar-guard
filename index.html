@@ -8794,7 +8794,9 @@ function levelNews(i, def) {
 function gateNote(def) {
   if (def.sw) return ' <b style="color:#ffb050">⇅ Weiche: Abzweig antippen oder anklicken, dann laufen die Bestien über den anderen Weg.</b>';
   const P = [def.path].concat(def.paths || []); if (P.length < 2) return '';
-  const late = Object.entries(def.late || {}).sort((a, b) => a[1] - b[1]).map(([i, w]) => 'in Welle ' + w + (P[i][0][0] >= 0 ? ' bricht die Brut durch den Boden' : ' öffnet sich ein Flankentor'));
+  const K = {};   // gleiche Art zusammenfassen: „In Welle 12 und 25 bricht die Brut durch den Boden“ statt den Satz doppelt
+  for (const [i, w] of Object.entries(def.late || {}).sort((a, b) => a[1] - b[1])) { const k = P[i][0][0] >= 0 ? 'b' : 'f'; (K[k] || (K[k] = [])).push(w); }
+  const late = Object.entries(K).map(([k, ws]) => 'in Welle ' + ws.slice(0, -1).join(', ') + (ws.length > 1 ? ' und ' : '') + ws[ws.length - 1] + (k === 'b' ? ' bricht die Brut durch den Boden' : ws.length > 1 ? ' öffnet sich je ein Flankentor' : ' öffnet sich ein Flankentor'));
   return ` <b style="color:#ff9a5a">⚠ ${late.length ? late.join(', ').replace(/^./, c => c.toUpperCase()) + '.' : P.length + ' Eingänge: die Bestien teilen sich auf.'}</b>`;
 }
 class GameMap {
@@ -24622,7 +24624,7 @@ const UI = {
       : g.endless ? (() => { const n = Math.max(0, g.waveNumber - 1), rec = Meta.load().stats.endless || 0, W = k => k + (k === 1 ? ' Welle' : ' Wellen'); return 'Du hast ' + W(n) + ' im Endlos-Modus überstanden. ' + (n > 0 && n >= rec ? 'Das ist dein Bestwert.' : 'Bestwert: ' + W(rec) + '.'); })()
       : g.victory && g.chal ? 'Herausforderung „' + g.chalDef.name + '“ in Level ' + (g.levelIndex + 1) + ' geschafft!'
       : !g.victory && g.chal === 'onelife' ? 'Eine Bestie hat das Ziel erreicht – die Herausforderung „Ein Leben“ ist vorbei (Welle ' + g.waveNumber + ').'
-      : g.victory ? (L ? 'Level ' + (g.levelIndex + 1) + ' geschafft! Die Stellung „' + g.mapDef.name + '“ ist gehalten.' : g.weekly ? 'Wochenevent „' + g.daily.event.name + '“ geschafft!' : g.daily ? 'Tagesmission geschafft!' : 'Der Sonnenkern ist gerettet! Alle ' + g.totalWaves + ' Wellen wurden abgewehrt.')
+      : g.victory ? (L && g.levelIndex === CONFIG.campaign.length - 1 ? 'Level ' + (g.levelIndex + 1) + ' geschafft, die Kampagne ist abgeschlossen! RASPEL ist erloschen, der Sonnenkern brennt wieder.' : L ? 'Level ' + (g.levelIndex + 1) + ' geschafft! Die Stellung „' + g.mapDef.name + '“ ist gehalten.' : g.weekly ? 'Wochenevent „' + g.daily.event.name + '“ geschafft!' : g.daily ? 'Tagesmission geschafft!' : 'Der Sonnenkern ist gerettet! Alle ' + g.totalWaves + ' Wellen wurden abgewehrt.')
       : 'Die Schrottbrut hat den Sonnenkern überrannt – in Welle ' + g.waveNumber + '.';
     let st = '';
     if (OT) st += `<div class="end-chal">⏱ ${OT.held} ${OT.held === 1 ? 'Welle' : 'Wellen'} Überstunden${OT.record ? ' · neuer Rekord' : ''} · der Sieg bleibt gezählt</div>`;
