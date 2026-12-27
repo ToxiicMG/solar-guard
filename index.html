@@ -301,7 +301,7 @@
 
   /* ---------- Overlays ---------- */
   .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:20;padding:16px;overflow:auto;
-    background:radial-gradient(ellipse at center,rgba(15,12,9,.45),rgba(8,7,5,.85));backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+    background:radial-gradient(ellipse at center,rgba(15,12,9,.45),rgba(8,7,5,.85))}
   .overlay.hidden{display:none}
   #relicScreen{z-index:26}
   .relic-panel{max-width:880px;text-align:center}
@@ -473,7 +473,8 @@
     background:linear-gradient(180deg,#3c3125,#261f17)}
   .lvl-card.selected{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 24px rgba(226,172,78,.25)}
   .lvl-card img,.map-card img,.daily img{width:100%;aspect-ratio:20/12;border-radius:9px;display:block;object-fit:cover;
-    background:linear-gradient(110deg,#2e251c 30%,#3e3326 50%,#2e251c 70%);background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+    background:linear-gradient(110deg,#2e251c 30%,#3e3326 50%,#2e251c 70%);background-size:200% 100%}
+  .lvl-card img:not([src]),.map-card img:not([src]),.daily img:not([src]){animation:shimmer 1.4s linear infinite}   /* Ladeschimmer nur, solange das Vorschaubild fehlt */
   @keyframes shimmer{to{background-position:-200% 0}}
   .lvl-card .num{position:absolute;top:10px;left:10px;background:rgba(10,8,6,.72);border-radius:8px;padding:2px 8px;font-weight:900;font-size:12px}
   .lvl-card .nm{font-weight:900;font-size:14px;padding:0 3px}
@@ -797,7 +798,7 @@
     .shop-item .cost{font-size:11px}
     #sidebar #infoSec,#infoSec{overscroll-behavior:contain}
     #infoSec{position:fixed;z-index:6;left:calc(env(safe-area-inset-left) + 6px);bottom:6px;width:232px;max-height:calc(100% - 52px);overflow:auto;display:none;border-radius:14px;
-      box-shadow:0 12px 34px rgba(0,0,0,.6);background:linear-gradient(180deg,rgba(24,27,32,.95),rgba(10,12,15,.96));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}   /* schwebende Turmkarte: deckend, sonst war sie über hellem Frost/Schnee kaum lesbar */
+      box-shadow:0 12px 34px rgba(0,0,0,.6);background:linear-gradient(180deg,rgba(24,27,32,.95),rgba(10,12,15,.96))}   /* schwebende Turmkarte: deckend, sonst war sie über hellem Frost/Schnee kaum lesbar */
     body.sel #infoSec{display:flex}
     /* Bauen im Querformat: kleine Karte oben in der Leiste statt über dem Spielfeld */
     body.placing #infoSec{position:static;order:-1;width:auto;max-height:none;box-shadow:none;margin:0 0 5px;border-radius:10px}
@@ -863,7 +864,7 @@
     .shop-item .txt{align-items:center}
     .shop-item .nm,.shop-item .key{display:none}
     .shop-item .cost{font-size:11.5px}
-    #infoSec{position:fixed;z-index:6;left:6px;right:6px;bottom:calc(84px + env(safe-area-inset-bottom));max-height:46%;overflow:auto;display:none;border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.6);background:linear-gradient(180deg,rgba(24,27,32,.95),rgba(10,12,15,.96));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+    #infoSec{position:fixed;z-index:6;left:6px;right:6px;bottom:calc(84px + env(safe-area-inset-bottom));max-height:46%;overflow:auto;display:none;border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.6);background:linear-gradient(180deg,rgba(24,27,32,.95),rgba(10,12,15,.96))}
     body.sel #infoSec{display:flex}
     #info{min-height:0;padding:10px 12px;font-size:12.5px;line-height:1.35}
     #info .title{font-size:15px}
@@ -1029,7 +1030,7 @@
   /* große Schrift am schmalen Handy: bei 130 % schnitt die Karte „Weiter“ und „FUNK“ ab – dort 115 % und ein kleineres Porträt */
   @media (max-width:600px){ body.ts115 #comms .pf,body.ts130 #comms .pf{width:58px;height:58px} body.ts130 #comms .cm{zoom:1.15;width:min(780px,82vw)} }
   /* ---------- Kamera-Drehknöpfe ---------- */
-  #camCtl{position:absolute;right:10px;bottom:10px;z-index:4;display:none;align-items:center;gap:3px;padding:3px;border-radius:999px;background:rgba(19,15,12,.66);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  #camCtl{position:absolute;right:10px;bottom:10px;z-index:4;display:none;align-items:center;gap:3px;padding:3px;border-radius:999px;background:rgba(19,15,12,.86);border:1px solid rgba(255,255,255,.1)}
   #camCtl.on{display:flex}
   /* Fotomodus: Oberfläche weg, nur Bild und eine schmale Leiste unten */
   body.photo #topbar,body.photo #sidebar,body.photo #wavePrev,body.photo #waveRep,body.photo #wxChip,body.photo #relicBar,body.photo #chChip,body.photo #lexToast,body.photo #coach,body.photo #camCtl{display:none!important}
@@ -1321,10 +1322,11 @@ button.big{letter-spacing:.12em}
   #nextBonus{min-width:4.6em}
 }
 /* ===== Holo-Glas: halbtransparente, futuristische Menüs – Glasscheiben mit Unschärfe, Lichtkanten, Raster, Scan-Licht ===== */
-:root{--holo:#62dbff;--holoA:rgba(98,219,255,.36);--holoB:rgba(98,219,255,.14);--glassT:rgba(12,20,28,.56);--glassB:rgba(4,8,12,.68)}
-.overlay{background:radial-gradient(ellipse at center,rgba(4,12,20,.12),rgba(2,6,10,.58));backdrop-filter:blur(2px) saturate(1.1);-webkit-backdrop-filter:blur(2px) saturate(1.1)}
+/* Glas ohne Hintergrund-Unschärfe: die Unschärfe über der laufenden 3D-Szene musste bei jedem Bild neu gerechnet werden (Menü ruckelte, vor allem am Mac);
+   dafür etwas deckender */
+:root{--holo:#62dbff;--holoA:rgba(98,219,255,.36);--holoB:rgba(98,219,255,.14);--glassT:rgba(12,20,28,.8);--glassB:rgba(4,8,12,.87)}
+.overlay{background:radial-gradient(ellipse at center,rgba(4,12,20,.2),rgba(2,6,10,.64))}
 .panel{background:
-    linear-gradient(180deg,transparent 0,rgba(98,219,255,.07) 50%,transparent 100%) 0 -40%/100% 140px no-repeat,
     linear-gradient(180deg,rgba(98,219,255,.09),rgba(98,219,255,0) 26%),
     repeating-linear-gradient(0deg,rgba(160,230,255,.035) 0 1px,transparent 1px 4px),
     linear-gradient(90deg,rgba(98,219,255,.035) 1px,transparent 1px) 0 0/32px 32px,
@@ -1332,9 +1334,7 @@ button.big{letter-spacing:.12em}
     linear-gradient(180deg,var(--glassT),var(--glassB));
   border:1px solid var(--holoA);
   box-shadow:0 0 0 1px rgba(0,0,0,.35),0 26px 70px rgba(0,0,0,.5),0 0 34px rgba(98,219,255,.08),inset 0 1px 0 rgba(180,238,255,.28),inset 0 0 70px rgba(30,120,180,.1);
-  backdrop-filter:blur(16px) saturate(1.35) brightness(.9);-webkit-backdrop-filter:blur(16px) saturate(1.35) brightness(.9);
-  animation:pop .35s cubic-bezier(.2,1.4,.4,1),holoScan 7s linear .4s infinite}
-@keyframes holoScan{from{background-position:0 -40%,0 0,0 0,0 0,0 0,0 0}to{background-position:0 140%,0 0,0 0,0 0,0 0,0 0}}
+  animation:pop .35s cubic-bezier(.2,1.4,.4,1)}   /* früher lief hier dauernd ein Lichtstreifen durch: malte die ganze Tafel samt Schatten bei jedem Bild neu */
 .panel::before,.panel::after{width:34px;height:34px;border:2px solid var(--holo);filter:drop-shadow(0 0 6px rgba(98,219,255,.65))}
 .panel::before{left:-1px;top:-1px;border-right:0;border-bottom:0}
 .panel::after{right:-1px;bottom:-1px;border-left:0;border-top:0}
@@ -1438,7 +1438,7 @@ body:has(#startScreen:not(.hidden)) #topbar,body:has(#startScreen:not(.hidden)) 
         <div id="info"></div>
         <div class="help">
           <b>Bauen:</b> Turm wählen, dann auf ein Fundament neben dem Pfad klicken (Touch: antippen, nochmal tippen).<br>
-          <b>Turm antippen:</b> Verbessern, Verkaufen, Zielmodus.<br>
+          <b>Turm anwählen:</b> Verbessern, Verkaufen, Zielmodus.<br>
           <b>Tasten:</b> 1–9 Türme (5 = Bollwerk) · Leertaste Pause · N Welle · U Verbessern · Entf Verkaufen · M Ton · Esc Abbrechen · Shift+Klick mehrfach bauen<br><b>Kamera:</b> Mausrad/zwei Finger oder + und − zoomen · rechte Maustaste verschieben · mittlere Maustaste, Shift+Mausrad, Tasten , und . oder zwei Finger drehen · 0 Reset<br>
           <small style="opacity:.7">3D-Modelle: mit Meshy AI und Tripo3D erzeugt · Geräusche: Kenney (CC0) · Schriften: Chakra Petch, Barlow Condensed (OFL) · Musik (OpenGameArt): „Pondering the Cosmos“ und „Menacing Otherworld“ von Ruskerdax, „Morbid Technology“ von Tsorthan Grove (CC0), „Dark Sci Fi“ von Esiltir und „Darkness March“ von Alexandr Zhelanov (CC-BY 4.0)</small>
         </div>
@@ -6853,10 +6853,9 @@ function embLater(k, fn) {
   document.addEventListener('DOMContentLoaded', fn, { once: true }); return true;
 }
 /** Hinweistexte sind fürs Tippen geschrieben; ist die Maus der Hauptzeiger (Laptop, Mac-App), wird daraus Klicken */
+function touchUI() { if (touchUI.v === undefined) { try { touchUI.v = matchMedia('(pointer: coarse)').matches; } catch (e) { touchUI.v = true; } } return touchUI.v; }
 function tapTxt(s) {
-  if (typeof s !== 'string' || s.indexOf('ipp') < 0 || /anklicken/i.test(s)) return s;
-  if (tapTxt.touch === undefined) { try { tapTxt.touch = matchMedia('(pointer: coarse)').matches; } catch (e) { tapTxt.touch = true; } }
-  if (tapTxt.touch) return s;
+  if (typeof s !== 'string' || s.indexOf('ipp') < 0 || /anklicken/i.test(s) || touchUI()) return s;
   return s.replace(/Antippen/g, 'Anklicken').replace(/antippen/g, 'anklicken').replace(/\bTippe\b/g, 'Klicke').replace(/\btippe\b/g, 'klicke').replace(/\btippen\b/g, 'klicken');
 }
 function b64Bytes(b64) {
@@ -24544,7 +24543,7 @@ const UI = {
         : k === 'drones' ? [['Schaden/Schuss', D], ['Drohnen', Math.round(N.drones) + ' × ' + N.time + ' s'], ['Radius', N.radius.toFixed(1)], ['Trifft', 'alle, auch Flieger']]
         : [['Schaden (Mitte)', D], ['Radius', N.radius.toFixed(1)]];
       if (N.trap) rows.push(['Liegen', game.trapCount(k) + ' / ' + N.max]); else rows.push(['Nachladen', N.cooldown + ' s']);
-      const tip = N.trap ? (game.map.open ? 'Auf ein freies Feld legen, über das die Bestien fahren.' : 'Auf ein Wegfeld legen.') + ' Touch: Feld antippen, dann nochmal tippen zum Legen.' : 'Auf die Karte klicken. Touch: Ziel antippen, dann nochmal tippen zum Auslösen.';
+      const tip = N.trap ? (game.map.open ? 'Auf ein freies Feld legen, über das die Bestien fahren.' : 'Auf ein Wegfeld legen.') + (touchUI() ? ' Feld antippen, dann nochmal tippen zum Legen.' : ' Zum Legen das Feld anklicken.') : touchUI() ? 'Ziel antippen, dann nochmal tippen zum Auslösen.' : 'Zum Auslösen auf die Karte klicken.';
       info.innerHTML = `<div class="title" style="color:${N.color}">${N.icon} ${N.name}<span class="lvl">💰 ${N.cost}</span>${X}</div>
         <p class="desc">${N.desc}</p>
         <table>${rows.map(([a, b]) => `<tr><td>${a}</td><td class="v">${b}</td></tr>`).join('')}</table>
@@ -24596,7 +24595,7 @@ const UI = {
       const { c, rows, notes } = this.towerDescHTML(game.placingType);
       info.innerHTML = `<div class="title" style="color:${c.color}"><span class="tn">${c.name}</span><span class="lvl">💰 ${c.levels[0].cost}</span>${X}</div>
         <p class="desc">${c.description}</p><table>${rows}</table>${notes}${towerNotes(game.placingType).slice(0, 2).map(n => `<div class="note pn" style="display:none">• ${n}</div>`).join('')}
-        <p class="muted hint" style="margin-top:6px">Auf ein Feld neben dem Weg klicken. Touch: Feld antippen, dann nochmal tippen zum Bauen.</p>
+        <p class="muted hint" style="margin-top:6px">${touchUI() ? 'Feld neben dem Weg antippen, dann nochmal tippen zum Bauen.' : 'Zum Bauen ein Feld neben dem Weg anklicken.'}</p>
         <p class="muted thint">${c.short || c.role}</p>
         <div class="actions" style="grid-template-columns:1fr"><button data-action="cancel">Abbrechen${(UI._noKeys ?? (UI._noKeys = matchMedia('(hover: none)').matches)) ? '' : ' (Esc)'}</button></div>`;
       return;
