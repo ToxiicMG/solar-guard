@@ -24057,7 +24057,7 @@ const UI = {
         + `<div id="tutMsg" class="set-note"></div>`;
     } else if (tab === 'keys') {
       h = Keys.list().map(([id, name]) => row(name, '', `<button class="keybtn${Keys.capturing === id ? ' wait' : ''}" data-key="${id}">${Keys.capturing === id ? 'Taste …' : Keys.label(id)}</button>`)).join('')
-        + `<div class="set-note">Antippen und dann die neue Taste drücken. Ist die Taste schon belegt, tauschen die beiden. Esc bricht ab und öffnet sonst das Menü.</div>`
+        + `<div class="set-note">Anklicken und dann die neue Taste drücken. Ist die Taste schon belegt, tauschen die beiden. Esc bricht ab und öffnet sonst das Menü.</div>`
         + `<div><button data-act="keysReset">↺ Standard wiederherstellen</button></div>`;
     } else if (tab === 'save') {
       h = `<div class="set-note">Dein Fortschritt (Sterne, Forschung, Erfolge, Lackierungen, Einstellungen) liegt nur in diesem Browser. Safari löscht Daten von Web-Apps, die 7 Tage nicht geöffnet wurden. Sichere den Spielstand ab und zu als Datei, dann kannst du ihn auch auf ein anderes Gerät mitnehmen.</div>`
@@ -24243,7 +24243,7 @@ const UI = {
   towerDescHTML(type) {
     const c = TCFG[type];
     const rows = statRows(type, 0).map(([k, v]) => `<tr><td>${k}</td><td class="v">${v}</td></tr>`).join('');
-    const notes = towerNotes(type).map(n => `<div class="note">• ${n}</div>`).join('');
+    const notes = towerNotes(type).map(n => `<div class="note">${/^\p{Extended_Pictographic}/u.test(n) ? '' : '• '}${n}</div>`).join('');
     return { c, rows, notes };
   },
   showTooltip(type, el) {
@@ -24338,7 +24338,7 @@ const UI = {
       info.innerHTML = `<div class="title" style="color:${c.color}"><span class="tn">${c.name}</span><span class="lvl">Stufe ${t.level}/${t.maxLevel}</span>${X}</div>
         <table>${rows}</table>
         ${specHTML}
-        ${towerNotes(t.type).filter(n => !(t.podium && n.includes('Schusslinie'))).map(n => n.startsWith('🔗') ? `<div class="note combo">${n}</div>` : `<div class="note">• ${n}</div>`).join('')}
+        ${towerNotes(t.type).filter(n => !(t.podium && n.includes('Schusslinie'))).map(n => n.startsWith('🔗') ? `<div class="note combo">${n}</div>` : `<div class="note">${/^\p{Extended_Pictographic}/u.test(n) ? '' : '• '}${n}</div>`).join('')}
         ${buffLine}${this.mstLine(t)}
         ${modes}
         ${up !== null && !(t.upT > 0) ? `<div class="muted uptime">⏱ Stufe ${t.level + 1} dauert ${secs(game.upgradeDuration(t.level + 1, up))}</div>` : ''}
