@@ -1497,7 +1497,7 @@ body:has(#startScreen:not(.hidden)) #topbar,body:has(#startScreen:not(.hidden)) 
     <button id="setBtn">⚙ Einstellungen</button>
     <button id="restartBtn">↻ Neu starten</button>
     <button id="otEndBtn" style="display:none">⏱ Überstunden beenden</button>
-    <div class="toggle-row"><button id="menuMuteBtn">🔊 Ton an</button><button id="brightBtn">☀ Hell</button><button id="gfxBtn">🔍 Scharf</button><button id="musicBtn">🎵 Musik an</button><button id="hapBtn" style="display:none">📳 Vibration an</button><button id="lexBtn">🆕 Gegner-Hinweise an</button><button id="fsBtn" style="display:none">⤢ Vollbild</button></div>
+    <div class="toggle-row"><button id="menuMuteBtn">🔊 Ton an</button><button id="brightBtn">☀ Hell</button><button id="gfxBtn">🔍 Scharf</button><button id="musicBtn">🎵 Musik an</button><button id="hapBtn" style="display:none">📳 Vibration an</button><button id="lexBtn">🆕 Gegner-Hinweise an</button><button id="fsBtn" style="display:none">⤢ Vollbild</button><button id="instBtn" style="display:none">📱 Als App installieren</button></div>
     <label class="mus-row"><span>🎵 Musik</span><input type="range" id="musVol2" min="0" max="100" step="5" aria-label="Musiklautstärke"><b id="musPct2">100 %</b></label>
     <button id="mainMenuBtn" class="danger">⌂ Hauptmenü</button>
   </div>
@@ -23656,6 +23656,11 @@ const UI = {
         fb.addEventListener('click', () => { let pr; try { pr = isFs() ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : req.call(el, { navigationUI: 'hide' }); } catch (e) {} if (pr && pr.then) pr.then(lab, lab); setTimeout(lab, 400); setTimeout(lab, 1200); });
         d.addEventListener('fullscreenchange', lab); d.addEventListener('webkitfullscreenchange', lab); addEventListener('resize', () => setTimeout(lab, 50));
       } }
+    // Als App installieren: Chrome und Edge (Android, Laptop) melden, wenn sie das Spiel als App anbieten können; der Knopf öffnet dann deren Installations-Dialog
+    { const ib = $('instBtn'); let ev = null; const show = () => { ib.style.display = ev ? '' : 'none'; };
+      addEventListener('beforeinstallprompt', e => { ev = e; show(); });
+      addEventListener('appinstalled', () => { ev = null; show(); });
+      ib.addEventListener('click', () => { const e = ev; if (!e) return; ev = null; show(); try { const r = e.prompt(); if (r && r.catch) r.catch(() => {}); } catch (err) {} }); }
     $('brightBtn').textContent = (R3D.BRIGHT.find(b => b[0] === R3D.bright) || R3D.BRIGHT[1])[1];
     $('brightBtn').addEventListener('click', () => { $('brightBtn').textContent = R3D.cycleBright(); });
     { const G = R3D.GFX[R3D.gfx]; R3D.maxDpr = G.cap; R3D.minDpr = G.floor; $('gfxBtn').textContent = G.label; }
