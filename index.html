@@ -9253,7 +9253,7 @@ class Enemy {
           P.burst(e.x, e.y, { count: 3, colors: ['#7dff9a', '#c8ffd4'], speed: 30, life: 0.6, size: 2.6, type: 'glow', z: enemyZ(e) });
         }
         P.ring(this.x, this.y, R / 1.1, D.color, 0.6); P.ring(this.x, this.y, R * 0.5, '#c8ffd4', 0.4);
-        if (n) { const now = performance.now(); if (now - (this._regTxt || 0) > 4000) { this._regTxt = now; game.floatText(this.x, this.y - 40, '💚 heilt ' + n + ' Bestien', D.color, 13); } }
+        if (n) { const now = performance.now(); if (now - (this._regTxt || 0) > 4000) { this._regTxt = now; game.floatText(this.x, this.y - 40, '💚 heilt ' + (n === 1 ? 'eine Bestie' : n + ' Bestien'), D.color, 13); } }
       }
     }
   }
@@ -13030,7 +13030,7 @@ class Game {
     this.result = { ach: this.otRecord() };
     this.sfx('defeat');
     this.startFinale(false);
-    this.banner = { text: 'ÜBERSTUNDEN VORBEI', sub: O.held + ' Wellen über dem Ziel gehalten', life: 2.4, max: 2.4, boss: true };
+    this.banner = { text: 'ÜBERSTUNDEN VORBEI', sub: (O.held === 1 ? 'Eine Welle' : O.held + ' Wellen') + ' über dem Ziel gehalten', life: 2.4, max: 2.4, boss: true };
     UI.showEnd(this);
   }
   /** Schlussmoment am Sonnenkern (nur Optik, bevor der Endbildschirm kommt): Sieg = goldene Druckwellen und Lichtsäule, die über alle Türme laufen; Niederlage = der Kern bricht in Explosionen zusammen */
@@ -24561,7 +24561,7 @@ const UI = {
     const W = g.waveLog[n], el = $('waveRep'); if (!W || !el) return;
     const list = g.statSources(n).slice(0, 3), max = list.length ? list[0].dmg : 0;
     el.innerHTML = `<div class="h"><span>📊 Welle ${n} geschafft</span><span class="x" data-x="1">✕</span></div>`
-      + `<div class="s">${fmt(W.dmg)} Schaden · ${W.kills} Abschüsse${W.leaked ? ` · <b style="color:#ff7a7a">−${W.leaked} ❤</b>` : g.flawless >= 2 && n === g.waveNumber ? ` · <b style="color:#9fe8ff">💎 Makellos ×${g.flawless}</b>` : ' · −0 ❤'}</div>`
+      + `<div class="s">${fmt(W.dmg)} Schaden · ${W.kills} ${W.kills === 1 ? 'Abschuss' : 'Abschüsse'}${W.leaked ? ` · <b style="color:#ff7a7a">−${W.leaked} ❤</b>` : g.flawless >= 2 && n === g.waveNumber ? ` · <b style="color:#9fe8ff">💎 Makellos ×${g.flawless}</b>` : ' · −0 ❤'}</div>`
       + (W.goal || W.hard ? `<div class="s">${W.hard ? '<b style="color:#ff9a8a">👹 Verstärkt gehalten</b>' : ''}${W.hard && W.goal ? ' · ' : ''}${W.goal > 0 ? `<b style="color:#9dffb0">🎯 Bonusziel +${W.goal}</b>` : W.goal < 0 ? '<span style="color:#c8a8a0">🎯 Bonusziel verfehlt</span>' : ''}</div>` : '')
       + list.map((o, i) => this.srcRow(g, o, max, 'r' + (i + 1))).join('') + `<div class="t">Antippen für die ganze Statistik</div>`;
     el.onclick = ev => { if (ev.target.dataset.x) { this.hideWaveReport(); return; } this.hideWaveReport(); this.openStats(n); };
