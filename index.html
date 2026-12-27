@@ -7085,7 +7085,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 8, items: [
+  news: { v: 9, items: [
+    { v: 9, icon: '💥', kind: 'Wochenevent', name: 'Pulver- und Hornwoche', text: 'Zwei neue Wochenregeln ab der letzten Dezemberwoche: In der Pulverwoche kommen Glutbäuche schon ab Welle 5 und doppelt so viele, in der Hornwoche doppelt so viele Hornböcke ab Welle 8. Danach folgt die Bebenwoche. Keine Regel kommt mehr zweimal hintereinander.' },
     { v: 8, icon: '📱', kind: 'Bedienung', name: 'Vollbild', text: 'Neu im Pausenmenü: „⤢ Vollbild“. Das Spiel füllt dann den ganzen Bildschirm, ohne Adress- und Tableiste, vor allem für Android im Browser und den Laptop. Auf dem iPhone geht das nur als App: in Safari Teilen → „Zum Home-Bildschirm“.',
       // nur wo der Knopf auch erscheint (bzw. am iPhone im Browser, für den Hinweis aufs Home-Bildschirm-Symbol), nicht in der Mac-App oder schon installiert
       when: () => { const d = document, el = d.documentElement; let inst = !!navigator.standalone; try { inst = inst || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches; } catch (e) {}
@@ -11065,7 +11066,9 @@ const Meta = {
     // Karten mit festem Weg, auch die Wetter-Varianten der Kampagne
     const maps = CONFIG.maps.filter(m => !m.open), map = maps[Math.floor(rnd() * maps.length)];
     const EV = W.events.filter(e => !e.from || key >= e.from);   // neue Wochenregeln erst ab ihrer Woche, damit die laufende Woche gleich bleibt
-    const ev = (evId && W.events.find(e => e.id === evId)) || EV[(no + parseInt(key, 10)) % EV.length];
+    // ab KW 53/2026 fortlaufend gezählt: die alte Formel (Wochennummer + Jahr) brachte über den Jahreswechsel zweimal dieselbe Regel (KW 53 und KW 1)
+    const yr = parseInt(key, 10), j4 = Date.UTC(yr, 0, 4), cw = Math.round((j4 - ((new Date(j4).getUTCDay() + 6) % 7) * 864e5 + (no - 1) * 6048e5 - Date.UTC(1970, 0, 5)) / 6048e5);
+    const ev = (evId && W.events.find(e => e.id === evId)) || EV[key >= '2026-W53' ? (cw + 72) % EV.length : (no + yr) % EV.length];
     return { kind: 'weekly', week: key, date: key, map: map.id, waves: W.waves, event: ev, mods: [ev],
       moneyMul: W.money * (1 + (ev.money || 0)), hpMul: W.hpMul * (1 + (ev.hp || 0)), speedMul: 1 + (ev.speed || 0),
       rewardMul: W.kill * (1 + (ev.reward || 0)), bossMul: W.bossMul * (ev.bossMul || 1), lives: ev.lives || 0, towers: null,
@@ -23964,7 +23967,7 @@ const UI = {
     const groups = [['eco', 'Wirtschaft & Basis'], ['tactic', 'Taktik'], ['build', 'Bautechnik · Podium'], ['terrain', 'Gelände & Lager'], ['special', 'Spezialwaffen'], ['trap', 'Fallen'], ['hero', 'Held Volt']].concat(Object.keys(CONFIG.towers).map(k => [k, CONFIG.towers[k].name]));
     let h = `<div class="research-top"><span class="st">${Meta.starsFree()} ★ verfügbar</span>
       <span class="help">Sterne bekommst du für Kampagnen-Level, Erfolge, Tagesmissionen und Wochenevents. Forschung wirkt dauerhaft in allen Spielen (außer im Hintergrund-Demo).</span>
-      <button id="resReset">↺ Alles zurücksetzen</button></div><div class="research-grid">`;
+      <button id="resReset"${Meta.load().research.length ? '' : ' style="display:none"'}>↺ Alles zurücksetzen</button></div><div class="research-grid">`;
     for (const [g, name] of groups) {
       const nodes = CONFIG.research.filter(r => r.group === g); if (!nodes.length) continue;
       h += `<div class="rgroup"><h4>${RICO[g] ? '<span class="ico">' + RICO[g] + '</span>' : this.towerImg(g)}${name}</h4>`;
