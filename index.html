@@ -1009,12 +1009,13 @@
   #camCtl.on{display:flex}
   /* Fotomodus: Oberfläche weg, nur Bild und eine schmale Leiste unten */
   body.photo #topbar,body.photo #sidebar,body.photo #wavePrev,body.photo #waveRep,body.photo #wxChip,body.photo #relicBar,body.photo #chChip,body.photo #lexToast,body.photo #coach,body.photo #camCtl{display:none!important}
-  #photoBar{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 10px;max-width:calc(100vw - 16px);border-radius:14px;background:rgba(14,11,9,.72);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#e9e2d6}
+  #photoBar{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 10px;width:max-content;max-width:calc(100vw - 16px);border-radius:14px;background:rgba(14,11,9,.72);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#e9e2d6}
   #photoBar.hidden{display:none}
   #photoBar .pb-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
   #photoBar .pb-t{font-size:13px;letter-spacing:.06em;margin-right:4px}
   #photoBar button{min-width:0;padding:6px 10px;font-size:13px;border-radius:9px}
   #photoBar .pb-seg{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
+  #photoBar .pb-cam{display:flex;gap:6px}
   #photoBar .pb-seg button.on{background:rgba(226,172,78,.28);border-color:rgba(226,172,78,.7);color:#ffe2a8}
   #photoBar .pb-tilt{display:flex;align-items:center;gap:6px;font-size:12px;color:#c9bfae}
   #photoBar .pb-tilt input{width:110px}
@@ -1435,7 +1436,7 @@ body:has(#startScreen:not(.hidden)) #topbar,body:has(#startScreen:not(.hidden)) 
   <div class="pb-row">
     <div class="pb-seg" id="pbT"><button data-t="0" class="on">⏸ Standbild</button><button data-t="1">🐢 Zeitlupe</button></div>
     <label class="pb-tilt">Neigung <input type="range" id="pbTilt" min="22" max="76" step="1" aria-label="Kamera-Neigung"></label>
-    <button data-pz="-1" title="Rauszoomen">−</button><button data-pz="1" title="Ranzoomen">+</button><button data-pr="-1" title="Nach links drehen">⟲</button><button data-pr="1" title="Nach rechts drehen">⟳</button>
+    <span class="pb-cam"><button data-pz="-1" title="Rauszoomen">−</button><button data-pz="1" title="Ranzoomen">+</button><button data-pr="-1" title="Nach links drehen">⟲</button><button data-pr="1" title="Nach rechts drehen">⟳</button></span>
     <button id="pbShot" class="primary">📸 Foto</button><button id="pbExit">✕ Zurück</button><button id="pbMin" title="Leiste einklappen">▾</button>
   </div>
   <small class="pb-help">Ziehen verschiebt · Mausrad oder zwei Finger zoomen · Leertaste macht ein Foto · C oder Esc beendet</small>
