@@ -10535,6 +10535,15 @@ class ParticleSystem {
     }
     if (this.list.length > this.max) this.list.splice(0, this.list.length - this.max);
   }
+  /** Leuchtfeuer (Jahreswechsel): Sternregen in der Höhe, Funken mit Nachleuchten, dazu ein Lichtschein am Boden */
+  firework(x, y, z, cols) {
+    const n = this.list.length > 500 ? 30 : 56;
+    for (let i = 0; i < n; i++) { const u = Math.random() * 2 - 1, a = Math.random() * TAU, s = Math.sqrt(1 - u * u), v = T * (3.6 + Math.random() * 1.2), l = 1 + Math.random() * 0.6;
+      this.list.push({ x, y, z, vx: Math.cos(a) * s * v, vy: Math.sin(a) * s * v, vz: u * v * 0.6, life: l, max: l, size: 4.5 + Math.random() * 2.5, color: cols[i % cols.length], gravity: T * 1.6, type: 'spark', drag: 2.6, grow: -2.6, rot: 0, vr: 0 }); }
+    this.list.push({ x, y, z, vx: 0, vy: 0, vz: 0, life: 0.35, max: 0.35, size: 20, color: cols[1] || cols[0], gravity: 0, type: 'glow', drag: 0, grow: 40, rot: 0, vr: 0 });
+    this.flash(x, y, T * 3, cols[0], 0.5);
+    if (this.list.length > this.max) this.list.splice(0, this.list.length - this.max);
+  }
   smoke(x, y, size = 5, alpha = 0.6, z = 4, color = '#5a5e63', vz = 1, lifeMul = 1) {
     const nl = this.list.length; if (nl > 450 && Math.random() < (nl > 650 ? 0.7 : 0.4)) return;   // Rauch ist groß und durchsichtig: teuerster Teilchentyp
     const l = (0.8 + Math.random() * 0.6) * lifeMul;
@@ -10950,6 +10959,8 @@ const Meta = {
   dailyDone(date = this.today()) { return !!this.load().daily[date]; },
   /** Sonnenwende: 21. Dezember bis einschließlich 6. Januar */
   festive(d = new Date()) { const m = d.getMonth() + 1, day = d.getDate(); return (m === 12 && day >= 21) || (m === 1 && day <= 6); },
+  /** Jahreswechsel: Silvester ab 16 Uhr ('eve') und Neujahr ('day'), sonst null */
+  newYear(d = new Date()) { const m = d.getMonth() + 1, day = d.getDate(); return m === 12 && day === 31 && d.getHours() >= 16 ? 'eve' : m === 1 && day === 1 ? 'day' : null; },
 
   /* ---- Lackierungen ---- */
   skinOpen(sk) { return !sk.ach || this.load().ach.includes(sk.ach); },
@@ -13022,8 +13033,10 @@ class Game {
   startFinale(win) {
     if (this.demo || this.selftest || !this.map || !this.map.goal) return;
     this.finale = { t: 0, win, n: 0, hit: new Set() };
+    const ny = win && Meta.newYear();   // Jahreswechsel: Leuchtfeuer über der Stellung
+    if (ny) { const F = this.finale; F.fw = []; for (let i = 0; i < 8; i++) F.fw.push({ t: 0.2 + i * 0.17 + Math.random() * 0.1, a: Math.random() * TAU, d: T * (1.2 + Math.random() * 2.6), c: i % 4, up: 0 }); }
     this.banner = win
-      ? { text: this.endless ? 'WELLE ' + this.waveNumber : 'STELLUNG GEHALTEN', sub: 'Der Sonnenkern brennt weiter', life: 2.4, max: 2.4 }
+      ? { text: this.endless ? 'WELLE ' + this.waveNumber : 'STELLUNG GEHALTEN', sub: ny === 'eve' ? 'Einen guten Rutsch, Kommandant!' : ny ? 'Frohes neues Jahr, Kommandant!' : 'Der Sonnenkern brennt weiter', life: 2.4, max: 2.4 }
       : { text: 'STELLUNG GEFALLEN', sub: this.endless ? 'Bis Welle ' + this.waveNumber + ' gehalten' : 'Der Sonnenkern ist erloschen', life: 2.4, max: 2.4, boss: true };
     if (!win) { this.flash = Math.max(this.flash, 0.8); this.shakeIt(14); }
   }
@@ -13034,6 +13047,9 @@ class Game {
       while (F.n < 3 && F.t >= F.n * 0.4) { p.ring(g.x, g.y, T * (3.5 + F.n * 3), F.n === 1 ? '#fff3b0' : '#ffc83a', 1.2); p.flash(g.x, g.y, T * (2.4 - F.n * 0.5), '#ffd88a', 0.45); F.n++; }
       if (F.t < 1.6) for (let i = 0; i < 2; i++) { const a = Math.random() * TAU, r = Math.random() * T * 0.28, l = 0.7 + Math.random() * 0.5;
         p.list.push({ x: g.x + Math.cos(a) * r, y: g.y + Math.sin(a) * r, z: T * 0.5, vz: T * (2.5 + Math.random() * 3), vx: Math.cos(a) * 8, vy: Math.sin(a) * 8, life: l, max: l, size: 3 + Math.random() * 3, color: gold[i], gravity: 0, type: 'glow', drag: 0.5, grow: 0, rot: 0, vr: 0 }); }
+      if (F.fw) for (const f of F.fw) { const x = g.x + Math.cos(f.a) * f.d, y = g.y + Math.sin(f.a) * f.d * 0.7;
+        if (!f.up && F.t >= f.t) { f.up = 1; p.list.push({ x, y, z: T * 0.4, vx: 0, vy: 0, vz: T * 6.5, life: 0.72, max: 0.72, size: 2, color: '#ffe2a0', gravity: T * 3, type: 'spark', drag: 0, grow: 0, rot: 0, vr: 0 }); }
+        else if (f.up === 1 && F.t >= f.t + 0.7) { f.up = 2; p.firework(x, y, T * 3.8, [['#ffd84a', '#fff3d0'], ['#ff5a3a', '#ffb347'], ['#7fe8ff', '#e8fbff'], ['#ffb347', '#ffd84a']][f.c]); } }
       // die Welle läuft übers Feld und lässt jeden Turm kurz aufglühen
       const R = F.t * T * 14;
       for (const t of this.towers) if (!F.hit.has(t) && Math.hypot(t.x - g.x, t.y - g.y) < R) { F.hit.add(t);
@@ -13050,7 +13066,7 @@ class Game {
     if (this.coins.length && this.coins.some(co => co.t >= 1)) this.coins = this.coins.filter(co => co.t < 1);
     if (this.banner) { this.banner.life -= dt; if (this.banner.life <= 0) this.banner = null; }
     if (this.flash > 0) this.flash -= dt;
-    if (F.t > 4) F.done = true;
+    if (F.t > (F.fw ? 4.6 : 4)) F.done = true;
   }
 
   /* ---------- Rendering ---------- */
