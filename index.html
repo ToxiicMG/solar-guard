@@ -7070,7 +7070,10 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 8, items: [
-    { v: 8, icon: '📱', kind: 'Bedienung', name: 'Vollbild', text: 'Neu im Pausenmenü: „⤢ Vollbild“. Das Spiel füllt dann den ganzen Bildschirm, ohne Adress- und Tableiste, vor allem für Android im Browser und den Laptop. Auf dem iPhone geht das nur als App: in Safari Teilen → „Zum Home-Bildschirm“.' },
+    { v: 8, icon: '📱', kind: 'Bedienung', name: 'Vollbild', text: 'Neu im Pausenmenü: „⤢ Vollbild“. Das Spiel füllt dann den ganzen Bildschirm, ohne Adress- und Tableiste, vor allem für Android im Browser und den Laptop. Auf dem iPhone geht das nur als App: in Safari Teilen → „Zum Home-Bildschirm“.',
+      // nur wo der Knopf auch erscheint (bzw. am iPhone im Browser, für den Hinweis aufs Home-Bildschirm-Symbol), nicht in der Mac-App oder schon installiert
+      when: () => { const d = document, el = d.documentElement; let inst = !!navigator.standalone; try { inst = inst || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches; } catch (e) {}
+        return !inst && (!!((el.requestFullscreen || el.webkitRequestFullscreen) && (d.fullscreenEnabled || d.webkitFullscreenEnabled)) || /iPhone|iPod/.test(navigator.userAgent)); } },
     { v: 7, icon: '✨', kind: 'Fest', name: 'Leuchtfeuer zum Jahreswechsel', text: 'An Silvester ab 16 Uhr und an Neujahr steigen nach jedem Sieg Leuchtraketen rund um den Sonnenkern auf und zerfallen hoch über der Stellung in Sternregen.' },
     { v: 6, icon: '⏩', kind: 'Bedienung', name: 'Auto-Wellen', text: 'Neu in der Wellenvorschau unten links: „⏩ Auto“. Ist es an, kommt nach jeder geschafften Welle die nächste schon nach 2 Sekunden, mit Bonusgeld wie beim „Start“. Gut für schnelle Runden, zum Bauen einfach wieder abschalten.' },
     { v: 6, icon: '💰', kind: 'Bedienung', name: 'Fehlkauf zurücknehmen', text: 'Falsch gebaut? Ein neuer Turm, der noch nicht verbessert ist und nichts getroffen hat, gibt in derselben Wellenpause oder in den ersten 8 Sekunden das ganze Geld zurück. In der Turmkarte steht dann „↩ Zurücknehmen“ statt „Verkaufen“.' },
@@ -23775,7 +23778,7 @@ const UI = {
     const el = $('newsCard'); if (!el) return; const N = CONFIG.news, K = 'solarguard_news';
     let seen = 0; try { seen = +(localStorage.getItem(K) || 0); } catch (e) {}
     if (!(Meta.load().stats.games >= 1)) { try { localStorage.setItem(K, String(N.v)); } catch (e) {} el.classList.add('hidden'); return; }
-    const items = N.items.filter(i => i.v > seen); if (!items.length) { el.classList.add('hidden'); return; }
+    const items = N.items.filter(i => i.v > seen && (!i.when || i.when())); if (!items.length) { el.classList.add('hidden'); return; }
     const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
     el.innerHTML = `<div class="qc-head"><span class="kicker">✨ NEU IM SPIEL</span><small>${items.length === 1 ? 'Eine Neuerung' : items.length + ' Neuerungen'} seit deinem letzten Besuch</small><button id="newsOk" class="primary nw-ok">Gesehen ✓</button></div><div class="nw-list">`
       + items.map((i, n) => `<div class="nw-i${n >= 6 ? ' more' : ''}" title="${esc(i.text)}"><span class="ic">${i.icon}</span><span class="tx"><small>${i.kind}</small><b>${i.name}</b><span>${esc(i.text)}</span></span></div>`).join('')
