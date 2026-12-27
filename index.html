@@ -8314,12 +8314,18 @@ const Tutorial = {
   bestCell(g, corner) {
     if (this._cell && this._cell.k === (corner ? 1 : 0) && g.canPlaceAt(this._cell.c, this._cell.r)) return this._cell.p;
     let best = null, bs = -1;
+    // Felder hinter Volts Fenster, den Leisten oder am Bildrand meiden: dort sieht und erreicht man den Pfeil nicht
+    const gc = R3D.ok && $('game') ? $('game').getBoundingClientRect() : null, cov = [];
+    if (gc) for (const id of ['coach', 'topbar', 'sidebar', 'info', 'waveRep']) { const e = document.getElementById(id); if (e && e.offsetHeight && !(e.offsetHeight > innerHeight * 0.6 && e.offsetWidth > innerWidth * 0.6)) cov.push(e.getBoundingClientRect()); }
+    const hid = (c, r) => { if (!gc) return 0; const q = R3D.project((c + 0.5) * T, (r + 0.5) * T, 0), x = gc.left + q.x, y = gc.top + q.y;
+      if (x < Math.max(0, gc.left) + 22 || x > Math.min(innerWidth, gc.right) - 22 || y < Math.max(0, gc.top) + 70 || y > Math.min(innerHeight, gc.bottom) - 26) return 1;
+      return cov.some(k => x > k.left - 26 && x < k.right + 26 && y > k.top - 26 && y < k.bottom + 66) ? 1 : 0; };
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       if (!g.canPlaceAt(c, r)) continue;
       let n = 0, adj = false;
       for (let y = r - 2; y <= r + 2; y++) for (let x = c - 2; x <= c + 2; x++) if ((x - c) ** 2 + (y - r) ** 2 <= 6.5 && g.map.isPath(x, y)) { n++; if (Math.abs(x - c) + Math.abs(y - r) === 1) adj = true; }
       if (!adj) continue;
-      const s = n + (corner ? 0 : -Math.abs(c - COLS * 0.35) * 0.15) - (g.towers.some(t => Math.abs(t.col - c) + Math.abs(t.row - r) < 2) ? 6 : 0);
+      const s = n + (corner ? 0 : -Math.abs(c - COLS * 0.35) * 0.15) - (g.towers.some(t => Math.abs(t.col - c) + Math.abs(t.row - r) < 2) ? 6 : 0) - hid(c, r) * 20;
       if (s > bs) { bs = s; best = { c, r }; }
     }
     if (!best) return null;
@@ -24643,7 +24649,7 @@ const UI = {
     const W = g.waveLog[n], el = $('waveRep'); if (!W || !el) return;
     const list = g.statSources(n).slice(0, 3), max = list.length ? list[0].dmg : 0;
     el.innerHTML = `<div class="h"><span>📊 Welle ${n} geschafft</span><span class="x" data-x="1">✕</span></div>`
-      + `<div class="s">${fmt(W.dmg)} Schaden · ${W.kills} ${W.kills === 1 ? 'Abschuss' : 'Abschüsse'}${W.leaked ? ` · <b style="color:#ff7a7a">−${W.leaked} ❤</b>` : g.flawless >= 2 && n === g.waveNumber ? ` · <b style="color:#9fe8ff">💎 Makellos ×${g.flawless}</b>` : ' · −0 ❤'}</div>`
+      + `<div class="s">${fmt(W.dmg)} Schaden · ${W.kills} ${W.kills === 1 ? 'Abschuss' : 'Abschüsse'}${W.leaked ? ` · <b style="color:#ff7a7a">−${W.leaked} ❤</b>` : g.flawless >= 2 && n === g.waveNumber ? ` · <b style="color:#9fe8ff">💎 Makellos ×${g.flawless}</b>` : ' · <span style="color:#8fd6a0">keiner durch</span>'}</div>`
       + (W.goal || W.hard ? `<div class="s">${W.hard ? '<b style="color:#ff9a8a">👹 Verstärkt gehalten</b>' : ''}${W.hard && W.goal ? ' · ' : ''}${W.goal > 0 ? `<b style="color:#9dffb0">🎯 Bonusziel +${W.goal}</b>` : W.goal < 0 ? '<span style="color:#c8a8a0">🎯 Bonusziel verfehlt</span>' : ''}</div>` : '')
       + list.map((o, i) => this.srcRow(g, o, max, 'r' + (i + 1))).join('') + `<div class="t">Antippen für die ganze Statistik</div>`;
     el.onclick = ev => { if (ev.target.dataset.x) { this.hideWaveReport(); return; } this.hideWaveReport(); this.openStats(n); };
