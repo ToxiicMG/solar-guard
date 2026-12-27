@@ -13525,6 +13525,8 @@ class Game {
           subL = []; let cur = '';
           for (const t of seg) { const tr = cur ? cur + '  ·  ' + t : t; if (!cur || meas(tr, subS, COND) <= avW) cur = tr; else { subL.push(cur); cur = t; } }
           if (cur) subL.push(cur);
+          subL = subL.flatMap(l => { if (meas(l, subS, COND) <= avW) return [l]; const o = []; let q = '';   // ein einzelner Abschnitt ist zu lang (z. B. Boss-Fähigkeit mit Erklärung): an Wortgrenzen umbrechen
+            for (const w of l.split(/ +/)) { const tr = q ? q + ' ' + w : w; if (!q || meas(tr, subS, COND) <= avW) q = tr; else { o.push(q); q = w; } } if (q) o.push(q); return o; });
           if (subL.length <= 3 || subS <= 10) break;
         }
       }
