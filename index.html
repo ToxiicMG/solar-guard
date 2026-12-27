@@ -13410,25 +13410,28 @@ class Game {
   }
   drawBossBar(c, SW = W) {
     const boss = this.enemies.find(e => e.chief && e.alive) || this.enemies.find(e => e.boss && e.alive);
-    { const nb = !!boss && SW < 980 && !this.demo; if (this._bbC !== nb) { this._bbC = nb; document.body.classList.toggle('bossbar', nb); } }   // Hinweis oben rechts rückt unter die Boss-Leiste
+    { const nb = !!boss && SW < 980 && !this.demo, nw = nb && SW < 600; if (this._bbC !== nb || this._bbW !== nw) { this._bbC = nb; this._bbW = nw; document.body.classList.toggle('bossbar', nb); document.body.classList.toggle('bossbar-w', nw); if (typeof UI !== 'undefined' && UI.stackChips) UI.stackChips(); } }   // Hinweis oben rechts rückt unter die Boss-Leiste
     if (!boss) return;
     // schmale Bildschirme: rechts oben, damit Wetter- und Herausforderungs-Hinweis links frei bleiben
-    const narrow = SW < 980, w = narrow ? Math.min(420, SW - 290) : 420, x = narrow ? SW - w - 22 : SW / 2 - w / 2, y = 14, D = boss.chief, BD = !D && boss.bdef;
+    // Handy hochkant: dort blieben rechts nur 100 px – Name und Lebenszahl lagen übereinander. Dann volle Breite, die Hinweise links rücken darunter (bossbar-w)
+    const phone = SW < 600, narrow = SW < 980, w = phone ? SW - 44 : narrow ? Math.min(420, SW - 290) : 420, x = phone ? 22 : narrow ? SW - w - 22 : SW / 2 - w / 2, y = 14, D = boss.chief, BD = !D && boss.bdef;
     c.fillStyle = 'rgba(10,6,8,0.82)'; rr(c, x - 12, y - 8, w + 24, D || BD ? 52 : 40, 10); c.fill();
     c.strokeStyle = D ? D.color : BD ? BD.color : 'rgba(255,80,80,0.5)'; c.lineWidth = D ? 2 : 1.5; c.stroke();
     c.font = '900 13px system-ui, sans-serif'; c.textBaseline = 'middle';
-    c.textAlign = 'left'; c.fillStyle = D ? D.color : BD ? BD.color : '#ff9a9a'; { const t = '⚠ ' + (D ? 'ENDBOSS · ' + D.name : BD ? BD.name : boss.cfg.name).toUpperCase(); let ok = false; try { const fm = /([\d.]+)px/.exec(c.font), fs = fm ? +fm[1] : 14; ok = GI.ctext(c, t, x, y + 4, fs, (q, px) => c.fillText(q, px, y + 4)); } catch (e) {} if (!ok) c.fillText(t, x, y + 4); }
+    c.textAlign = 'left'; c.fillStyle = D ? D.color : BD ? BD.color : '#ff9a9a'; { const t = '⚠ ' + (D ? 'ENDBOSS · ' + D.name : BD ? BD.name : boss.cfg.name).toUpperCase(), hw = c.measureText(fmt(boss.hp) + ' / ' + fmt(boss.maxHp)).width, nw = c.measureText(t).width;
+      if (nw > w - hw - 12) c.font = '900 ' + Math.max(9, 13 * (w - hw - 12) / nw).toFixed(1) + 'px system-ui, sans-serif';
+      let ok = false; try { const fm = /([\d.]+)px/.exec(c.font), fs = fm ? +fm[1] : 14; ok = GI.ctext(c, t, x, y + 4, fs, (q, px) => c.fillText(q, px, y + 4)); } catch (e) {} if (!ok) c.fillText(t, x, y + 4); c.font = '900 13px system-ui, sans-serif'; }
     if (D) {
       // Phasen: Markierungen auf der Leiste, darunter die aktive Fähigkeit
       const n = D.phases.length;
       c.font = '700 11px system-ui, sans-serif'; c.textAlign = 'left'; c.fillStyle = '#d8c8c0';
-      c.fillText('Phase ' + (boss.cphase + 1) + '/' + (n + 1) + (boss.cact.length ? ' · ' + boss.cact.map(k => CONFIG.chiefPhases[k].icon + ' ' + CONFIG.chiefPhases[k].name).join('  ') : ''), x, y + 34);
+      c.fillText('Phase ' + (boss.cphase + 1) + '/' + (n + 1) + (boss.cact.length ? ' · ' + boss.cact.map(k => CONFIG.chiefPhases[k].icon + ' ' + CONFIG.chiefPhases[k].name).join('  ') : ''), x, y + 34, w);
     }
     if (BD) {
       // Fähigkeiten des Bosses, dazu wie viele Bosse noch auf dem Feld sind
       const nB = this.enemies.reduce((a, e) => a + (e.boss && e.alive ? 1 : 0), 0);
       c.font = '700 11px system-ui, sans-serif'; c.textAlign = 'left'; c.fillStyle = '#d8c8c0';
-      c.fillText(BD.abil.map(a => CONFIG.bossAbil[a].icon + ' ' + CONFIG.bossAbil[a].name + (a === 'rage' && boss.raged ? ' (aktiv)' : '')).join('   ') + (nB > 1 ? '   ·   ' + nB + ' Bosse auf dem Feld' : ''), x, y + 34);
+      c.fillText(BD.abil.map(a => CONFIG.bossAbil[a].icon + ' ' + CONFIG.bossAbil[a].name + (a === 'rage' && boss.raged ? ' (aktiv)' : '')).join('   ') + (nB > 1 ? '   ·   ' + nB + ' Bosse auf dem Feld' : ''), x, y + 34, w);
     }
     c.textAlign = 'right'; c.fillStyle = '#e8eef5'; c.fillText(fmt(boss.hp) + ' / ' + fmt(boss.maxHp), x + w, y + 4);
     c.fillStyle = '#2a0c10'; rr(c, x, y + 14, w, 10, 4); c.fill();
@@ -13447,7 +13450,9 @@ class Game {
     this._goalVis = true;
     const pop = G.st ? clamp(1 - age * 2.5, 0, 1) : clamp(1 - (this.time - G.t) * 2, 0, 1);
     const boss = this.enemies.some(e => (e.boss || e.chief) && e.alive), lt = SW < 980 && document.getElementById('lexToast');
-    let y = boss ? 86 : 12; if (lt && lt.offsetHeight && lt.offsetLeft < SW / 2 + 200) y = Math.max(y, lt.offsetTop + lt.offsetHeight + 6);   // schmal: nicht unter dem Hinweis verschwinden
+    let y = boss ? 86 : 12; if (lt && lt.offsetHeight && lt.offsetLeft < SW / 2 + 200) y = Math.max(y, lt.offsetTop + lt.offsetHeight + 6);
+    // Handy hochkant: das Schild ist fast so breit wie das Bild – nicht über Wetter-, Herausforderungs- und Reliquien-Hinweis oben links legen
+    if (SW < 600) for (const id of ['wxChip', 'chChip', 'relicBar']) { const e = document.getElementById(id); if (e && e.classList.contains('on') && e.offsetHeight) y = Math.max(y, e.offsetTop + e.offsetHeight + 6); }   // schmal: nicht unter dem Hinweis verschwinden
     y = this._goalY = this._goalY == null || Math.abs(this._goalY - y) > 300 ? y : this._goalY + (y - this._goalY) * 0.15;   // weich nachrücken
     const bk = y > 50 && this.banner && this.banner.life > 0.25 ? 0 : 1; this._goalBA = this._goalBA == null ? bk : this._goalBA + (bk - this._goalBA) * 0.2;   // tiefer gerückt: solange das Wellen-Banner steht ausblenden (es nennt das Ziel schon)
     const a = (G.st ? clamp((4 - age) / 0.6, 0, 1) : 1) * this._goalBA;
@@ -13494,7 +13499,7 @@ class Game {
     const tst = document.getElementById('toast'), tOff = tst && tst.classList.contains('show') ? tst.offsetHeight + 18 : 0;   // Erfolgs-Hinweis oben nicht überdecken
     // schmal: das Hinweisfenster oben rechts reicht bis in die Mitte – Serien-Anzeige (und das Bonusziel davor) rücken darunter statt verdeckt zu werden
     const lt = SW < 980 && document.getElementById('lexToast'), ltB = lt && lt.classList.contains('on') && !lt.classList.contains('yield') && lt.offsetHeight && lt.offsetLeft < SW / 2 + 200 ? lt.offsetTop + lt.offsetHeight : 0;
-    let y = Math.max((this.enemies.some(e => e.boss && e.alive) ? 112 : 64) + tOff, ltB ? ltB + 34 : 0) + (this._goalVis ? this._goalH || 34 : 0);
+    let y = Math.max((this.enemies.some(e => e.boss && e.alive) ? 112 : 64) + tOff, ltB ? ltB + 34 : 0) + (this._goalVis ? this._goalH || 34 : 0); if (this._goalVis && this._goalY != null) y = Math.max(y, this._goalY + (this._goalH || 34) + 24);
     y = this._stkY = this._stkY == null || Math.abs(this._stkY - y) > 300 ? y : this._stkY + (y - this._stkY) * 0.15; const sc0 = clamp(SW / 1150, 0.68, 1), sc = (1 + pop * pop * 0.7) * sc0;
     const SERIF = '"SGHead", "SGCond", system-ui, sans-serif';
     c.save(); c.globalAlpha = a; c.translate(SW / 2, y); c.scale(sc, sc);
@@ -24209,8 +24214,9 @@ const UI = {
   },
   /** Wetter, Herausforderung und Reliquien oben links untereinander – nach der echten Höhe (aufgeklappte Erklärungen brechen am Handy mehrzeilig um) */
   stackChips() {
-    const wx = $('wxChip'), ch = $('chChip'), rb = $('relicBar'), H = e => e.offsetHeight || 28; let y = 10;
-    if (wx.classList.contains('on')) y = 10 + H(wx) + 6;
+    const wx = $('wxChip'), ch = $('chChip'), rb = $('relicBar'), H = e => e.offsetHeight || 28, y0 = document.body.classList.contains('bossbar-w') ? 70 : 10; let y = y0;
+    wx.style.top = y0 + 'px';   // Handy hochkant mit Boss: die Boss-Leiste geht über die volle Breite, die Hinweise stehen darunter
+    if (wx.classList.contains('on')) y = y0 + H(wx) + 6;
     if (ch.classList.contains('on')) { ch.style.top = y + 'px'; y += H(ch) + 6; }
     if (rb.classList.contains('on')) rb.style.top = y + 'px';
   },
