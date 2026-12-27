@@ -13505,6 +13505,9 @@ class Game {
     // Handy hochkant: das Hinweisfenster oben rechts verdeckte den Banner-Titel – dann rückt das Banner darunter (weich)
     const lt = SW < 600 && document.getElementById('lexToast');
     if (lt && lt.classList.contains('on') && !lt.classList.contains('yield') && lt.offsetHeight) cy = Math.max(cy, lt.offsetTop + lt.offsetHeight + 64);
+    // Tutorial: das Volt-Fenster oben verdeckte am Handy quer die Wellen-Ansage – dann steht das Banner darunter
+    const co = document.body.classList.contains('tut-on') && document.getElementById('coach');
+    if (co && co.offsetHeight) cy = Math.max(cy, Math.min(Math.round(SH * 0.62), co.offsetTop + co.offsetHeight + Math.round(64 * clamp(SH / 720, 0.62, 1))));
     this._banCY = this._banCY == null || Math.abs(this._banCY - cy) > 400 ? cy : this._banCY + (cy - this._banCY) * 0.15; cy = Math.round(this._banCY);
     c.globalAlpha = a;
     // niedrige Bildschirme (Handy quer): ganzes Banner kleiner, damit es nicht das halbe Spielfeld verdeckt
