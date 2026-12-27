@@ -10547,7 +10547,7 @@ class Hero {
     game.floatText(this.x, this.y - 26, 'STUFE ' + this.level + '!', '#7ff6ff', 16);
     game.sfx('levelup');
     { const A2 = CONFIG.hero.ability2; if (this.level >= A2.level && !this.ab2Msg && !game.demo) { this.ab2Msg = true; game.floatText(this.x, this.y - 46, A2.icon + ' Neu: ' + A2.name + '!', '#ffd08a', 15);
-      if (!game.selftest) Lexicon.hint('heroab2', A2.icon, A2.name, 'Volt kann jetzt eine Raketensalve auf die zähesten Bestien in seiner Nähe abfeuern, auch auf Flieger. Volt antippen, dann „' + A2.name + '“ (Taste ' + Keys.label('heroAb2') + ').'); } }
+      if (!game.selftest) Lexicon.hint('heroab2', A2.icon, A2.name, 'Volt kann jetzt eine Raketensalve auf die zähesten Bestien in seiner Nähe abfeuern, auch auf Flieger. Volt antippen, dann „' + A2.name + '“' + ((UI._noKeys ?? (UI._noKeys = matchMedia('(hover: none)').matches)) ? '' : ' (Taste ' + Keys.label('heroAb2') + ')') + '.'); } }
     { const C = CONFIG.hero.cap; if (this.level >= C.level && !this.capMsg && !game.demo) { this.capMsg = true; game.floatText(this.x, this.y - 62, C.icon + ' Neu: ' + C.name + '!', '#9ff8ff', 15);
       if (!game.selftest) Lexicon.hint('herocap', C.icon, C.name, 'Höchststufe erreicht: Jeder ' + C.every + '. Schuss von Volt wird zum Strahl, der alles in der Linie durchschlägt, Flieger und Panzer eingeschlossen, mit ' + C.mul + '-fachem Schaden.'); } }
     { const AU = CONFIG.hero.aura; if (this.level >= AU.level && !this.auMsg && !game.demo) { this.auMsg = true; game.floatText(this.x, this.y - 46, AU.icon + ' Neu: ' + AU.name + '!', '#9ff8ff', 15);
@@ -24375,7 +24375,7 @@ const UI = {
         <div class="note">• Tippe auf die Karte, um ${HC.name} dorthin zu schicken.</div>
         <div class="note">• Erfahrung: eigene Abschüsse und alles, was in seiner Nähe abgeschossen wird.</div>
         <p class="muted thint">Karte antippen: ${HC.name} läuft dorthin</p>
-        <div class="actions" style="grid-template-columns:1fr 1fr"><button data-action="heroAb" id="heroAbBtn" class="primary">${A.icon} ${A.name} (Q)</button><button data-action="heroAb2" id="heroAb2Btn" class="primary">${HC.ability2.icon} ${HC.ability2.name}</button></div>`;
+        <div class="actions" style="grid-template-columns:1fr 1fr"><button data-action="heroAb" id="heroAbBtn" class="primary">${A.icon} ${A.name}${(UI._noKeys ?? (UI._noKeys = matchMedia('(hover: none)').matches)) ? '' : ' (' + Keys.label('heroAb') + ')'}</button><button data-action="heroAb2" id="heroAb2Btn" class="primary">${HC.ability2.icon} ${HC.ability2.name}</button></div>`;
       this.refreshInfo();
       return;
     }
@@ -24399,7 +24399,7 @@ const UI = {
         <table>${rows.map(([a, b]) => `<tr><td>${a}</td><td class="v">${b}</td></tr>`).join('')}</table>
         <p class="muted hint" style="margin-top:6px">${tip}</p>
         <p class="muted thint">${N.trap ? 'Wegfeld antippen, nochmal tippen zum Legen' : 'Ziel antippen, nochmal tippen zum Auslösen'}</p>
-        <div class="actions" style="grid-template-columns:1fr"><button data-action="cancel">Abbrechen (Esc)</button></div>`;
+        <div class="actions" style="grid-template-columns:1fr"><button data-action="cancel">Abbrechen${(UI._noKeys ?? (UI._noKeys = matchMedia('(hover: none)').matches)) ? '' : ' (Esc)'}</button></div>`;
       return;
     }
     if (t) {
@@ -24447,7 +24447,7 @@ const UI = {
         <p class="desc">${c.description}</p><table>${rows}</table>${notes}${towerNotes(game.placingType).slice(0, 2).map(n => `<div class="note pn" style="display:none">• ${n}</div>`).join('')}
         <p class="muted hint" style="margin-top:6px">Auf ein Feld neben dem Weg klicken. Touch: Feld antippen, dann nochmal tippen zum Bauen.</p>
         <p class="muted thint">${c.short || c.role}</p>
-        <div class="actions" style="grid-template-columns:1fr"><button data-action="cancel">Abbrechen (Esc)</button></div>`;
+        <div class="actions" style="grid-template-columns:1fr"><button data-action="cancel">Abbrechen${(UI._noKeys ?? (UI._noKeys = matchMedia('(hover: none)').matches)) ? '' : ' (Esc)'}</button></div>`;
       return;
     }
     const wo = game.waveOpts || {};
@@ -24477,9 +24477,9 @@ const UI = {
       if (this._heroLv !== h.level) { this.renderInfo(); return; }
       const xb = $('hXp'); if (xb) xb.style.width = Math.round(h.xpFrac * 100) + '%';
       const xt = $('hXpT'); if (xt) setText(xt, h.level >= X.length ? 'Höchste Stufe erreicht' : 'Erfahrung ' + fmt(h.xp - X[h.level - 1]) + ' / ' + fmt(X[h.level] - X[h.level - 1]));
-      if (b) { b.disabled = h.abCd > 0; setText(b, h.abCd > 0 ? '⏳ ' + A.name + ' ' + Math.ceil(h.abCd) + ' s' : A.icon + ' ' + A.name + ' (' + Keys.label('heroAb') + ')'); }
+      if (b) { b.disabled = h.abCd > 0; setText(b, h.abCd > 0 ? '⏳ ' + A.name + ' ' + Math.ceil(h.abCd) + ' s' : A.icon + ' ' + A.name + ((UI._noKeys ?? (UI._noKeys = matchMedia('(hover: none)').matches)) ? '' : ' (' + Keys.label('heroAb') + ')')); }
       const b2 = $('heroAb2Btn'), A2 = CONFIG.hero.ability2;
-      if (b2) { const lk = h.level < A2.level; b2.disabled = lk || h.abCd2 > 0; setText(b2, lk ? '🔒 ' + A2.name + ' ab Stufe ' + A2.level : h.abCd2 > 0 ? '⏳ ' + A2.name + ' ' + Math.ceil(h.abCd2) + ' s' : A2.icon + ' ' + A2.name + ' (' + Keys.label('heroAb2') + ')'); }
+      if (b2) { const lk = h.level < A2.level; b2.disabled = lk || h.abCd2 > 0; setText(b2, lk ? '🔒 ' + A2.name + ' ab Stufe ' + A2.level : h.abCd2 > 0 ? '⏳ ' + A2.name + ' ' + Math.ceil(h.abCd2) + ' s' : A2.icon + ' ' + A2.name + ((UI._noKeys ?? (UI._noKeys = matchMedia('(hover: none)').matches)) ? '' : ' (' + Keys.label('heroAb2') + ')')); }
       const d = $('tDmg'), k = $('tKills'); if (d) setText(d, fmt(h.damageDealt)); if (k) setText(k, String(h.kills));
       return;
     }
