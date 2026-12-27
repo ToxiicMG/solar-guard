@@ -647,7 +647,7 @@
   .switch input:checked + span{background:#781610}
   .switch input:checked + span::before{transform:translateX(20px)}
   #toast{position:fixed;top:74px;left:50%;transform:translate(-50%,-16px);z-index:60;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;
-    display:flex;gap:12px;align-items:center;padding:12px 20px;border-radius:16px;max-width:92vw;
+    display:flex;gap:12px;align-items:center;padding:12px 20px;border-radius:16px;width:max-content;max-width:min(92vw,520px);   /* left:50% ließ nur die halbe Bildschirmbreite: am Handy brach der Titel dreizeilig */
     background:linear-gradient(180deg,rgba(44,54,30,.97),rgba(20,26,14,.97));border:1px solid rgba(226,172,78,.6);box-shadow:0 14px 40px rgba(0,0,0,.5),0 0 34px rgba(226,172,78,.22)}
   #toast.show{opacity:1;transform:translate(-50%,0)}
   #lexCard{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(8,7,5,.5);padding:10px}
