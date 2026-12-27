@@ -516,6 +516,7 @@
   .daily .dr.done{color:#7ec1a0;font-size:15px}
   .daily .dr small{display:block;font-size:11px;color:#dacfba;font-weight:700;text-align:right;margin-top:2px}
   #dailyCard{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  #dailyCard.hidden{display:none}
   #dailyCard .daily{margin-bottom:0;min-width:0}
   #dailyCard .daily img{width:118px}
   #dailyCard .daily > span:nth-child(2){min-width:0}
@@ -23826,6 +23827,8 @@ const UI = {
       <span class="dr${we && we.won ? ' done' : ''}">${we && we.won ? '✓ Geschafft' : '+' + CONFIG.weekly.reward + ' ★'}<small>⏳ <span id="wkLeft">${Meta.weekLeft()}</span></small>${we && we.best ? '<small>Rekord ' + fmt(we.best) + '</small>' : ''}</span></button>`);
     $('dailyBtn').onclick = () => { sel.sub = 'daily'; SFX.init(); this.showTab('camp'); };
     $('weeklyBtn').onclick = () => { sel.sub = 'weekly'; SFX.init(); this.showTab('camp'); };
+    // Neue Spieler: erst Level 1 schaffen, dann kommen Tagesmission und Wochenevent dazu (der Einstieg bleibt aufgeräumt)
+    $('dailyCard').classList.toggle('hidden', !Meta.campWon(0) && sel.sub !== 'daily' && sel.sub !== 'weekly');
     clearInterval(this._wkT); this._wkT = setInterval(() => { const el = $('wkLeft'); if (!el || !el.isConnected) return clearInterval(this._wkT); el.textContent = Meta.weekLeft(); }, 30000);
     const ll = $('levelList'); $('tab-camp').appendChild($('levelInfo')); ll.innerHTML = '';
     const CHAP = { 0: 'Kapitel 1 · Die Sonnenwacht', 12: 'Kapitel 2 · Wetterfront', 22: 'Kapitel 3 · Schrottwüste', 32: 'Kapitel 4 · Der Kern' };
