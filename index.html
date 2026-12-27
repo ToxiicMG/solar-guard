@@ -1074,6 +1074,9 @@
   #coach .cft{text-align:right;margin-top:6px} #coach .cft button{padding:5px 14px;font-size:13px}
   body.tut-on #lexToast{top:96px}
   body.bossbar #lexToast{top:70px}
+  /* Tablet hochkant mit Boss: die Boss-Leiste steht rechts oben – Wetter-, Herausforderungs- und Reliquien-Hinweis links dürfen nicht darunter reichen */
+  body.bossbar:not(.bossbar-w) #wxChip,body.bossbar:not(.bossbar-w) #chChip{max-width:min(360px,62%,max(238px,calc(100% - 472px)))}
+  body.bossbar:not(.bossbar-w) #relicBar{max-width:min(46%,max(238px,calc(100% - 472px)))}
   .tut-hl{outline:2px solid #e2ac4e !important;outline-offset:2px;animation:tutHl 1.1s ease-in-out infinite}
   @keyframes tutHl{0%,100%{box-shadow:0 0 0 0 rgba(226,172,78,.55),0 0 14px rgba(226,172,78,.35)}50%{box-shadow:0 0 0 8px rgba(226,172,78,0),0 0 28px rgba(226,172,78,.75)}}
   #tutArrow{position:fixed;left:0;top:0;width:0;height:0;z-index:72;pointer-events:none;display:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7)) drop-shadow(0 0 9px rgba(255,196,60,.6))}
@@ -13467,8 +13470,8 @@ class Game {
     const pop = G.st ? clamp(1 - age * 2.5, 0, 1) : clamp(1 - (this.time - G.t) * 2, 0, 1);
     const boss = this.enemies.some(e => (e.boss || e.chief) && e.alive), lt = SW < 980 && document.getElementById('lexToast');
     let y = boss ? 86 : 12; if (lt && lt.offsetHeight && lt.offsetLeft < SW / 2 + 200) y = Math.max(y, lt.offsetTop + lt.offsetHeight + 6);
-    // Handy hochkant: das Schild ist fast so breit wie das Bild – nicht über Wetter-, Herausforderungs- und Reliquien-Hinweis oben links legen
-    if (SW < 600) for (const id of ['wxChip', 'chChip', 'relicBar']) { const e = document.getElementById(id); if (e && e.classList.contains('on') && e.offsetHeight) y = Math.max(y, e.offsetTop + e.offsetHeight + 6); }   // schmal: nicht unter dem Hinweis verschwinden
+    // nicht über Wetter-, Herausforderungs- und Reliquien-Hinweis oben links legen (am Handy ist das Schild fast bildbreit, sonst rund 480 px um die Mitte)
+    { const gx = SW < 600 ? 0 : SW / 2 - 240; for (const id of ['wxChip', 'chChip', 'relicBar']) { const e = document.getElementById(id); if (e && e.classList.contains('on') && e.offsetHeight && e.offsetLeft + e.offsetWidth > gx) y = Math.max(y, e.offsetTop + e.offsetHeight + 6); } }
     y = this._goalY = this._goalY == null || Math.abs(this._goalY - y) > 300 ? y : this._goalY + (y - this._goalY) * 0.15;   // weich nachrücken
     const bk = y > 50 && this.banner && this.banner.life > 0.25 ? 0 : 1; this._goalBA = this._goalBA == null ? bk : this._goalBA + (bk - this._goalBA) * 0.2;   // tiefer gerückt: solange das Wellen-Banner steht ausblenden (es nennt das Ziel schon)
     const a = (G.st ? clamp((4 - age) / 0.6, 0, 1) : 1) * this._goalBA;
