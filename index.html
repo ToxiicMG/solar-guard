@@ -557,6 +557,7 @@
   @keyframes lcGlow{0%,100%{box-shadow:0 0 5px rgba(255,190,70,.25)}50%{box-shadow:0 0 18px rgba(255,190,70,.75);transform:translateY(-2px)}}
   @keyframes lcGot{0%{transform:scale(1)}40%{transform:scale(1.35);box-shadow:0 0 26px rgba(255,210,90,.9)}100%{transform:scale(1)}}
   @media (max-width:700px){.login-card{gap:7px;padding:6px}.login-card .lc-head{min-width:0}.login-card .lc-head small{display:none}.lc-days{gap:3px}.lc-days span{font-size:9px}.lc-days span b{font-size:11px}#loginBtn{padding:6px 8px;font-size:12px}}
+  @media (max-width:480px){.login-card,.quest-card{flex-wrap:wrap;row-gap:5px}.login-card .lc-head,.quest-card .qc-head{flex-basis:100%;max-width:none}}   /* iPhone: Ueberschrift als eigene Zeile, sonst brach „Tag 1“ um und die Auftraege wurden abgeschnitten */
   .lvl-card .chief{position:absolute;top:8px;right:8px;z-index:2;font-size:15px;background:rgba(40,8,8,.85);border:1px solid rgba(255,90,60,.7);border-radius:8px;padding:0 6px;color:#ffb0a0;box-shadow:0 0 10px rgba(255,60,40,.4)}
   .chs{font-size:.9em;letter-spacing:0;margin-left:3px;filter:grayscale(1);opacity:.3}
   .chs.on{filter:none;opacity:1;text-shadow:0 0 8px rgba(255,120,40,.8)}
@@ -896,6 +897,7 @@
       #tabs{display:grid;grid-template-columns:repeat(6,1fr)}
       #tabs button{grid-column:span 2;padding:8px 3px;font-size:12px;white-space:nowrap;text-align:center;min-width:0;overflow:hidden;text-overflow:ellipsis}
       #tabs button:nth-child(n+4){grid-column:span 3}
+      #tabs button{position:relative} #tabs button .badge{position:absolute;top:3px;right:3px;margin:0;padding:0;width:7px;height:7px;border-radius:50%;font-size:0;box-shadow:0 0 6px rgba(255,80,60,.8)}   /* hochkant nur ein Leuchtpunkt in der Ecke: die Zahl schnitt den Reiternamen ab („Forschung…“) */
     }
     @media (max-width:374px) and (orientation:portrait){ #tabs button{font-size:11px;letter-spacing:.03em;padding:8px 2px} }
     .levels{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
