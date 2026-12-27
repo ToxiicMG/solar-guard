@@ -765,6 +765,9 @@
   .end-next small{display:block;font-family:var(--cond);letter-spacing:.14em;color:var(--amber);font-size:12px}
   .end-next b{display:block;font-family:var(--serif);font-size:22px;text-transform:uppercase;letter-spacing:.06em}
   .end-next span{font-family:var(--cond);font-size:15px;color:#9fe0b0}
+  .end-next > div{min-width:0}
+  .end-next b{-webkit-hyphens:auto;hyphens:auto;overflow-wrap:break-word}   /* lange Kartennamen (Kupferschlucht) am schmalen Handy trennen statt rechts abschneiden */
+  @media (max-width:420px){ .end-next{gap:10px} .end-next img{width:100px;height:60px} .end-next b{font-size:19px;letter-spacing:.03em} }
   .end-tip{margin:12px 0 2px;padding:10px 14px;background:rgba(200,50,40,.1);border:1px solid rgba(255,90,60,.35);clip-path:var(--cut-s);display:flex;flex-direction:column;gap:4px;font-family:var(--cond)}
   .end-tip b{color:#ff9b80;font-size:15px;letter-spacing:.04em}
   .end-tip span{color:#d7dde3;font-size:15px}
@@ -1258,6 +1261,15 @@ button.big{letter-spacing:.12em}
   body.ts115 #dailyCard .daily img,body.ts130 #dailyCard .daily img{position:absolute;right:0;top:0;width:64%;height:100%;aspect-ratio:auto;opacity:.34;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 72%);mask-image:linear-gradient(90deg,transparent,#000 72%)}
   body.ts115 #dailyCard .daily > span,body.ts130 #dailyCard .daily > span{position:relative;z-index:1}
   body.ts115 #dailyCard .daily .tag,body.ts130 #dailyCard .daily .tag{background:rgba(0,0,0,.55)}
+}
+/* Große Schrift am schmalen Handy: Endbildschirm-Knöpfe paarweise statt vier volle Zeilen, damit oben mehr vom Ergebnis zu sehen ist */
+@media (max-width:520px) and (orientation:portrait){
+  body.ts115 #endScreen .panel > .start-row,body.ts130 #endScreen .panel > .start-row{gap:6px}
+  body.ts115 #endScreen .panel > .start-row .big,body.ts130 #endScreen .panel > .start-row .big{flex:1 1 calc(50% - 4px);min-width:0;font-size:13px;letter-spacing:.03em;padding:10px 4px;overflow:hidden;text-overflow:ellipsis}
+  body.ts115 #endScreen #nextLvlBtn,body.ts130 #endScreen #nextLvlBtn,body.ts115 #endScreen #contBtn,body.ts130 #endScreen #contBtn{flex-basis:100%;font-size:15px}
+  body.ts115 #endScreen #otBtn,body.ts130 #endScreen #otBtn{flex-basis:100%}
+  body.ts115 .end-next img,body.ts130 .end-next img{width:76px;height:46px}
+  body.ts115 .end-next b,body.ts130 .end-next b{font-size:16px;letter-spacing:.02em}
 }
 .rl-card .ic{display:grid;place-items:center;width:86px;height:86px;border-radius:50%;background:radial-gradient(circle at 50% 38%,rgba(255,205,120,.24),rgba(24,16,8,.7) 72%);box-shadow:inset 0 0 0 2px rgba(255,195,80,.38),inset 0 0 0 5px rgba(0,0,0,.35),inset 0 0 20px rgba(0,0,0,.65),0 6px 16px rgba(0,0,0,.45)}
 .rl-card .ic .gi{width:54px;height:54px;vertical-align:0}
