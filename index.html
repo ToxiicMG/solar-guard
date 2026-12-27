@@ -307,7 +307,7 @@
   .relic-panel{max-width:880px;text-align:center}
   .relic-panel h1{font-size:34px!important;margin:4px 0 18px}
   .rl-kicker{color:var(--gold);font-weight:900;font-size:12px;letter-spacing:.16em;text-transform:uppercase}
-  .rl-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .rl-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
   .rl-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 14px 16px;border-radius:18px;cursor:pointer;color:#f2e6d0;font:inherit;
     background:linear-gradient(180deg,rgba(74,58,38,.95),rgba(30,24,17,.97));border:1px solid rgba(226,172,78,.35);box-shadow:0 14px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08);
     transition:transform .16s,box-shadow .16s,border-color .16s;animation:rlIn .45s cubic-bezier(.2,1.3,.4,1) both}
@@ -340,7 +340,9 @@
   #relicBar span{display:flex;align-items:center;gap:3px;padding:3px 7px;border-radius:10px;background:rgba(21,17,13,.62);border:1px solid rgba(226,172,78,.22);font-size:14px;color:#f0e2c4;cursor:default}
   #relicBar span.curse{background:rgba(60,12,14,.72);border-color:rgba(255,80,70,.45)}
   #relicBar span i{font-style:normal;font-size:11px;font-weight:900;color:var(--gold)}
-  @media (max-width:700px),(max-height:500px){.rl-cards{grid-template-columns:repeat(3,1fr);gap:8px}.rl-card{padding:14px 8px 10px}.rl-card .ic{font-size:34px}.rl-card b{font-size:15px}.rl-card .d{font-size:12px}.relic-panel h1{font-size:24px!important;margin-bottom:10px}}
+  @media (max-width:700px),(max-height:500px){.rl-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rl-card b{overflow-wrap:anywhere;hyphens:auto}.rl-card{padding:14px 8px 10px}.rl-card .ic{font-size:34px}.rl-card b{font-size:15px}.rl-card .d{font-size:12px}.relic-panel h1{font-size:24px!important;margin-bottom:10px}}
+  /* große Schrift am schmalen Handy: drei Reliquien nebeneinander passten bei 130 % nicht (dritte Karte und Titel abgeschnitten) – hier nur leicht vergrößern */
+  @media (max-width:520px){ body.ts115 #relicScreen .panel,body.ts130 #relicScreen .panel{zoom:1.05} }
   .panel{border-radius:22px;padding:26px 28px;max-width:960px;width:100%;margin:auto;position:relative;
     background:linear-gradient(180deg,rgba(52,43,32,.94),rgba(24,20,15,.96));border:1px solid rgba(226,172,78,.25);
     box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08),0 0 60px rgba(255,190,40,.08);animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
