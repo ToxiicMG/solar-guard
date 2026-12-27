@@ -117,7 +117,7 @@
   .nuke-item.aim{border-color:#ffd24a;box-shadow:0 0 0 1px #ffd24a,0 0 22px rgba(255,170,40,.45)}
   .nuke-item.ready canvas{animation:nukePulse 1.6s ease-in-out infinite}
   @keyframes nukePulse{50%{filter:brightness(1.35) drop-shadow(0 0 6px rgba(255,180,40,.8))}}
-  #wavePrev{position:absolute;left:12px;bottom:52px;z-index:4;display:none;align-items:center;gap:5px;flex-wrap:wrap;max-width:62%;padding:5px 8px;border-radius:12px;
+  #wavePrev{position:absolute;left:12px;bottom:52px;z-index:4;display:none;align-items:center;gap:5px;flex-wrap:wrap;max-width:max(62%, min(calc(100% - 240px), 900px));padding:5px 8px;border-radius:12px;
     background:rgba(18,15,11,.72);border:1px solid rgba(255,255,255,.1);pointer-events:none;font-size:11px;color:#dacfba;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
   #wavePrev.on{display:flex}
   /* antippen startet die nächste Welle (wie der Knopf oben) */
