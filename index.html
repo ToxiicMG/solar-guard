@@ -24252,7 +24252,8 @@ const UI = {
     tt.innerHTML = `<div class="tt-title" style="color:${c.color}">${c.name}</div><div class="tt-cost">💰 ${c.levels[0].cost}</div><div>${c.description}</div><table>${rows}</table>${notes}${(I => c.kind === 'wall' ? '' : `<div style="color:${I.v ? CONFIG.mastery.colors[I.v - 1] : '#9aa7b4'};font-size:11.5px;margin-top:4px;font-weight:800">🏅 ${I.v ? 'Meisterschaft ' + CONFIG.mastery.names[I.v - 1] + ' · ' + this.mstBonus(type, I.v) : 'Meisterschaft: noch kein Rang'}${I.next ? ' · ' + fmt(I.n) + ' / ' + fmt(I.next) : ''}</div>`)(Meta.mstInfo(type))}<div style="color:#8ea2b8;font-size:11px;margin-top:4px">3 Upgrade-Stufen · Taste ${c.key}</div>`;
     tt.style.display = 'block';
     const r = el.getBoundingClientRect(), tw = tt.offsetWidth, th = tt.offsetHeight;
-    let x = r.left - tw - 12; if (x < 8) x = Math.min(window.innerWidth - tw - 8, r.right + 12);
+    const sb = el.closest('#sidebar'), sl = sb ? sb.getBoundingClientRect().left : 0;   // neben die ganze Seitenleiste statt über die linke Spalte des Arsenals
+    let x = (sl > tw + 20 ? sl : r.left) - tw - 12; if (x < 8) x = Math.min(window.innerWidth - tw - 8, r.right + 12);
     const y = clamp(r.top, 8, window.innerHeight - th - 8);
     tt.style.left = x + 'px'; tt.style.top = y + 'px';
   },
