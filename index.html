@@ -11956,7 +11956,9 @@ class Game {
     if (!this.selftest) Lexicon.hint('curse', '♾', 'Flüche der Tiefe', 'Im Endlos-Modus (alle 10 Wellen) und in den Überstunden (alle 8 Wellen) kommt ein Fluch dazu: die Bestien werden dauerhaft stärker, dafür zählen deine Punkte mehr. Die Flüche stehen oben links neben den Reliquien.');
     if (typeof UI !== 'undefined') UI.relicBar();
   }
-  floatText(x, y, text, color = '#ffd84a', size = 14) { this.texts.push({ x, y, text, color, size, life: 1.1, max: 1.1 }); }
+  floatText(x, y, text, color = '#ffd84a', size = 14) { const t = { x, y, text, color, size, life: 1.1, max: 1.1 }; this.texts.push(t); return t; }
+  /** Schwebetext, der mit einer Bestie mitwandert (Elite-Name, Goldträger), statt am Spawnpunkt zurückzubleiben */
+  followText(e, text, color, size, life = 1.1) { const t = this.floatText(e.x + 6, e.y - 26, text, color, size); t.ent = e; t.ex = e.x; t.ey = e.y; t.life = t.max = life; return t; }
 
   /** Verstärker: jeder Turm bekommt den stärksten Bonus eines Verstärkers in Reichweite */
   applyBuffs() {
@@ -12533,10 +12535,10 @@ class Game {
       this.banner = { text: '🗡️ ' + e.cName.split(',')[0].toUpperCase() + ' FORDERT VOLT', sub: 'Türme kratzen ihn kaum. Schick Volt an seinen Weg!', life: 3, max: 3, boss: true }; this.sfx('boss'); this.shakeIt(4);
       this.particles.ring(e.x, e.y, T * 1.3, '#ff3a2a', 0.6);
       if (!this.selftest) Lexicon.hint('duel', '🗡️', 'Zweikampf', 'Der rot leuchtende Champion nimmt von Türmen und Spezialwaffen kaum Schaden, von Volt dagegen vollen. Tippe Volt an und dann auf eine Stelle an seinem Weg. Fällt er durch Volt, gibt es reiche Beute. Im Ziel kostet er 3 Leben.'); } }
-    if (q && q.gold && !q.chief) { e.makeGold(); this.floatText(e.x + 6, e.y - 26, '💰 Goldträger!', '#ffd84a', 15); this.sfx('bonus'); if (!this.selftest) Lexicon.hint('gold', '💰', 'Goldträger', 'Golden leuchtende Bestie: zäher und schneller. Erlege sie für Extra-Beute!'); }
+    if (q && q.gold && !q.chief) { e.makeGold(); this.followText(e, '💰 Goldträger!', '#ffd84a', 15, 1.5); this.sfx('bonus'); if (!this.selftest) Lexicon.hint('gold', '💰', 'Goldträger', 'Golden leuchtende Bestie: zäher und schneller. Erlege sie für Extra-Beute!'); }
     if (q && q.elite && !q.chief && !e.boss) {
       e.makeElite(q.elite); const D = CONFIG.elite.kinds[q.elite]; if (!this.demo && !this.selftest) Lexicon.mark('elite:' + q.elite);
-      this.floatText(e.x + 6, e.y - 26, D.icon + ' ' + (e.eName || 'Elite: ' + D.name), '#' + D.color.map(v => Math.round(160 + v * 95).toString(16).padStart(2, '0')).join(''), 15);
+      this.followText(e, D.icon + ' ' + (e.eName || 'Elite: ' + D.name), '#' + D.color.map(v => Math.round(160 + v * 95).toString(16).padStart(2, '0')).join(''), 15, 1.6);
       if (!this.selftest) Lexicon.hint('elite', '⭐', 'Elite-Bestien', 'Bestien mit farbiger Aura haben eine Eigenschaft: gepanzert, rasend, zählebig (heilt sich), brütend oder schirmend. Sie sind zäher, bringen aber dreifaches Kopfgeld.');
       if (q.elite === 'ward' && !this.selftest) Lexicon.hint('elite_ward', '🔰', 'Schirmende Elite', 'Diese Elite spannt einen rosa Schutzschirm auf: Bestien in ihrer Nähe nehmen 30\u00a0% weniger Schaden. Sie selbst ist nicht geschützt, also zuerst sie erledigen (Zielwahl „Stärkste“ oder Volt).');
     }
@@ -13050,7 +13052,7 @@ class Game {
     this.updateDrops(dt); this.updateBeacon(dt); this.updateFlares(dt);
     this.updateMeteors(dt); this.updateAcid(dt); this.updateVents(dt); this.updateSupport(dt); this.updateRockfall(dt); this.updateArches(dt); this.updateQuake(dt); this.updatePods(dt); this.updateIon(dt); this.updateTwister(dt); this.updateRevives(dt); this.goalTick();
     { let WS = null; for (const e of this.enemies) if (e.elite === 'ward' && e.alive && !(e.dug > 0)) (WS || (WS = [])).push(e); this.wards = WS; }   // schirmende Elite-Bestien
-    for (const tx of this.texts) { tx.life -= dt; tx.y -= 24 * dt; }
+    for (const tx of this.texts) { tx.life -= dt; tx.y -= 24 * dt; if (tx.ent) { if (tx.ent.alive) { tx.x += tx.ent.x - tx.ex; tx.y += tx.ent.y - tx.ey; } tx.ex = tx.ent.x; tx.ey = tx.ent.y; } }
     this.texts = this.texts.filter(t => t.life > 0);
     if (this.banner) { this.banner.life -= dt; if (this.banner.life <= 0) this.banner = null; }
     if (this.flash > 0) this.flash -= dt;
@@ -13153,7 +13155,7 @@ class Game {
       if (F.t < 2 && Math.random() < 0.5) p.smoke(g.x + (Math.random() - 0.5) * T, g.y + (Math.random() - 0.5) * T, 14, 0.75, T * 0.6);
     }
     p.update(dt);
-    for (const tx of this.texts) { tx.life -= dt; tx.y -= 24 * dt; }
+    for (const tx of this.texts) { tx.life -= dt; tx.y -= 24 * dt; if (tx.ent) { if (tx.ent.alive) { tx.x += tx.ent.x - tx.ex; tx.y += tx.ent.y - tx.ey; } tx.ex = tx.ent.x; tx.ey = tx.ent.y; } }
     this.texts = this.texts.filter(t => t.life > 0);
     for (const co of this.coins) co.t += dt * 1.4;
     if (this.coins.length && this.coins.some(co => co.t >= 1)) this.coins = this.coins.filter(co => co.t < 1);
