@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 100, items: [
+  news: { v: 101, items: [
+    { v: 101, icon: '⚖', kind: 'Neu', name: 'Kriegsregel „Waffenkontingent“', text: 'Neue Kriegsregel im freien Spiel: Von jeder Turmart darfst du höchstens drei bauen. Wer durchkommen will, muss gemischt bauen. +20 % Punkte.' },
     { v: 100, icon: '👻', kind: 'Neu', name: 'Elite „Phasenhaut“', text: 'Neue Elite ab Welle 7: Alle paar Sekunden gleitet sie kurz aus der Wirklichkeit und flackert fahl violett. Dann gehen Turmtreffer durch sie hindurch. Volt und Spezialwaffen treffen sie immer.' },
     { v: 99, icon: '✈', kind: 'Neu', name: 'Lagemeldung „Funkspruch der Luftflotte“', text: 'Neue Lagemeldung: Ein Bombergeschwader bietet an, die nächste Welle mit einem Luftschlag zu begrüßen. Oder du lässt dir die Ladung abkaufen.' },
     { v: 98, icon: '🌀', kind: 'Neu', name: 'Wellen-Ereignis „Irrsinn“', text: 'Neues Wellen-Ereignis: Ein Nervengift lässt immer wieder eine Bestie durchdrehen. Sie bleibt stehen und zerfleischt die nächste Bestie neben sich. Dichte Rudel reißen sich selbst auseinander. Dafür gibt es 20 % weniger Kopfgeld.' },
@@ -8189,7 +8190,7 @@ const CONFIG = {
   challenge: {
     // score: Punkte-Aufschlag, wenn die Regel im freien Spiel freiwillig gewählt wird (Kriegsregeln)
     reward: 1, order: ['onelife', 'nosell', 'tower3', 'noup', 'night', 'elite', 'calm', 'swift', 'rush'],
-    free: ['draft', 'garrison', 'orders', 'bossrush', 'front', 'giants'],   // nur als Kriegsregel im freien Spiel, nicht in der Kampagnen-Reihe
+    free: ['draft', 'garrison', 'orders', 'bossrush', 'front', 'giants', 'quota'],   // nur als Kriegsregel im freien Spiel, nicht in der Kampagnen-Reihe
     rules: {
       onelife: { icon: '❤️', name: 'Ein Leben',       desc: 'Nur 1 Leben: eine einzige Bestie im Ziel beendet das Spiel', score: 0.6 },
       nosell:  { icon: '🔒', name: 'Ohne Rückzieher', desc: 'Kein Verkaufen und keine Spezialwaffen', score: 0.15 },
@@ -8201,6 +8202,7 @@ const CONFIG = {
       calm:    { icon: '⏳', name: 'Stellungskrieg',  desc: 'Bauen, Ausbauen, Versetzen und Verkaufen geht nur in den Pausen zwischen den Wellen, die dafür länger sind. Spezialwaffen und Fallen gehen jederzeit', brk: 1.6, score: 0.15 },
       draft:   { icon: '📦', name: 'Nachschub',       desc: 'Du beginnst mit nur zwei zufälligen Turmarten. Nach Welle 2 und dann alle drei Wellen schickt das Kommando Nachschub: eine von zwei neuen Waffen', start: 2, first: 2, every: 3, score: 0.2 },
       garrison: { icon: '🏛', name: 'Kleine Garnison', desc: 'Höchstens 8 Türme (Bollwerke zählen nicht), dafür machen alle 30\u00a0% mehr Schaden', max: 8, dmg: 1.3, score: 0.2 },
+      quota:   { icon: '⚖', name: 'Waffenkontingent', desc: 'Von jeder Turmart höchstens 3 Stück (Bollwerke zählen nicht): Wer durchkommen will, muss gemischt bauen', max: 3, score: 0.2 },
       orders:  { icon: '📜', name: 'Wechselnde Befehle', desc: 'Für jede Welle bekommt ein Turmtyp den Befehl „Feuer frei“ (+50\u00a0% Schaden), ein anderer muss Munition sparen (−30\u00a0%). Der Befehl kommt schon in der Pause davor, eine bunte Verteidigung lohnt sich', up: 1.5, dn: 0.7, score: 0.15 },
       front:   { icon: '⛈️', name: 'Unruhige Front', desc: 'Ab Welle 6 bringt jede zweite Welle ein Wellen-Ereignis, sonst nur jede fünfte. Mehr Überraschungen, mehr Kopfgeld', from: 6, score: 0.15 },
       giants:  { icon: '⬆', name: 'Riesenland',     desc: 'Jede Welle ist Riesenwuchs: halb so viele Bodenbestien, aber riesig, mit gut doppeltem Leben und doppeltem Kopfgeld. Flächenschaden lohnt weniger, schwere Treffer mehr', score: 0.15 },
@@ -13940,6 +13942,7 @@ class Game {
     if (this.money < cost) { this.floatText((c + 0.5) * T, (r + 0.5) * T, 'Zu wenig Geld', '#ff8080', 13); this.sfx('error'); return false; }
     const newType = this.rule('tower3') && type !== 'wall' && !this.chalTypes.includes(type);
     if (type !== 'wall' && this.rule('garrison') && this.garrisonN() >= CONFIG.challenge.rules.garrison.max) { this.floatText((c + 0.5) * T, (r + 0.5) * T, 'Garnison voll: höchstens ' + CONFIG.challenge.rules.garrison.max + ' Türme', '#ff9a6a', 12); this.sfx('error'); return false; }
+    if (type !== 'wall' && this.rule('quota') && this.towers.filter(t => t.type === type).length >= CONFIG.challenge.rules.quota.max) { this.floatText((c + 0.5) * T, (r + 0.5) * T, 'Kontingent erschöpft: höchstens ' + CONFIG.challenge.rules.quota.max + ' × ' + this.tcfg[type].name, '#ff9a6a', 12); this.sfx('error'); return false; }   // Kriegsregel Waffenkontingent
     if (newType && this.chalTypes.length >= 3) { this.floatText((c + 0.5) * T, (r + 0.5) * T, 'Herausforderung: nur 3 Turmtypen', '#ff9a6a', 12); this.sfx('error'); return false; }
     this.money -= cost; this.goalHit('nobuild');
     if (this.nodes.length && !this.demo && !this.selftest) Lexicon.hint('node', '◆', 'Kraftknoten', 'Die leuchtenden Sechseck-Platten verstärken den Turm, der darauf steht: Glutader (rot) +25 % Schaden, Hochwarte (blau) +20 % Reichweite, Taktknoten (gelb) +20 % Feuerrate.');
@@ -27044,6 +27047,7 @@ const UI = {
     const extra = (g.rule('tower3') ? ' · ' + (n ? g.chalTypes.map(k => CONFIG.towers[k].name).join(', ') + ' ' : '') + '(' + n + '/3)' : '') + (g.rule('calm') ? (g.calmLock() ? ' · ⏳ Gefecht: Bauen gesperrt' : ' · 🔨 Bauphase') : '')
       + (g.rule('orders') ? ' · 📜 ' + (g.ordUp ? g.tcfg[g.ordUp].name + ' +50 %, ' + g.tcfg[g.ordDn].name + ' −30 %' : 'kein Befehl') : '')
       + (g.rule('garrison') ? ' · 🏛 Türme ' + g.garrisonN() + '/' + CONFIG.challenge.rules.garrison.max : '')
+      + (g.rule('quota') ? ' · ⚖ je Turmart höchstens ' + CONFIG.challenge.rules.quota.max : '')
       + (g.rule('draft') && g.draftPool ? ' · 📦 ' + (g.draftPool.length ? 'neue Waffe nach Welle ' + g.draftNext() : 'Arsenal komplett') : '');
     el.innerHTML = `<span>🔥</span><span><b>${ids.map(id => R[id].name).join(', ')}</b>${extra}<span class="d"> · ${ids.map(id => R[id].desc).join(' · ')}</span></span>`;
     const was = el.classList.contains('open'); el.className = 'on' + (was ? ' open' : ''); this.stackChips();
