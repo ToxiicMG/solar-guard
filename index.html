@@ -7288,7 +7288,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 63, items: [
+  news: { v: 64, items: [
+    { v: 64, icon: '🎯', kind: 'Neu', name: 'Drei neue Bonusziele', text: '💥 Wucht (Abschüsse mit Kanone, Raketen oder Plasma), ⚡ Energie (mit Laser, Railgun oder Blitzspule) und ❄️ Gebremst (Bestien erledigen, während das Frostfeld sie bremst). So lohnt es sich, auch mal die andere Waffengattung zu bauen.' },
     { v: 63, icon: '🌫️', kind: 'Neu', name: 'Zwei neue Brutstämme', text: 'In vielen Partien kommt die Brut aus einem Stamm. Neu: 🌫️ Qualmstamm (mehr Qualmspeier, Heulschlunde und Glutbäuche) und 🪞 Spiegelstamm (mehr Spiegelkäfer und Schildbestien, Energiewaffen prallen ab). Jetzt sieben Stämme.' },
     { v: 62, icon: '⭐', kind: 'Neu', name: 'Drei neue Elite-Arten', text: '🩸 Blutrünstig (wird schneller, je mehr sie blutet: Schaden in einem Stoß lohnt), 🌫️ Qualmend (hüllt den Weg in Qualm) und 🪞 Zwiegestaltig (zerfällt im Tod in zwei schwächere Abbilder). Damit gibt es zwölf Elite-Arten.' },
     { v: 61, icon: '⛈️', kind: 'Neu', name: 'Kriegsregel „Unruhige Front“', text: 'Im freien Spiel wählbar: Ab Welle 6 bringt jede zweite Welle ein Wellen-Ereignis statt nur jede fünfte, etwa Blutmond, Säureregen, Windhose oder Hinterhalt. Mehr Überraschungen, mehr Kopfgeld, +15\u00a0% Punkte.' },
@@ -8050,6 +8051,9 @@ const CONFIG = {
     { id: 'barrel',  icon: '🛢️', text: 'Erledige {n} Bestien mit Sprengfässern',           short: '{n}× Fass',    k: 1.1, need: 'barrels', n: [3, 0.1, 8] },
     { id: 'hero',    icon: '🗡️', text: 'Dein Held erledigt {n} Bestien',                   short: 'Held: {n}',    k: 1.0, need: 'hero', n: [5, 0.17, 14] },
     { id: 'streak',  icon: '🩸', text: 'Schaffe eine Serie von {n} Abschüssen',            short: 'Serie {n}',    k: 1.0, n: [8, 0.35, 25] },
+    { id: 'splash',  icon: '💥', text: 'Erledige {n} Bestien mit Kanone, Raketen oder Plasma', short: '{n}× Wucht', k: 0.9, n: [6, 0.3, 22], tw: ['cannon', 'rocket', 'plasma'] },
+    { id: 'energy',  icon: '⚡', text: 'Erledige {n} Bestien mit Laser, Railgun oder Blitzspule', short: '{n}× Energie', k: 0.9, n: [6, 0.3, 22], tw: ['laser', 'rail', 'tesla'] },
+    { id: 'chill',   icon: '❄️', text: 'Erledige {n} gebremste Bestien',                   short: '{n}× gebremst', k: 1.0, n: [5, 0.25, 18], tw: ['frost'] },
   ] },
   streaks: { window: 1.5, tiers: [[5, 'GEMETZEL', 2, '#ffc350'], [10, 'BLUTBAD', 4, '#ff8a3a'], [16, 'VERNICHTUNG', 8, '#ff4a3a'], [25, 'APOKALYPSE', 15, '#d05cff']] },
   /** Veteranen: Türme steigen mit ihren Abschüssen im Rang auf, je Rang etwas mehr Schaden */
@@ -13449,7 +13453,7 @@ class Game {
     if ((this.map.entries || []).some(e => e.late === n) || this.waveEvent(n)) return null;
     const id = this.map.def.id + (this.evSeed ? '#' + this.evSeed : ''), h = hashStr(id) % CONFIG.waveEvents.every + 1; if ((n + h) % C.every) return null;   // versetzt zu den Ereignis-Wellen
     const comp = CONFIG.waves.composition(n, this.waveOpts || {});
-    const L = C.list.filter(d => (d.need !== 'barrels' || (this.barrels && this.barrels.length)) && (d.need !== 'hero' || this.hero) && !((d.id === 'nospc' || d.id === 'trap') && this.noSpecials)
+    const L = C.list.filter(d => (d.need !== 'barrels' || (this.barrels && this.barrels.length)) && (!d.tw || d.tw.some(k => !this.allowed || this.allowed.has(k))) && (d.need !== 'hero' || this.hero) && !((d.id === 'nospc' || d.id === 'trap') && this.noSpecials)
       && (d.need !== 'path' || !this.map.open) && (d.need !== 'air' || comp.some(q => CONFIG.enemies[q.type].flying)) && !(d.id === 'half' && comp.some(q => CONFIG.enemies[q.type].boss)));
     const R = seededRandom(hashStr('g' + id)), P = L.map(d => [R(), d]).sort((x, y) => x[0] - y[0]).map(x => x[1]);   // je Karte gemischt, dann reihum: keine Wiederholung
     const d = P[Math.floor((n + h) / C.every) % P.length], k = d.n ? Math.min(d.n[2], d.n[0] + Math.floor(n * d.n[1])) : 0;
@@ -14591,6 +14595,8 @@ class Game {
       if (this.lives < this.startLives) { this.lives++; this.floatText(e.x - 20, e.y - 40, '🩸 Blutzoll +1 ❤', '#ff6a6a', 16); } else { this.earn(30); this.floatText(e.x - 20, e.y - 40, '🩸 Blutzoll +30', '#ffd84a', 15); }
       this.particles.ring(e.x, e.y, T * 0.9, '#c0182a', 0.5); }
     this.stats.kills++; this.q('kill'); if (e.type === 'egg') this.stats.eggs = (this.stats.eggs || 0) + 1; if (source && source === this.hero) { this.q('heroKill'); this.goalHit('hero'); } if (this.dmgSrc === 'barrel') this.goalHit('barrel'); else if (this.dmgSrc && this.dmgSrc.startsWith('tr:')) this.goalHit('trap');
+    if (source instanceof Tower) { const ty = source.type; if (ty === 'cannon' || ty === 'rocket' || ty === 'plasma') this.goalHit('splash'); else if (ty === 'laser' || ty === 'rail' || ty === 'tesla') this.goalHit('energy'); }   // Bonusziele nach Waffengattung
+    if (e.slow > 0) this.goalHit('chill');
     Meta.onKill(this, e);
     if (source) source.kills++;
     if (this.meta && !this.demo && !this.selftest) Meta.mstCredit(this, source, e);
