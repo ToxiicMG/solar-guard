@@ -7214,7 +7214,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 21, items: [
+  news: { v: 22, items: [
+    { v: 22, icon: '⛈️', kind: 'Ereignis', name: 'Ereignisse neu gemischt', text: 'Wellen-Ereignisse und Bonusziele stehen nicht mehr je Karte fest: Jede Partie mischt sie neu, auch auf bekannten Karten. Dazu kommen Ereignisse jetzt alle 5 statt alle 6 Wellen.' },
     { v: 21, icon: '👹', kind: 'Neu', name: 'Erzfeind', text: 'In vielen Partien taucht ein benannter Anführer der Bestien auf. Schwer verwundet flieht er und kehrt ein paar Wellen später größer zurück, mit einer Narbe gegen den Turmtyp, der ihn am meisten verwundet hat. Beim dritten Mal kämpft er bis zum Ende: Sein Fall bringt reiches Kopfgeld und ein Turm-Modul.' },
     { v: 20, icon: '🔩', kind: 'Neu', name: 'Turm-Module', text: 'Bosse und manche Elite-Bestien lassen Module fallen, die Feldschmiede baut auch welche. Ein Modul gibt einem Turm eine neue Eigenschaft: Brandmunition, Kryo-Kammer, Panzerbrecher, Überlader, Zielsucher oder Beutezähler. Turm antippen und einbauen, ein Modul je Turm.' },
     { v: 19, icon: '🏆', kind: 'Wochenevent', name: 'Mit Missionsart', text: 'Ab der neuen Woche hat auch das Wochenevent eine Missionsart, reihum jede Woche eine andere. Sie steht auf der Wochenevent-Karte im Kampagnen-Menü.' },
@@ -7662,7 +7663,7 @@ const CONFIG = {
   /* Wellen-Ereignisse: ab Welle from etwa jede every-te Welle eine angesagte Sonderwelle (nie Boss-, Endboss- oder Durchbruchwelle).
      spd = Tempo, reward = Kopfgeld, range = Reichweite der Türme, armor = Panzerung extra (+1 je 12 Wellen), fast = Kriecher werden zu Hetzern */
   waveEvents: {
-    from: 5, every: 6,
+    from: 5, every: 5,
     list: [
       { id: 'blood', icon: '🩸', name: 'Blutmond',      desc: 'Bestien 20 % schneller, doppeltes Kopfgeld', spd: 1.2, reward: 2 },
       { id: 'fog',   icon: '🌫️', name: 'Nebelbank',     desc: 'Türme sehen 20 % weniger weit, +50 % Kopfgeld', range: 0.8, reward: 1.5 },
@@ -11417,7 +11418,7 @@ const SaveGame = {
   write(g) {
     if (!this.quiet(g)) return false;
     const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily && !g.weekly ? Meta.today() : null, weekly: g.weekly ? g.daily.week : null, chal: g.chal || null, ct: g.chalTypes && g.chalTypes.length ? g.chalTypes : undefined,
-      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], va: g.variant || undefined, fm: g.freeMis || undefined, tms: g.tmods && g.tmods.length ? g.tmods : undefined, nm: g.nem || undefined, iu: g.intelUsed && g.intelUsed.length ? g.intelUsed : undefined, im: g.intelMods && g.intelMods.length ? g.intelMods : undefined, ls: g.lastStand ? 1 : 0, wr: (g.wrecks || []).map(w => w.gone ? 1 : 0), ar: (g.arches || []).some(a => a.st) ? g.arches.map(a => a.st ? 1 : 0) : undefined, cont: g.cont || 0,
+      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], va: g.variant || undefined, fm: g.freeMis || undefined, tms: g.tmods && g.tmods.length ? g.tmods : undefined, nm: g.nem || undefined, es: g.evSeed || undefined, iu: g.intelUsed && g.intelUsed.length ? g.intelUsed : undefined, im: g.intelMods && g.intelMods.length ? g.intelMods : undefined, ls: g.lastStand ? 1 : 0, wr: (g.wrecks || []).map(w => w.gone ? 1 : 0), ar: (g.arches || []).some(a => a.st) ? g.arches.map(a => a.st ? 1 : 0) : undefined, cont: g.cont || 0,
       towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined, pd: t.podium ? 1 : undefined, tm: t.tmod || undefined })),
       traps: g.traps.map(t => ({ k: t.k, c: t.c, r: t.r, t: Math.round(t.t * 10) / 10, h: t.horiz ? 1 : 0, hp: t.hp ? Math.round(t.hp) : undefined, hm: t.hpMax, o: t.open ? 1 : undefined })),
       hero: g.hero ? { l: g.hero.level, xp: Math.round(g.hero.xp), x: Math.round(g.hero.x), y: Math.round(g.hero.y), k: g.hero.kills, d: Math.round(g.hero.damageDealt) } : null,
@@ -11449,6 +11450,7 @@ const SaveGame = {
     if (g.cellMax) g.cellN = Math.max(0, g.cellMax - (g.stats.cellsLost || 0));   // Sonnenzellen: verlorene bleiben verloren
     if (d.cr && g.creep) for (let i = 0; i < g.creep.length; i++) g.creep[i] = (parseInt(d.cr[i] || '0', 36) || 0) / 35;   // Wucherung
     if (d.nm) g.nem = d.nm;   // Erzfeind
+    if (d.es) g.evSeed = d.es;   // Ereignis-Saat der Partie
     if (d.tms) g.tmods = d.tms.filter(id => CONFIG.tmods.kinds[id]);   // Turm-Module im Lager
     if (d.iu) g.intelUsed = d.iu.slice(); if (d.im) g.intelMods = d.im.map(m => Object.assign({}, m));   // Lagemeldungen
     if (d.ar) (g.arches || []).forEach((a, i) => { if (d.ar[i]) a.st = 2; });
@@ -11625,6 +11627,7 @@ class Game {
     this.diffKey = diffKey; this.diff = CONFIG.difficulties[diffKey];
     const L = this.level || this.runL;
     this.totalWaves = this.endless ? Infinity : L ? L.waves : DY ? DY.waves : CONFIG.waves.total;
+    this.evSeed = DY ? 0 : 1 + Math.floor(Math.random() * 1e9);   // Wellen-Ereignisse und Bonusziele je Partie neu gemischt (Tages- und Wochenmission: fest je Datum)
     this.levelHpMul = (L ? L.hpMul : 1) * (DY ? DY.hpMul : 1); this.hpN = L && L.hpN ? L.hpN : 1;
     this.speedMul = DY ? DY.speedMul : 1;
     this.rewardMul = (1 + (mods.reward || 0)) * (DY ? DY.rewardMul : 1);
@@ -12627,7 +12630,7 @@ class Game {
     if (n < C.from) return null;
     if (!this.endless && n >= this.totalWaves) return null;
     if ((this.map.entries || []).some(e => e.late === n)) return null;
-    const h = hashStr(this.map.def.id) % C.every, dw = 7 + hashStr(this.map.def.id + '/duel') % 5;
+    const sd = this.evSeed ? '#' + this.evSeed : '', h = hashStr(this.map.def.id + sd) % C.every, dw = 7 + hashStr(this.map.def.id + sd + '/duel') % 5;
     if (CONFIG.waves.composition(n, this.waveOpts || {}).some(q => CONFIG.enemies[q.type].boss)) return null;
     { const WE = this.daily && this.daily.event;   // Wochenregel mit festem Wellen-Ereignis (Bebenwoche): ab evFrom jede evEvery-te Welle
       if (WE && WE.evId && n >= (WE.evFrom || C.from) && (n - (WE.evFrom || C.from)) % (WE.evEvery || 3) === 0) { const E = C.list.find(e => e.id === WE.evId); if (E) return E; } }
@@ -12635,7 +12638,9 @@ class Game {
       if (n < dw) return null; const b0 = n - (n - dw) % CONFIG.duel.every, wo = this.waveOpts || {};
       for (let m = b0; m < b0 + 3; m++) { if (!((m + h) % C.every) || (this.map.entries || []).some(e => e.late === m) || CONFIG.waves.composition(m, wo).some(q => CONFIG.enemies[q.type].boss)) continue; return m === n ? C.list.find(e => e.id === 'duel') : null; }
       return null; }
-    const L = C.list.filter(e => !e.duel), i = (Math.floor((n + h) / C.every) + h) % L.length, E = L[i];   // der Zweikampf hat seinen eigenen Takt (oben)
+    const L = C.list.filter(e => !e.duel), sl = Math.floor((n + h) / C.every), pick = k => hashStr(this.map.def.id + sd + '/ev' + k) % L.length;   // der Zweikampf hat seinen eigenen Takt (oben)
+    let i = this.evSeed ? pick(sl) : (sl + h) % L.length; if (this.evSeed && i === pick(sl - 1)) i = (i + 1 + hashStr(sd + sl) % (L.length - 1)) % L.length;   // je Partie gemischt, nie zweimal dasselbe hintereinander
+    const E = L[i];
     return E.fixed && this.map.open ? L[(i + 1) % L.length] : E;   // Hinterhalt nur auf festen Wegen
   }
   /** Bonusziel einer Welle (fest je Karte und Welle, damit die Vorschau es ansagen kann); nicht bei Ereignis-, Durchbruch- und Schlusswellen */
@@ -12643,7 +12648,7 @@ class Game {
     const C = CONFIG.goals; if (this.demo || this.selftest || n < C.from) return null;
     if (!this.endless && n >= this.totalWaves) return null;
     if ((this.map.entries || []).some(e => e.late === n) || this.waveEvent(n)) return null;
-    const id = this.map.def.id, h = hashStr(id) % CONFIG.waveEvents.every + 1; if ((n + h) % C.every) return null;   // versetzt zu den Ereignis-Wellen
+    const id = this.map.def.id + (this.evSeed ? '#' + this.evSeed : ''), h = hashStr(id) % CONFIG.waveEvents.every + 1; if ((n + h) % C.every) return null;   // versetzt zu den Ereignis-Wellen
     const comp = CONFIG.waves.composition(n, this.waveOpts || {});
     const L = C.list.filter(d => (d.need !== 'barrels' || (this.barrels && this.barrels.length)) && (d.need !== 'hero' || this.hero) && !((d.id === 'nospc' || d.id === 'trap') && this.noSpecials)
       && (d.need !== 'path' || !this.map.open) && (d.need !== 'air' || comp.some(q => CONFIG.enemies[q.type].flying)) && !(d.id === 'half' && comp.some(q => CONFIG.enemies[q.type].boss)));
