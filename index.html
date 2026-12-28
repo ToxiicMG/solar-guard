@@ -7282,7 +7282,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 44, items: [
+  news: { v: 45, items: [
+    { v: 45, icon: '📣', kind: 'Neu', name: 'Zwei neue Elite-Bestien', text: 'Ab Welle 7 kann ein Lockrufer kommen: Türme in seiner Nähe schießen zuerst auf ihn, während die Meute vorbeizieht. Ab Welle 8 die Zersetzende Elite: Türme, an denen sie vorbeiläuft, rosten und machen kurz 30 % weniger Schaden.' },
     { v: 44, icon: '📜', kind: 'Neu', name: 'Jagdbuch', text: 'Jede erlegte Bestie zählt jetzt im Jagdbuch ihrer Art mit, über alle Spiele. Bei 30, 200 und 1000 Abschüssen steigt die Art auf Bronze, Silber und Gold: jede Stufe gibt allen Türmen +2 % Schaden gegen sie. Der Kodex zeigt den Stand, zwei neue Erfolge warten. Meisterwege tragen jetzt einen goldenen Ring über dem Turm.' },
     { v: 43, icon: '⭐', kind: 'Neu', name: 'Meisterwege', text: 'Jeder Turm hat beim Spezialisieren eine dritte Wahl: den Meisterweg mit einer neuen Fähigkeit statt mehr Werten. Querschläger-Blaster, Streubomben, Splitterfrost, Brandmal-Laser, Gewitterzelle, Zielmarkierer, Gaussimpuls, Splitterwolke, Flächenbrand, Panzerknacker und Taktgeber.' },
     { v: 42, icon: '📦', kind: 'Neu', name: 'Kriegsregel Nachschub', text: 'Neue Kriegsregel im freien Spiel: Du beginnst mit nur zwei zufälligen Turmarten. Nach Welle 2 und dann alle drei Wellen wählst du eine von zwei neuen Waffen dazu. So spielt sich jede Partie anders, +20 % Punkte.' },
@@ -7784,6 +7785,9 @@ const CONFIG = {
       // Sprunghaft: alle lunge[0]…lunge[1] s ein ruckartiger Vorstoß (dash s mit sechsfachem Tempo); Unaufhaltsam: Bremsen und Betäuben wirken nicht. ground = nur Bodenbestien
       lunge:   { icon: '🌀', name: 'Sprunghaft', color: [1.0, 0.88, 0.25], hp: 1.4, lunge: [3.5, 5], dash: 0.22, ground: true, from: 6 },
       unstop:  { icon: '🪨', name: 'Unaufhaltsam', color: [0.95, 0.95, 0.9], hp: 1.6, ground: true, from: 9 },
+      // Lockrufer: Türme im Umkreis von taunt Feldern schießen zuerst auf ihn; Zersetzend: Türme im Umkreis rr Feldern machen rust weniger Schaden, noch rustT s danach
+      taunt:   { icon: '📣', name: 'Lockrufer', color: [1.0, 0.55, 0.2], hp: 1.6, armor: 1, taunt: 2.2, from: 7 },
+      rust:    { icon: '🧪', name: 'Zersetzend', color: [0.62, 0.85, 0.22], hp: 1.4, rust: 0.3, rr: 1.4, rustT: 3, ground: true, from: 8 },
     },
   },
   /* Volllast: aktive Fähigkeit jedes Kampfturms. dur Sekunden feuert er rate-mal so schnell (Laser/Frostfeld: dmg-fach Schaden),
@@ -10445,7 +10449,7 @@ class Tower {
   get liftPx() { return this.podium ? CONFIG.podium.h * T : 0; }
   get canPodium() { return !this.podium && !['wall', 'buff', 'aura', 'pulse'].includes(this.cfg.kind); }
   /** Schadensfaktor durch Verstärker in der Nähe */
-  get dm() { return (this.creepK > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1 - CONFIG.creep.slow * this.creepK : 1) * (this.tmod === 'rate' && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1.2 : 1) * (this.nd && this.nd.dmg ? 1 + this.nd.dmg : 1) * (this.ovT > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? CONFIG.over.dmg : 1) * (this.dmgMul || 1) * (this.lkD ? 1 + this.lkD : 1) * (game && game.front ? game.frontMul(this.type, 'damage') : 1) * (1 + (this.vet || 0) * (CONFIG.vet.dmg + (MODS.vetDmg || 0)) + (MST[this.type] || 0) * CONFIG.mastery.dmg) * (this.podium && MODS.podDmg ? 1 + MODS.podDmg : 1) * (this.vfk ? 1 + CONFIG.heroPerks.list.funk.dmg : 1) * (game && game.adF && game.adF[CONFIG.adapt.fam[this.type]] ? CONFIG.adapt.mul : 1); }
+  get dm() { return (this.rustT > 0 ? 1 - CONFIG.elite.kinds.rust.rust : 1) * (this.creepK > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1 - CONFIG.creep.slow * this.creepK : 1) * (this.tmod === 'rate' && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1.2 : 1) * (this.nd && this.nd.dmg ? 1 + this.nd.dmg : 1) * (this.ovT > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? CONFIG.over.dmg : 1) * (this.dmgMul || 1) * (this.lkD ? 1 + this.lkD : 1) * (game && game.front ? game.frontMul(this.type, 'damage') : 1) * (1 + (this.vet || 0) * (CONFIG.vet.dmg + (MODS.vetDmg || 0)) + (MST[this.type] || 0) * CONFIG.mastery.dmg) * (this.podium && MODS.podDmg ? 1 + MODS.podDmg : 1) * (this.vfk ? 1 + CONFIG.heroPerks.list.funk.dmg : 1) * (game && game.adF && game.adF[CONFIG.adapt.fam[this.type]] ? CONFIG.adapt.mul : 1); }
   /** Schaden verbuchen; der Anteil durch einen Verstärker zählt extra (beim Turm und beim Verstärker) */
   addDealt(x) {
     this.damageDealt += x;
@@ -10472,6 +10476,7 @@ class Tower {
         default: v = e.traveled;
       }
       if (this.cfg.airFirst && e.flying) v += 1e9;
+      if (e.elite === 'taunt' && d2 <= (CONFIG.elite.kinds.taunt.taunt * T) ** 2) v += 1e10;   // Lockrufer zieht das Feuer naher Türme auf sich
       if (e.nest) v += e === G0.nestMark ? 1e12 : -1e12;   // Brutnest nur, wenn sonst nichts in Reichweite ist (angetippt: zuerst)
       if (v > bestVal) { if (!this.needLos || e.flying || this.losClear(e)) { bestVal = v; best = e; } else blk = true; }
     }
@@ -10516,6 +10521,7 @@ class Tower {
       return;
     }
     if (this.hitI > 0) this.hitI -= dt;
+    if (this.rustT > 0) { this.rustT -= dt; if (game && !game.demo && Math.random() < dt * 4) game.particles.burst(this.x + (Math.random() - 0.5) * T * 0.5, this.y + (Math.random() - 0.5) * T * 0.5, { count: 2, colors: ['#a8c040', '#6a7a2a', '#d0e070'], speed: 25, life: 0.9, size: 2.6, type: 'glow', z: T * 0.55, gravity: -30 }); }   // Zersetzend: Rost
     if (this.broken) { this.active = false; this.target = null; return; }   // von Brechern zerschlagen: schießt nicht, bis repariert
     if (this.jamT > 0) {   // durch EMP gestört: schießt kurz nicht
       this.jamT -= dt; this.active = false; this.target = null;
@@ -11258,7 +11264,7 @@ const COMBOS = {
 function eliteName(k) {
   const A = ['Rost', 'Schlack', 'Glut', 'Asch', 'Eisen', 'Ruß', 'Dorn', 'Grind', 'Narben', 'Fäul', 'Splitter', 'Brand', 'Zunder', 'Schorf', 'Kratz', 'Gift'],
     B = ['fang', 'zahn', 'maul', 'klaue', 'schlund', 'horn', 'rücken', 'borste', 'stachel', 'kiefer', 'pranke', 'balg'],
-    Tt = { nem: ['der Unersättliche', 'der Wiederkehrer', 'der Gezeichnete', 'der Grollende', 'der Narbige'], champ: ['der Herausforderer', 'der Schlächter', 'der Ungebrochene'], armored: ['der Unbeugsame', 'der Eiserne', 'der Gepanzerte'], rage: ['der Rasende', 'der Wütende', 'der Blutige'], regen: ['der Zähe', 'der Unverwüstliche', 'der Ewige'], brood: ['der Brutvater', 'der Vielfache', 'der Nestwirt'], lunge: ['der Flinke', 'der Hakenschläger', 'der Springende'], unstop: ['der Unaufhaltsame', 'der Sture', 'der Walzende'] };
+    Tt = { nem: ['der Unersättliche', 'der Wiederkehrer', 'der Gezeichnete', 'der Grollende', 'der Narbige'], champ: ['der Herausforderer', 'der Schlächter', 'der Ungebrochene'], armored: ['der Unbeugsame', 'der Eiserne', 'der Gepanzerte'], rage: ['der Rasende', 'der Wütende', 'der Blutige'], regen: ['der Zähe', 'der Unverwüstliche', 'der Ewige'], brood: ['der Brutvater', 'der Vielfache', 'der Nestwirt'], lunge: ['der Flinke', 'der Hakenschläger', 'der Springende'], unstop: ['der Unaufhaltsame', 'der Sture', 'der Walzende'], taunt: ['der Rufer', 'der Lockende', 'der Brüller'], rust: ['der Zersetzer', 'der Rostige', 'der Ätzende'] };
   const r = a => a[Math.floor(Math.random() * a.length)];
   return r(A) + r(B) + ', ' + r(Tt[k] || ['der Gezeichnete']);
 }
@@ -14032,6 +14038,8 @@ class Game {
       if (!this.selftest) Lexicon.hint('elite', '⭐', 'Elite-Bestien', 'Bestien mit farbiger Aura haben eine Eigenschaft: gepanzert, rasend, zählebig (heilt sich), brütend oder schirmend. Sie sind zäher, bringen aber dreifaches Kopfgeld.');
       if (q.elite === 'lunge' && !this.selftest) Lexicon.hint('elite_lunge', '🌀', 'Sprunghafte Elite', 'Diese Elite stößt alle paar Sekunden ruckartig ein gutes Stück vor. Gebremst springt sie kürzer: Frostfeld und Stampfer helfen, Flächenschaden trifft sie trotzdem.');
       if (q.elite === 'unstop' && !this.selftest) Lexicon.hint('elite_unstop', '🪨', 'Unaufhaltsame Elite', 'Bleich glühende Elite: Frost, Betäubung und Bremsen wirken bei ihr nicht. Nur Schaden hält sie auf, also Railgun, Kanone und Volllast auf sie richten.');
+      if (q.elite === 'taunt' && !this.selftest) Lexicon.hint('elite_taunt', '📣', 'Lockrufer', 'Orange glühende Elite: Türme in ihrer Nähe schießen zuerst auf sie, auch wenn andere Bestien vorbeiziehen. Schnell erledigen, sonst schlüpft die Meute durch.');
+      if (q.elite === 'rust' && !this.selftest) Lexicon.hint('elite_rust', '🧪', 'Zersetzende Elite', 'Grünlich dampfende Elite: Türme, an denen sie vorbeiläuft, rosten und machen ein paar Sekunden 30\u00a0% weniger Schaden. Möglichst früh am Weg erledigen.');
       if (q.elite === 'ward' && !this.selftest) Lexicon.hint('elite_ward', '🔰', 'Schirmende Elite', 'Diese Elite spannt einen rosa Schutzschirm auf: Bestien in ihrer Nähe nehmen 30\u00a0% weniger Schaden. Sie selbst ist nicht geschützt, also zuerst sie erledigen (Zielwahl „Stärkste“ oder Volt).');
     }
     if (this.curses && this.curses.length && !e.chief) {   // Flüche der Tiefe (Endlos)
@@ -14582,6 +14590,9 @@ class Game {
     this.updateDrops(dt); this.updateBeacon(dt); this.updateFlares(dt); if (this.convoy || this.convoyArm) this.convoyTick(dt); if (this.cellFly && this.cellFly.length) this.updateRaid(dt); if (this.creep) this.creepTick(dt);
     this.updateMeteors(dt); this.updateAcid(dt); this.updateVents(dt); this.updateSupport(dt); this.updateRockfall(dt); this.updateArches(dt); this.updateQuake(dt); this.updatePods(dt); this.updateIon(dt); this.updateTwister(dt); this.updateRevives(dt); this.goalTick();
     { let WS = null; for (const e of this.enemies) if (e.elite === 'ward' && e.alive && !(e.dug > 0)) (WS || (WS = [])).push(e); this.wards = WS; }   // schirmende Elite-Bestien
+    for (const e of this.enemies) if (e.elite === 'rust' && e.alive && !(e.dug > 0)) { const D = CONFIG.elite.kinds.rust, R2 = (D.rr * T) ** 2;   // Zersetzend: Türme ringsum rosten
+      if (Math.random() < dt * 5 && !this.demo) this.particles.burst(e.x, e.y, { count: 1, colors: ['#a8c040', '#6a7a2a'], speed: 20, life: 0.7, size: 3, type: 'glow', z: T * 0.3, gravity: -20 });
+      for (const t of this.towers) if (t.cfg.kind !== 'wall' && t.cfg.kind !== 'buff' && dist2(t.x, t.y, e.x, e.y) < R2) { if (!(t.rustT > 0) && !this.demo) this.particles.ring(t.x, t.y, T * 0.6, '#a8c040', 0.3); t.rustT = D.rustT; } }
     for (const tx of this.texts) { tx.life -= dt; tx.y -= 24 * dt; if (tx.ent) { if (tx.ent.alive) { tx.x += tx.ent.x - tx.ex; tx.y += tx.ent.y - tx.ey; } tx.ex = tx.ent.x; tx.ey = tx.ent.y; } }
     this.texts = this.texts.filter(t => t.life > 0);
     if (this.banner) { this.banner.life -= dt; if (this.banner.life <= 0) this.banner = null; }
@@ -26026,7 +26037,7 @@ const UI = {
     sec('Endbosse', 'Am Ende eines Kapitels', Object.entries(CONFIG.chiefs).map(([i, c]) => ({ ok: s.includes('chief:' + i) || Meta.campWon(+i), ic: '👑', name: c.name, txt: c.intro + ' (Level ' + (+i + 1) + ')',
       st: c.phases.map(k => CONFIG.chiefPhases[k].icon + ' ' + CONFIG.chiefPhases[k].name).join(' · ') })));
     sec('Wellen-Ereignisse', 'Besondere Wellen, in der Wellenvorschau angekündigt', CONFIG.waveEvents.list.map(v => ({ ok: s.includes('ev:' + v.id), ic: v.icon, name: v.name, txt: v.desc })));
-    const eK = CONFIG.elite.kinds, eT = { armored: k => '+' + k.armor + ' Panzerung', rage: k => Math.round((k.spd - 1) * 100) + ' % schneller', regen: k => 'heilt ' + Math.round(k.regen * 100) + ' % pro Sekunde', brood: k => 'beim Tod ' + k.brood + ' Brütlinge', ward: k => 'Bestien in ihrer Nähe nehmen ' + Math.round(k.ward * 100) + '\u00a0% weniger Schaden', lunge: () => 'stößt alle paar Sekunden ruckartig ein Stück vor', unstop: () => 'lässt sich weder bremsen noch betäuben' };
+    const eK = CONFIG.elite.kinds, eT = { armored: k => '+' + k.armor + ' Panzerung', rage: k => Math.round((k.spd - 1) * 100) + ' % schneller', regen: k => 'heilt ' + Math.round(k.regen * 100) + ' % pro Sekunde', brood: k => 'beim Tod ' + k.brood + ' Brütlinge', ward: k => 'Bestien in ihrer Nähe nehmen ' + Math.round(k.ward * 100) + '\u00a0% weniger Schaden', lunge: () => 'stößt alle paar Sekunden ruckartig ein Stück vor', unstop: () => 'lässt sich weder bremsen noch betäuben', taunt: k => 'Türme im Umkreis von ' + String(k.taunt).replace('.', ',') + ' Feldern schießen zuerst auf sie', rust: k => 'Türme, an denen sie vorbeiläuft, machen ' + k.rustT + ' s lang ' + Math.round(k.rust * 100) + '\u00a0% weniger Schaden' };
     sec('Elite-Bestien', 'Farbige Aura, dreifaches Kopfgeld', Object.entries(eK).map(([k, d]) => ({ ok: s.includes('elite:' + k), ic: d.icon, name: d.name, txt: 'Elite-Bestie mit ' + String(d.hp).replace('.', ',') + '-fachem Leben, ' + (eT[k] ? eT[k](d) : '') + '.' })));
     sec('Brutstämme', 'In vielen Partien kommt die Brut aus einem Stamm, oben links angezeigt', CONFIG.strains.list.map(d => ({ ok: s.includes('strain:' + d.id), ic: d.icon, name: d.name, txt: d.desc })));
     { const rv = !!(Meta.load().stats.revN), C = CONFIG.rev;
