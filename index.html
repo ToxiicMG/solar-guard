@@ -7288,7 +7288,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 65, items: [
+  news: { v: 66, items: [
+    { v: 66, icon: '🌫️', kind: 'Wellen-Ereignis', name: 'Qualmwand', text: 'Neues Wellen-Ereignis: Qualmspeier ziehen statt Panzerkäfern und Brutsäcken mit, ganze Wegstücke liegen im Qualm. Flächenschaden, Stampfer und Frostfeld treffen trotzdem. +35\u00a0% Kopfgeld.' },
     { v: 65, icon: '🏆', kind: 'Erfolge', name: 'Drei Sammel-Erfolge', text: '⭐ Elitenkenner (jede der zwölf Elite-Arten getroffen), 🐝 Stammbaum (gegen alle sieben Brutstämme gekämpft) und 🏺 Reliquiensammler (jede Reliquie einmal gewählt). Der Fortschritt steht bei den Erfolgen.' },
     { v: 64, icon: '🎯', kind: 'Neu', name: 'Drei neue Bonusziele', text: '💥 Wucht (Abschüsse mit Kanone, Raketen oder Plasma), ⚡ Energie (mit Laser, Railgun oder Blitzspule) und ❄️ Gebremst (Bestien erledigen, während das Frostfeld sie bremst). So lohnt es sich, auch mal die andere Waffengattung zu bauen.' },
     { v: 63, icon: '🌫️', kind: 'Neu', name: 'Zwei neue Brutstämme', text: 'In vielen Partien kommt die Brut aus einem Stamm. Neu: 🌫️ Qualmstamm (mehr Qualmspeier, Heulschlunde und Glutbäuche) und 🪞 Spiegelstamm (mehr Spiegelkäfer und Schildbestien, Energiewaffen prallen ab). Jetzt sieben Stämme.' },
@@ -7864,6 +7865,7 @@ const CONFIG = {
       { id: 'quake',  icon: '🌋', name: 'Erdbeben',     desc: 'Alle paar Sekunden bebt die Erde: Bodenbestien stolpern, Brocken brechen aus dem Boden, volle Steinbögen stürzen ein. Die Türme setzen bei jedem Stoß kurz aus. +35 % Kopfgeld', quake: { every: 7, stun: 0.45, n: 2, radius: 0.9, dmg: 25, per: 10, jam: 0.6 }, reward: 1.35 },
       { id: 'surge',  icon: '🌊', name: 'Sturmflut',    desc: 'Die Brut sammelt sich hinter dem Tor und bricht nach 12 s auf einen Schlag los, dicht an dicht. Flächenschaden und Frost lohnen sich. +35 % Kopfgeld', surge: 12, reward: 1.35 },
       { id: 'plate',  icon: '🛡️', name: 'Prallplatten', desc: 'Jede Bestie trägt eine Prallplatte, die den ersten Turmtreffer ganz schluckt. Schnellfeuer, Laser und Frostfeld lohnen sich, der erste Schuss von Railgun und Kanone ist verschwendet. +30 % Kopfgeld', plate: true, reward: 1.3 },
+      { id: 'smog',   icon: '🌫️', name: 'Qualmwand',    desc: 'Qualmspeier statt Panzerkäfern und Brutsäcken: Ganze Wegstücke liegen im Qualm, Bodenbestien darin sehen die Türme nicht. Kanone, Raketen, Plasma, Stampfer und Frostfeld treffen trotzdem. +35 % Kopfgeld', swap: { tank: 'smoke', splitter: 'smoke' }, reward: 1.35 },
     ],
   },
   quests: {
