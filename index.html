@@ -7284,7 +7284,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 56, items: [
+  news: { v: 57, items: [
+    { v: 57, icon: '👹', kind: 'Bossjagd', name: 'Wechselnde Jagdbeute', text: 'Die Bossjagd zieht ihre zehn Bosse jetzt aus allen 14, auf jeder Karte eine andere Auswahl (auch Spaltkoloss, Kettenwächter, Trugfürst und Tributeintreiber), sortiert vom leichtesten zum schwersten.' },
     { v: 56, icon: '👑', kind: 'Neu', name: 'Kriegsregel Kolosssturm', text: 'Im freien Spiel unter „Kriegsregeln“: Alle 5 Wellen kommt eine Boss-Welle statt alle 10, die Bosse haben dafür 30 % weniger Leben. Ideal, um die 14 Bosse kennenzulernen. +10 % Punkte.' },
     { v: 55, icon: '☢', kind: 'Neu', name: 'Mutierte Bosse', text: 'Wer nach dem Sieg weiterkämpft (Überstunden) oder im Endlos-Modus Welle 30 erreicht, trifft auf mutierte Bosse: Jeder bekommt eine zweite Fähigkeit eines anderen Bosses dazu, etwa Trugbilder, Tribut, Ankerketten oder ein Energieschild. Dafür 50 % mehr Beute.' },
     { v: 54, icon: '💰', kind: 'Boss', name: 'Tributeintreiber', text: 'Neuer Boss in den Boss-Wellen (Kampagne ab Level 18, im freien Spiel je nach Karte): Solange er lebt, zieht er dir jede Sekunde 3 % deines Geldes ab. Erlegt gibt er alles mit 50 % Aufschlag zurück, kommt er durch, ist es weg. Vorher ausgeben oder schnell erlegen!' },
@@ -27693,7 +27694,10 @@ const Drill = {
 };
 const Hunt = {
   init(g) {
-    const C = CONFIG.hunt, ids = C.order.filter(id => CONFIG.bosses[id]), ck = Object.keys(CONFIG.chiefs);
+    // jede Jagd zieht so viele Bosse wie order lang ist aus allen Bossen (je Karte eine feste Auswahl), sortiert nach ihrem Kampagnen-Auftritt
+    const C = CONFIG.hunt, B = CONFIG.bosses, R = seededRandom(g.mapIndex * 131 + 17), all = Object.keys(B), ck = Object.keys(CONFIG.chiefs);
+    for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+    const ids = all.slice(0, Math.min(C.order.length, all.length)).sort((a, b) => (B[a].unlock - B[b].unlock) || (a < b ? -1 : 1));
     g.hunt = { ids, chief: ck[g.mapIndex % ck.length], waves: [] };
     g.totalWaves = ids.length + 1; g.hpN = C.hpN; g.money = Math.round(g.money * C.money);
     for (let n = 1; n <= g.totalWaves; n++) g.hunt.waves[n] = this.plan(g, n);
