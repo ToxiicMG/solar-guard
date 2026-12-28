@@ -9948,6 +9948,7 @@ class Enemy {
     if (CR && !game.demo && !(this.stunT > 0) && !(this.dug > 0) && (this.cryCd = (this.cryCd === undefined ? CR.first : this.cryCd) - dt) <= 0) { this.cryCd = CR.every * (0.9 + Math.random() * 0.2); game.warCry(this); }   // Heulschlund: Kriegsschrei
     const SM = this.cfg.smoke || (this.elite === 'smoke' ? CONFIG.elite.kinds.smoke.smoke : null);
     if (SM && !game.demo && !(this.stunT > 0) && !(this.dug > 0) && (this.smkCd = (this.smkCd === undefined ? SM.first : this.smkCd) - dt) <= 0) { this.smkCd = SM.every * (0.9 + Math.random() * 0.2); game.smokePuff(this, SM); }   // Qualmspeier (und Elite „Qualmend“): Qualmwolke
+    if (SM && !game.demo && !(this.dug > 0) && Math.random() < dt * 6) game.particles.smoke(this.x - Math.cos(this.angle || 0) * this.radius * 0.5, this.y - Math.sin(this.angle || 0) * this.radius * 0.5, 3.2, 0.32, T * 0.45, '#5a6052', 0.7, 0.8);   // qualmt ständig aus dem Rücken
     if (this.elite === 'blood' && !game.demo && this.hp < this.maxHp * 0.6 && Math.random() < dt * 7) game.particles.burst(this.x, this.y, { count: 1, colors: ['#7a0a08', '#b81810', '#4a0604'], speed: 35, life: 0.55, size: 1.7, type: 'debris', gravity: 240, z: enemyZ(this) * 0.7 });   // Blutrünstig: tropft, wenn verwundet
     if (this.roarT > 0) this.roarT -= dt; if (this.cryT > 0) this.cryT -= dt;
     const DR = this.cfg.drop;
@@ -16662,7 +16663,7 @@ if ( uCut0.z > 0.0 ) {
     healer:   { glb: 'sg_monster_healer',   size: 0.74, yaw: Math.PI / 2, y: 0.3,  mon: 'jelly', gait: 3,  amp: 0.1,  glow: 1.4 },
     leaper:   { glb: 'sg_monster_fast',     size: 1.0,  yaw: Math.PI,     y: 0,    mon: 'walk',  gait: 11, amp: 0.36, glow: 1.8, tint: ['#24400c', 0.38], rim: '#b8ff5a' },
     carrier:  { glb: 'sg_monster_flyer',    size: 1.4,  yaw: Math.PI / 2, y: 1.1,  mon: 'fly',   gait: 5.5, amp: 0.5, glow: 2.0, tint: ['#2a0a2a', 0.4], rim: '#d07bff', iconRim: '#b8e04a' },
-    smoke:    { glb: 'sg_monster_splitter', size: 1.0,  yaw: 0,           y: 0,    mon: 'walk',  gait: 5,  amp: 0.22, glow: 1.2, tint: ['#2e3428', 0.55], rim: '#b8c8a0' },
+    smoke:    { glb: 'sg_monster_tank',     size: 1.08, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 5,  amp: 0.22, glow: 0.9, tint: ['#24271f', 0.78], rim: '#c8d4b0', iconYaw: 0.3 },   // Qualmspeier: aschgrauer Panzerkäfer, qualmt ständig aus dem Rücken
     crier:    { glb: 'sg_monster_stealth',  size: 1.02, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 8,  amp: 0.3,  glow: 2.2, tint: ['#4a0c08', 0.5], rim: '#ff5a3a' },
     revenant: { glb: 'sg_monster_standard', size: 0.86, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 6.5, amp: 0.32, glow: 1.8, tint: ['#0a1612', 0.72], rim: '#5ae0c0' },
     ram:      { glb: 'sg_monster_shield',   size: 1.08, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 5,  amp: 0.22, glow: 1.4, tint: ['#2a2420', 0.45], plate: true, rim: '#ffb070', iconYaw: 0.35 },
