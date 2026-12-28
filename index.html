@@ -7288,7 +7288,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 64, items: [
+  news: { v: 65, items: [
+    { v: 65, icon: '🏆', kind: 'Erfolge', name: 'Drei Sammel-Erfolge', text: '⭐ Elitenkenner (jede der zwölf Elite-Arten getroffen), 🐝 Stammbaum (gegen alle sieben Brutstämme gekämpft) und 🏺 Reliquiensammler (jede Reliquie einmal gewählt). Der Fortschritt steht bei den Erfolgen.' },
     { v: 64, icon: '🎯', kind: 'Neu', name: 'Drei neue Bonusziele', text: '💥 Wucht (Abschüsse mit Kanone, Raketen oder Plasma), ⚡ Energie (mit Laser, Railgun oder Blitzspule) und ❄️ Gebremst (Bestien erledigen, während das Frostfeld sie bremst). So lohnt es sich, auch mal die andere Waffengattung zu bauen.' },
     { v: 63, icon: '🌫️', kind: 'Neu', name: 'Zwei neue Brutstämme', text: 'In vielen Partien kommt die Brut aus einem Stamm. Neu: 🌫️ Qualmstamm (mehr Qualmspeier, Heulschlunde und Glutbäuche) und 🪞 Spiegelstamm (mehr Spiegelkäfer und Schildbestien, Energiewaffen prallen ab). Jetzt sieben Stämme.' },
     { v: 62, icon: '⭐', kind: 'Neu', name: 'Drei neue Elite-Arten', text: '🩸 Blutrünstig (wird schneller, je mehr sie blutet: Schaden in einem Stoß lohnt), 🌫️ Qualmend (hüllt den Weg in Qualm) und 🪞 Zwiegestaltig (zerfällt im Tod in zwei schwächere Abbilder). Damit gibt es zwölf Elite-Arten.' },
@@ -11446,6 +11447,9 @@ const ACHIEVEMENTS = [
   { id: 'drillall',  icon: '🎯', name: 'Ausbilder',            desc: 'Schaffe alle Gefechtsübungen mit drei Sternen.', stars: 2, prog: p => [CONFIG.drill.list.filter(d => (p.drill || {})[d.id] >= 3).length, CONFIG.drill.list.length] },
   { id: 'huntwin',   icon: '👹', name: 'Großwildjäger',        desc: 'Gewinne eine Bossjagd: alle Bosse und den Endboss.', prog: p => [p.stats.huntWins || 0, 1] },
   { id: 'bossall',   icon: '🏆', name: 'Kolossbezwinger',      desc: 'Besiege jeden Boss der Boss-Wellen mindestens einmal (Kodex zeigt, welche noch fehlen).', prog: p => [Object.keys(p.stats.bk || {}).filter(k => CONFIG.bosses[k]).length, Object.keys(CONFIG.bosses).length] },
+  { id: 'eliteall',  icon: '⭐', name: 'Elitenkenner',         desc: 'Triff auf jede Elite-Art mindestens einmal (Kodex zeigt, welche noch fehlen).', prog: p => { const S = Lexicon.seen(), K = Object.keys(CONFIG.elite.kinds); return [K.filter(k => S.includes('elite:' + k)).length, K.length]; } },
+  { id: 'strainall', icon: '🐝', name: 'Stammbaum',            desc: 'Kämpfe gegen jeden Brutstamm mindestens einmal.', prog: p => { const S = Lexicon.seen(), L = CONFIG.strains.list; return [L.filter(d => S.includes('strain:' + d.id)).length, L.length]; } },
+  { id: 'relicall',  icon: '🏺', name: 'Reliquiensammler',     desc: 'Wähle jede Reliquie mindestens einmal.', prog: p => { const S = Lexicon.seen(), L = CONFIG.relics.list; return [L.filter(r => S.includes('relic:' + r.id)).length, L.length]; } },
   { id: 'titan1',    icon: '👹', name: 'Bergfäller',           desc: 'Bring im Titanenmarsch einen Bergkoloss zu Fall, bevor er das Tor erreicht.', prog: p => [p.stats.titans || 0, 1] },
   { id: 'drops5',    icon: '📦', name: 'Nachschubjäger',       desc: 'Öffne 5 Versorgungskapseln in einem Spiel.', test: (p, g) => !!g && (g.stats.drops || 0) >= 5 },
   { id: 'wreck6',    icon: '⚙', name: 'Schrottsammler',       desc: 'Räume 6 Kriegswracks (über alle Spiele).', prog: p => [p.stats.wrecks || 0, 6] },
