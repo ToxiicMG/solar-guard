@@ -7288,7 +7288,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 67, items: [
+  news: { v: 68, items: [
+    { v: 68, icon: '🔭', kind: 'Neu', name: 'Lagemeldung „Spähdrohne mit Wärmesicht“', text: 'Ab Welle 8 kann die Aufklärung eine Spähdrohne leihen: 3 Wellen lang sehen die Türme durch Qualm und erkennen Schleicher und getarnte Bosse sofort. Oder du verkaufst die Ersatzteile.' },
     { v: 67, icon: '🌫️', kind: 'Brutangriff', name: 'Brutruf „Qualmschleier“', text: 'Im Brutangriff gibt es einen dritten Brutruf: Drei Qualmwolken legen sich 6 s lang über deine vordersten Bestien. Die Türme der Wacht sehen sie nicht mehr, nur Flächenschaden trifft. Lädt 32 s nach.' },
     { v: 66, icon: '🌫️', kind: 'Wellen-Ereignis', name: 'Qualmwand', text: 'Neues Wellen-Ereignis: Qualmspeier ziehen statt Panzerkäfern und Brutsäcken mit, ganze Wegstücke liegen im Qualm. Flächenschaden, Stampfer und Frostfeld treffen trotzdem. +35\u00a0% Kopfgeld.' },
     { v: 65, icon: '🏆', kind: 'Erfolge', name: 'Drei Sammel-Erfolge', text: '⭐ Elitenkenner (jede der zwölf Elite-Arten getroffen), 🐝 Stammbaum (gegen alle sieben Brutstämme gekämpft) und 🏺 Reliquiensammler (jede Reliquie einmal gewählt). Der Fortschritt steht bei den Erfolgen.' },
@@ -9895,7 +9896,7 @@ class Enemy {
       if (this.revealT > 0) this.revealT -= dt;
       this._rc = (this._rc || 0) - dt;
       if (this._rc <= 0) { this._rc = 0.2; for (const t of game.towers) if (t.type !== 'wall' && dist2(t.x, t.y, this.x, this.y) < (T * 1.5) ** 2) { this.revealT = Math.max(this.revealT || 0, 0.6); break; } }
-    }
+    } else if (this.revealT > 0) this.revealT -= dt;   // getarnte Bosse: Aufdeckung (Treffer, Wärmesicht) läuft ab, sonst blieben sie nach dem ersten Treffer für immer sichtbar
     if (this.cfg.heal) {
       // Heilqualle: jede Sekunde ein Reparaturpuls an Bestien in der Nähe
       this.healT = (this.healT || 0) - dt;
@@ -11867,7 +11868,7 @@ const SaveGame = {
   write(g) {
     if (!this.quiet(g)) return false;
     const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily && !g.weekly ? Meta.today() : null, weekly: g.weekly ? g.daily.week : null, chal: g.chal || null, rl: !g.chal && g.rules && g.rules.size ? [...g.rules] : undefined, ct: g.chalTypes && g.chalTypes.length ? g.chalTypes : undefined, dr: g.draftPool ? { a: [...g.allowed], p: g.draftPool, d: g.draftDue || (g.intel && g.intel.id === 'draft') ? 1 : 0, n: g.draftN } : undefined, od: g.ordUp ? [g.ordUp, g.ordDn] : undefined, tt: g.titanOn ? (g.titanE && g.titanE.alive ? { hp: Math.round(g.titanE.hp), d: Math.round(g.titanE.traveled), ph: g.titanE.cphase || 0 } : 0) : undefined,
-      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], va: g.variant || undefined, fm: g.freeMis || undefined, tms: g.tmods && g.tmods.length ? g.tmods : undefined, nm: g.nem || undefined, es: g.evSeed || undefined, sn: g.strain ? g.strain.id : undefined, hu: g.hunt ? 1 + (g.hunt.kills || 0) : undefined, cu: g.coreLv || undefined, ad: g.adapt && g.adapt.length ? g.adapt.join(',') : undefined, as: g.adSnap || undefined, ag: g.adGone || undefined, fp: g.frontPlan || undefined, fr: g.front ? { k: g.front.k, end: g.front.end } : undefined, ef: g.evForce || undefined, iu: g.intelUsed && g.intelUsed.length ? g.intelUsed : undefined, im: g.intelMods && g.intelMods.length ? g.intelMods : undefined, bi: g.bossIntel || undefined, ls: g.lastStand ? 1 : 0, wr: (g.wrecks || []).map(w => w.gone ? 1 : 0), ar: (g.arches || []).some(a => a.st) ? g.arches.map(a => a.st ? 1 : 0) : undefined, cont: g.cont || 0,
+      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], va: g.variant || undefined, fm: g.freeMis || undefined, tms: g.tmods && g.tmods.length ? g.tmods : undefined, nm: g.nem || undefined, es: g.evSeed || undefined, sn: g.strain ? g.strain.id : undefined, hu: g.hunt ? 1 + (g.hunt.kills || 0) : undefined, cu: g.coreLv || undefined, ad: g.adapt && g.adapt.length ? g.adapt.join(',') : undefined, as: g.adSnap || undefined, ag: g.adGone || undefined, fp: g.frontPlan || undefined, fr: g.front ? { k: g.front.k, end: g.front.end } : undefined, ef: g.evForce || undefined, iu: g.intelUsed && g.intelUsed.length ? g.intelUsed : undefined, im: g.intelMods && g.intelMods.length ? g.intelMods : undefined, bi: g.bossIntel || undefined, sw: g.scanW || undefined, ls: g.lastStand ? 1 : 0, wr: (g.wrecks || []).map(w => w.gone ? 1 : 0), ar: (g.arches || []).some(a => a.st) ? g.arches.map(a => a.st ? 1 : 0) : undefined, cont: g.cont || 0,
       towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined, pd: t.podium ? 1 : undefined, tm: t.tmod || undefined, ru: t.ruin ? 1 : undefined })),
       traps: g.traps.map(t => ({ k: t.k, c: t.c, r: t.r, t: Math.round(t.t * 10) / 10, h: t.horiz ? 1 : 0, hp: t.hp ? Math.round(t.hp) : undefined, hm: t.hpMax, o: t.open ? 1 : undefined })),
       hero: g.hero ? { l: g.hero.level, xp: Math.round(g.hero.xp), x: Math.round(g.hero.x), y: Math.round(g.hero.y), k: g.hero.kills, d: Math.round(g.hero.damageDealt), pk: g.hero.perks.join(','), po: g.hero.offers.length } : null,
@@ -11912,7 +11913,7 @@ const SaveGame = {
     g.strain = d.sn ? CONFIG.strains.list.find(x => x.id === d.sn) || null : null;   // Brutstamm
     g.frontPlan = d.fp || null; g.front = d.fr && CONFIG.weather[d.fr.k] ? { k: d.fr.k, W: CONFIG.weather[d.fr.k], end: d.fr.end } : null;   // Wetterumschwung
     if (d.tms) g.tmods = d.tms.filter(id => CONFIG.tmods.kinds[id]);   // Turm-Module im Lager
-    if (d.iu) g.intelUsed = d.iu.slice(); if (d.im) g.intelMods = d.im.map(m => Object.assign({}, m)); if (d.bi) g.bossIntel = Object.assign({}, d.bi);   // Lagemeldungen
+    if (d.iu) g.intelUsed = d.iu.slice(); if (d.im) g.intelMods = d.im.map(m => Object.assign({}, m)); if (d.bi) g.bossIntel = Object.assign({}, d.bi); if (d.sw) g.scanW = d.sw;   // Lagemeldungen
     if (d.ar) (g.arches || []).forEach((a, i) => { if (d.ar[i]) a.st = 2; });
     g.lastStand = !!d.ls;
     for (const q of d.towers) {
@@ -12757,6 +12758,9 @@ class Game {
       { id: 'armorer', icon: '🔧', title: 'Waffenmeister der Sonnenwacht', text: 'Ein Waffenmeister bietet an, Volts Rüstung und Waffen nachzuschärfen. Gute Arbeit hat ihren Preis.', need: () => g.hero && g.hero.level < X.length,
         a: { label: 'Volt aufrüsten', sub: '−' + c6 + ' 💰 · Volt +1 Stufe', ...cash(c6), go: () => { pay(c6); const h = g.hero; if (h && h.level < X.length) { h.level++; h.xp = Math.max(h.xp, X[h.level - 1]); h._s = null; note('🤖 Volt Stufe ' + h.level); } } },
         b: { label: 'Ablehnen', sub: 'Volt kämpft, wie er ist', go: () => {} } },
+      { id: 'drone', icon: '🔭', title: 'Spähdrohne mit Wärmesicht', text: 'Die Aufklärung leiht dir eine Spähdrohne. Mit ihrer Wärmesicht sehen die Türme durch Qualm und erkennen Schleicher sofort. Ein Händler würde die Ersatzteile auch nehmen.', need: () => w >= 8 && !(g.scanW >= w + 1),
+        a: { label: 'Drohne aufsteigen lassen', sub: '−' + cost(45, 4) + ' 💰 · 3 Wellen lang: Türme sehen durch Qualm und Tarnung', ...cash(cost(45, 4)), go: () => { pay(cost(45, 4)); g.scanW = w + 3; note('🔭 Wärmesicht für 3 Wellen'); } },
+        b: { label: 'Ersatzteile verkaufen', sub: '+' + cost(25, 2) + ' 💰', go: () => earn(cost(25, 2)) } },
       { id: 'scouts', icon: '🔭', title: 'Späher melden einen Schwarm', text: 'Ein Schwarm zieht heran. Ein Stoßtrupp könnte ihn unterwegs ausdünnen, bevor er das Tor erreicht.',
         a: { label: 'Gegenschlag', sub: '−' + c7 + ' 💰 · nächste Welle Bestien −20 % Leben', ...cash(c7), go: () => { pay(c7); g.intelMods.push({ hp: 0.8, rew: 1, until: w + 1 }); note('🔭 Stoßtrupp unterwegs'); } },
         b: { label: 'Stellung halten', sub: 'Keine Kosten', go: () => {} } },
@@ -14410,11 +14414,12 @@ class Game {
       if (!this.selftest) Lexicon.hint('smoke', '🌫️', 'Qualmspeier', 'Er speit Qualmwolken auf den Weg. Bodenbestien darin sehen die Türme nicht. Flächenschaden trifft sie trotzdem: Kanone, Raketen, Plasma, Stampfer und Frostfeld. Eine Leuchtfackel macht den Qualm durchsichtig.'); }
   }
   updateSmokes(dt) {
+    if (this.scanW >= this.waveNumber && this.activeWaves.length) for (const e of this.enemies) if (e.alive && (e.cfg.stealth || e.cloaked)) e.revealT = Math.max(e.revealT || 0, 0.25);   // Wärmesicht: Schleicher und Tarnung aufgedeckt
     const L = this.smokes;
     if (!L.length) { if (this._smkOn) { for (const e of this.enemies) e.inSmoke = false; this._smkOn = false; } return; }
     for (const q of L) q.t += dt;
     if (L.some(q => q.t >= q.life)) this.smokes = L.filter(q => q.t < q.life);
-    this._smkOn = true; const on = this.smokes.filter(q => q.t > 0.3 && q.t < q.life - 0.5);
+    this._smkOn = true; const on = this.scanW >= this.waveNumber ? [] : this.smokes.filter(q => q.t > 0.3 && q.t < q.life - 0.5);   // Lagemeldung „Spähdrohne“: Wärmesicht durch den Qualm
     for (const e of this.enemies) { e.inSmoke = false; if (!on.length || !e.alive || e.flying || e.boss || e.chief || e.lit) continue;
       for (const q of on) if (dist2(e.x, e.y, q.x, q.y) < q.r * q.r) { e.inSmoke = true; break; } }
   }
