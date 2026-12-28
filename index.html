@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 90, items: [
+  news: { v: 91, items: [
+    { v: 91, icon: '🔨', kind: 'Neu', name: 'Zwei neue Themenwellen', text: '🔨 Hornherde: Hornböcke statt Kriechern und Panzerkäfern, deren Haut mit jedem Treffer härter wird. 💥 Brenngasflut: Glutbäuche statt Kriechern, die im Tod platzen und die Meute mitreißen.' },
     { v: 90, icon: '⬆', kind: 'Neu', name: 'Kriegsregel „Riesenland“', text: 'Neue Kriegsregel im Freien Spiel: Jede Welle ist Riesenwuchs. Halb so viele Bodenbestien, aber riesig, mit gut doppeltem Leben und doppeltem Kopfgeld. Ein ganz anderes Spiel für Railgun und Kanone.' },
     { v: 89, icon: '🧰', kind: 'Neu', name: 'Reliquie „Modulkammer“', text: 'Neue Reliquie: Sie bringt sofort zwei zufällige Turm-Module, auch die neuen wie Gnadenstoß und Wundmal.' },
     { v: 88, icon: '🎯', kind: 'Neu', name: 'Zwei neue Bonusziele', text: '🎯 Vorfeld: Erledige Bestien schon im ersten Drittel ihres Weges, also Türme nach vorn. ⏳ Ohne Volllast: Halte eine Welle ohne Volllast durch.' },
@@ -7903,6 +7904,8 @@ const CONFIG = {
       { id: 'gold',   icon: '💰', name: 'Goldrausch',   desc: 'Jede fünfte Bestie ist ein Goldträger: zäher und schneller, aber voller Beute. Wer durchkommt, nimmt sie mit. Railgun und Laser holen sie runter', gold: 0.2, reward: 1 },
       { id: 'howl',   icon: '📣', name: 'Kriegsgeheul', desc: 'Heulschlünde statt Panzerkäfern: Ihr Schrei peitscht die Meute ringsum voran. Erst die Heulschlünde erledigen, dann den Rest. +30 % Kopfgeld', swap: { tank: 'crier' }, reward: 1.3 },
       { id: 'giant',  icon: '⬆', name: 'Riesenwuchs',   desc: 'Halb so viele Bodenbestien, aber riesige: gut doppeltes Leben, größer und etwas langsamer. Schwere Treffer, Railgun und Laser lohnen sich, Flächenschaden weniger. +40 % Kopfgeld', reward: 1.4, giant: { hp: 2.1, spd: 0.88, rew: 2, size: 1.3 } },
+      { id: 'herd',   icon: '🔨', name: 'Hornherde',     desc: 'Hornböcke statt Kriechern und Panzerkäfern: Jeder Treffer härtet ihre Haut, Schnellfeuer prallt bald ab. Laser, Railgun und der Stampfer gehen durch. +30 % Kopfgeld', swap: { standard: 'horn', tank: 'horn' }, reward: 1.3 },
+      { id: 'gas',    icon: '💥', name: 'Brenngasflut',  desc: 'Glutbäuche statt Kriechern: Sie platzen im Tod und reißen die Meute ringsum mit. Weit vorn erledigen, dann räumt die Kettenreaktion auf, nah an den Türmen zünden sie sich selbst. +20 % Kopfgeld', swap: { standard: 'bloat' }, reward: 1.2 },
     ],
   },
   quests: {
