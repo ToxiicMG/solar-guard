@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 78, items: [
+  news: { v: 79, items: [
+    { v: 79, icon: '💰', kind: 'Neu', name: 'Zwei neue Bonusziele', text: 'Goldträger: Erledige den Goldträger der Welle. Erz sichern (nur bei Erzadern): Lass keine Bestie mit geraubtem Erz entkommen.' },
     { v: 78, icon: '🔭', kind: 'Neu', name: 'Zwei neue Reliquien', text: 'Wärmebildlinsen: Türme sehen durch jeden Qualm (kommt erst zur Wahl, wenn Qualm aufgetaucht ist). Goldwitterung: Jede Welle bringt einen zweiten Goldträger, und Goldträger geben 50 % mehr Beute.' },
     { v: 77, icon: '🐺', kind: 'Neu', name: 'Rudelstamm und Störstamm', text: 'Zwei neue Brutstämme: Beim Rudelstamm kommen mehr Aasschlinger und Springer, beim Störstamm mehr Kristallstörer und Rammschilde, dazu Schwarmträger in der Luft. Der Stamm einer Partie steht oben links.' },
     { v: 76, icon: '💰', kind: 'Wellen-Ereignis', name: 'Goldrausch und Kriegsgeheul', text: 'Zwei neue Wellen-Ereignisse: Beim Goldrausch ist jede fünfte Bestie ein Goldträger, zäh und schnell, aber voller Beute. Beim Kriegsgeheul kommen Heulschlünde statt Panzerkäfern, ihr Schrei peitscht die Meute voran. Außerdem erklärt der Kodex jetzt Qualm, Erzadern und den Zufallseinsatz.' },
@@ -8085,6 +8086,8 @@ const CONFIG = {
     { id: 'splash',  icon: '💥', text: 'Erledige {n} Bestien mit Kanone, Raketen oder Plasma', short: '{n}× Wucht', k: 0.9, n: [6, 0.3, 22], tw: ['cannon', 'rocket', 'plasma'] },
     { id: 'energy',  icon: '⚡', text: 'Erledige {n} Bestien mit Laser, Railgun oder Blitzspule', short: '{n}× Energie', k: 0.9, n: [6, 0.3, 22], tw: ['laser', 'rail', 'tesla'] },
     { id: 'chill',   icon: '❄️', text: 'Erledige {n} gebremste Bestien',                   short: '{n}× gebremst', k: 1.0, n: [5, 0.25, 18], tw: ['frost'] },
+    { id: 'gold',    icon: '💰', text: 'Erledige den Goldträger dieser Welle',             short: 'Goldträger',   k: 0.8, n: [1, 0, 1] },
+    { id: 'oresafe', icon: '💎', text: 'Lass kein geraubtes Erz entkommen',               short: 'Erz sichern',  k: 1.0, ban: true, need: 'ore' },
   ] },
   streaks: { window: 1.5, tiers: [[5, 'GEMETZEL', 2, '#ffc350'], [10, 'BLUTBAD', 4, '#ff8a3a'], [16, 'VERNICHTUNG', 8, '#ff4a3a'], [25, 'APOKALYPSE', 15, '#d05cff']] },
   /** Veteranen: Türme steigen mit ihren Abschüssen im Rang auf, je Rang etwas mehr Schaden */
@@ -12317,7 +12320,7 @@ class Game {
   oreBack(e, won) {
     const n = e.ore; e.ore = 0; if (!n) return;
     if (won) { this.earn(n); this.oreMined += n; this.floatText(e.x, e.y - 34, '💎 +' + n + ' Erz zurück', '#9ff4ff', 13); }
-    else { this.oreLost += n; this.floatText(e.x, e.y - 34, '💎 −' + n + ' Erz geraubt', '#ff9a8a', 13); }
+    else { this.oreLost += n; this.floatText(e.x, e.y - 34, '💎 −' + n + ' Erz geraubt', '#ff9a8a', 13); this.goalHit('oresafe'); }
     if (typeof UI !== 'undefined' && !this.selftest) UI.nestChip();
   }
   /** Brutnester eines Levels (L.nests): auf Baufeldern ein bis zwei Felder neben dem Weg, über die Strecke verteilt, nicht an Toren,
@@ -13567,7 +13570,7 @@ class Game {
     if ((this.map.entries || []).some(e => e.late === n) || this.waveEvent(n)) return null;
     const id = this.map.def.id + (this.evSeed ? '#' + this.evSeed : ''), h = hashStr(id) % CONFIG.waveEvents.every + 1; if ((n + h) % C.every) return null;   // versetzt zu den Ereignis-Wellen
     const comp = CONFIG.waves.composition(n, this.waveOpts || {});
-    const L = C.list.filter(d => (d.need !== 'barrels' || (this.barrels && this.barrels.length)) && (!d.tw || d.tw.some(k => !this.allowed || this.allowed.has(k))) && (d.need !== 'hero' || this.hero) && !((d.id === 'nospc' || d.id === 'trap') && this.noSpecials)
+    const L = C.list.filter(d => (d.need !== 'barrels' || (this.barrels && this.barrels.length)) && (!d.tw || d.tw.some(k => !this.allowed || this.allowed.has(k))) && (d.need !== 'hero' || this.hero) && (d.need !== 'ore' || this.ores) && !((d.id === 'nospc' || d.id === 'trap') && this.noSpecials)
       && (d.need !== 'path' || !this.map.open) && (d.need !== 'air' || comp.some(q => CONFIG.enemies[q.type].flying)) && !(d.id === 'half' && comp.some(q => CONFIG.enemies[q.type].boss)));
     const R = seededRandom(hashStr('g' + id)), P = L.map(d => [R(), d]).sort((x, y) => x[0] - y[0]).map(x => x[1]);   // je Karte gemischt, dann reihum: keine Wiederholung
     const d = P[Math.floor((n + h) / C.every) % P.length], k = d.n ? Math.min(d.n[2], d.n[0] + Math.floor(n * d.n[1])) : 0;
@@ -14775,7 +14778,7 @@ class Game {
       this.champE = null;
     }
     if (e.gold) {
-      const G = CONFIG.goldCarrier, bonus = Math.max(G.min, Math.round(e.reward * G.mul * (this.relGold ? 1.5 : 1)));
+      const G = CONFIG.goldCarrier, bonus = Math.max(G.min, Math.round(e.reward * G.mul * (this.relGold ? 1.5 : 1))); this.goalHit('gold');
       this.earn(bonus); this.addScore(bonus * 5); this.stats.goldKills = (this.stats.goldKills || 0) + 1; this.q('gold');
       this.floatText(e.x - 20, e.y - 34, '💰 BEUTE +' + bonus, '#ffd84a', 20);
       for (let i = 0; i < 7 && this.coins.length < 48; i++) this.coins.push({ x: e.x + (Math.random() - 0.5) * T, y: e.y + (Math.random() - 0.5) * T, tx: 40, ty: -10, t: i * 0.03 });
