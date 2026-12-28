@@ -7917,7 +7917,7 @@ const CONFIG = {
       { id: 'herd',   icon: '🔨', name: 'Hornherde',     desc: 'Hornböcke statt Kriechern und Panzerkäfern: Jeder Treffer härtet ihre Haut, Schnellfeuer prallt bald ab. Laser, Railgun und der Stampfer gehen durch. +30 % Kopfgeld', swap: { standard: 'horn', tank: 'horn' }, reward: 1.3 },
       { id: 'gas',    icon: '💥', name: 'Brenngasflut',  desc: 'Glutbäuche statt Kriechern: Sie platzen im Tod und reißen die Meute ringsum mit. Weit vorn erledigen, dann räumt die Kettenreaktion auf, nah an den Türmen zünden sie sich selbst. +20 % Kopfgeld', swap: { standard: 'bloat' }, reward: 1.2 },
       { id: 'strike', icon: '✈', name: 'Luftschlag',    desc: 'Die Luftflotte fliegt Einsätze: Dreimal schlägt ein Bombenteppich ins dichteste Rudel am Boden ein (roter Kreis = Einschlag). Dafür −25 % Kopfgeld, die Flotte will bezahlt werden', reward: 0.75, strike: { n: 3, first: 7, every: 7, r: 1.4, hp: 0.4, boss: 0.06, warn: 1.3 } },
-      { id: 'mad',    icon: '🌀', name: 'Irrsinn',       desc: 'Ein Nervengift zieht durch die Brut: Immer wieder dreht eine Bestie durch, bleibt stehen und zerfleischt die nächste Bestie neben sich, bis der Anfall vorbei ist. Dichte Rudel zerreißen sich selbst. 20 % weniger Kopfgeld', mad: { first: 3, every: 2.6, t: 3.2, r: 1.15, dps: 0.3, boss: 0.03 }, reward: 0.8 },
+      { id: 'mad',    icon: '🌀', name: 'Irrsinn',       desc: 'Ein Nervengift zieht durch die Brut: Immer wieder dreht eine Bestie durch, bleibt stehen und zerfleischt die nächste Bestie neben sich, bis der Anfall vorbei ist. Dichte Rudel zerreißen sich selbst. 20 % weniger Kopfgeld', mad: { first: 3, every: 2.6, t: 3.2, r: 1.15, dps: 0.22, boss: 0.03 }, reward: 0.8 },
     ],
   },
   quests: {
@@ -11555,6 +11555,8 @@ const ACHIEVEMENTS = [
   { id: 'exec25',    icon: '🗡', name: 'Gnadenlos',            desc: 'Erledige in einem Spiel 25 Bestien mit dem Turm-Modul Gnadenstoß.', test: (p, g) => !!g && (g.stats.execs || 0) >= 25 },
   { id: 'husk10',    icon: '🔨', name: 'Panzerknacker',        desc: 'Sprenge in einem Spiel bei zehn Schalenpanzer-Elites die letzte Schale ab.', test: (p, g) => !!g && (g.stats.huskCracked || 0) >= 10 },
   { id: 'giants',    icon: '⬆', name: 'Riesenbezwinger',      desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Riesenland.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('giants')) },
+  { id: 'mix8',      icon: '⚖', name: 'Vollsortiment',        desc: 'Gewinne eine Partie mit mindestens acht verschiedenen Turmarten auf dem Feld (Bollwerk und Verstärker zählen nicht).', test: (p, g) => !!(g && g.victory && new Set(g.towers.filter(t => t.type !== 'wall' && t.type !== 'booster').map(t => t.type)).size >= 8) },
+  { id: 'mad15',     icon: '🌀', name: 'Bruderzwist',          desc: 'Lass in einer Partie 15 Bestien von tobenden Artgenossen zerfleischen (Wellen-Ereignis Irrsinn).', test: (p, g) => !!g && (g.stats.madKills || 0) >= 15 },
   { id: 'drops5',    icon: '📦', name: 'Nachschubjäger',       desc: 'Öffne 5 Versorgungskapseln in einem Spiel.', test: (p, g) => !!g && (g.stats.drops || 0) >= 5 },
   { id: 'wreck6',    icon: '⚙', name: 'Schrottsammler',       desc: 'Räume 6 Kriegswracks (über alle Spiele).', prog: p => [p.stats.wrecks || 0, 6] },
   { id: 'codex20',   icon: '📜', name: 'Chronist',             desc: 'Entdecke 20 Einträge im Kodex.', prog: p => [typeof UI !== 'undefined' && UI.codexData ? UI.codexData().got : 0, 20] },
@@ -14694,7 +14696,7 @@ class Game {
       for (const o of this.enemies) if (o !== e && o.alive && !o.flying && !(o.dug > 0)) { const d = dist2(o.x, o.y, e.x, e.y); if (d < bd) { bd = d; tg = o; } }
       if (fx && (e.madFx = (e.madFx || 0) - dt) <= 0) { e.madFx = 0.3; P.ring(e.x, e.y, T * 0.8, '#c86aff', 0.35); }
       if (!tg) continue; e.angle = Math.atan2(tg.y - e.y, tg.x - e.x);
-      this.dmgSrc = 'ev:mad'; tg.takeDamage(tg.maxHp * (tg.boss || tg.chief || tg.titanM ? S.boss : S.dps) * dt, true, null, this); this.dmgSrc = null;
+      this.dmgSrc = 'ev:mad'; tg.takeDamage(tg.maxHp * (tg.boss || tg.chief || tg.titanM ? S.boss : S.dps) * dt, true, null, this); this.dmgSrc = null; if (!tg.alive) { this.stats.madKills = (this.stats.madKills || 0) + 1; if (this.stats.madKills === 15 && !this.selftest && !this.demo) Meta.check(this); }
       if (fx && (e.biteFx = (e.biteFx || 0) - dt) <= 0) { e.biteFx = 0.16; P.burst((tg.x + e.x) / 2, (tg.y + e.y) / 2, { count: 4, colors: ['#7a0a12', '#b0141e', '#e0c0ff'], speed: 120, life: 0.3, size: 2, type: 'spark', z: enemyZ(tg) * 0.8 }); } }
     if ((K.t -= dt) > 0) return; K.t = S.every;
     const C = this.enemies.filter(e => e.alive && !e.flying && !(e.dug > 0) && !e.boss && !e.chief && !e.titanM && !e.nem && !e.champ && !e.nest && e.type !== 'egg' && e.type !== 'mini' && !(e.madT > 0) && this.enemies.some(o => o !== e && o.alive && !o.flying && dist2(o.x, o.y, e.x, e.y) < R2));
