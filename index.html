@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 98, items: [
+  news: { v: 99, items: [
+    { v: 99, icon: '✈', kind: 'Neu', name: 'Lagemeldung „Funkspruch der Luftflotte“', text: 'Neue Lagemeldung: Ein Bombergeschwader bietet an, die nächste Welle mit einem Luftschlag zu begrüßen. Oder du lässt dir die Ladung abkaufen.' },
     { v: 98, icon: '🌀', kind: 'Neu', name: 'Wellen-Ereignis „Irrsinn“', text: 'Neues Wellen-Ereignis: Ein Nervengift lässt immer wieder eine Bestie durchdrehen. Sie bleibt stehen und zerfleischt die nächste Bestie neben sich. Dichte Rudel reißen sich selbst auseinander. Dafür gibt es 20 % weniger Kopfgeld.' },
     { v: 97, icon: '⚖', kind: 'Neu', name: 'Reliquie „Gemischtes Arsenal“', text: 'Neue Reliquie: Jede weitere Turmart auf dem Feld gibt allen Türmen 4 % mehr Schaden, bis zu 28 %. Wer bunt baut statt immer dieselben Türme, schlägt härter zu.' },
     { v: 96, icon: '🧬', kind: 'Neu', name: 'Boss „Wandelkoloss“', text: 'Neuer Boss: Seine Haut wechselt alle sechs Sekunden, wogegen sie hält: Energie, Geschosse oder Sprengstoff. Sein Leuchten und die Bossleiste zeigen, was gerade abprallt. In der Kampagne ab Level 19, im freien Spiel und in der Bossjagd sofort.' },
@@ -12972,6 +12973,10 @@ class Game {
         need: () => !g.omenPair() ? false : true,
         a: (() => { const P = g.omenPair(); return P ? { label: P[0].icon + ' ' + P[0].name, sub: 'Nächste Welle: ' + P[0].desc, go: () => g.omenSet(P[0].id) } : { label: '', sub: '', go: () => {} }; })(),
         b: (() => { const P = g.omenPair(); return P ? { label: P[1].icon + ' ' + P[1].name, sub: 'Nächste Welle: ' + P[1].desc, go: () => g.omenSet(P[1].id) } : { label: '', sub: '', go: () => {} }; })() },
+      { id: 'airsup', icon: '✈', title: 'Funkspruch der Luftflotte', text: 'Ein Bombergeschwader kreist mit voller Ladung über der Front und fragt, wo es gebraucht wird.',
+        need: () => w >= 4 && !!g.omenPair() && !(g.evForce && g.evForce.n === w + 1),
+        a: { label: 'Luftschlag anfordern', sub: '−' + cost(30, 3) + ' 💰 · nächste Welle: ✈ Luftschlag, drei Bombenteppiche ins dichteste Rudel', ...cash(cost(30, 3)), go: () => { pay(cost(30, 3)); g.omenSet('strike'); } },
+        b: { label: 'Ladung abkaufen lassen', sub: '+' + cost(20, 2) + ' 💰', go: () => earn(cost(20, 2)) } },
       { id: 'smith', icon: '🔩', title: 'Feldschmiede', text: 'Ein Schmiedetrupp hat Teile aus den Wracks geborgen und bietet an, daraus ein Turm-Modul zu bauen.',
         a: { label: 'Modul bauen', sub: '−' + cost(70, 5) + ' 💰 · ein zufälliges Turm-Modul', ...cash(cost(70, 5)), go: () => { pay(cost(70, 5)); g.modDrop(null); } },
         b: { label: 'Teile verkaufen', sub: '+' + cost(25, 2) + ' 💰', go: () => earn(cost(25, 2)) } },
