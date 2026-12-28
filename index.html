@@ -7282,7 +7282,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 47, items: [
+  news: { v: 48, items: [
+    { v: 48, icon: '🏛', kind: 'Neu', name: 'Kriegsregel Kleine Garnison', text: 'Neue Kriegsregel im freien Spiel: höchstens 8 Türme, dafür machen alle 30 % mehr Schaden. Jeder Bauplatz zählt, +20 % Punkte.' },
     { v: 47, icon: '⛈️', kind: 'Neu', name: 'Drei neue Lagemeldungen', text: 'Minenfeld der alten Wacht (Minen kostenlos auf den Weg legen oder verkaufen), Steinmetze aus den Ruinen (dein stärkster Turm kommt günstig aufs Hochpodest) und ein erbeuteter Brutsack als Köder (Bestien langsamer, aber zäher).' },
     { v: 46, icon: '🌊', kind: 'Neu', name: 'Zwei neue Wellen-Ereignisse', text: 'Sturmflut: Die Brut sammelt sich hinter dem Tor und bricht nach 12 Sekunden auf einen Schlag los. Prallplatten: Jede Bestie schluckt den ersten Turmtreffer ganz, Schnellfeuer und Laser sind gefragt, schwere Einzelschüsse weniger.' },
     { v: 45, icon: '📣', kind: 'Neu', name: 'Zwei neue Elite-Bestien', text: 'Ab Welle 7 kann ein Lockrufer kommen: Türme in seiner Nähe schießen zuerst auf ihn, während die Meute vorbeizieht. Ab Welle 8 die Zersetzende Elite: Türme, an denen sie vorbeiläuft, rosten und machen kurz 30 % weniger Schaden.' },
@@ -8073,7 +8074,7 @@ const CONFIG = {
   challenge: {
     // score: Punkte-Aufschlag, wenn die Regel im freien Spiel freiwillig gewählt wird (Kriegsregeln)
     reward: 1, order: ['onelife', 'nosell', 'tower3', 'noup', 'night', 'elite', 'calm', 'swift', 'rush'],
-    free: ['draft'],   // nur als Kriegsregel im freien Spiel, nicht in der Kampagnen-Reihe
+    free: ['draft', 'garrison'],   // nur als Kriegsregel im freien Spiel, nicht in der Kampagnen-Reihe
     rules: {
       onelife: { icon: '❤️', name: 'Ein Leben',       desc: 'Nur 1 Leben: eine einzige Bestie im Ziel beendet das Spiel', score: 0.6 },
       nosell:  { icon: '🔒', name: 'Ohne Rückzieher', desc: 'Kein Verkaufen und keine Spezialwaffen', score: 0.15 },
@@ -8084,6 +8085,7 @@ const CONFIG = {
       noup:    { icon: '🔩', name: 'Rohbau',          desc: 'Kein Ausbau: Jeder Turm bleibt auf der Grundstufe, dafür kostet jeder Bau 25\u00a0% weniger', cost: 0.75, score: 0.25 },
       calm:    { icon: '⏳', name: 'Stellungskrieg',  desc: 'Bauen, Ausbauen, Versetzen und Verkaufen geht nur in den Pausen zwischen den Wellen, die dafür länger sind. Spezialwaffen und Fallen gehen jederzeit', brk: 1.6, score: 0.15 },
       draft:   { icon: '📦', name: 'Nachschub',       desc: 'Du beginnst mit nur zwei zufälligen Turmarten. Nach Welle 2 und dann alle drei Wellen schickt das Kommando Nachschub: eine von zwei neuen Waffen', start: 2, first: 2, every: 3, score: 0.2 },
+      garrison: { icon: '🏛', name: 'Kleine Garnison', desc: 'Höchstens 8 Türme (Bollwerke zählen nicht), dafür machen alle 30\u00a0% mehr Schaden', max: 8, dmg: 1.3, score: 0.2 },
       rush:    { icon: '⏩', name: 'Ohne Atempause',  desc: 'Ab Welle 3 keine Pausen mehr: Sobald eine Welle ganz auf dem Feld ist, rollt 6\u00a0s später die nächste an. Dafür 30\u00a0% mehr Startgeld', gap: 6, from: 3, money: 1.3, score: 0.3 },
     },
   },
@@ -10459,7 +10461,7 @@ class Tower {
   get liftPx() { return this.podium ? CONFIG.podium.h * T : 0; }
   get canPodium() { return !this.podium && !['wall', 'buff', 'aura', 'pulse'].includes(this.cfg.kind); }
   /** Schadensfaktor durch Verstärker in der Nähe */
-  get dm() { return (this.rustT > 0 ? 1 - CONFIG.elite.kinds.rust.rust : 1) * (this.creepK > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1 - CONFIG.creep.slow * this.creepK : 1) * (this.tmod === 'rate' && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1.2 : 1) * (this.nd && this.nd.dmg ? 1 + this.nd.dmg : 1) * (this.ovT > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? CONFIG.over.dmg : 1) * (this.dmgMul || 1) * (this.lkD ? 1 + this.lkD : 1) * (game && game.front ? game.frontMul(this.type, 'damage') : 1) * (1 + (this.vet || 0) * (CONFIG.vet.dmg + (MODS.vetDmg || 0)) + (MST[this.type] || 0) * CONFIG.mastery.dmg) * (this.podium && MODS.podDmg ? 1 + MODS.podDmg : 1) * (this.vfk ? 1 + CONFIG.heroPerks.list.funk.dmg : 1) * (game && game.adF && game.adF[CONFIG.adapt.fam[this.type]] ? CONFIG.adapt.mul : 1); }
+  get dm() { return (this.g && this.g.garMul || 1) * (this.rustT > 0 ? 1 - CONFIG.elite.kinds.rust.rust : 1) * (this.creepK > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1 - CONFIG.creep.slow * this.creepK : 1) * (this.tmod === 'rate' && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1.2 : 1) * (this.nd && this.nd.dmg ? 1 + this.nd.dmg : 1) * (this.ovT > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? CONFIG.over.dmg : 1) * (this.dmgMul || 1) * (this.lkD ? 1 + this.lkD : 1) * (game && game.front ? game.frontMul(this.type, 'damage') : 1) * (1 + (this.vet || 0) * (CONFIG.vet.dmg + (MODS.vetDmg || 0)) + (MST[this.type] || 0) * CONFIG.mastery.dmg) * (this.podium && MODS.podDmg ? 1 + MODS.podDmg : 1) * (this.vfk ? 1 + CONFIG.heroPerks.list.funk.dmg : 1) * (game && game.adF && game.adF[CONFIG.adapt.fam[this.type]] ? CONFIG.adapt.mul : 1); }
   /** Schaden verbuchen; der Anteil durch einen Verstärker zählt extra (beim Turm und beim Verstärker) */
   addDealt(x) {
     this.damageDealt += x;
@@ -12017,6 +12019,7 @@ class Game {
       for (const id of opts.rules) { const R = CONFIG.challenge.rules[id]; if (!R || (id === 'night' && this.map.open) || (id === 'rush' && opts.rules.includes('calm')) || (id === 'draft' && opts.rules.includes('tower3'))) continue; this.rules.add(id); this.ruleScore += R.score || 0; }
     if (this.rule('onelife')) { this.lives = 1; this.startLives = 1; }
     this.draftPool = null; this.draftDue = false; this.draftN = 0; if (this.rule('draft')) this.draftInit();
+    this.garMul = this.rule('garrison') ? CONFIG.challenge.rules.garrison.dmg : 1;   // Kleine Garnison
     this.chalTypes = [];   // „Drei Türme“: die gewählten Typen (Reihenfolge der ersten Bauten)
     this.noSell = this.noSpecials = this.rule('nosell');
     if (this.rule('rush')) this.money = Math.round(this.money * CONFIG.challenge.rules.rush.money);
@@ -13480,6 +13483,7 @@ class Game {
     if (!this.canPlaceAt(c, r)) { this.floatText((c + 0.5) * T, (r + 0.5) * T, this.wreckAt(c, r) ? 'Erst das Wrack räumen (zweimal antippen)' : this.nestAt(c, r) ? 'Hier sitzt ein Brutnest: erst zerstören' : this.map.open && this.map.canBuild(c, r) && !this.towerAt(c, r) ? 'Würde den Weg versperren' : 'Hier nicht bebaubar', '#ff8080', 12); this.sfx('error'); return false; }
     if (this.money < cost) { this.floatText((c + 0.5) * T, (r + 0.5) * T, 'Zu wenig Geld', '#ff8080', 13); this.sfx('error'); return false; }
     const newType = this.rule('tower3') && type !== 'wall' && !this.chalTypes.includes(type);
+    if (type !== 'wall' && this.rule('garrison') && this.garrisonN() >= CONFIG.challenge.rules.garrison.max) { this.floatText((c + 0.5) * T, (r + 0.5) * T, 'Garnison voll: höchstens ' + CONFIG.challenge.rules.garrison.max + ' Türme', '#ff9a6a', 12); this.sfx('error'); return false; }
     if (newType && this.chalTypes.length >= 3) { this.floatText((c + 0.5) * T, (r + 0.5) * T, 'Herausforderung: nur 3 Turmtypen', '#ff9a6a', 12); this.sfx('error'); return false; }
     this.money -= cost; this.goalHit('nobuild');
     if (this.nodes.length && !this.demo && !this.selftest) Lexicon.hint('node', '◆', 'Kraftknoten', 'Die leuchtenden Sechseck-Platten verstärken den Turm, der darauf steht: Glutader (rot) +25 % Schaden, Hochwarte (blau) +20 % Reichweite, Taktknoten (gelb) +20 % Feuerrate.');
@@ -13491,6 +13495,8 @@ class Game {
     this.sfx('click');
     return t;
   }
+  /** Kleine Garnison: Zahl der Türme ohne Bollwerke und zerschossene Ruinen */
+  garrisonN() { let n = 0; for (const t of this.towers) if (t.type !== 'wall' && !t.ruin) n++; return n; }
   /** „Drei Türme“: sind drei Typen gewählt, verschwinden alle anderen aus dem Shop */
   applyChalTypes() {
     if (!this.rule('tower3')) return;
@@ -26328,6 +26334,7 @@ const UI = {
     if (!g || g.demo || !g.rules || !g.rules.size) { el.className = ''; return; }
     const R = CONFIG.challenge.rules, ids = [...g.rules], n = g.chalTypes.length;
     const extra = (g.rule('tower3') ? ' · ' + (n ? g.chalTypes.map(k => CONFIG.towers[k].name).join(', ') + ' ' : '') + '(' + n + '/3)' : '') + (g.rule('calm') ? (g.calmLock() ? ' · ⏳ Gefecht: Bauen gesperrt' : ' · 🔨 Bauphase') : '')
+      + (g.rule('garrison') ? ' · 🏛 Türme ' + g.garrisonN() + '/' + CONFIG.challenge.rules.garrison.max : '')
       + (g.rule('draft') && g.draftPool ? ' · 📦 ' + (g.draftPool.length ? 'neue Waffe nach Welle ' + g.draftNext() : 'Arsenal komplett') : '');
     el.innerHTML = `<span>🔥</span><span><b>${ids.map(id => R[id].name).join(', ')}</b>${extra}<span class="d"> · ${ids.map(id => R[id].desc).join(' · ')}</span></span>`;
     const was = el.classList.contains('open'); el.className = 'on' + (was ? ' open' : ''); this.stackChips();
@@ -26851,10 +26858,11 @@ const UI = {
     { const cc = $('camCtl'), on = !game.demo && !!R3D.ok && game.state === 'playing'; cc.classList.toggle('on', on);
       if (on) { const a = (R3D.yaw || 0).toFixed(3); if (cc._a !== a) { cc._a = a; cc.querySelector('i').style.setProperty('--a', a + 'rad'); } } }
     (this._speedBtns || (this._speedBtns = [...document.querySelectorAll('.speedBtn')])).forEach(b => b.classList.toggle('active', +b.dataset.speed === game.speed));
+    if (game.garMul > 1 && this._garN !== game.garrisonN()) { this._garN = game.garrisonN(); this.chalChip(); }   // Kleine Garnison: Zähler im Regel-Chip
     (this._shopBtns || (this._shopBtns = [...document.querySelectorAll('.shop-item[data-type]')])).forEach(b => {
       const cost = TCFG[b.dataset.type].levels[0].cost;
       if (b._cost !== cost) { b._cost = cost; b.querySelector('.cost').textContent = '💰 ' + cost; }
-      b.classList.toggle('cant', game.money < cost || (game.drill || game.rule('calm')) && game.calmLock());
+      b.classList.toggle('cant', game.money < cost || (game.drill || game.rule('calm')) && game.calmLock() || game.garMul > 1 && b.dataset.type !== 'wall' && game.garrisonN() >= CONFIG.challenge.rules.garrison.max);
       const hide = !game.allowed.has(b.dataset.type);
       if (b._hidden !== hide) { b._hidden = hide; b.style.display = hide ? 'none' : ''; }
       b.classList.toggle('selected', game.placingType === b.dataset.type);
