@@ -1268,6 +1268,20 @@ button.big{letter-spacing:.12em}
 .rl-card .ic .gi,.ach .ic .gi,#achToast .ic .gi,.lex-toast .ic .gi{filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
 #profileChip .gi{width:1em;height:1em;vertical-align:-.12em}
 @media (max-width:760px){#profileChip{margin-right:54px}}
+  /* Lagefunk: kurzer Funkspruch im Gefecht, blockiert nichts */
+  #radio{--c:#5fd0ff;position:absolute;right:12px;bottom:60px;z-index:6;display:flex;align-items:center;gap:9px;width:max-content;max-width:min(470px,80%);padding:6px 12px 6px 6px;border-radius:10px;
+    background:linear-gradient(180deg,rgba(38,31,23,.94),rgba(19,15,12,.95));border:1px solid rgba(255,255,255,.1);box-shadow:0 10px 30px rgba(0,0,0,.6),inset 3px 0 0 var(--c);
+    opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .3s,transform .3s}
+  #radio.on{opacity:1;transform:none}
+  #radio .rp{position:relative;flex:none;width:40px;height:40px;border-radius:7px;overflow:hidden;border:1px solid var(--c);background:radial-gradient(circle at 50% 32%,#5c4b38,#16120d 75%)}
+  #radio .rp svg,#radio .rp img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+  #radio .rp .emo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px}
+  #radio .rp::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px)}
+  #radio .rn{display:block;font:700 10px/1 'SGCond',system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--c);margin-bottom:3px}
+  #radio .rn i{font-style:normal;color:#ff5a4a;margin-left:6px;animation:rdBlink 1s steps(1) infinite}
+  @keyframes rdBlink{50%{opacity:.25}}
+  #radio .rt{display:block;font-size:13px;line-height:1.25;color:#efe6d8}
+  #radio.evil .rt{font-family:'SGCond',system-ui,sans-serif;letter-spacing:.04em;color:#ffd0c8}
 .il-text{max-width:600px;margin:4px auto 16px;color:#d8c8a8;font-size:15px;line-height:1.45}
 .rl-cards.il-cards{grid-template-columns:repeat(2,minmax(0,1fr));max-width:620px;margin:0 auto}
 .rl-cards.il-cards .rl-card b{font-size:18px} .rl-cards.il-cards .rl-card .d{font-size:13px;line-height:1.35} .rl-cards.il-cards .rl-card[disabled]{opacity:.45;cursor:not-allowed}
@@ -1480,7 +1494,7 @@ body:has(#startScreen:not(.hidden)) #topbar,body:has(#startScreen:not(.hidden)) 
   <div id="musPop" class="hidden"><div class="mp-h">Musik <b id="musPct">100 %</b></div><input type="range" id="musVol" min="0" max="100" step="5" aria-label="Musiklautstärke"><button id="musOnOff">Musik aus</button></div>
   <div id="main">
     <div id="stage"><canvas id="gl"></canvas><canvas id="game"></canvas>
-      <div id="wavePrev"></div><div id="waveRep"></div><div id="wxChip"></div><div id="relicBar"></div><div id="chChip"></div><div id="msChip"></div><div id="crChip"></div><div id="mdChip"></div><div id="stChip"></div><div id="lexToast"></div><div id="coach"></div>
+      <div id="wavePrev"></div><div id="waveRep"></div><div id="wxChip"></div><div id="relicBar"></div><div id="chChip"></div><div id="msChip"></div><div id="crChip"></div><div id="mdChip"></div><div id="stChip"></div><div id="lexToast"></div><div id="coach"></div><div id="radio"></div>
       <div id="photoFx"><i class="bt"></i><i class="bb"></i></div><div id="photoFlash"></div>
       <div id="camCtl"><button data-z="-1" title="Rauszoomen (−)">−</button><button data-z="1" title="Ranzoomen (+)">+</button><button data-r="-1" title="Kamera nach links drehen (,)">⟲</button><button data-r="0" class="cn" title="Kamera zurücksetzen (0)"><i></i><b>N</b></button><button data-r="1" title="Kamera nach rechts drehen (.)">⟳</button></div>
 </div>
@@ -7217,7 +7231,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 28, items: [
+  news: { v: 29, items: [
+    { v: 29, icon: '📡', kind: 'Neu', name: 'Lagefunk', text: 'Mira, Volt und RASPEL melden sich im Gefecht kurz zu Wort: bei Fliegerwellen, schwerer Panzerung, Bossen, wenn der Kern in Gefahr ist oder dein Erzfeind zurückkehrt. Das Spiel läuft dabei weiter. Abschalten mit der Story-Einstellung.' },
     { v: 28, icon: '🔋', kind: 'Neu', name: 'Turm-Verbund', text: 'Zwei passende Türme direkt nebeneinander teilen Energie: Frostfeld + Blitzspule, Kanone + Raketenwerfer, Railgun + Blaster, Plasmawerfer + Flak, Laser + Stampfer. Ein Energiebogen zeigt das Paar, das Baumenü markiert passende Plätze mit 🔋.' },
     { v: 27, icon: '🐝', kind: 'Neu', name: 'Brutstämme', text: 'In vielen Partien kommt die Brut aus einem Stamm: Eisenstamm (gepanzert), Schwarmstamm (flink und in der Luft), Schrottstamm (Maschinen), Seuchenstamm (Brutsäcke, Heilquallen, Wiedergänger) oder Schattenstamm (Schleicher, Wühler, Springer). Ab Welle 3 ist ein Teil der Bestien vom Stamm, jede Partie verlangt so andere Türme. Oben links steht, welcher Stamm kommt.' },
     { v: 26, icon: '🔧', kind: 'Karten', name: 'Verlassenes Geschütz', text: 'Ab Level 5 steht oft ein zerschossener Turm an einem guten Platz am Weg, jedes Mal ein anderer und woanders. Antippen und instand setzen: Er ist schon eine Stufe ausgebaut und kostet gut die Hälfte. Oder abreißen und selbst bauen.' },
@@ -12046,7 +12061,7 @@ class Game {
     for (const t of this.towers) { const c = t.cfg, S = t.stats; if (c.kind === 'buff' || c.kind === 'wall') continue; dps += (S.damage || 0) * (c.kind === 'beam' || c.kind === 'aura' ? 1 : (S.fireRate || 1)) * (S.splash ? 1.4 : 1); }
     e.nem = true; e.nemName = N.name; e.nemStage = st; e.nemDmg = {}; e.nemSize = C.size[st];
     e.maxHp = Math.round(Math.max(e.maxHp * CONFIG.enemies.boss.hp / e.cfg.hp * C.hp[st], dps * C.sec[st])); e.hp = e.hpShown = e.maxHp; e.radius *= C.size[st]; e.speed *= C.spd; e.armor += st; e.reward = Math.round(e.reward * 3); e.regT = 0;
-    this.stats.nemSeen = (this.stats.nemSeen || 0) + 1;
+    this.stats.nemSeen = (this.stats.nemSeen || 0) + 1; if (st > 0) Radio.say(this, 'nem', { later: 3.5 });
     const n1 = N.name.split(',')[0], sc = N.scars.map(k => (CONFIG.towers[k] || {}).name || k).join(' und ');
     this.banner = st === 0 ? { text: '👹 ERZFEIND: ' + n1.toUpperCase(), sub: N.name.split(', ')[1] + '. Verwundet flieht er und kommt stärker zurück.', life: 3, max: 3, boss: true }
       : { text: '👹 ' + n1.toUpperCase() + ' KEHRT ZURÜCK', sub: 'Begegnung ' + (st + 1) + ' von 3' + (sc ? ' · Narbe: hält ' + sc + ' stand' : '') + (st === 2 ? ' · diesmal flieht er nicht' : ''), life: 3, max: 3, boss: true };
@@ -12884,7 +12899,7 @@ class Game {
       const L = m.L, mx = (t.x + m.p.x) / 2, my = (t.y + m.p.y) / 2; this.stats.links = (this.stats.links || 0) + 1;
       this.floatText(mx, my - 34, '🔋 Verbund: ' + L.icon + ' ' + L.name, L.col, 15); this.sfx('upgrade', mx);
       this.particles.burst(mx, my, { count: 12, colors: [L.col, '#ffffff'], speed: 80, life: 0.55, size: 2.2, type: 'spark', z: T * 0.8 });
-      Lexicon.mark('link:' + L.id);
+      Lexicon.mark('link:' + L.id); Radio.say(this, 'link', { later: 1.2 });
       Lexicon.hint('links', '🔋', 'Turm-Verbund', 'Zwei passende Türme direkt nebeneinander (nicht schräg) teilen Energie und werden stärker: Frostfeld + Blitzspule, Kanone + Raketenwerfer, Railgun + Blaster, Plasmawerfer + Flak, Laser + Stampfer. Jeder Turm hat höchstens einen Partner. Im Baumenü steht 🔋, wenn an der Stelle ein Verbund entsteht.');
     }
   }
@@ -13419,7 +13434,7 @@ class Game {
     }
     if (this.nestN) this.nestGrow(w);   // Brutnester wachsen mit
     if (this.convoyPlan && this.convoyPlan.includes(w.number) && !this.convoy) { this.convoyArm = { w, t: CONFIG.convoy.delay }; if (typeof UI !== 'undefined' && UI.nestChip) UI.nestChip(); }   // Konvoi rollt kurz nach Wellenbeginn los
-    this.activeWaves.push(w);
+    this.activeWaves.push(w); Radio.wave(this, w);   // Lagefunk zur neuen Welle
     // Flankentor: bricht in seiner Welle auf (Banner, Beben, das Tor sprengt seine Riegel)
     const brk = (this.map.entries || []).map((e, i) => e.late === this.waveNumber ? i : -1).filter(i => i >= 0);
     if (!this.demo && this.waveNumber >= CONFIG.goldCarrier.from) { const cand = w.queue.filter(q => q.type !== 'boss' && q.type !== 'mini' && q.type !== 'bloat' && !q.chief); if (cand.length) cand[Math.floor(cand.length * (0.25 + Math.random() * 0.6))].gold = true; }
@@ -13902,7 +13917,7 @@ class Game {
     this.stats.leaked++;
     const lost = e.carry ? CONFIG.raid.lost : e.chief ? CONFIG.chiefLives : e.nem ? CONFIG.nemesis.lives : e.champ ? CONFIG.duel.lives : e.cfg.lives;
     (this.stats.leakT || (this.stats.leakT = {}))[e.type] = (this.stats.leakT[e.type] || 0) + lost;   // Endboss im Ziel kostet viele Leben
-    if (!this.demo) { this.lives = Math.max(0, this.lives - lost); this.waveRec(e.wave ? e.wave.number : this.waveNumber).leaked += lost; }
+    if (!this.demo) { this.lives = Math.max(0, this.lives - lost); this.waveRec(e.wave ? e.wave.number : this.waveNumber).leaked += lost; if (this.lives > 0 && this.lives <= Math.max(3, Math.round((this.startLives || 20) * 0.35))) Radio.say(this, 'leak'); }
     if (!this.demo && !this.selftest && !this.lastStand && this.lives > 0 && this.lives <= Math.max(2, Math.round((this.startLives || 20) * 0.3)) && this.state === 'playing') this.lastStandGo();
     if (this.relWrath && !this.demo && this.lives > 0 && this.time >= (this.wrathT || 0)) { this.wrathT = this.time + 25;   // Reliquie „Zorn der Wacht“
       for (const t of this.towers) if (t.cfg.kind !== 'buff' && t.cfg.kind !== 'wall' && !(t.upT > 0)) { t.ovT = Math.max(t.ovT || 0, 5); t.hotT = 0; t.ovFree = true; this.particles.ring(t.x, t.y, T * 0.8, '#ff5a2a', 0.45); }
@@ -14017,7 +14032,7 @@ class Game {
     for (const w of this.activeWaves) w.update(dt, this);
     for (const e of this.enemies) if (e.alive) e.update(dt, this);
     if (this.state !== 'playing') return;
-    this.updateLinks(); this.applyBuffs();
+    this.updateLinks(); this.applyBuffs(); if (Radio.pend) Radio.tick(this);
     for (const t of this.towers) t.update(dt, this);
     if (this.hero) this.hero.update(dt, this);
     for (const p of this.projectiles) p.update(dt, this);
@@ -26322,7 +26337,7 @@ function secs(x) { return (x < 10 ? (Math.round(x * 2) / 2) : Math.round(x)).toS
 function setText(el, v) { if (el._v !== v) { el._v = v; el.textContent = v; } }
 
 function startGame(mapIndex, diffKey, levelIndex = null, opts = {}, resuming = false) {
-  Story.abort(); Tutorial.stop();
+  Story.abort(); Tutorial.stop(); Radio.hide();
   if (!resuming) SaveGame.clear();
   game = new Game(mapIndex, diffKey, levelIndex, Object.assign({ meta: true }, opts, { meta: true }));
   window.game = game; // zum Debuggen in der Konsole
@@ -26605,6 +26620,72 @@ function handleTap(e) {
   UI.renderInfo();
 }
 /* ---------- Schnellbau: Klick auf ein freies Feld öffnet die Turmauswahl direkt dort ---------- */
+/** Lagefunk: kurze Funksprüche im Gefecht (Mira, Volt, RASPEL) zur Lage: Fliegerwelle, Panzer, Boss, Kern in Gefahr, Erzfeind …
+    Nicht blockierend, nur wenn die Story eingeschaltet ist; je Anlass begrenzt, mindestens 14 s Spielzeit Abstand. */
+const Radio = {
+  LINES: {
+    start: { max: 1, l: [['mira', 'Stellungen besetzt. Da kommt die erste Welle.'], ['volt', 'Sensoren warm. Ich zähle Bewegung am Rand.'], ['mira', 'Wir halten diese Linie. Keine Bestie erreicht den Kern.']] },
+    air:   { max: 2, l: [['volt', 'Luftkontakt! Aasflügler über dem Kamm.'], ['volt', 'Schwingen am Himmel. Die Flak sollte jetzt wach sein.'], ['mira', 'Flieger im Anflug. Ein Frostfeld hält die nicht auf.']] },
+    armor: { max: 2, l: [['mira', 'Schwere Panzerung im Anmarsch. Railgun und Kanone nach vorn.'], ['volt', 'Dicke Platten. Kleinkaliber prallt da ab.'], ['mira', 'Panzerkäfer. Die brauchen Wucht, nicht Tempo.']] },
+    fast:  { max: 2, l: [['volt', 'Viele schnelle Signaturen. Die rennen durch, wenn wir sie nicht bremsen.'], ['mira', 'Hetzer im Rudel. Ein Frostfeld am Eingang wäre jetzt Gold wert.']] },
+    rich:  { max: 1, l: [['mira', 'Die Kasse quillt über, Kommandant. Gold hält keine Bestie auf.'], ['volt', 'Wir sitzen auf einem Berg Geld. Ein Ausbau würde mir besser gefallen.']] },
+    clean: { max: 2, l: [['volt', '{n} Wellen ohne Kratzer am Kern. Weiter so.'], ['mira', 'Saubere Arbeit. {n} Wellen, und der Kern hat nichts abbekommen.']] },
+    leak:  { max: 2, gap: 6, l: [['mira', 'Der Kern flackert! Halt sie auf!'], ['mira', 'Wir verlieren Leistung am Kern. Mach die Lücke dicht!'], ['volt', 'Kernspannung fällt. Noch so ein Durchbruch, und es wird dunkel.']] },
+    link:  { max: 1, l: [['volt', 'Energieverbund steht. Die beiden Türme laufen jetzt heißer.'], ['mira', 'Gut gestellt. Die zwei Türme stützen sich gegenseitig.']] },
+    boss:  { max: 3, gap: 6, l: [['raspel', 'ICH HABE ETWAS GROSSES FÜR DICH ZUSAMMENGESCHRAUBT.'], ['raspel', 'DEIN KERN SUMMT SO SCHÖN. MEIN KOLOSS HAT HUNGER.'], ['raspel', 'VERWERTUNG BEGINNT. BITTE NICHT WEHREN, DAS VERBIEGT DIE TEILE.']],
+             safe: [['mira', 'Etwas Großes kommt. Alles, was schießt, auf den Weg!'], ['volt', 'Schwere Erschütterungen am Rand. Das ist ein Koloss.']] },
+    nem:   { max: 2, l: [['raspel', 'ERINNERST DU DICH AN IHN? ER ERINNERT SICH AN DICH.'], ['raspel', 'NARBEN MACHEN STARK. FRAG DEINEN ALTEN BEKANNTEN.']],
+             safe: [['volt', 'Die Signatur kenne ich. Er ist zurück, und er hat dazugelernt.']] },
+  },
+  g: null, pend: null, _t: 0,
+  /** RASPEL erst, wenn er sich in der Geschichte gemeldet hat (Kapitel 5) */
+  evilOk(g) { return Story.seen().includes('s4') || (!!g.level && g.levelIndex >= 4); },
+  ok(g) { return !!g && g === game && !g.demo && !g.selftest && g.state === 'playing' && !!Settings.get('story') && !Story.open; },
+  /** Funkspruch zu Anlass kind; later = Sekunden Verzögerung (Spielzeit), damit er nicht mit Banner oder Wellenbericht kollidiert */
+  say(g, kind, opt = {}) {
+    if (!this.ok(g)) return false;
+    if (this.g !== g) { this.g = g; this.used = {}; this.said = {}; this.last = -99; this.pend = null; }
+    const P = this.LINES[kind], now = g.stats.time || 0; if (!P || (this.used[kind] || 0) >= P.max) return false;
+    if (opt.later) { if (!this.pend) this.pend = { kind, at: now + opt.later, opt: Object.assign({}, opt, { later: 0 }) }; return true; }
+    if (now - this.last < (P.gap || 14)) return false;
+    const L = P.safe && !this.evilOk(g) ? P.safe : P.l, fresh = L.filter(x => !this.said[x[1]]), pick = (fresh.length ? fresh : L)[Math.floor(Math.random() * (fresh.length || L.length))];
+    this.used[kind] = (this.used[kind] || 0) + 1; this.said[pick[1]] = 1; this.last = now;
+    this.show(pick[0], pick[1].replace('{n}', opt.n || ''));
+    return true;
+  },
+  /** verzögerten Spruch abspielen (aus dem Spiel-Takt) */
+  tick(g) { const P = this.pend; if (!P || g !== this.g || (g.stats.time || 0) < P.at) return; this.pend = null; if (!$('intelScreen').classList.contains('hidden')) return; this.say(g, P.kind, P.opt); },
+  show(who, text) {
+    const W = Story.WHO[who], el = $('radio'); if (!W || !el) return;
+    el.style.setProperty('--c', W.col); el.classList.toggle('evil', !!W.evil);
+    el.innerHTML = `<span class="rp">${Story.portrait(who)}</span><span><b class="rn">${Story.esc(W.name)}<i>● Funk</i></b><span class="rt">${Story.esc(text)}</span></span>`;
+    this.place(); el.classList.add('on'); clearTimeout(this._t); clearInterval(this._pi); this._pi = setInterval(() => this.place(), 500);
+    this._t = setTimeout(() => { el.classList.remove('on'); clearInterval(this._pi); }, 3600 + text.length * 35);
+  },
+  hide() { clearTimeout(this._t); clearInterval(this._pi); this.pend = null; const el = $('radio'); if (el) el.classList.remove('on'); },
+  /** rechts unten über die Kamera-Knöpfe setzen; reicht er nach links bis über Wellenvorschau, Wellenbericht oder Countdown, auch über diese */
+  place() {
+    const el = $('radio'), st = $('stage').getBoundingClientRect(), cam = $('camCtl').getBoundingClientRect(), R = cam.width ? cam.right : st.right - 12;
+    el.style.right = Math.round(st.right - R) + 'px'; el.style.maxWidth = Math.round(Math.min(470, R - st.left - 16)) + 'px';
+    const L = R - el.offsetWidth; let top = cam.width ? cam.top : st.bottom - 12;
+    for (const id of ['wavePrev', 'waveRep']) { const e = $(id); if (!e || !e.offsetHeight) continue; const r = e.getBoundingClientRect(); if (r.right > L - 8 && r.bottom > top - 70) top = Math.min(top, r.top); }   // Wellenvorschau, Wellenbericht
+    if (game && game._cdRect && st.left + game._cdRect.x + game._cdRect.w > L - 8) top = Math.min(top, st.bottom - 50);
+    el.style.bottom = Math.round(st.bottom - top + 8) + 'px';
+  },
+  /** Wellenstart: Lage nach Zusammensetzung (Boss, Flieger, Panzer, Hetzer), Makellos-Serie, zu viel Geld auf dem Konto */
+  wave(g, w) {
+    if (!this.ok(g) || !w || !w.queue || !w.queue.length) return;
+    const Q = w.queue, n = Q.length, E = CONFIG.enemies, share = f => Q.filter(q => E[q.type] && f(E[q.type], q)).length / n;
+    if (share(c => c.boss) > 0) return this.say(g, 'boss', { later: 3 });
+    if (g.waveNumber === 1) return Math.random() < 0.7 && this.say(g, 'start', { later: 2.5 });
+    if ([3, 6, 10].includes(g.flawless || 0) && Math.random() < 0.7) return this.say(g, 'clean', { later: 2.5, n: g.flawless });
+    if (Math.random() > 0.45) return;
+    if (share(c => c.flying) >= 0.3) return this.say(g, 'air', { later: 2.5 });
+    if (share(c => (c.armor || 0) >= 3) >= 0.3) return this.say(g, 'armor', { later: 2.5 });
+    if (share((c, q) => q.type === 'fast' || q.type === 'mini') >= 0.45) return this.say(g, 'fast', { later: 2.5 });
+    if (g.money >= 500 + 45 * g.waveNumber) return this.say(g, 'rich', { later: 2.5 });
+  },
+};
 const BuildPop = {
   cell: null, g: null, preview: false,
   get el() { return $('buildPop'); },
