@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 77, items: [
+  news: { v: 78, items: [
+    { v: 78, icon: '🔭', kind: 'Neu', name: 'Zwei neue Reliquien', text: 'Wärmebildlinsen: Türme sehen durch jeden Qualm (kommt erst zur Wahl, wenn Qualm aufgetaucht ist). Goldwitterung: Jede Welle bringt einen zweiten Goldträger, und Goldträger geben 50 % mehr Beute.' },
     { v: 77, icon: '🐺', kind: 'Neu', name: 'Rudelstamm und Störstamm', text: 'Zwei neue Brutstämme: Beim Rudelstamm kommen mehr Aasschlinger und Springer, beim Störstamm mehr Kristallstörer und Rammschilde, dazu Schwarmträger in der Luft. Der Stamm einer Partie steht oben links.' },
     { v: 76, icon: '💰', kind: 'Wellen-Ereignis', name: 'Goldrausch und Kriegsgeheul', text: 'Zwei neue Wellen-Ereignisse: Beim Goldrausch ist jede fünfte Bestie ein Goldträger, zäh und schnell, aber voller Beute. Beim Kriegsgeheul kommen Heulschlünde statt Panzerkäfern, ihr Schrei peitscht die Meute voran. Außerdem erklärt der Kodex jetzt Qualm, Erzadern und den Zufallseinsatz.' },
     { v: 75, icon: '🌀', kind: 'Neu', name: 'Zufallseinsatz', text: 'Im freien Spiel ganz oben: Ein Tipp mischt Karte, Wetter, Mission, Fluch und Kriegsregel neu zusammen. Gefällt dir die Mischung, startest du wie immer mit „Einsatz starten“, sonst einfach noch einmal mischen.' },
@@ -8052,6 +8053,8 @@ const CONFIG = {
       { id: 'colossus', icon: '👑', name: 'Kolossbrecher',    desc: 'Türme machen 30\u00a0% mehr Schaden gegen Bosse und Endbosse', w: 5, once: true, flag: 'relBoss' },
       { id: 'scrap',  icon: '🔩', name: 'Schrottrecht',       desc: 'Verkaufen erstattet den vollen Preis: Umbauen kostet nichts mehr', w: 4, once: true, flag: 'relScrap' },
       { id: 'cool',   icon: '🔋', name: 'Kühlspulen',         desc: 'Überladene Türme überhitzen nur halb so lange und sind doppelt so schnell wieder bereit', w: 4, once: true, flag: 'relCool' },
+      { id: 'heat',   icon: '🔭', name: 'Wärmebildlinsen',    desc: 'Türme sehen durch jeden Qualm hindurch (kommt erst zur Wahl, wenn Qualm aufgetaucht ist)', w: 4, once: true, flag: 'relHeat' },
+      { id: 'goldnose', icon: '💰', name: 'Goldwitterung',    desc: 'Jede Welle bringt einen zweiten Goldträger, und Goldträger geben 50\u00a0% mehr Beute', w: 4, once: true, flag: 'relGold' },
       // legendär: verändern, wie die Schlacht läuft (selten, je Spiel nur einmal)
       { id: 'chain',  icon: '⛓️', name: 'Kettenreaktion',     desc: 'Erlegte Bestien bersten: 12 % ihres Lebens als Schaden auf alles in der Nähe', w: 3, once: true, flag: 'relChain' },
       { id: 'toll',   icon: '🩸', name: 'Blutzoll',           desc: 'Alle 40 Abschüsse +1 Leben (bei vollen Leben 30 Geld)', w: 3, once: true, flag: 'relToll' },
@@ -12923,7 +12926,7 @@ class Game {
   }
   omenSet(id) { this.evForce = { n: this.waveNumber + 1, id }; const E = CONFIG.waveEvents.list.find(e => e.id === id); if (E) this.floatText(W / 2 - 90, H * 0.4, E.icon + ' ' + E.name + ' kommt', '#ffd27a', 17); if (typeof UI !== 'undefined') UI._wpKey = null; }
   intelRelic() {
-    const have = new Set(this.towers.map(t => t.type)), P = CONFIG.relics.list.filter(r => !r.cash && !(r.once && this.relicCount(r.id)) && (!r.need || r.need.some(k => have.has(k))) && (r.id !== 'hero' || this.hero));
+    const have = new Set(this.towers.map(t => t.type)), P = CONFIG.relics.list.filter(r => !r.cash && !(r.once && this.relicCount(r.id)) && (!r.need || r.need.some(k => have.has(k))) && (r.id !== 'hero' || this.hero) && (r.id !== 'heat' || this.smokeSeen || this.curseN('smog') > 0 || (this.strain && this.strain.id === 'smog')));
     if (!P.length) return null; let sum = 0; for (const r of P) sum += r.w; let x = Math.random() * sum, i = 0; for (; i < P.length - 1; i++) { x -= P[i].w; if (x <= 0) break; }
     const r = P[i]; this.applyRelic(r.id); if (typeof UI !== 'undefined') UI.relicBar(); return r;
   }
@@ -14366,6 +14369,7 @@ class Game {
     // Flankentor: bricht in seiner Welle auf (Banner, Beben, das Tor sprengt seine Riegel)
     const brk = (this.map.entries || []).map((e, i) => e.late === this.waveNumber ? i : -1).filter(i => i >= 0);
     if (!this.demo && this.waveNumber >= CONFIG.goldCarrier.from) { const cand = w.queue.filter(q => q.type !== 'boss' && q.type !== 'mini' && q.type !== 'bloat' && !q.chief); if (cand.length) cand[Math.floor(cand.length * (0.25 + Math.random() * 0.6))].gold = true; }
+    if (this.relGold && !this.demo && this.waveNumber >= CONFIG.goldCarrier.from) { const cand = w.queue.filter(q => !CONFIG.enemies[q.type].boss && q.type !== 'mini' && q.type !== 'bloat' && q.type !== 'egg' && !q.chief && !q.gold); if (cand.length) cand[Math.floor(cand.length * (0.15 + Math.random() * 0.7))].gold = true; }   // Reliquie Goldwitterung
     if (w.ev && w.ev.gold && !this.demo) {   // Wellen-Ereignis Goldrausch: jede fünfte Bestie trägt Gold
       const cand = w.queue.filter(q => !CONFIG.enemies[q.type].boss && q.type !== 'mini' && q.type !== 'bloat' && q.type !== 'egg' && !q.chief && !q.gold), k = Math.max(2, Math.round(1 / w.ev.gold));
       cand.forEach((q, i) => { if (i % k === 2) q.gold = true; }); }
@@ -14524,7 +14528,7 @@ class Game {
     if (!L.length) { if (this._smkOn) { for (const e of this.enemies) e.inSmoke = false; this._smkOn = false; } return; }
     for (const q of L) q.t += dt;
     if (L.some(q => q.t >= q.life)) this.smokes = L.filter(q => q.t < q.life);
-    this._smkOn = true; const on = this.scanW >= this.waveNumber ? [] : this.smokes.filter(q => q.t > 0.3 && q.t < q.life - 0.5);   // Lagemeldung „Spähdrohne“: Wärmesicht durch den Qualm
+    this._smkOn = true; const on = this.scanW >= this.waveNumber || this.relHeat ? [] : this.smokes.filter(q => q.t > 0.3 && q.t < q.life - 0.5);   // Lagemeldung „Spähdrohne“: Wärmesicht durch den Qualm
     for (const e of this.enemies) { e.inSmoke = false; if (!on.length || !e.alive || e.flying || e.boss || e.chief || e.lit || (HV && dist2(e.x, e.y, HV.x, HV.y) <= HR2)) continue;
       for (const q of on) if (dist2(e.x, e.y, q.x, q.y) < q.r * q.r) { e.inSmoke = true; break; } }
   }
@@ -14771,7 +14775,7 @@ class Game {
       this.champE = null;
     }
     if (e.gold) {
-      const G = CONFIG.goldCarrier, bonus = Math.max(G.min, Math.round(e.reward * G.mul));
+      const G = CONFIG.goldCarrier, bonus = Math.max(G.min, Math.round(e.reward * G.mul * (this.relGold ? 1.5 : 1)));
       this.earn(bonus); this.addScore(bonus * 5); this.stats.goldKills = (this.stats.goldKills || 0) + 1; this.q('gold');
       this.floatText(e.x - 20, e.y - 34, '💰 BEUTE +' + bonus, '#ffd84a', 20);
       for (let i = 0; i < 7 && this.coins.length < 48; i++) this.coins.push({ x: e.x + (Math.random() - 0.5) * T, y: e.y + (Math.random() - 0.5) * T, tx: 40, ty: -10, t: i * 0.03 });
@@ -15003,7 +15007,7 @@ class Game {
   relicCount(id) { let n = 0; for (const r of this.relics) if (r === id) n++; return n; }
   /** drei verschiedene Reliquien zur Wahl (gewichtet; Turm-Reliquien nur, wenn so ein Turm steht) */
   offerRelics() {
-    const have = new Set(this.towers.map(t => t.type)), pool = CONFIG.relics.list.filter(r => !(r.once && this.relicCount(r.id)) && (!r.need || r.need.some(k => have.has(k))) && (r.id !== 'hero' || this.hero));
+    const have = new Set(this.towers.map(t => t.type)), pool = CONFIG.relics.list.filter(r => !(r.once && this.relicCount(r.id)) && (!r.need || r.need.some(k => have.has(k))) && (r.id !== 'hero' || this.hero) && (r.id !== 'heat' || this.smokeSeen || this.curseN('smog') > 0 || (this.strain && this.strain.id === 'smog')));
     const pick = []; const P = pool.slice();
     while (pick.length < 3 && P.length) { let sum = 0; for (const r of P) sum += r.w; let x = Math.random() * sum, i = 0; for (; i < P.length - 1; i++) { x -= P[i].w; if (x <= 0) break; } pick.push(P.splice(i, 1)[0]); }
     if (!pick.length) return;
