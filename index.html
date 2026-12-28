@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 86, items: [
+  news: { v: 87, items: [
+    { v: 87, icon: '🧰', kind: 'Neu', name: 'Lagemeldung „Pioniere“', text: 'Neue Lagemeldung: Ein Pioniertrupp setzt für einen kleinen Sold zwei Wellen lang deine Türme kostenlos um. Die Gelegenheit, die ganze Stellung neu aufzuziehen. Oder sie schanzen das Tor ein Stück höher (+1 Leben).' },
     { v: 86, icon: '🔨', kind: 'Neu', name: 'Gefechtsübung „Schalenknacker“', text: 'Neue Gefechtsübung mit der Schalenpanzer-Elite: Acht gepanzerte Kriecher und ein Hetzer-Rudel. Erst schwere Treffer, dann Schnellfeuer.' },
     { v: 85, icon: '🧱', kind: 'Neu', name: 'Elite „Schalenpanzer“', text: 'Neue Elite-Art ab Welle 9: sechs Panzerschalen schlucken leichte Treffer fast ganz. Jeder schwere Treffer sprengt eine Schale ab, danach ist sie weich. Erst Railgun, Kanone oder Raketen, dann Schnellfeuer.' },
     { v: 84, icon: '🩸', kind: 'Neu', name: 'Volt-Talent „Wundmale“', text: 'Neues Talent für Volt: Seine Treffer reißen Wundmale, getroffene Bestien nehmen 3 s lang 15 % mehr Schaden von allen Türmen. Stell ihn vorn an den Weg, dann profitiert die ganze Verteidigung.' },
@@ -11930,7 +11931,7 @@ const SaveGame = {
   write(g) {
     if (!this.quiet(g)) return false;
     const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily && !g.weekly ? Meta.today() : null, weekly: g.weekly ? g.daily.week : null, chal: g.chal || null, rl: !g.chal && g.rules && g.rules.size ? [...g.rules] : undefined, ct: g.chalTypes && g.chalTypes.length ? g.chalTypes : undefined, dr: g.draftPool ? { a: [...g.allowed], p: g.draftPool, d: g.draftDue || (g.intel && g.intel.id === 'draft') ? 1 : 0, n: g.draftN } : undefined, od: g.ordUp ? [g.ordUp, g.ordDn] : undefined, tt: g.titanOn ? (g.titanE && g.titanE.alive ? { hp: Math.round(g.titanE.hp), d: Math.round(g.titanE.traveled), ph: g.titanE.cphase || 0 } : 0) : undefined,
-      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], va: g.variant || undefined, fm: g.freeMis || undefined, ore: g.ores ? g.ores.map(o => [o.c, o.r, o.left, o.max, o.single ? 1 : 0]) : undefined, om: g.oreMined || undefined, ol: g.oreLost || undefined, tms: g.tmods && g.tmods.length ? g.tmods : undefined, nm: g.nem || undefined, es: g.evSeed || undefined, sn: g.strain ? g.strain.id : undefined, hu: g.hunt ? 1 + (g.hunt.kills || 0) : undefined, cu: g.coreLv || undefined, ad: g.adapt && g.adapt.length ? g.adapt.join(',') : undefined, as: g.adSnap || undefined, ag: g.adGone || undefined, fp: g.frontPlan || undefined, fr: g.front ? { k: g.front.k, end: g.front.end } : undefined, ef: g.evForce || undefined, iu: g.intelUsed && g.intelUsed.length ? g.intelUsed : undefined, im: g.intelMods && g.intelMods.length ? g.intelMods : undefined, bi: g.bossIntel || undefined, sw: g.scanW || undefined, ls: g.lastStand ? 1 : 0, wr: (g.wrecks || []).map(w => w.gone ? 1 : 0), ar: (g.arches || []).some(a => a.st) ? g.arches.map(a => a.st ? 1 : 0) : undefined, cont: g.cont || 0,
+      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], va: g.variant || undefined, fm: g.freeMis || undefined, fmw: g.freeMoveW || undefined, ore: g.ores ? g.ores.map(o => [o.c, o.r, o.left, o.max, o.single ? 1 : 0]) : undefined, om: g.oreMined || undefined, ol: g.oreLost || undefined, tms: g.tmods && g.tmods.length ? g.tmods : undefined, nm: g.nem || undefined, es: g.evSeed || undefined, sn: g.strain ? g.strain.id : undefined, hu: g.hunt ? 1 + (g.hunt.kills || 0) : undefined, cu: g.coreLv || undefined, ad: g.adapt && g.adapt.length ? g.adapt.join(',') : undefined, as: g.adSnap || undefined, ag: g.adGone || undefined, fp: g.frontPlan || undefined, fr: g.front ? { k: g.front.k, end: g.front.end } : undefined, ef: g.evForce || undefined, iu: g.intelUsed && g.intelUsed.length ? g.intelUsed : undefined, im: g.intelMods && g.intelMods.length ? g.intelMods : undefined, bi: g.bossIntel || undefined, sw: g.scanW || undefined, ls: g.lastStand ? 1 : 0, wr: (g.wrecks || []).map(w => w.gone ? 1 : 0), ar: (g.arches || []).some(a => a.st) ? g.arches.map(a => a.st ? 1 : 0) : undefined, cont: g.cont || 0,
       towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined, pd: t.podium ? 1 : undefined, tm: t.tmod || undefined, ru: t.ruin ? 1 : undefined })),
       traps: g.traps.map(t => ({ k: t.k, c: t.c, r: t.r, t: Math.round(t.t * 10) / 10, h: t.horiz ? 1 : 0, hp: t.hp ? Math.round(t.hp) : undefined, hm: t.hpMax, o: t.open ? 1 : undefined })),
       hero: g.hero ? { l: g.hero.level, xp: Math.round(g.hero.xp), x: Math.round(g.hero.x), y: Math.round(g.hero.y), k: g.hero.kills, d: Math.round(g.hero.damageDealt), pk: g.hero.perks.join(','), po: g.hero.offers.length } : null,
@@ -11975,7 +11976,7 @@ const SaveGame = {
     g.strain = d.sn ? CONFIG.strains.list.find(x => x.id === d.sn) || null : null;   // Brutstamm
     g.frontPlan = d.fp || null; g.front = d.fr && CONFIG.weather[d.fr.k] ? { k: d.fr.k, W: CONFIG.weather[d.fr.k], end: d.fr.end } : null;   // Wetterumschwung
     if (d.tms) g.tmods = d.tms.filter(id => CONFIG.tmods.kinds[id]);   // Turm-Module im Lager
-    if (d.iu) g.intelUsed = d.iu.slice(); if (d.im) g.intelMods = d.im.map(m => Object.assign({}, m)); if (d.bi) g.bossIntel = Object.assign({}, d.bi); if (d.sw) g.scanW = d.sw;
+    if (d.iu) g.intelUsed = d.iu.slice(); if (d.im) g.intelMods = d.im.map(m => Object.assign({}, m)); if (d.bi) g.bossIntel = Object.assign({}, d.bi); if (d.sw) g.scanW = d.sw; if (d.fmw) g.freeMoveW = d.fmw;
     if (d.ore) { g.ores = d.ore.map(([c, r, left, max, sg]) => ({ c, r, x: (c + 0.5) * T, y: (r + 0.5) * T, left, max, single: !!sg, ph: Math.random() * TAU, t: 1, hitT: 0 })); g.oreR = g.oreR || seededRandom(hashStr(g.mapDef.id) + 4111); g.oreMined = d.om || 0; g.oreLost = d.ol || 0; }   // Erzadern   // Lagemeldungen
     if (d.ar) (g.arches || []).forEach((a, i) => { if (d.ar[i]) a.st = 2; });
     g.lastStand = !!d.ls;
@@ -12862,7 +12863,7 @@ class Game {
   /* ---------- Lagemeldungen ---------- */
   /** Wellen mit Lagemeldung festlegen (gleichmäßig verteilt, nicht in Reliquien-Wellen, nicht in der letzten Welle) */
   planIntel() {
-    this.intelPlan = []; this.intelUsed = []; this.intel = null; this.intelDue = false; this.intelOver = false; this.intelMods = []; this.bossIntel = null;
+    this.freeMoveW = 0; this.intelPlan = []; this.intelUsed = []; this.intel = null; this.intelDue = false; this.intelOver = false; this.intelMods = []; this.bossIntel = null;
     this.intelOn = !this.demo && !this.selftest && !this.daily && !this.chal && !this.drill && !(this.level && this.levelIndex < 2);
     const N = this.totalWaves, I = CONFIG.intel, E = CONFIG.relics.every; if (!this.intelOn || !isFinite(N)) return;
     const ok = w => w >= I.from && w % E !== 0 && w < N - 1 && !this.intelPlan.includes(w);
@@ -12904,6 +12905,9 @@ class Game {
       { id: 'prospect', icon: '💎', title: 'Ein Prospektor kennt eine Erzader', text: 'Ein alter Prospektor hat direkt am Weg eine Erzader gefunden. Für seinen Anteil zeigt er dir die Stelle. Ein Turm darauf fördert nach jeder Welle Erz, aber vorbeilaufende Bestien reißen Brocken heraus.', need: () => w >= 4 && !g.ores && !g.map.open && !(g.convoyPlan && g.convoyPlan.length) && !g.titanOn && !g.nestsAll && !g.cellMax,
         a: { label: 'Ader freilegen', sub: '−' + cost(40, 3) + ' 💰 · eine Erzader am Weg, ein Turm darauf fördert Erz', ...cash(cost(40, 3)), go: () => { pay(cost(40, 3)); if (!g.oreAdd()) earn(cost(40, 3)); } },
         b: { label: 'Seine Karte verkaufen', sub: '+' + cost(20, 2) + ' 💰', go: () => earn(cost(20, 2)) } },
+      { id: 'pioneer', icon: '🧰', title: 'Pioniere mit Schwerlastkran', text: 'Ein Pioniertrupp mit Schwerlastkran zieht durch. Für einen kleinen Sold setzen sie deine Türme um, so oft du willst. Oder sie schanzen das Tor ein Stück höher.', need: () => w >= 4 && !g.map.open && g.towers.filter(t => t.cfg.kind !== 'wall').length >= 4,
+        a: { label: 'Pioniere anheuern', sub: '−' + cost(30, 2) + ' 💰 · bis Welle ' + (w + 2) + ' beginnt, Türme kostenlos umsetzen', ...cash(cost(30, 2)), go: () => { pay(cost(30, 2)); g.freeMoveW = w + 2; note('🧰 Umsetzen kostenlos bis Welle ' + (w + 2)); } },
+        b: { label: 'Am Tor schanzen lassen', sub: '+1 Leben', go: () => { g.lives += 1; note('❤ +1 Leben', '#ff9a9a'); } } },
       { id: 'scouts', icon: '🔭', title: 'Späher melden einen Schwarm', text: 'Ein Schwarm zieht heran. Ein Stoßtrupp könnte ihn unterwegs ausdünnen, bevor er das Tor erreicht.',
         a: { label: 'Gegenschlag', sub: '−' + c7 + ' 💰 · nächste Welle Bestien −20 % Leben', ...cash(c7), go: () => { pay(c7); g.intelMods.push({ hp: 0.8, rew: 1, until: w + 1 }); note('🔭 Stoßtrupp unterwegs'); } },
         b: { label: 'Stellung halten', sub: 'Keine Kosten', go: () => {} } },
@@ -13769,7 +13773,7 @@ class Game {
         for (let i = 0; i < 18; i++) { const a = i / 18 * TAU; P.burst(G.x + Math.cos(a) * R.r * T * 0.8, G.y + Math.sin(a) * R.r * T * 0.8, { count: 2, colors: ['#ffb347', '#ff6a2a', '#fff3b0'], speed: 70, life: 0.6, size: 3, type: 'fire', z: 6 }); } }
       this.coreRingT = hit ? R.every : 0.5; if (hit) { this.sfx('explode', GS[0].x); this.shakeIt(2); } }
   }
-  moveCost(t) { return Math.max(CONFIG.move.min, Math.round(t.invested * CONFIG.move.cost / 5) * 5); }
+  moveCost(t) { if (this.freeMoveW && this.waveNumber < this.freeMoveW) return 0; return Math.max(CONFIG.move.min, Math.round(t.invested * CONFIG.move.cost / 5) * 5); }
   canMove(t) { return !!t && !this.demo && !this.map.open && this.state === 'playing' && !this.calmLock() && !t.ruin && !t.broken && !(t.upT > 0) && t.dropAnim <= 0 && this.towers.includes(t); }
   mvOk() { const m = this.mvT; if (m && this.placingType === m.type && this.towers.includes(m)) return true; this.mvT = null; return false; }
   startMove(t) {
@@ -13787,7 +13791,7 @@ class Game {
     if (t.lk) this.unlink(t);
     t.col = c; t.row = r; t.x = (c + 0.5) * T; t.y = (r + 0.5) * T; t._nd = undefined; t.target = null; t.cooldown = Math.max(t.cooldown, 0.3);
     t.angle = t.pathAngle(this); t.dropAnim = 1; t.moveLand = true; t.movedT = this.time;
-    this.floatText(t.x, t.y - 30, '↔ Umgesetzt  −' + cost, '#ffd84a', 14); this.stats.moved = (this.stats.moved || 0) + 1;
+    this.floatText(t.x, t.y - 30, cost ? '↔ Umgesetzt  −' + cost : '↔ Umgesetzt', '#ffd84a', 14); this.stats.moved = (this.stats.moved || 0) + 1;
     return true;
   }
   /** Turm-Verbund aus den Turmtypen a und b (oder null) */
@@ -27293,7 +27297,7 @@ const UI = {
     }
     if (game.placingType && game.mvOk()) {   // Umsetzen: neues Feld wählen
       const m = game.mvT, c = m.cfg;
-      info.innerHTML = `<div class="title" style="color:${c.color}"><span class="tn">↔ ${c.name} umsetzen</span><span class="lvl">💰 ${game.moveCost(m)}</span>${X}</div>
+      info.innerHTML = `<div class="title" style="color:${c.color}"><span class="tn">↔ ${c.name} umsetzen</span><span class="lvl">${game.moveCost(m) ? '💰 ' + game.moveCost(m) : '🧰 frei'}</span>${X}</div>
         <p class="desc">${touchUI() ? 'Freies Feld antippen, dann nochmal tippen zum Umsetzen.' : 'Freies Feld anklicken, um den Turm dorthin zu versetzen.'} Stufe, Modul und Spezialisierung bleiben. Der Turm landet neu und ist kurz außer Gefecht.</p>
         <div class="actions" style="grid-template-columns:1fr"><button data-action="cancel">Abbrechen${(UI._noKeys ?? (UI._noKeys = matchMedia('(hover: none)').matches)) ? '' : ' (Esc)'}</button></div>`;
       return;
