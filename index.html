@@ -7214,7 +7214,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 24, items: [
+  news: { v: 25, items: [
+    { v: 25, icon: '⛈️', kind: 'Neu', name: 'Neue Lagemeldungen', text: 'Drei neue Lagemeldungen: Veteranen suchen einen Posten (ein Turm steigt eine Stufe), der Preis des Kults (Reliquie gegen Leben) und Zeichen am Himmel: Du entscheidest, welches von zwei Ereignissen die nächste Welle bringt.' },
     { v: 24, icon: '📜', kind: 'Neu', name: 'Einsatzbefehl', text: 'Vor der ersten Welle schickt das Kommando Unterstützung: Du wählst eine von zwei zufälligen Karten, zum Beispiel Kriegskasse, Waffenkammer mit zwei Turm-Modulen, eine Reliquie, Aufklärung, einen Kopfgeldvertrag oder Veteran Volt. So beginnt jedes Gefecht anders.' },
     { v: 23, icon: '🤖', kind: 'Ereignis', name: 'Themenwellen', text: 'Sechs neue Wellen-Ereignisse, die andere Türme verlangen: Maschinenzug (Panzer, Schlepper und Gleiter statt Bestien), Nacht der Wiedergänger (nur Feuer hält sie unten), Spiegelschwarm (Laser, Blitzspule und Plasma prallen ab), Schildwall, Lazarettzug (Heilquallen) und Brutfieber (jede erlegte Bestie setzt einen Brütling frei). Die Wellenvorschau zeigt die getauschten Arten schon vorher.' },
     { v: 22, icon: '⛈️', kind: 'Ereignis', name: 'Ereignisse neu gemischt', text: 'Wellen-Ereignisse und Bonusziele stehen nicht mehr je Karte fest: Jede Partie mischt sie neu, auch auf bekannten Karten. Dazu kommen Ereignisse jetzt alle 5 statt alle 6 Wellen.' },
@@ -11427,7 +11428,7 @@ const SaveGame = {
   write(g) {
     if (!this.quiet(g)) return false;
     const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily && !g.weekly ? Meta.today() : null, weekly: g.weekly ? g.daily.week : null, chal: g.chal || null, ct: g.chalTypes && g.chalTypes.length ? g.chalTypes : undefined,
-      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], va: g.variant || undefined, fm: g.freeMis || undefined, tms: g.tmods && g.tmods.length ? g.tmods : undefined, nm: g.nem || undefined, es: g.evSeed || undefined, iu: g.intelUsed && g.intelUsed.length ? g.intelUsed : undefined, im: g.intelMods && g.intelMods.length ? g.intelMods : undefined, ls: g.lastStand ? 1 : 0, wr: (g.wrecks || []).map(w => w.gone ? 1 : 0), ar: (g.arches || []).some(a => a.st) ? g.arches.map(a => a.st ? 1 : 0) : undefined, cont: g.cont || 0,
+      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], va: g.variant || undefined, fm: g.freeMis || undefined, tms: g.tmods && g.tmods.length ? g.tmods : undefined, nm: g.nem || undefined, es: g.evSeed || undefined, ef: g.evForce || undefined, iu: g.intelUsed && g.intelUsed.length ? g.intelUsed : undefined, im: g.intelMods && g.intelMods.length ? g.intelMods : undefined, ls: g.lastStand ? 1 : 0, wr: (g.wrecks || []).map(w => w.gone ? 1 : 0), ar: (g.arches || []).some(a => a.st) ? g.arches.map(a => a.st ? 1 : 0) : undefined, cont: g.cont || 0,
       towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined, pd: t.podium ? 1 : undefined, tm: t.tmod || undefined })),
       traps: g.traps.map(t => ({ k: t.k, c: t.c, r: t.r, t: Math.round(t.t * 10) / 10, h: t.horiz ? 1 : 0, hp: t.hp ? Math.round(t.hp) : undefined, hm: t.hpMax, o: t.open ? 1 : undefined })),
       hero: g.hero ? { l: g.hero.level, xp: Math.round(g.hero.xp), x: Math.round(g.hero.x), y: Math.round(g.hero.y), k: g.hero.kills, d: Math.round(g.hero.damageDealt) } : null,
@@ -11460,6 +11461,7 @@ const SaveGame = {
     if (d.cr && g.creep) for (let i = 0; i < g.creep.length; i++) g.creep[i] = (parseInt(d.cr[i] || '0', 36) || 0) / 35;   // Wucherung
     if (d.nm) g.nem = d.nm;   // Erzfeind
     if (d.es) g.evSeed = d.es;   // Ereignis-Saat der Partie
+    if (d.ef) g.evForce = d.ef;
     if (d.tms) g.tmods = d.tms.filter(id => CONFIG.tmods.kinds[id]);   // Turm-Module im Lager
     if (d.iu) g.intelUsed = d.iu.slice(); if (d.im) g.intelMods = d.im.map(m => Object.assign({}, m));   // Lagemeldungen
     if (d.ar) (g.arches || []).forEach((a, i) => { if (d.ar[i]) a.st = 2; });
@@ -12068,6 +12070,18 @@ class Game {
       { id: 'sample', icon: '🧪', title: 'Seltsame Probe', text: 'Aus einem Brutsack geborgen, noch warm. Ein Sammler zahlt gut dafür. Die Brut wittert ihn aber, solange er hier ist.',
         a: { label: 'Verkaufen', sub: '+' + cost(80, 6) + ' 💰 · nächste 2 Wellen Bestien +15 % Leben', go: () => { earn(cost(80, 6)); g.intelMods.push({ hp: 1.15, rew: 1, until: w + 2 }); } },
         b: { label: 'Verbrennen', sub: 'Nichts geschieht', go: () => {} } },
+      { id: 'crew', icon: '🎖', title: 'Veteranen suchen einen Posten', text: 'Eine erfahrene Geschützmannschaft hat ihre Bastion verloren und meldet sich zum Dienst. Sie will gut bezahlt werden.',
+        need: () => g.towers.some(t => t.upgradeCost !== null && !t.broken && !(t.upT > 0) && t.level < t.maxLevel),
+        a: { label: 'Einstellen', sub: '−' + cost(45, 4) + ' 💰 · ein zufälliger Turm +1 Stufe', ...cash(cost(45, 4)), go: () => { pay(cost(45, 4)); const L = g.towers.filter(t => t.upgradeCost !== null && !t.broken && !(t.upT > 0) && t.level < t.maxLevel), t = L[Math.floor(Math.random() * L.length)];
+          if (t) { t.invested += t.upgradeCost; t.upTo = t.level + 1; t.upSpec = null; g.finishUpgrade(t); g.floatText(t.x - 40, t.y - 34, '🎖 Veteranen: +1 Stufe', '#ffd27a', 15); } } },
+        b: { label: 'Als Wachposten', sub: '+2 Leben', go: () => { g.lives += 2; note('❤ +2 Leben', '#ff9a9a'); } } },
+      { id: 'cult', icon: '🏺', title: 'Der Preis des Kults', text: 'Ein Kult aus den Ruinen bietet eine Reliquie aus einer gefallenen Bastion an. Mit Geld lässt er sich nicht bezahlen.',
+        a: { label: 'Blutpreis zahlen', sub: '−3 Leben · eine zufällige Reliquie', ok: () => g.lives > 5, why: 'Zu wenig Leben', go: () => { g.lives -= 3; const r = g.intelRelic(); note(r ? r.icon + ' ' + r.name : '−3 ❤', '#ff8a8a'); } },
+        b: { label: 'Lager ausheben', sub: '+' + cost(25, 2) + ' 💰 aus der Beute', go: () => earn(cost(25, 2)) } },
+      { id: 'omen', icon: '⛈️', title: 'Zeichen am Himmel', text: 'Die Wetterwarte sieht zwei Möglichkeiten für die nächste Welle. Mit den Störsendern lässt sich eine davon herbeizwingen.',
+        need: () => !g.omenPair() ? false : true,
+        a: (() => { const P = g.omenPair(); return P ? { label: P[0].icon + ' ' + P[0].name, sub: 'Nächste Welle: ' + P[0].desc, go: () => g.omenSet(P[0].id) } : { label: '', sub: '', go: () => {} }; })(),
+        b: (() => { const P = g.omenPair(); return P ? { label: P[1].icon + ' ' + P[1].name, sub: 'Nächste Welle: ' + P[1].desc, go: () => g.omenSet(P[1].id) } : { label: '', sub: '', go: () => {} }; })() },
       { id: 'smith', icon: '🔩', title: 'Feldschmiede', text: 'Ein Schmiedetrupp hat Teile aus den Wracks geborgen und bietet an, daraus ein Turm-Modul zu bauen.',
         a: { label: 'Modul bauen', sub: '−' + cost(70, 5) + ' 💰 · ein zufälliges Turm-Modul', ...cash(cost(70, 5)), go: () => { pay(cost(70, 5)); g.modDrop(null); } },
         b: { label: 'Teile verkaufen', sub: '+' + cost(25, 2) + ' 💰', go: () => earn(cost(25, 2)) } },
@@ -12077,6 +12091,13 @@ class Game {
     ];
   }
   /** eine zufällige Reliquie (gewichtet wie das Reliquien-Angebot) */
+  /** Lagemeldung „Zeichen am Himmel“: zwei Ereignisse zur Wahl für die nächste Welle (fest je Welle, damit beide Karten dasselbe Paar zeigen) */
+  omenPair() {
+    const n = this.waveNumber + 1; if ((!this.endless && n >= this.totalWaves) || CONFIG.waves.composition(n, this.waveOpts || {}).some(q => CONFIG.enemies[q.type].boss) || (this.map.entries || []).some(e => e.late === n)) return null;
+    const L = CONFIG.waveEvents.list.filter(e => !e.duel && !(e.fixed && this.map.open) && !(e.beacon && this.map.open)), h = hashStr('omen' + (this.evSeed || 0) + '/' + n);
+    const a = L[h % L.length], b = L[(h % L.length + 1 + (h >> 5) % (L.length - 1)) % L.length]; return [a, b];
+  }
+  omenSet(id) { this.evForce = { n: this.waveNumber + 1, id }; const E = CONFIG.waveEvents.list.find(e => e.id === id); if (E) this.floatText(W / 2 - 90, H * 0.4, E.icon + ' ' + E.name + ' kommt', '#ffd27a', 17); if (typeof UI !== 'undefined') UI._wpKey = null; }
   intelRelic() {
     const have = new Set(this.towers.map(t => t.type)), P = CONFIG.relics.list.filter(r => !r.cash && !(r.once && this.relicCount(r.id)) && (!r.need || r.need.some(k => have.has(k))) && (r.id !== 'hero' || this.hero));
     if (!P.length) return null; let sum = 0; for (const r of P) sum += r.w; let x = Math.random() * sum, i = 0; for (; i < P.length - 1; i++) { x -= P[i].w; if (x <= 0) break; }
@@ -12660,6 +12681,7 @@ class Game {
     if ((this.map.entries || []).some(e => e.late === n)) return null;
     const sd = this.evSeed ? '#' + this.evSeed : '', h = hashStr(this.map.def.id + sd) % C.every, dw = 7 + hashStr(this.map.def.id + sd + '/duel') % 5;
     if (CONFIG.waves.composition(n, this.waveOpts || {}).some(q => CONFIG.enemies[q.type].boss)) return null;
+    if (this.evForce && this.evForce.n === n) { const F = C.list.find(e => e.id === this.evForce.id); if (F) return F; }   // Lagemeldung „Zeichen am Himmel“
     { const WE = this.daily && this.daily.event;   // Wochenregel mit festem Wellen-Ereignis (Bebenwoche): ab evFrom jede evEvery-te Welle
       if (WE && WE.evId && n >= (WE.evFrom || C.from) && (n - (WE.evFrom || C.from)) % (WE.evEvery || 3) === 0) { const E = C.list.find(e => e.id === WE.evId); if (E) return E; } }
     if ((n + h) % C.every) {   // Zweikampf: einmal früh je Karte, dann alle every Wellen (die erste freie Welle im Fenster, keine Ereignis-, Boss- oder Durchbruchwelle)
