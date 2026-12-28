@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 89, items: [
+  news: { v: 90, items: [
+    { v: 90, icon: '⬆', kind: 'Neu', name: 'Kriegsregel „Riesenland“', text: 'Neue Kriegsregel im Freien Spiel: Jede Welle ist Riesenwuchs. Halb so viele Bodenbestien, aber riesig, mit gut doppeltem Leben und doppeltem Kopfgeld. Ein ganz anderes Spiel für Railgun und Kanone.' },
     { v: 89, icon: '🧰', kind: 'Neu', name: 'Reliquie „Modulkammer“', text: 'Neue Reliquie: Sie bringt sofort zwei zufällige Turm-Module, auch die neuen wie Gnadenstoß und Wundmal.' },
     { v: 88, icon: '🎯', kind: 'Neu', name: 'Zwei neue Bonusziele', text: '🎯 Vorfeld: Erledige Bestien schon im ersten Drittel ihres Weges, also Türme nach vorn. ⏳ Ohne Volllast: Halte eine Welle ohne Volllast durch.' },
     { v: 87, icon: '🧰', kind: 'Neu', name: 'Lagemeldung „Pioniere“', text: 'Neue Lagemeldung: Ein Pioniertrupp setzt für einen kleinen Sold zwei Wellen lang deine Türme kostenlos um. Die Gelegenheit, die ganze Stellung neu aufzuziehen. Oder sie schanzen das Tor ein Stück höher (+1 Leben).' },
@@ -8169,7 +8170,7 @@ const CONFIG = {
   challenge: {
     // score: Punkte-Aufschlag, wenn die Regel im freien Spiel freiwillig gewählt wird (Kriegsregeln)
     reward: 1, order: ['onelife', 'nosell', 'tower3', 'noup', 'night', 'elite', 'calm', 'swift', 'rush'],
-    free: ['draft', 'garrison', 'orders', 'bossrush', 'front'],   // nur als Kriegsregel im freien Spiel, nicht in der Kampagnen-Reihe
+    free: ['draft', 'garrison', 'orders', 'bossrush', 'front', 'giants'],   // nur als Kriegsregel im freien Spiel, nicht in der Kampagnen-Reihe
     rules: {
       onelife: { icon: '❤️', name: 'Ein Leben',       desc: 'Nur 1 Leben: eine einzige Bestie im Ziel beendet das Spiel', score: 0.6 },
       nosell:  { icon: '🔒', name: 'Ohne Rückzieher', desc: 'Kein Verkaufen und keine Spezialwaffen', score: 0.15 },
@@ -8183,6 +8184,7 @@ const CONFIG = {
       garrison: { icon: '🏛', name: 'Kleine Garnison', desc: 'Höchstens 8 Türme (Bollwerke zählen nicht), dafür machen alle 30\u00a0% mehr Schaden', max: 8, dmg: 1.3, score: 0.2 },
       orders:  { icon: '📜', name: 'Wechselnde Befehle', desc: 'Für jede Welle bekommt ein Turmtyp den Befehl „Feuer frei“ (+50\u00a0% Schaden), ein anderer muss Munition sparen (−30\u00a0%). Der Befehl kommt schon in der Pause davor, eine bunte Verteidigung lohnt sich', up: 1.5, dn: 0.7, score: 0.15 },
       front:   { icon: '⛈️', name: 'Unruhige Front', desc: 'Ab Welle 6 bringt jede zweite Welle ein Wellen-Ereignis, sonst nur jede fünfte. Mehr Überraschungen, mehr Kopfgeld', from: 6, score: 0.15 },
+      giants:  { icon: '⬆', name: 'Riesenland',     desc: 'Jede Welle ist Riesenwuchs: halb so viele Bodenbestien, aber riesig, mit gut doppeltem Leben und doppeltem Kopfgeld. Flächenschaden lohnt weniger, schwere Treffer mehr', score: 0.15 },
       bossrush: { icon: '👑', name: 'Kolosssturm', desc: 'Alle 5 Wellen eine Boss-Welle statt alle 10, dafür haben die Bosse 30\u00a0% weniger Leben', every: 5, hp: 0.7, score: 0.1 },
       rush:    { icon: '⏩', name: 'Ohne Atempause',  desc: 'Ab Welle 3 keine Pausen mehr: Sobald eine Welle ganz auf dem Feld ist, rollt 6\u00a0s später die nächste an. Dafür 30\u00a0% mehr Startgeld', gap: 6, from: 3, money: 1.3, score: 0.3 },
     },
@@ -14414,7 +14416,9 @@ class Game {
         const t0 = grp.length ? grp[0].time + 2.5 : 0; for (const q of grp) { q.pod = k; q.time = t0; } }
       w.queue.sort((a, b) => a.time - b.time);
     }
-    if (w.ev && w.ev.giant) {   // Riesenwuchs: jede zweite Bodenbestie fällt weg, die übrigen kommen riesig (Kopfgeld und Leben im Spawn)
+    const GC = (w.ev && w.ev.giant) || (this.rule('giants') && !w.chief ? CONFIG.waveEvents.list.find(e => e.id === 'giant').giant : null);   // Kriegsregel „Riesenland“: jede Welle
+    if (GC) {   // Riesenwuchs: jede zweite Bodenbestie fällt weg, die übrigen kommen riesig (Kopfgeld und Leben im Spawn)
+      w.giant = GC;
       const cand = w.queue.filter(q => { const C = CONFIG.enemies[q.type]; return !C.boss && !C.flying && !C.mech && !q.chief && !q.gold && q.pod === undefined && q.type !== 'broodmother' && q.type !== 'egg' && q.type !== 'mini'; }), drop = new Set();
       cand.forEach((q, i) => { if (i % 2) drop.add(q); else q.big = true; }); if (drop.size) w.queue = w.queue.filter(q => !drop.has(q));
     }
@@ -14542,8 +14546,8 @@ class Game {
       if (EV.armor) e.armor += EV.armor + Math.floor(wave.number / 12);
       if (EV.hp) e.maxHp = e.hp = e.hpShown = Math.max(1, Math.round(e.maxHp * EV.hp));
       if (EV.ambush && !e.cfg.flying && !e.boss && !e.cfg.burrow && !this.map.open && !this.demo && Math.random() < EV.ambush) { e.ambush = true; e.dug = 5 + Math.random() * 3; e.digK = 1; }   // Hinterhalt: startet unter der Erde
-      if (EV.giant && q && q.big && !e.boss) { const G = EV.giant; e.maxHp = e.hp = e.hpShown = Math.max(1, Math.round(e.maxHp * G.hp)); e.speed *= G.spd; e.reward = Math.max(1, Math.round(e.reward * G.rew)); e.giant = G.size; e.radius *= 1 + (G.size - 1) * 0.6; }   // Riesenwuchs
     }
+    if (wave.giant && q && q.big && !e.boss && !e.chief) { const G = wave.giant; e.maxHp = e.hp = e.hpShown = Math.max(1, Math.round(e.maxHp * G.hp)); e.speed *= G.spd; e.reward = Math.max(1, Math.round(e.reward * G.rew)); e.giant = G.size; e.radius *= 1 + (G.size - 1) * 0.6; }   // Riesenwuchs
     e.wave = wave; wave.alive++;
     if (q && q.pod !== undefined && !this.map.open && !e.chief && !e.boss) { this.podLoad(e, wave, q.pod); return; }
     this.enemies.push(e);
@@ -27092,7 +27096,7 @@ const UI = {
       if (EV0 && EV0.fast && cnt.standard) { cnt.fast = (cnt.fast || 0) + cnt.standard; delete cnt.standard; }
       if (EV0 && EV0.swap) for (const k of Object.keys(cnt)) { const to = EV0.swap[k]; if (to && CONFIG.enemies[to]) { const m = Math.max(1, Math.round(cnt[k] * CONFIG.enemies[k].hp / CONFIG.enemies[to].hp * (EV0.hpk || 1))); delete cnt[k]; cnt[to] = (cnt[to] || 0) + m; } }
       if (g.strain && n >= CONFIG.strains.from && !CONFIG.waves.composition(n, g.waveOpts || {}).some(q => CONFIG.enemies[q.type].boss)) { const base = { ...cnt }; for (const k of Object.keys(base)) { const P = g.strainPlan(k, base[k]); if (!P) continue; cnt[k] -= P.s; if (!cnt[k]) delete cnt[k]; for (const [t, m] of P.out) cnt[t] = (cnt[t] || 0) + m; } }
-      if (EV0 && EV0.giant) for (const k of Object.keys(cnt)) { const C = CONFIG.enemies[k]; if (!C.boss && !C.flying && !C.mech && !['broodmother', 'egg', 'mini'].includes(k)) cnt[k] = Math.ceil(cnt[k] / 2); } }
+      if ((EV0 && EV0.giant) || g.rule('giants')) for (const k of Object.keys(cnt)) { const C = CONFIG.enemies[k]; if (!C.boss && !C.flying && !C.mech && !['broodmother', 'egg', 'mini'].includes(k)) cnt[k] = Math.ceil(cnt[k] / 2); } }
     el.innerHTML = `<span class="wl">Welle ${n}:</span>` + Object.entries(cnt).map(([k, c]) => { const e = CONFIG.enemies[k];
       return `<span class="ch${e.boss ? ' boss' : ''}" data-k="${k}" title="${e.name}">${this.enemyImg(k)}<b>${c}</b>${e.flying ? '<i>✈</i>' : ''}</span>`; }).join('')
       + (() => {   // Eingänge der nächsten Welle: Durchbruch, alles durch einen Eingang, Stoßtrupps
