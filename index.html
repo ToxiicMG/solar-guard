@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 82, items: [
+  news: { v: 83, items: [
+    { v: 83, icon: '⬆', kind: 'Neu', name: 'Wellen-Ereignis „Riesenwuchs“', text: 'Neues Wellen-Ereignis: Nur halb so viele Bodenbestien, aber jede riesig, mit gut doppeltem Leben und etwas langsamer. Schwere Einzeltreffer zählen jetzt mehr als Flächenschaden. +40 % Kopfgeld.' },
     { v: 82, icon: '🔩', kind: 'Neu', name: 'Zwei neue Turm-Module', text: '🗡 Gnadenstoß erledigt angeschlagene Bestien unter 15 % Leben mit einem Treffer, ideal für schnelle Türme. 🩸 Wundmal lässt getroffene Bestien kurz von allen Türmen 15 % mehr Schaden nehmen, ideal vorn am Weg. Beide fallen wie die anderen Module von Bossen und Elite-Bestien.' },
     { v: 81, icon: '💢', kind: 'Neu', name: 'Fluch „Rachedurst“', text: 'Neuer Fluch für Freies Spiel und Endlos: Jede dritte gefallene Bodenbestie stößt einen Todesschrei aus, die Bestien um sie herum rennen kurz schneller. Wer eine Gruppe auf einmal erledigt, weckt keine Rache.' },
     { v: 80, icon: '💎', kind: 'Neu', name: 'Lagemeldung „Prospektor“', text: 'Neue Lagemeldung in Gefechten ohne Erz-Mission: Ein Prospektor zeigt dir gegen seinen Anteil eine Erzader direkt am Weg. Ein Turm darauf fördert nach jeder Welle Erz, vorbeilaufende Bestien reißen Brocken heraus.' },
@@ -7891,6 +7892,7 @@ const CONFIG = {
       { id: 'smog',   icon: '🌫️', name: 'Qualmwand',    desc: 'Qualmspeier statt Panzerkäfern und Brutsäcken: Ganze Wegstücke liegen im Qualm, Bodenbestien darin sehen die Türme nicht. Kanone, Raketen, Plasma, Stampfer und Frostfeld treffen trotzdem. +35 % Kopfgeld', swap: { tank: 'smoke', splitter: 'smoke' }, reward: 1.35 },
       { id: 'gold',   icon: '💰', name: 'Goldrausch',   desc: 'Jede fünfte Bestie ist ein Goldträger: zäher und schneller, aber voller Beute. Wer durchkommt, nimmt sie mit. Railgun und Laser holen sie runter', gold: 0.2, reward: 1 },
       { id: 'howl',   icon: '📣', name: 'Kriegsgeheul', desc: 'Heulschlünde statt Panzerkäfern: Ihr Schrei peitscht die Meute ringsum voran. Erst die Heulschlünde erledigen, dann den Rest. +30 % Kopfgeld', swap: { tank: 'crier' }, reward: 1.3 },
+      { id: 'giant',  icon: '⬆', name: 'Riesenwuchs',   desc: 'Halb so viele Bodenbestien, aber riesige: gut doppeltes Leben, größer und etwas langsamer. Schwere Treffer, Railgun und Laser lohnen sich, Flächenschaden weniger. +40 % Kopfgeld', reward: 1.4, giant: { hp: 2.1, spd: 0.88, rew: 2, size: 1.3 } },
     ],
   },
   quests: {
@@ -14390,6 +14392,10 @@ class Game {
         const t0 = grp.length ? grp[0].time + 2.5 : 0; for (const q of grp) { q.pod = k; q.time = t0; } }
       w.queue.sort((a, b) => a.time - b.time);
     }
+    if (w.ev && w.ev.giant) {   // Riesenwuchs: jede zweite Bodenbestie fällt weg, die übrigen kommen riesig (Kopfgeld und Leben im Spawn)
+      const cand = w.queue.filter(q => { const C = CONFIG.enemies[q.type]; return !C.boss && !C.flying && !C.mech && !q.chief && !q.gold && q.pod === undefined && q.type !== 'broodmother' && q.type !== 'egg' && q.type !== 'mini'; }), drop = new Set();
+      cand.forEach((q, i) => { if (i % 2) drop.add(q); else q.big = true; }); if (drop.size) w.queue = w.queue.filter(q => !drop.has(q));
+    }
     if (this.nestN) this.nestGrow(w);   // Brutnester wachsen mit
     if (this.convoyPlan && this.convoyPlan.includes(w.number) && !this.convoy) { this.convoyArm = { w, t: CONFIG.convoy.delay }; if (typeof UI !== 'undefined' && UI.nestChip) UI.nestChip(); }   // Konvoi rollt kurz nach Wellenbeginn los
     this.frontTick(this.waveNumber); this.activeWaves.push(w); Radio.wave(this, w);   // Lagefunk zur neuen Welle
@@ -14514,6 +14520,7 @@ class Game {
       if (EV.armor) e.armor += EV.armor + Math.floor(wave.number / 12);
       if (EV.hp) e.maxHp = e.hp = e.hpShown = Math.max(1, Math.round(e.maxHp * EV.hp));
       if (EV.ambush && !e.cfg.flying && !e.boss && !e.cfg.burrow && !this.map.open && !this.demo && Math.random() < EV.ambush) { e.ambush = true; e.dug = 5 + Math.random() * 3; e.digK = 1; }   // Hinterhalt: startet unter der Erde
+      if (EV.giant && q && q.big && !e.boss) { const G = EV.giant; e.maxHp = e.hp = e.hpShown = Math.max(1, Math.round(e.maxHp * G.hp)); e.speed *= G.spd; e.reward = Math.max(1, Math.round(e.reward * G.rew)); e.giant = G.size; e.radius *= 1 + (G.size - 1) * 0.6; }   // Riesenwuchs
     }
     e.wave = wave; wave.alive++;
     if (q && q.pod !== undefined && !this.map.open && !e.chief && !e.boss) { this.podLoad(e, wave, q.pod); return; }
@@ -24322,6 +24329,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         const m = this.enemyModel(e.mkey), obj = new THREE.Group(); obj.add(m);
         const s = (e.radius / T) / (e.boss ? 0.5 : e.type === 'tank' ? 0.34 : 0.3);
         if (e.nem) { const cc = new THREE.Color('#3a0806'); for (const mt of m.userData.mats || []) if (mt.color) mt.color.lerp(cc, 0.4); }   // Erzfeind: dunkel, blutrot getönt
+        if (e.giant) m.scale.multiplyScalar(e.giant);   // Riesenwuchs
         if (e.champ) { m.scale.multiplyScalar(CONFIG.duel.size); const cc = new THREE.Color('#5a0c08'); for (const mt of m.userData.mats || []) if (mt.color) mt.color.lerp(cc, 0.3); }   // Champion: größer, blutrot getönt
         if (e.bdef && e.bdef.tint) { const cc = new THREE.Color(e.bdef.tint); for (const mt of m.userData.mats || []) if (mt.color) mt.color.lerp(cc, 0.6); }   // eigene Bossart auf fremdem Modell: getönt (das Glimmen kommt unten mit glow)
         if (e.half) m.scale.multiplyScalar(e.bdef.split.size);   // Hälfte des Spaltkolosses
@@ -27046,7 +27054,8 @@ const UI = {
     { const EV0 = g.waveEvent(n);   // Hetzjagd und Themenwellen: die getauschten Arten zeigen
       if (EV0 && EV0.fast && cnt.standard) { cnt.fast = (cnt.fast || 0) + cnt.standard; delete cnt.standard; }
       if (EV0 && EV0.swap) for (const k of Object.keys(cnt)) { const to = EV0.swap[k]; if (to && CONFIG.enemies[to]) { const m = Math.max(1, Math.round(cnt[k] * CONFIG.enemies[k].hp / CONFIG.enemies[to].hp * (EV0.hpk || 1))); delete cnt[k]; cnt[to] = (cnt[to] || 0) + m; } }
-      if (g.strain && n >= CONFIG.strains.from && !CONFIG.waves.composition(n, g.waveOpts || {}).some(q => CONFIG.enemies[q.type].boss)) { const base = { ...cnt }; for (const k of Object.keys(base)) { const P = g.strainPlan(k, base[k]); if (!P) continue; cnt[k] -= P.s; if (!cnt[k]) delete cnt[k]; for (const [t, m] of P.out) cnt[t] = (cnt[t] || 0) + m; } } }
+      if (g.strain && n >= CONFIG.strains.from && !CONFIG.waves.composition(n, g.waveOpts || {}).some(q => CONFIG.enemies[q.type].boss)) { const base = { ...cnt }; for (const k of Object.keys(base)) { const P = g.strainPlan(k, base[k]); if (!P) continue; cnt[k] -= P.s; if (!cnt[k]) delete cnt[k]; for (const [t, m] of P.out) cnt[t] = (cnt[t] || 0) + m; } }
+      if (EV0 && EV0.giant) for (const k of Object.keys(cnt)) { const C = CONFIG.enemies[k]; if (!C.boss && !C.flying && !C.mech && !['broodmother', 'egg', 'mini'].includes(k)) cnt[k] = Math.ceil(cnt[k] / 2); } }
     el.innerHTML = `<span class="wl">Welle ${n}:</span>` + Object.entries(cnt).map(([k, c]) => { const e = CONFIG.enemies[k];
       return `<span class="ch${e.boss ? ' boss' : ''}" data-k="${k}" title="${e.name}">${this.enemyImg(k)}<b>${c}</b>${e.flying ? '<i>✈</i>' : ''}</span>`; }).join('')
       + (() => {   // Eingänge der nächsten Welle: Durchbruch, alles durch einen Eingang, Stoßtrupps
