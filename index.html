@@ -7284,7 +7284,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 53, items: [
+  news: { v: 54, items: [
+    { v: 54, icon: '💰', kind: 'Boss', name: 'Tributeintreiber', text: 'Neuer Boss in den Boss-Wellen (Kampagne ab Level 18, im freien Spiel je nach Karte): Solange er lebt, zieht er dir jede Sekunde 3 % deines Geldes ab. Erlegt gibt er alles mit 50 % Aufschlag zurück, kommt er durch, ist es weg. Vorher ausgeben oder schnell erlegen!' },
     { v: 53, icon: '🪞', kind: 'Boss', name: 'Trugfürst', text: 'Neuer Boss in den Boss-Wellen (Kampagne ab Level 16, im freien Spiel je nach Karte): Er wirft immer wieder Trugbilder ab, die genauso aussehen wie er. Sie kosten kein Leben, ziehen aber das Feuer auf sich. Trugbilder flackern ab und zu, „Stärkster“ zielt auf den echten. Dazu der Erfolg „Kolossbezwinger“: jeden Boss einmal besiegen, der Kodex zählt mit.' },
     { v: 52, icon: '⛓', kind: 'Boss', name: 'Kettenwächter', text: 'Neuer Boss in den Boss-Wellen (Kampagne ab Level 15, im freien Spiel je nach Karte): Zwei blau leuchtende Ankerträger halten ihn an Energieketten. Solange einer lebt, prallen 80 % jedes Treffers ab. Erst die Anker sprengen!' },
     { v: 51, icon: '🧬', kind: 'Boss', name: 'Spaltkoloss', text: 'Neuer Boss in den Boss-Wellen (Kampagne ab Level 13, im freien Spiel überall): Bei halbem Leben reißt er in zwei kleinere, schnellere Hälften auseinander. Beide müssen fallen, Flächenschaden trifft sie zugleich.' },
@@ -8148,6 +8149,7 @@ const CONFIG = {
     spalt:    { name: 'Spaltkoloss',   art: 'Der', model: 'boss', tint: '#5a1a8a', glow: [0.75, 0.45, 1], color: '#c88aff', unlock: 12, hp: 0.75, abil: ['split'], split: { at: 0.5, hp: 0.6, n: 2, spd: 1.25, size: 0.78 }, intro: 'Bei halbem Leben reißt er auseinander: Zwei kleinere, schnellere Hälften laufen weiter, und beide müssen fallen. Flächenschaden trifft beide zugleich.' },
     kette:    { name: 'Kettenwächter', art: 'Der', model: 'boss_eisen', mech: true, tint: '#1e3a5a', glow: [0.45, 0.85, 1], color: '#8ad8ff', unlock: 14, hp: 0.85, armor: 2, speed: 0.9, abil: ['anchor'], anchor: { n: 2, type: 'tank', hp: 3.5, dr: 0.8, reward: 3 }, intro: 'Zwei Ankerträger halten ihn an Energieketten: Solange einer lebt, prallen 80\u00a0% jedes Treffers an ihm ab. Erst die Anker sprengen!' },
     trug:     { name: 'Trugfürst', art: 'Der', model: 'boss_ruf', tint: '#8a7a4a', glow: [1, 0.82, 0.35], color: '#ffd76a', unlock: 15, hp: 0.9, abil: ['decoy'], decoy: { first: 3, every: 6, n: 2, max: 4, hp: 0.12 }, intro: 'Er wirft immer wieder Trugbilder von sich ab, die genauso aussehen wie er. Sie halten wenig aus und kosten keine Leben, ziehen aber das Feuer deiner Türme auf sich. Die Trugbilder flackern ab und zu.' },
+    tribut:   { name: 'Tributeintreiber', art: 'Der', model: 'boss_funken', mech: true, tint: '#6a4a1a', glow: [1, 0.66, 0.2], color: '#ffb347', unlock: 17, hp: 0.9, speed: 0.95, abil: ['tribute'], tribute: { every: 1, pct: 0.03, min: 2, max: 30, back: 1.5 }, intro: 'Solange er lebt, zieht er dir jede Sekunde 3\u00a0% deines Geldes ab. Erlegst du ihn, bekommst du alles mit 50\u00a0% Aufschlag zurück. Kommt er durch, ist es weg.' },
     festung:  { name: 'Schwebefestung', art: 'Die', model: 'boss_festung', mech: true, color: '#ff8a3a', unlock: 9, hp: 1.15, armor: 3, speed: 0.8, abil: ['escort', 'shield'], escort: ['apc', 'gleiter'], intro: 'Schwere Schwebe-Artillerie: setzt laufend Maschinen ab, geschützt von einem Schild.' },
   },
   bossAbil: {
@@ -8167,6 +8169,7 @@ const CONFIG = {
     split:  { icon: '🧬', name: 'Teilung' },
     anchor: { icon: '⛓', name: 'Ankerketten' },
     decoy:  { icon: '🪞', name: 'Trugbilder' },
+    tribute: { icon: '💰', name: 'Tribut' },
   },
   endless: { countCap: 34 },
   // Überstunden: nach einem Sieg weiterkämpfen – je Welle über dem Ziel werden die Bestien um diesen Faktor zäher (zusätzlich zur normalen Kurve)
@@ -9753,6 +9756,7 @@ class Enemy {
     if (A.includes('raise')) this.raiseT = 4;
     if (A.includes('anchor')) this.anchorT = 0.15;
     if (A.includes('decoy')) this.decoyT = D.decoy.first;
+    if (A.includes('tribute')) { this.tribT = 1.5; this.loot = 0; }
     if (D.fly) this.flying = true;
     if (A.includes('drop')) this.dropT = 3;
   }
@@ -9761,6 +9765,7 @@ class Enemy {
     if (this.decoyOf) return;   // Trugbild: nur Hülle, keine Fähigkeiten
     const D = this.bdef, A = D.abil, P = game.particles;
     if (A.includes('decoy') && !game.demo && (this.decoyT -= dt) <= 0) { this.decoyT = D.decoy.every; game.trugCast(this); }
+    if (A.includes('tribute') && !game.demo && !game.rev && !game.drill && !(this.dug > 0) && (this.tribT -= dt) <= 0) { this.tribT = D.tribute.every; game.tribSteal(this); }
     if (A.includes('anchor') && !this.anchors && (this.anchorT -= dt) <= 0) game.spawnAnchors(this);   // Kettenwächter: Ankerträger an seiner Seite
     if (this.anchors && !game.selftest && (this.chainT = (this.chainT || 0) - dt) <= 0) { this.chainT = 0.1;   // Energieketten zu den lebenden Ankern
       for (const a of this.anchors) if (a.alive && game.zaps && game.zaps.length < 40) game.zaps.push({ kind: 'chain', cy: 1, pts: [{ x: this.x, y: this.y, z: enemyZ(this) }, { x: a.x, y: a.y, z: enemyZ(a) }], life: 0.13, max: 0.13, seed: Math.random() * 1000 }); }
@@ -12345,6 +12350,20 @@ class Game {
       Lexicon.hint('titan', '👹', 'Titanenmarsch', 'Der Bergkoloss läuft nur während der Wellen und jede Welle nur ein Stück weiter. Sein Leben wächst nicht nach: Jeder Treffer zählt bis zum Schluss. Türme schießen auf ihn, wenn sonst nichts in Reichweite ist; mit der Zielwahl „Stärkste“ nehmen sie ihn zuerst. In der letzten Welle stürmt er zum Tor und kostet dort ' + CONFIG.chiefLives + ' Leben. Fällt er vorher, gibt es reiche Beute.');
     }
   }
+  /** Tributeintreiber: zieht jede Sekunde einen Teil deines Geldes ab, erlegt gibt er alles mit Aufschlag zurück */
+  tribSteal(e) {
+    const C = e.bdef.tribute, n = Math.min(Math.floor(this.money), Math.max(C.min, Math.min(C.max, Math.round(this.money * C.pct)))); if (n <= 0) return;
+    this.money -= n; e.loot += n; e.lootFT = (e.lootFT || 0) + n;
+    if (this.selftest) return;
+    this.particles.burst(e.x, e.y, { count: 5, colors: ['#ffd76a', '#ffb347', '#fff2c0'], speed: 70, life: 0.7, size: 2.4, type: 'glow', gravity: -160, z: enemyZ(e) + 10 });
+    if (this.time - (e.lootTT || -9) > 2.5) { e.lootTT = this.time; this.followText(e, '💰 −' + e.lootFT, '#ffb347', 14, 1.2); e.lootFT = 0; }
+    Lexicon.hint('tribute', '💰', 'Tribut', 'Der Tributeintreiber zieht dir jede Sekunde 3 % deines Geldes ab (die Bossleiste zeigt, wie viel er hält). Erlegst du ihn, bekommst du alles mit 50 % Aufschlag zurück. Kommt er durch, ist das Geld weg. Gegenmittel: vorher ausgeben oder ihn schnell erlegen.');
+  }
+  tribBack(e, killed) {
+    const n = e.loot; e.loot = 0; if (!n) return;
+    if (killed) { const b = Math.round(n * e.bdef.tribute.back); this.earn(b); if (!this.selftest && !this.demo) { this.floatText(e.x, e.y - 50, '💰 Tribut zurück +' + b, '#ffd76a', 18); this.particles.ring(e.x, e.y, T * 1.4, '#ffd76a', 0.5); this.sfx('bonus'); } }
+    else if (!this.selftest && !this.demo) this.floatText(e.x, e.y - 40, '💰 Tribut verloren: ' + n, '#ff8a5a', 16);
+  }
   /** Trugfürst: wirft Trugbilder ab (gleiches Modell, wenig Leben, keine Beute, kosten kein Leben), eins voraus, eins dahinter */
   trugCast(e) {
     const D = e.bdef.decoy, W = e.wave; e.decoys = (e.decoys || []).filter(d => d.alive);
@@ -14428,6 +14447,7 @@ class Game {
     if (!e.alive) return;
     if (e.decoyOf) { e.alive = false; if (e.wave) e.wave.alive--; this.decoyPop(e, true); return; }   // Trugbild zerplatzt: keine Beute, zählt nicht
     if (e.decoys) this.decoyClear(e);
+    if (e.loot) this.tribBack(e, true);
     if (e.titanM) this.titanEnd(e, true);
     if (e.anchorOf) this.anchorBreak(e);
     e.alive = false;
@@ -14681,6 +14701,7 @@ class Game {
     if (this.rev) { Rev.leak(this, e); return; }
     if (e.decoyOf) { e.alive = false; if (e.wave) e.wave.alive--; this.decoyPop(e, false); return; }   // Trugbild im Ziel: verpufft, kostet kein Leben
     if (e.decoys) this.decoyClear(e);
+    if (e.loot) this.tribBack(e, false);
     if (e.titanM) this.titanEnd(e, false);
     if (e.raid && !e.carry && this.cellN > 0 && !this.demo && !this.map.open) { this.raidGrab(e); return; }   // Plünderer: Zelle statt Leben
     e.alive = false;
@@ -15340,7 +15361,7 @@ class Game {
       // Fähigkeiten des Bosses, dazu wie viele Bosse noch auf dem Feld sind
       const nB = this.enemies.reduce((a, e) => a + (e.boss && e.alive && !e.decoyOf ? 1 : 0), 0);
       c.font = '700 11px system-ui, sans-serif'; c.textAlign = 'left'; c.fillStyle = '#d8c8c0';
-      c.fillText(BD.abil.map(a => CONFIG.bossAbil[a].icon + ' ' + CONFIG.bossAbil[a].name + (a === 'rage' && boss.raged ? ' (aktiv)' : '') + (a === 'anchor' && boss.anchors ? (n => n > 1 ? ' (' + n + ' Anker halten)' : n ? ' (1 Anker hält)' : ' (gesprengt)')(boss.anchors.filter(x => x.alive).length) : '') + (a === 'decoy' && boss.decoys ? (n => n ? ' (' + n + ' im Feld)' : '')(boss.decoys.filter(x => x.alive).length) : '')).join('   ') + (nB > 1 ? '   ·   ' + nB + ' Bosse auf dem Feld' : ''), x, y + 34, w);
+      c.fillText(BD.abil.map(a => CONFIG.bossAbil[a].icon + ' ' + CONFIG.bossAbil[a].name + (a === 'rage' && boss.raged ? ' (aktiv)' : '') + (a === 'anchor' && boss.anchors ? (n => n > 1 ? ' (' + n + ' Anker halten)' : n ? ' (1 Anker hält)' : ' (gesprengt)')(boss.anchors.filter(x => x.alive).length) : '') + (a === 'tribute' && boss.loot ? ' (hält ' + boss.loot + ' 💰)' : '') + (a === 'decoy' && boss.decoys ? (n => n ? ' (' + n + ' im Feld)' : '')(boss.decoys.filter(x => x.alive).length) : '')).join('   ') + (nB > 1 ? '   ·   ' + nB + ' Bosse auf dem Feld' : ''), x, y + 34, w);
     }
     c.textAlign = 'right'; c.fillStyle = '#e8eef5'; c.fillText(fmt(boss.hp) + ' / ' + fmt(boss.maxHp), x + w, y + 4);
     c.fillStyle = '#2a0c10'; rr(c, x, y + 14, w, 10, 4); c.fill();
