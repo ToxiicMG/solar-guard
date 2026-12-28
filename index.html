@@ -7284,7 +7284,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 58, items: [
+  news: { v: 59, items: [
+    { v: 59, icon: '🏺', kind: 'Neu', name: 'Drei neue Reliquien', text: '👑 Kolossbrecher (+30 % Schaden gegen Bosse), 🔩 Schrottrecht (Verkaufen erstattet den vollen Preis, Umbauen kostet nichts) und 🔋 Kühlspulen (Überladen kühlt doppelt so schnell ab) können jetzt alle 5 Wellen zur Wahl stehen.' },
     { v: 58, icon: '🔬', kind: 'Neu', name: 'Lagemeldung: Bericht über den Koloss', text: 'Neue Lagemeldung im Gefecht: Die Aufklärung hat den nächsten Boss gesichtet. Entweder du bezahlst die Kartierung seiner Schwachstellen (25 % weniger Leben) oder lässt ein Kopfgeld aussetzen (25 % mehr Leben, doppelte Beute).' },
     { v: 57, icon: '👹', kind: 'Bossjagd', name: 'Wechselnde Jagdbeute', text: 'Die Bossjagd zieht ihre zehn Bosse jetzt aus allen 14, auf jeder Karte eine andere Auswahl (auch Spaltkoloss, Kettenwächter, Trugfürst und Tributeintreiber), sortiert vom leichtesten zum schwersten.' },
     { v: 56, icon: '👑', kind: 'Neu', name: 'Kriegsregel Kolosssturm', text: 'Im freien Spiel unter „Kriegsregeln“: Alle 5 Wellen kommt eine Boss-Welle statt alle 10, die Bosse haben dafür 30 % weniger Leben. Ideal, um die 14 Bosse kennenzulernen. +10 % Punkte.' },
@@ -8004,6 +8005,9 @@ const CONFIG = {
       { id: 'barrage', icon: '🌩️', name: 'Sperrfeuer',        desc: 'Blaster und Flak: +15 % Feuerrate', w: 6, need: ['blaster', 'flak'], once: true, cfg: { tower: { blaster: { fireRate: 1.15 }, flak: { fireRate: 1.15 } } } },
       { id: 'quake',  icon: '🪨', name: 'Bebenherz',          desc: 'Stampfer: +20 % Schaden und +10 % Wirkradius', w: 6, need: ['pulse'], once: true, cfg: { tower: { pulse: { damage: 1.2, range: 1.1 } } } },
       { id: 'hero',   icon: '🗡️', name: 'Heldenschwur',       desc: 'Held: +30 % Schaden', w: 5, hero: 0.3, once: true },
+      { id: 'colossus', icon: '👑', name: 'Kolossbrecher',    desc: 'Türme machen 30\u00a0% mehr Schaden gegen Bosse und Endbosse', w: 5, once: true, flag: 'relBoss' },
+      { id: 'scrap',  icon: '🔩', name: 'Schrottrecht',       desc: 'Verkaufen erstattet den vollen Preis: Umbauen kostet nichts mehr', w: 4, once: true, flag: 'relScrap' },
+      { id: 'cool',   icon: '🔋', name: 'Kühlspulen',         desc: 'Überladene Türme überhitzen nur halb so lange und sind doppelt so schnell wieder bereit', w: 4, once: true, flag: 'relCool' },
       // legendär: verändern, wie die Schlacht läuft (selten, je Spiel nur einmal)
       { id: 'chain',  icon: '⛓️', name: 'Kettenreaktion',     desc: 'Erlegte Bestien bersten: 12 % ihres Lebens als Schaden auf alles in der Nähe', w: 3, once: true, flag: 'relChain' },
       { id: 'toll',   icon: '🩸', name: 'Blutzoll',           desc: 'Alle 40 Abschüsse +1 Leben (bei vollen Leben 30 Geld)', w: 3, once: true, flag: 'relToll' },
@@ -10079,7 +10083,8 @@ class Enemy {
     }
     if (this.cfg.stealth || this.cloaked) this.revealT = Math.max(this.revealT || 0, 1.2);   // getroffen = aufgedeckt
     this.regT = 0;
-    if (MODS.bossDmg && source && (this.boss || this.chief)) amount *= 1 + MODS.bossDmg;   // Forschung „Bossjäger“
+    if (MODS.bossDmg && source && (this.boss || this.chief)) amount *= 1 + MODS.bossDmg;
+    if (game && game.relBoss && source instanceof Tower && (this.boss || this.chief)) amount *= 1.3;   // Reliquie „Kolossbrecher“   // Forschung „Bossjäger“
     if (MODS.hazDmg && game && (game.dmgSrc === 'shell' || game.dmgSrc === 'rock' || game.dmgSrc === 'arch' || game.dmgSrc === 'vent')) amount *= 1 + MODS.hazDmg;   // Forschung „Sprengmeister“
     if (this.lit && source) amount *= CONFIG.eclipse.dmg;   // im Licht einer Leuchtfackel
     if (game && game.jbL && source && game.jbL[this.type]) amount *= 1 + game.jbL[this.type] * CONFIG.jagd.dmg;   // Jagdbuch
@@ -10520,7 +10525,7 @@ class Tower {
   /** Fehlkauf: frisch gebaut, nicht verbessert, noch nichts getroffen – in derselben Wellenpause oder in den ersten Sekunden gibt es alles zurück */
   get fresh() { const g = this.g; return !!g && this.builtT !== undefined && this.level === 0 && !(this.upT > 0) && !(this.damageDealt > 0) && !(this.kills > 0)
     && (g.time - this.builtT < CONFIG.freshSell || (!this.builtLive && this.builtW === g.waveNumber && g.activeWaves.length === 0)); }
-  get sellValue() { const g = this.g, R = g && g.adRefund; return this.fresh || (g && g.drill) || (R && R.fam === CONFIG.adapt.fam[this.type] && g.waveNumber < R.until) ? this.invested : Math.floor(this.invested * (CONFIG.sellRefund + (MODS.sell || 0))); }
+  get sellValue() { const g = this.g, R = g && g.adRefund; return this.fresh || (g && g.drill) || (g && g.relScrap) || (R && R.fam === CONFIG.adapt.fam[this.type] && g.waveNumber < R.until) ? this.invested : Math.floor(this.invested * (CONFIG.sellRefund + (MODS.sell || 0))); }
 
   findTarget(enemies) {
     const range = this.range, G0 = this.g || game; let best = null, bestVal = -Infinity, blk = false;
@@ -10572,7 +10577,7 @@ class Tower {
     const s = this.stats;
     this.cooldown -= dt * (this.creepK > 0 ? 1 - CONFIG.creep.slow * this.creepK : 1) * (this.tmod === 'rate' ? 1.2 : 1) * (this.lkF ? 1 + this.lkF : 1) * (game && game.evRate || 1) * (this.ovT > 0 ? CONFIG.over.rate : 1) * (this.nd && this.nd.rate ? 1 + this.nd.rate : 1) * (this.cmd ? 1 + CONFIG.hero.aura.rate : 1) * (this.rtMul || 1);
     if (this.ovCd > 0) this.ovCd -= dt;
-    if (this.ovT > 0) { this.ovT -= dt; if (this.ovT <= 0) { this.ovT = 0; this.hotT = this.ovFree ? 0 : CONFIG.over.heat; this.ovFree = false; } }
+    if (this.ovT > 0) { this.ovT -= dt; if (this.ovT <= 0) { this.ovT = 0; this.hotT = this.ovFree ? 0 : CONFIG.over.heat * (this.g && this.g.relCool ? 0.5 : 1); this.ovFree = false; } }
     if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - dt * (this.type === 'rail' ? 1.6 : this.type === 'cannon' ? 3.5 : 6));
     if (this.flash > 0) this.flash = Math.max(0, this.flash - dt);
     if (this.spawnAnim > 0) this.spawnAnim = Math.max(0, this.spawnAnim - dt * 3);
@@ -12142,7 +12147,7 @@ class Game {
   canOverdrive(t) { return t && t.cfg.kind !== 'buff' && t.cfg.kind !== 'wall' && !(t.upT > 0) && !(t.ovCd > 0) && this.state === 'playing' && !this.demo; }
   overdrive(t) {
     if (!this.canOverdrive(t)) { if (t && t.ovCd > 0) { this.floatText(t.x - 20, t.y - 30, 'Kühlt noch ' + Math.ceil(t.ovCd) + ' s', '#ff9a7a', 12); this.sfx('error'); } return false; }
-    const O = CONFIG.over; t.ovT = O.dur; t.hotT = 0; t.ovCd = O.dur + O.heat + O.cd;
+    const O = CONFIG.over; t.ovT = O.dur; t.hotT = 0; t.ovCd = O.dur + (O.heat + O.cd) * (this.relCool ? 0.5 : 1);   // Reliquie „Kühlspulen“: halbe Abkühlzeit
     this.floatText(t.x - 26, t.y - 34, '🔥 Volllast!', '#ffe27a', 17); this.sfx('upgrade', t.x);
     this.particles.ring(t.x, t.y, T * 1.1, t.cfg.color, 0.5); this.particles.burst(t.x, t.y, { count: 16, colors: ['#fff3b0', t.cfg.color], speed: 160, life: 0.45, size: 2.5, type: 'spark', z: T * 0.8 });
     this.stats.overdrives = (this.stats.overdrives || 0) + 1; this.q('over');
