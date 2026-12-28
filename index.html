@@ -7264,7 +7264,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 37, items: [
+  news: { v: 38, items: [
+    { v: 38, icon: '⏳', kind: 'Neu', name: 'Drei neue Herausforderungen', text: 'Gewonnene Kampagnen-Level haben jetzt neun verschiedene Herausforderungen. Neu: Rohbau (kein Ausbau, dafür billigere Türme), Stellungskrieg (Bauen nur in den Pausen zwischen den Wellen) und Ohne Atempause (die nächste Welle rollt an, sobald die letzte auf dem Feld ist).' },
     { v: 37, icon: '🧬', kind: 'Neu', name: 'Die Brut passt sich an', text: 'Ab Welle 8 stellt sich die Brut alle fünf Wellen auf die Turmart ein, die ihr am meisten zusetzt: Laser, Kanonen, Blitzspulen und Co. machen danach 30 % weniger Schaden. Bis zur nächsten Welle gibt es für diese Türme beim Verkauf den vollen Preis zurück. Wer nur eine Turmart baut, bekommt es zu spüren.' },
     { v: 36, icon: '☀', kind: 'Neu', name: 'Kernausbau', text: 'Im Arsenal unter Volt: Baue den Sonnenkern in drei Stufen aus. Sonnenlanze schießt auf Bestien in seiner Nähe, Sonnenschild fängt je Welle drei Leben ab, Glutring schleudert sie mit einer Feuerwelle zurück. Die letzte Linie, wenn vorn etwas durchrutscht.' },
     { v: 35, icon: '⬆', kind: 'Held', name: 'Volt-Talente', text: 'Auf den Stufen 2, 3, 5, 6, 8 und 9 bietet Volt drei zufällige Talente an: Brandmunition, Kettenblitze, Splitterladung, Zwillingsrohre, Kälteschleier, Feldfunk für Türme in seiner Nähe und mehr. Volt antippen und eins wählen, so spielt sich jede Partie anders.' },
@@ -7960,7 +7961,7 @@ const CONFIG = {
   /* Herausforderung: jedes gewonnene Kampagnen-Level lässt sich noch einmal mit einer harten Regel spielen (immer Normal).
      Die Regel wechselt von Level zu Level reihum. Jede geschaffte Herausforderung bringt reward Stern(e) extra (🔥). */
   challenge: {
-    reward: 1, order: ['onelife', 'nosell', 'tower3', 'night', 'elite', 'swift'],
+    reward: 1, order: ['onelife', 'nosell', 'tower3', 'noup', 'night', 'elite', 'calm', 'swift', 'rush'],
     rules: {
       onelife: { icon: '❤️', name: 'Ein Leben',       desc: 'Nur 1 Leben: eine einzige Bestie im Ziel beendet das Spiel' },
       nosell:  { icon: '🔒', name: 'Ohne Rückzieher', desc: 'Kein Verkaufen und keine Spezialwaffen' },
@@ -7968,6 +7969,9 @@ const CONFIG = {
       elite:   { icon: '⭐', name: 'Elitejagd',       desc: 'Ab Welle 3 kommen in jeder Welle mehrere Elite-Bestien' },
       swift:   { icon: '💨', name: 'Sturmlauf',       desc: 'Alle Bestien laufen 25\u00a0% schneller' },
       tower3:  { icon: '🎲', name: 'Drei Türme',      desc: 'Nur 3 verschiedene Turmtypen – du wählst sie mit deinen ersten Bauten' },
+      noup:    { icon: '🔩', name: 'Rohbau',          desc: 'Kein Ausbau: Jeder Turm bleibt auf der Grundstufe, dafür kostet jeder Bau 25\u00a0% weniger', cost: 0.75 },
+      calm:    { icon: '⏳', name: 'Stellungskrieg',  desc: 'Bauen, Ausbauen, Versetzen und Verkaufen geht nur in den Pausen zwischen den Wellen, die dafür länger sind. Spezialwaffen und Fallen gehen jederzeit', brk: 1.6 },
+      rush:    { icon: '⏩', name: 'Ohne Atempause',  desc: 'Ab Welle 3 keine Pausen mehr: Sobald eine Welle ganz auf dem Feld ist, rollt 6\u00a0s später die nächste an. Dafür 30\u00a0% mehr Startgeld', gap: 6, from: 3, money: 1.3 },
     },
   },
   /* Turm-Lackierungen: gelten für alle Türme, werden durch Erfolge (ach) freigeschaltet.
@@ -10339,7 +10343,7 @@ class Tower {
     if (this.dmgMul > 1) { const b = x * (1 - 1 / this.dmgMul); this.bonusDealt += b; if (this.buffBy) this.buffBy.bonusDealt += b; }
   }
   get maxLevel() { return this.cfg.levels.length - 1; }
-  get upgradeCost() { return this.level < this.maxLevel ? this.cfg.levels[this.level + 1].cost : null; }
+  get upgradeCost() { return this.level < this.maxLevel && !(game && game.noUp) ? this.cfg.levels[this.level + 1].cost : null; }
   /** Fehlkauf: frisch gebaut, nicht verbessert, noch nichts getroffen – in derselben Wellenpause oder in den ersten Sekunden gibt es alles zurück */
   get fresh() { const g = this.g; return !!g && this.builtT !== undefined && this.level === 0 && !(this.upT > 0) && !(this.damageDealt > 0) && !(this.kills > 0)
     && (g.time - this.builtT < CONFIG.freshSell || (!this.builtLive && this.builtW === g.waveNumber && g.activeWaves.length === 0)); }
@@ -11851,6 +11855,9 @@ class Game {
     if (this.chal === 'onelife') { this.lives = 1; this.startLives = 1; }
     this.chalTypes = [];   // „Drei Türme“: die gewählten Typen (Reihenfolge der ersten Bauten)
     this.noSell = this.noSpecials = this.chal === 'nosell';
+    if (this.chal === 'rush') this.money = Math.round(this.money * CONFIG.challenge.rules.rush.money);
+    this.noUp = this.chal === 'noup';   // Herausforderung „Rohbau“: kein Ausbau, dafür billigere Türme (Bollwerke bleiben gleich)
+    if (this.noUp) { const k = CONFIG.challenge.rules.noup.cost, o = {}; for (const [id, c] of Object.entries(TCFG)) o[id] = c.kind === 'wall' ? c : Object.assign({}, c, { levels: c.levels.map((lv, i) => i ? lv : Object.assign({}, lv, { cost: Math.round(lv.cost * k / 5) * 5 })) }); TCFG = this.tcfg = o; }
     this.waveNumber = 0; this.activeWaves = []; this.nextWaveTimer = CONFIG.waves.firstDelay;
     this.enemies = []; this.towers = []; this.projectiles = []; this.particles = new ParticleSystem(); this.texts = [];
     this.selectedTower = null; this.placingType = null; this.hoverCell = null; this.pendingCell = null; this.hoverTower = null;
@@ -13080,6 +13087,7 @@ class Game {
   coreUpgrade() {
     const C = CONFIG.coreUp, T0 = C.tiers[this.coreLv || 0]; if (!T0 || this.demo || this.state !== 'playing') return false;
     if (this.money < T0.cost) { this.sfx('error'); return false; }
+    if (this.calmLock(this.map.goal.x - 40, this.map.goal.y - 40)) return false;
     this.money -= T0.cost; this.coreLv = (this.coreLv || 0) + 1; this.stats.coreUp = this.coreLv; if (this.coreLv === 2) this.coreShield = C.shield.n;
     for (const G of this.map.goals || [this.map.goal]) { this.particles.ring(G.x, G.y, T * 1.6, '#ffd25a', 0.7); this.particles.flash(G.x, G.y, T * 1.5, '#fff3b0', 0.3);
       this.particles.burst(G.x, G.y, { count: 24, colors: ['#ffd25a', '#fff3b0', '#ff9a3a'], speed: 170, life: 0.7, size: 2.2, type: 'spark', z: T * 1.2 }); }
@@ -13109,7 +13117,7 @@ class Game {
       this.coreRingT = hit ? R.every : 0.5; if (hit) { this.sfx('explode', GS[0].x); this.shakeIt(2); } }
   }
   moveCost(t) { return Math.max(CONFIG.move.min, Math.round(t.invested * CONFIG.move.cost / 5) * 5); }
-  canMove(t) { return !!t && !this.demo && !this.map.open && this.state === 'playing' && !t.ruin && !t.broken && !(t.upT > 0) && t.dropAnim <= 0 && this.towers.includes(t); }
+  canMove(t) { return !!t && !this.demo && !this.map.open && this.state === 'playing' && !this.calmLock() && !t.ruin && !t.broken && !(t.upT > 0) && t.dropAnim <= 0 && this.towers.includes(t); }
   mvOk() { const m = this.mvT; if (m && this.placingType === m.type && this.towers.includes(m)) return true; this.mvT = null; return false; }
   startMove(t) {
     if (!this.canMove(t)) { this.sfx('error'); return false; }
@@ -13194,8 +13202,21 @@ class Game {
     this._blockCache.set(idx, bad);
     return bad;
   }
+  /** Herausforderung „Stellungskrieg“: solange eine Welle läuft, ist Bauen gesperrt (mit x/y: Hinweis an der Stelle) */
+  calmLock(x, y) {
+    if (this.chal !== 'calm' || !this.activeWaves.length || this.state !== 'playing') return false;
+    if (x !== undefined) { this.floatText(x, y, '⏳ Erst nach der Welle', '#ffb070', 13); this.sfx('error'); }
+    return true;
+  }
+  calmTick() {
+    const lk = this.calmLock(); if (lk === this._calmL) return; this._calmL = lk;
+    if (typeof UI === 'undefined' || this.selftest || this.demo) return;
+    UI.chalChip(); if (this.selectedTower) UI.renderInfo();
+    if (!lk && this.waveNumber > 0 && this.waveNumber < this.totalWaves) this.floatText(W / 2 - 80, H * 0.3, '🔨 Bauphase: jetzt bauen', '#9fe4ff', 16);
+  }
   placeTower(type, c, r) {
     const cost = this.tcfg[type].levels[0].cost;
+    if (this.calmLock((c + 0.5) * T, (r + 0.5) * T)) return false;
     if (!this.canPlaceAt(c, r)) { this.floatText((c + 0.5) * T, (r + 0.5) * T, this.wreckAt(c, r) ? 'Erst das Wrack räumen (zweimal antippen)' : this.nestAt(c, r) ? 'Hier sitzt ein Brutnest: erst zerstören' : this.map.open && this.map.canBuild(c, r) && !this.towerAt(c, r) ? 'Würde den Weg versperren' : 'Hier nicht bebaubar', '#ff8080', 12); this.sfx('error'); return false; }
     if (this.money < cost) { this.floatText((c + 0.5) * T, (r + 0.5) * T, 'Zu wenig Geld', '#ff8080', 13); this.sfx('error'); return false; }
     const newType = this.chal === 'tower3' && type !== 'wall' && !this.chalTypes.includes(type);
@@ -13232,6 +13253,7 @@ class Game {
   }
   upgradeTower(t) {
     if (t.broken) { this.sfx('error'); this.floatText(t.x - 30, t.y - 30, 'Erst reparieren', '#ff9a6a', 14); return false; }
+    if (this.calmLock(t.x - 30, t.y - 30)) return false;
     const cost = t.upgradeCost;
     if (cost === null || t.upT > 0 || this.money < cost) { this.sfx('error'); return false; }
     this.money -= cost; t.invested += cost; this.stats.upgrades++; this.q('up'); this.goalHit('nobuild');
@@ -13257,6 +13279,7 @@ class Game {
   specTower(t, id) {
     const sp = CONFIG.specs[t.type] && CONFIG.specs[t.type].find(x => x.id === id);
     if (!sp || !t.canSpec) return false;
+    if (this.calmLock(t.x - 30, t.y - 30)) return false;
     const cost = t.specCost;
     if (this.money < cost) { this.sfx('error'); return false; }
     this.money -= cost; t.invested += cost; this.stats.upgrades++; this.q('up');
@@ -13290,6 +13313,7 @@ class Game {
   }
   sellTower(t) {
     if (this.noSell) { this.floatText(t.x, t.y - 20, 'Herausforderung: kein Verkaufen', '#ff9a6a', 13); this.sfx('error'); return false; }
+    if (this.calmLock(t.x - 30, t.y - 20)) return false;
     const v = t.sellValue, fr = t.fresh; { const f = CONFIG.adapt.fam[t.type]; if (f && t.damageDealt > 0) (this.adGone || (this.adGone = {}))[f] = (this.adGone[f] || 0) + t.damageDealt; }   // Brut-Anpassung zählt auch verkaufte Türme
     this.money += v; if (fr) this.stats.built = Math.max(0, this.stats.built - 1);   // Fehlkauf zurückgenommen: zählt nicht als gebaut
     this.towers = this.towers.filter(x => x !== t); t.sold = true; this.soldTowers.push(t); if (t.lk) this.unlink(t);
@@ -14188,24 +14212,26 @@ class Game {
     (this.stats.leakT || (this.stats.leakT = {}))[e.type] = (this.stats.leakT[e.type] || 0) + lost;   // Endboss im Ziel kostet viele Leben
     if (!this.demo) { this.lives = Math.max(0, this.lives - lost); this.waveRec(e.wave ? e.wave.number : this.waveNumber).leaked += lost; if (this.lives > 0 && this.lives <= Math.max(3, Math.round((this.startLives || 20) * 0.35))) Radio.say(this, 'leak'); }
     if (!this.demo && !this.selftest && !this.lastStand && this.lives > 0 && this.lives <= Math.max(2, Math.round((this.startLives || 20) * 0.3)) && this.state === 'playing') this.lastStandGo();
-    if (this.relWrath && !this.demo && this.lives > 0 && this.time >= (this.wrathT || 0)) { this.wrathT = this.time + 25;   // Reliquie „Zorn der Wacht“
+    if (this.relWrath && !this.demo && lost > 0 && this.lives > 0 && this.time >= (this.wrathT || 0)) { this.wrathT = this.time + 25;   // Reliquie „Zorn der Wacht“
       for (const t of this.towers) if (t.cfg.kind !== 'buff' && t.cfg.kind !== 'wall' && !(t.upT > 0)) { t.ovT = Math.max(t.ovT || 0, 5); t.hotT = 0; t.ovFree = true; this.particles.ring(t.x, t.y, T * 0.8, '#ff5a2a', 0.45); }
       this.floatText(W / 2, H * 0.3, '🌋 Zorn der Wacht: Volllast!', '#ff7a4a', 18); this.sfx('boss'); }
     if (e.wave && e.wave === this.goalW) { this.goalHit('clean'); if (e.cfg.flying) this.goalHit('air'); }
-    this.flash = 0.4;
-    this.particles.burst(e.x, e.y, { count: 16, colors: ['#ff4d4d', '#ffd84a'], speed: 140, life: 0.5, size: 2, type: 'spark' });
-    this.particles.flash(e.x, e.y, T, '#ff4d4d', 0.3);
+    if (lost > 0) this.flash = 0.4;
+    this.particles.burst(e.x, e.y, { count: 16, colors: lost > 0 ? ['#ff4d4d', '#ffd84a'] : ['#9fd8ff', '#ffffff'], speed: 140, life: 0.5, size: 2, type: 'spark' });
+    this.particles.flash(e.x, e.y, T, lost > 0 ? '#ff4d4d' : '#7ad0ff', 0.3);
     this.floatText(e.x - 30, e.y - 24, lost > 0 ? '-' + lost + ' ❤' + (shd ? ' (🛡 ' + shd + ')' : '') : '🛡 Sonnenschild fängt ab', lost > 0 ? '#ff6b6b' : '#9fd8ff', 16);
     // der Sonnenkern zuckt getroffen zusammen: roter Schlag und Druckring am Kern
-    if (!e.carry) this.coreHit = Math.min(1.5, (this.coreHit || 0) + 0.8 + Math.min(0.6, lost * 0.1));
+    if (!e.carry && lost > 0) this.coreHit = Math.min(1.5, (this.coreHit || 0) + 0.8 + Math.min(0.6, lost * 0.1));
     if (e.carry) this.raidLost(e);
-    else if (this.map && this.map.goal) { const G = e.wp ? e.wp[e.wp.length - 1] : this.map.goal; this.particles.ring(G.x, G.y, T * 1.5, '#ff3a2a', 0.55); this.particles.flash(G.x, G.y, T * 1.4, '#ff5a3a', 0.25); }
+    else if (this.map && this.map.goal) { const G = e.wp ? e.wp[e.wp.length - 1] : this.map.goal;
+      if (lost > 0) { this.particles.ring(G.x, G.y, T * 1.5, '#ff3a2a', 0.55); this.particles.flash(G.x, G.y, T * 1.4, '#ff5a3a', 0.25); }
+      else { this.particles.ring(G.x, G.y, T * 1.4, '#7ad0ff', 0.6); this.particles.ring(G.x, G.y, T * 0.9, '#e8f6ff', 0.4); this.particles.flash(G.x, G.y, T * 1.3, '#9fd8ff', 0.25); } }   // Sonnenschild: blauer Abprall statt rotem Treffer
     if (e.gold) this.floatText(e.x - 40, e.y - 44, 'Beute entkommen', '#e0b050', 14);
     if (e.champ && !this.demo) this.banner = { text: '🗡️ DER CHAMPION IST DURCHGEBROCHEN', sub: '−' + lost + ' Leben', life: 2.4, max: 2.4, boss: true };
     if (e.chief && !this.demo) this.banner = { text: '⚠ ' + e.chief.name.toUpperCase() + ' IST DURCHGEBROCHEN', sub: '−' + lost + ' Leben', life: 2.6, max: 2.6, boss: true };
     if (e.nem && !this.demo && this.nem) { this.nem.stage = e.nemStage + 1; this.nemNext(); this.banner = { text: '👹 ' + e.nemName.split(',')[0].toUpperCase() + ' IST DURCHGEBROCHEN', sub: '−' + lost + ' Leben' + (this.nem.done ? '' : ' · er kommt wieder'), life: 2.6, max: 2.6, boss: true }; }
-    this.shakeIt(5);
-    this.sfx('leak');
+    this.shakeIt(lost > 0 ? 5 : 1.5);
+    this.sfx(lost > 0 ? 'leak' : 'upgrade');
     if (this.lives <= 0) this.endGame(false);
   }
   waveCompleted(w) {
@@ -14302,7 +14328,7 @@ class Game {
     for (const w of this.activeWaves) w.update(dt, this);
     for (const e of this.enemies) if (e.alive) e.update(dt, this);
     if (this.state !== 'playing') return;
-    this.updateLinks(); this.applyBuffs(); if (Radio.pend) Radio.tick(this); if (this.rev) Rev.tick(this, dt); if (this.coreLv) this.coreTick(dt);
+    this.updateLinks(); this.applyBuffs(); if (Radio.pend) Radio.tick(this); if (this.rev) Rev.tick(this, dt); if (this.coreLv) this.coreTick(dt); if (this.chal === 'calm') this.calmTick();
     for (const t of this.towers) t.update(dt, this);
     if (this.hero) this.hero.update(dt, this);
     for (const p of this.projectiles) p.update(dt, this);
@@ -14337,9 +14363,10 @@ class Game {
     this.activeWaves = this.activeWaves.filter(w => !w.completed);
     { let ev = null; for (const w of this.activeWaves) if (w.ev) ev = w.ev; this.evNow = ev; this.evRange = ev && ev.range || 1; this.evRate = ev && ev.rate || 1; }
 
+    if (this.chal === 'rush' && this.nextWaveTimer === null && this.activeWaves.length && this.waveNumber >= CONFIG.challenge.rules.rush.from && this.waveNumber < this.totalWaves && this.activeWaves.every(w => w.doneSpawning)) this.nextWaveTimer = CONFIG.challenge.rules.rush.gap;   // Herausforderung „Ohne Atempause“
     if (this.activeWaves.length === 0 && this.nextWaveTimer === null && !this.rev) {
       if (this.waveNumber >= this.totalWaves) { if (this.foes() === 0) this.endGame(true); }
-      else { this.nextWaveTimer = this.demo ? 2 : CONFIG.waves.breakTime; if (this.meta && this.waveNumber > 0 && this.foes() === 0) SaveGame.write(this); }
+      else { this.nextWaveTimer = this.demo ? 2 : CONFIG.waves.breakTime * (this.chal === 'calm' ? CONFIG.challenge.rules.calm.brk : 1); if (this.meta && this.waveNumber > 0 && this.foes() === 0) SaveGame.write(this); }
     }
   }
 
@@ -14494,7 +14521,7 @@ class Game {
       const cell = this.pendingCell || this.hoverCell;
       if (cell) {
         const ok = this.canPlaceAt(cell.c, cell.r), cx = (cell.c + 0.5) * T, cy = (cell.r + 0.5) * T;
-        const cost = this.tcfg[this.placingType].levels[0].cost, afford = this.money >= cost;
+        const cost = this.tcfg[this.placingType].levels[0].cost, afford = this.money >= cost && !this.calmLock();
         this.drawRange(c, cx, cy, this.tcfg[this.placingType].levels[0].range * T, ok && afford, true);
         c.fillStyle = ok && afford ? 'rgba(62,230,140,0.3)' : 'rgba(255,70,70,0.35)';
         rr(c, cell.c * T + 2, cell.r * T + 2, T - 4, T - 4, 8); c.fill();
@@ -25963,7 +25990,7 @@ const UI = {
     const el = $('chChip'), g = game;
     if (!g || g.demo || !g.chal) { el.className = ''; return; }
     const D = g.chalDef, n = g.chalTypes.length;
-    const extra = g.chal === 'tower3' ? ' · ' + (n ? g.chalTypes.map(k => CONFIG.towers[k].name).join(', ') + ' ' : '') + '(' + n + '/3)' : '';
+    const extra = g.chal === 'tower3' ? ' · ' + (n ? g.chalTypes.map(k => CONFIG.towers[k].name).join(', ') + ' ' : '') + '(' + n + '/3)' : g.chal === 'calm' ? (g.calmLock() ? ' · ⏳ Gefecht: Bauen gesperrt' : ' · 🔨 Bauphase') : '';
     el.innerHTML = `<span>🔥</span><span><b>${D.name}</b>${extra}<span class="d"> · ${D.desc}</span></span>`;
     const was = el.classList.contains('open'); el.className = 'on' + (was ? ' open' : ''); this.stackChips();
     el.onclick = e => { e.stopPropagation(); el.classList.toggle('open'); this.stackChips(); };
@@ -26295,7 +26322,7 @@ const UI = {
       return;
     }
     if (t) {
-      const c = t.cfg, cur = statRows(t.type, t.level, t.spec ? t.stats : null), next = t.level < t.maxLevel ? statRows(t.type, t.level + 1) : null;
+      const c = t.cfg, cur = statRows(t.type, t.level, t.spec ? t.stats : null), next = t.level < t.maxLevel && !game.noUp ? statRows(t.type, t.level + 1) : null;
       const dm = (t.dmgMul || 1) - 1, rm = (t.rngMul || 1) - 1, s0 = t.stats, isBuff = c.kind === 'buff';
       this._buffT = t; this._buffKey = (t.dmgMul || 1) + ':' + (t.rngMul || 1) + ':' + t.level + ':' + (t.spec || '') + ':' + (t.vet || 0);
       const SP = CONFIG.specs[t.type], spd = t.specDef;
@@ -26326,7 +26353,7 @@ const UI = {
           ${game.creep && t.creepK > 0 ? `<button data-action="burn" id="burnBtn" class="burn" style="grid-column:1 / -1">🔥 Wucherung abbrennen 💰${game.creepCost()}<small>feuert ${Math.round(CONFIG.creep.slow * t.creepK * 100)} % langsamer</small></button>` : ''}
           ${t.ruin ? `<button data-action="ruinfix" id="ruinBtn" class="rep" style="grid-column:1 / -1">🔧 Instandsetzen 💰${game.ruinCost(t)}<small>verlassenes Geschütz: schießt erst danach</small></button>` : ''}
           ${t.dmgI > 0 ? `<button data-action="repair" id="repBtn" class="rep" style="grid-column:1 / -1">🔧 ${t.broken ? 'Reparieren' : 'Ausbessern'} 💰${game.repairCost(t)}<small>${t.broken ? 'zerschlagen: schießt nicht' : Math.round((1 - t.dmgI / t.integMax) * 100) + ' % heil'}</small></button>` : ''}
-          <button data-action="upgrade" id="upBtn" class="primary">${t.upT > 0 ? '⏳ Ausbau <span id="upPct">0</span> %' : up === null ? '★ Max. Stufe' : '⬆ Ausbau 💰' + up}</button>
+          <button data-action="upgrade" id="upBtn" class="primary">${t.upT > 0 ? '⏳ Ausbau <span id="upPct">0</span> %' : up === null ? (game.noUp && t.level < t.maxLevel ? '🔩 Rohbau: kein Ausbau' : '★ Max. Stufe') : '⬆ Ausbau 💰' + up}</button>
           ${game.noSell ? '<button class="danger" disabled title="Herausforderung: kein Verkaufen">🔒 Verkaufen</button>' : `<button data-action="sell" class="danger" id="sellBtn">${t.ruin ? '🔨 Abreißen' : t.fresh ? '↩ Zurücknehmen +' + t.sellValue : 'Verkaufen +' + t.sellValue}</button>`}
         </div>
         ${(() => { const ov = c.kind !== 'buff' && c.kind !== 'wall' && !t.ruin, mv = game.canMove(t); if (!ov && !mv) return ''; return `<div class="actions" style="grid-template-columns:${ov && mv ? 'minmax(0,1fr) auto' : '1fr'};margin-top:6px">${ov ? `<button data-action="over" id="ovBtn" class="over" title="${CONFIG.over.dur} s lang ${overTxt(t)[1]}, danach kurz überhitzt">🔥 Volllast</button>` : ''}${mv ? `<button data-action="move" id="mvBtn" title="Turm samt Stufe und Modul auf ein freies Feld versetzen; er landet neu und ist kurz außer Gefecht">↔ Umsetzen 💰${game.moveCost(t)}</button>` : ''}</div>`; })()}
@@ -26489,7 +26516,7 @@ const UI = {
     (this._shopBtns || (this._shopBtns = [...document.querySelectorAll('.shop-item[data-type]')])).forEach(b => {
       const cost = TCFG[b.dataset.type].levels[0].cost;
       if (b._cost !== cost) { b._cost = cost; b.querySelector('.cost').textContent = '💰 ' + cost; }
-      b.classList.toggle('cant', game.money < cost);
+      b.classList.toggle('cant', game.money < cost || game.chal === 'calm' && game.calmLock());
       const hide = !game.allowed.has(b.dataset.type);
       if (b._hidden !== hide) { b._hidden = hide; b.style.display = hide ? 'none' : ''; }
       b.classList.toggle('selected', game.placingType === b.dataset.type);
