@@ -15340,7 +15340,7 @@ class Game {
       // Fähigkeiten des Bosses, dazu wie viele Bosse noch auf dem Feld sind
       const nB = this.enemies.reduce((a, e) => a + (e.boss && e.alive && !e.decoyOf ? 1 : 0), 0);
       c.font = '700 11px system-ui, sans-serif'; c.textAlign = 'left'; c.fillStyle = '#d8c8c0';
-      c.fillText(BD.abil.map(a => CONFIG.bossAbil[a].icon + ' ' + CONFIG.bossAbil[a].name + (a === 'rage' && boss.raged ? ' (aktiv)' : '')).join('   ') + (nB > 1 ? '   ·   ' + nB + ' Bosse auf dem Feld' : ''), x, y + 34, w);
+      c.fillText(BD.abil.map(a => CONFIG.bossAbil[a].icon + ' ' + CONFIG.bossAbil[a].name + (a === 'rage' && boss.raged ? ' (aktiv)' : '') + (a === 'anchor' && boss.anchors ? (n => n > 1 ? ' (' + n + ' Anker halten)' : n ? ' (1 Anker hält)' : ' (gesprengt)')(boss.anchors.filter(x => x.alive).length) : '') + (a === 'decoy' && boss.decoys ? (n => n ? ' (' + n + ' im Feld)' : '')(boss.decoys.filter(x => x.alive).length) : '')).join('   ') + (nB > 1 ? '   ·   ' + nB + ' Bosse auf dem Feld' : ''), x, y + 34, w);
     }
     c.textAlign = 'right'; c.fillStyle = '#e8eef5'; c.fillText(fmt(boss.hp) + ' / ' + fmt(boss.maxHp), x + w, y + 4);
     c.fillStyle = '#2a0c10'; rr(c, x, y + 14, w, 10, 4); c.fill();
