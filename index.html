@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 87, items: [
+  news: { v: 88, items: [
+    { v: 88, icon: '🎯', kind: 'Neu', name: 'Zwei neue Bonusziele', text: '🎯 Vorfeld: Erledige Bestien schon im ersten Drittel ihres Weges, also Türme nach vorn. ⏳ Ohne Volllast: Halte eine Welle ohne Volllast durch.' },
     { v: 87, icon: '🧰', kind: 'Neu', name: 'Lagemeldung „Pioniere“', text: 'Neue Lagemeldung: Ein Pioniertrupp setzt für einen kleinen Sold zwei Wellen lang deine Türme kostenlos um. Die Gelegenheit, die ganze Stellung neu aufzuziehen. Oder sie schanzen das Tor ein Stück höher (+1 Leben).' },
     { v: 86, icon: '🔨', kind: 'Neu', name: 'Gefechtsübung „Schalenknacker“', text: 'Neue Gefechtsübung mit der Schalenpanzer-Elite: Acht gepanzerte Kriecher und ein Hetzer-Rudel. Erst schwere Treffer, dann Schnellfeuer.' },
     { v: 85, icon: '🧱', kind: 'Neu', name: 'Elite „Schalenpanzer“', text: 'Neue Elite-Art ab Welle 9: sechs Panzerschalen schlucken leichte Treffer fast ganz. Jeder schwere Treffer sprengt eine Schale ab, danach ist sie weich. Erst Railgun, Kanone oder Raketen, dann Schnellfeuer.' },
@@ -8104,6 +8105,8 @@ const CONFIG = {
     { id: 'chill',   icon: '❄️', text: 'Erledige {n} gebremste Bestien',                   short: '{n}× gebremst', k: 1.0, n: [5, 0.25, 18], tw: ['frost'] },
     { id: 'gold',    icon: '💰', text: 'Erledige den Goldträger dieser Welle',             short: 'Goldträger',   k: 0.8, n: [1, 0, 1] },
     { id: 'oresafe', icon: '💎', text: 'Lass kein geraubtes Erz entkommen',               short: 'Erz sichern',  k: 1.0, ban: true, need: 'ore' },
+    { id: 'vorfeld', icon: '🎯', text: 'Erledige {n} Bestien im ersten Drittel ihres Weges', short: '{n}× Vorfeld', k: 1.15, need: 'path', n: [4, 0.2, 14] },
+    { id: 'noover',  icon: '⏳', text: 'Setze keine Volllast ein, bis die Welle fällt',   short: 'Ohne Volllast', k: 0.7, ban: true },
   ] },
   streaks: { window: 1.5, tiers: [[5, 'GEMETZEL', 2, '#ffc350'], [10, 'BLUTBAD', 4, '#ff8a3a'], [16, 'VERNICHTUNG', 8, '#ff4a3a'], [25, 'APOKALYPSE', 15, '#d05cff']] },
   /** Veteranen: Türme steigen mit ihren Abschüssen im Rang auf, je Rang etwas mehr Schaden */
@@ -12247,7 +12250,7 @@ class Game {
     const O = CONFIG.over; t.ovT = O.dur; t.hotT = 0; t.ovCd = O.dur + (O.heat + O.cd) * (this.relCool ? 0.5 : 1);   // Reliquie „Kühlspulen“: halbe Abkühlzeit
     this.floatText(t.x - 26, t.y - 34, '🔥 Volllast!', '#ffe27a', 17); this.sfx('upgrade', t.x);
     this.particles.ring(t.x, t.y, T * 1.1, t.cfg.color, 0.5); this.particles.burst(t.x, t.y, { count: 16, colors: ['#fff3b0', t.cfg.color], speed: 160, life: 0.45, size: 2.5, type: 'spark', z: T * 0.8 });
-    this.stats.overdrives = (this.stats.overdrives || 0) + 1; this.q('over');
+    this.stats.overdrives = (this.stats.overdrives || 0) + 1; this.goalHit('noover'); this.q('over');
     const p = t.lk && t.lk.with;   // Turm-Verbund: der Partner läuft kurz mit (ohne eigenes Überhitzen und ohne Abkühlzeit)
     if (p && !p.sold && !(p.ovT > 0) && !(p.upT > 0) && !p.broken) {
       p.ovT = O.dur * CONFIG.links.over; p.hotT = 0; p.ovFree = true; p.flash = 0.3;
@@ -14664,6 +14667,12 @@ class Game {
     if (e.wave) e.wave.alive++;   // die Welle bleibt offen, bis er wieder steht
     if (!this.selftest && e.cfg.revive) Lexicon.hint('revenant', '🧟', 'Wiedergänger', 'Er steht nach dem Tod noch einmal auf, die glimmende Leiche zeigt wo. Brennend erlegt (Plasma, Ölbrand, Glutregen) bleibt er liegen.');
   }
+  /** Länge des Weges einer Bestie in Pixeln (je Wegpunkt-Liste gemerkt) */
+  pathLenOf(e, RL) {
+    RL = RL || this._rLen || (this._rLen = new Map()); const P = e.wp || this.map.waypoints; let L = RL.get(P);
+    if (L == null) { L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y); RL.set(P, L); }
+    return L;
+  }
   /** Bonusziel „Halbe Strecke“: scheitert, sobald eine Bestie dieser Welle die Mitte ihres Weges überschreitet */
   goalTick() {
     const w = this.goalW, G = w && w.gl; if (!G || G.st || G.d.id !== 'half' || w.completed) return;
@@ -14671,8 +14680,7 @@ class Game {
     const RL = this._rLen || (this._rLen = new Map());
     for (const e of this.enemies) {
       if (!e.alive || e.wave !== w || e.digK > 0) continue;
-      const P = e.wp || this.map.waypoints; let L = RL.get(P);
-      if (L == null) { L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y); RL.set(P, L); }
+      const L = this.pathLenOf(e, RL);
       if (L > 0 && e.traveled > L * 0.5) { this.particles.ring(e.x, e.y, T * 0.8, '#ff8a7a', 0.5); this.goalHit('half'); return; }
     }
   }
@@ -14794,6 +14802,7 @@ class Game {
     this.stats.kills++; this.q('kill'); if (e.type === 'egg') this.stats.eggs = (this.stats.eggs || 0) + 1; if (source && source === this.hero) { this.q('heroKill'); this.goalHit('hero'); } if (this.dmgSrc === 'barrel') this.goalHit('barrel'); else if (this.dmgSrc && this.dmgSrc.startsWith('tr:')) this.goalHit('trap');
     if (source instanceof Tower) { const ty = source.type; if (ty === 'cannon' || ty === 'rocket' || ty === 'plasma') this.goalHit('splash'); else if (ty === 'laser' || ty === 'rail' || ty === 'tesla') this.goalHit('energy'); }   // Bonusziele nach Waffengattung
     if (e.slow > 0) this.goalHit('chill');
+    { const GW = this.goalW; if (GW && GW.gl && !GW.gl.st && GW.gl.d.id === 'vorfeld' && !this.map.open && e.type !== 'mini' && e.type !== 'egg' && !(e.digK > 0)) { const L = this.pathLenOf(e); if (L > 0 && e.traveled < L / 3) this.goalHit('vorfeld'); } }   // Bonusziel Vorfeld
     if (e.inSmoke) this.stats.smokeK = (this.stats.smokeK || 0) + 1;   // Erfolg „Durch den Qualm“
     Meta.onKill(this, e);
     if (source) source.kills++;
