@@ -9321,6 +9321,7 @@ function levelNews(i, def) {
   { const L = CONFIG.campaign[i]; if (L && L.raid && !def.open) n.push('🔋 ' + (CONFIG.campaign.findIndex(l => l.raid) === i ? 'Neu: ' : '') + 'Mission Sonnenzellen: ' + L.raid + ' Zellen lagern am Kern. Grün markierte Plünderer schnappen sich dort eine und fliehen zurück zum Tor. Erledige sie, dann fliegt die Zelle heim. Entkommt einer, kostet das ' + CONFIG.raid.lost + ' Leben.'); }
   { const L = CONFIG.campaign[i]; if (L && L.nests && !def.open) n.push('🪺 ' + (CONFIG.campaign.findIndex(l => l.nests) === i ? 'Neu: ' : '') + 'Mission Brutnester: ' + L.nests + ' Nester neben dem Weg speien in jeder Welle Brut aus, bis du sie zerstörst. Antippen: Türme in Reichweite feuern darauf.'); }
   if (i === CONFIG.nodes.from) n.push('◆ Neu: Kraftknoten. Leuchtende Felder geben dem Turm darauf mehr Schaden, Reichweite oder Feuerrate.');
+  if (i > 0) for (const b of Object.values(CONFIG.bosses)) if (b.unlock === i) n.push(CONFIG.bossAbil[b.abil[0]].icon + ' Neuer Boss: ' + b.name + ' (' + b.abil.map(a => CONFIG.bossAbil[a].name).join(', ') + ') in der ersten Boss-Welle.');   // Bosse, die hier zum ersten Mal auftauchen
   // Gefahren der Kartenart: beim ersten Kampagnenlevel, in dem sie vorkommen
   if (typeof R3D !== 'undefined' && R3D.sceneOf && !def.open) {
     const scOf = j => { const L = CONFIG.campaign[j], d = L && CONFIG.maps.find(m => m.id === L.map); return d && !d.open ? R3D.sceneOf(d) : ''; };
