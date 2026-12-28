@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 92, items: [
+  news: { v: 93, items: [
+    { v: 93, icon: '🧱', kind: 'Neu', name: 'Fluch „Schalenbrut“', text: 'Neuer Fluch für Freies Spiel und Endlos: Alle Bestien tragen zwei Panzerschalen. Leichte Treffer prallen ab, bis schwere Treffer die Schalen abgesprengt haben.' },
     { v: 92, icon: '🔱', kind: 'Neu', name: 'Volt-Talent „Gnadenschuss“', text: 'Neues Talent für Volt: Seine Treffer erledigen angeschlagene Bestien unter 20 % Leben sofort. Stell ihn hinten an den Weg, dann räumt er auf, was die Türme übrig lassen.' },
     { v: 91, icon: '🔨', kind: 'Neu', name: 'Zwei neue Themenwellen', text: '🔨 Hornherde: Hornböcke statt Kriechern und Panzerkäfern, deren Haut mit jedem Treffer härter wird. 💥 Brenngasflut: Glutbäuche statt Kriechern, die im Tod platzen und die Meute mitreißen.' },
     { v: 90, icon: '⬆', kind: 'Neu', name: 'Kriegsregel „Riesenland“', text: 'Neue Kriegsregel im Freien Spiel: Jede Welle ist Riesenwuchs. Halb so viele Bodenbestien, aber riesig, mit gut doppeltem Leben und doppeltem Kopfgeld. Ein ganz anderes Spiel für Railgun und Kanone.' },
@@ -8283,6 +8284,7 @@ const CONFIG = {
     { id: 'undead', icon: '🧟', name: 'Totentanz',    desc: 'Jede sechste gefallene Bestie steht einmal wieder auf (je Fluch öfter). Feuer hält sie unten', p: 0.17, rv: { delay: 2.2, hp: 0.4, reward: 0.3 } },
     { id: 'smog',   icon: '🌫️', name: 'Aschenbrut',   desc: 'Jede vierte gefallene Bodenbestie zerfällt zu einer Qualmwolke (je Fluch öfter). Türme sehen nicht hinein', p: 0.25, smoke: { r: 0.95, life: 4.5, max: 10 } },
     { id: 'rage',   icon: '💢', name: 'Rachedurst',   desc: 'Jede dritte gefallene Bodenbestie stößt einen Todesschrei aus: Bestien in ihrer Nähe rennen kurz schneller (je Fluch öfter). Wer die Meute auf einmal erledigt, weckt keine Rache', p: 0.33, cry: { r: 1.5, time: 1.8, spd: 1.3 } },
+    { id: 'husk',   icon: '🧱', name: 'Schalenbrut',  desc: 'Alle Bestien tragen zwei Panzerschalen (je Fluch zwei mehr): Leichte Treffer prallen ab, bis schwere Treffer die Schalen abgesprengt haben', plates: 2 },
   ] },   // Endlos-Modus: ab dieser Welle wächst nur noch die Stärke der Bestien, nicht ihre Anzahl
 
   /* ---------------- KAMPAGNE ----------------
@@ -14543,6 +14545,7 @@ class Game {
     if (this.curses && this.curses.length && !e.chief) {   // Flüche der Tiefe (Endlos)
       const a = this.curseN('armor'), sp = this.curseN('speed'), sh = this.curseN('shield'), rg = this.curseN('regen');
       if (a) e.armor += a; if (sp) e.speed *= 1 + 0.1 * sp; if (rg) e.cregen = 0.01 * rg;
+      { const hk = this.curseN('husk'); if (hk && !e.boss) { const n = 2 * hk; e.plates = (e.plates || 0) + n; e.armor += n; } }   // Fluch „Schalenbrut“
       if (sh && !e.maxShield) e.maxShield = e.shield = Math.round(e.maxHp * 0.12 * sh);
       const fe = this.curseN('feast'), lp = this.curseN('leap');
       if (fe && e.type === 'standard') e.dvc = { range: 1.8, hp: 0.3, max: 2 * fe, grow: 0.085, cd: 1 };
@@ -14627,8 +14630,8 @@ class Game {
     const P = this.particles, z = enemyZ(e);
     P.burst(e.x, e.y, { count: e.plates ? 7 : 14, colors: ['#e0b080', '#8a6440', '#3a2a1c', '#ffffff'], speed: e.plates ? 150 : 210, life: 0.45, size: 2.6, type: 'spark', z });
     if (!this.selftest && !this.demo) { if (this.time - (this.plateSfx || -9) > 0.2) { this.plateSfx = this.time; this.sfx('plate', e.x); }
-      if (!e.plates) { this.floatText(e.x, e.y - 30, '🧱 Panzer gesprengt', '#f0c890', 13); this.stats.huskCracked = (this.stats.huskCracked || 0) + 1; if (this.stats.huskCracked === 10) Meta.check(this); }
-      Lexicon.hint('elite_husk', '🧱', 'Schalenpanzer-Elite', 'Ihre Panzerschalen schlucken leichte Treffer fast ganz. Schwere Treffer von Railgun, Kanone oder Raketen sprengen Schale um Schale ab, danach ist sie weich und Schnellfeuer räumt auf.'); }
+      if (!e.plates && e.elite === 'husk') { this.floatText(e.x, e.y - 30, '🧱 Panzer gesprengt', '#f0c890', 13); this.stats.huskCracked = (this.stats.huskCracked || 0) + 1; if (this.stats.huskCracked === 10) Meta.check(this); }
+      if (e.elite === 'husk') Lexicon.hint('elite_husk', '🧱', 'Schalenpanzer-Elite', 'Ihre Panzerschalen schlucken leichte Treffer fast ganz. Schwere Treffer von Railgun, Kanone oder Raketen sprengen Schale um Schale ab, danach ist sie weich und Schnellfeuer räumt auf.'); }
   }
   /** Heulschlund: Kriegsschrei treibt alle Bodenbestien im Umkreis kurz an (nicht stapelbar, Bosse nicht) */
   warCry(e) {
