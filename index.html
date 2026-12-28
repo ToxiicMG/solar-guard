@@ -7284,7 +7284,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 52, items: [
+  news: { v: 53, items: [
+    { v: 53, icon: '🪞', kind: 'Boss', name: 'Trugfürst', text: 'Neuer Boss in den Boss-Wellen (Kampagne ab Level 16, im freien Spiel je nach Karte): Er wirft immer wieder Trugbilder ab, die genauso aussehen wie er. Sie kosten kein Leben, ziehen aber das Feuer auf sich. Trugbilder flackern ab und zu, „Stärkster“ zielt auf den echten.' },
     { v: 52, icon: '⛓', kind: 'Boss', name: 'Kettenwächter', text: 'Neuer Boss in den Boss-Wellen (Kampagne ab Level 15, im freien Spiel je nach Karte): Zwei blau leuchtende Ankerträger halten ihn an Energieketten. Solange einer lebt, prallen 80 % jedes Treffers ab. Erst die Anker sprengen!' },
     { v: 51, icon: '🧬', kind: 'Boss', name: 'Spaltkoloss', text: 'Neuer Boss in den Boss-Wellen (Kampagne ab Level 13, im freien Spiel überall): Bei halbem Leben reißt er in zwei kleinere, schnellere Hälften auseinander. Beide müssen fallen, Flächenschaden trifft sie zugleich.' },
     { v: 50, icon: '👹', kind: 'Missionsart', name: 'Titanenmarsch', text: 'Sechste Missionsart, im freien Spiel unter „Mission“ und im Zufalls-Feldzug: Ein riesiger Bergkoloss kriecht die ganze Schlacht über den Weg, jede Welle ein Stück. Sein Leben wächst nicht nach, also zermürbe ihn Welle für Welle. In der letzten Welle stürmt er zum Tor. Wer ihn fällt, bekommt den Erfolg „Bergfäller“.' },
@@ -8146,6 +8147,7 @@ const CONFIG = {
     spring:   { name: 'Klüftenspringer', art: 'Der', model: 'boss_spring', color: '#d8ff5a', unlock: 10, hp: 0.8, abil: ['leap'], leap: { gap: 4.2, min: 5, max: 10, dur: 1.0, crouch: 0.9, h: 2.0, p: 1, n: 2, quake: 2.3, jam: 2.2 }, intro: 'Duckt sich an Kurven und setzt in gewaltigen Sprüngen über die Schleifen. Seine Landung erschüttert die Türme ringsum.' },
     spalt:    { name: 'Spaltkoloss',   art: 'Der', model: 'boss', tint: '#5a1a8a', glow: [0.75, 0.45, 1], color: '#c88aff', unlock: 12, hp: 0.75, abil: ['split'], split: { at: 0.5, hp: 0.6, n: 2, spd: 1.25, size: 0.78 }, intro: 'Bei halbem Leben reißt er auseinander: Zwei kleinere, schnellere Hälften laufen weiter, und beide müssen fallen. Flächenschaden trifft beide zugleich.' },
     kette:    { name: 'Kettenwächter', art: 'Der', model: 'boss_eisen', mech: true, tint: '#1e3a5a', glow: [0.45, 0.85, 1], color: '#8ad8ff', unlock: 14, hp: 0.85, armor: 2, speed: 0.9, abil: ['anchor'], anchor: { n: 2, type: 'tank', hp: 3.5, dr: 0.8, reward: 3 }, intro: 'Zwei Ankerträger halten ihn an Energieketten: Solange einer lebt, prallen 80\u00a0% jedes Treffers an ihm ab. Erst die Anker sprengen!' },
+    trug:     { name: 'Trugfürst', art: 'Der', model: 'boss_ruf', tint: '#8a7a4a', glow: [1, 0.82, 0.35], color: '#ffd76a', unlock: 15, hp: 0.9, abil: ['decoy'], decoy: { first: 3, every: 6, n: 2, max: 4, hp: 0.12 }, intro: 'Er wirft immer wieder Trugbilder von sich ab, die genauso aussehen wie er. Sie halten wenig aus und kosten keine Leben, ziehen aber das Feuer deiner Türme auf sich. Die Trugbilder flackern ab und zu.' },
     festung:  { name: 'Schwebefestung', art: 'Die', model: 'boss_festung', mech: true, color: '#ff8a3a', unlock: 9, hp: 1.15, armor: 3, speed: 0.8, abil: ['escort', 'shield'], escort: ['apc', 'gleiter'], intro: 'Schwere Schwebe-Artillerie: setzt laufend Maschinen ab, geschützt von einem Schild.' },
   },
   bossAbil: {
@@ -8164,6 +8166,7 @@ const CONFIG = {
     drop:   { icon: '🥚', name: 'Brutabwurf' },
     split:  { icon: '🧬', name: 'Teilung' },
     anchor: { icon: '⛓', name: 'Ankerketten' },
+    decoy:  { icon: '🪞', name: 'Trugbilder' },
   },
   endless: { countCap: 34 },
   // Überstunden: nach einem Sieg weiterkämpfen – je Welle über dem Ziel werden die Bestien um diesen Faktor zäher (zusätzlich zur normalen Kurve)
@@ -9749,12 +9752,15 @@ class Enemy {
     if (A.includes('dash')) this.dashCd = 4;
     if (A.includes('raise')) this.raiseT = 4;
     if (A.includes('anchor')) this.anchorT = 0.15;
+    if (A.includes('decoy')) this.decoyT = D.decoy.first;
     if (D.fly) this.flying = true;
     if (A.includes('drop')) this.dropT = 3;
   }
   /** Fähigkeiten der Bosse (laufen ab dem Auftauchen) */
   bossUpdate(dt, game) {
+    if (this.decoyOf) return;   // Trugbild: nur Hülle, keine Fähigkeiten
     const D = this.bdef, A = D.abil, P = game.particles;
+    if (A.includes('decoy') && !game.demo && (this.decoyT -= dt) <= 0) { this.decoyT = D.decoy.every; game.trugCast(this); }
     if (A.includes('anchor') && !this.anchors && (this.anchorT -= dt) <= 0) game.spawnAnchors(this);   // Kettenwächter: Ankerträger an seiner Seite
     if (this.anchors && !game.selftest && (this.chainT = (this.chainT || 0) - dt) <= 0) { this.chainT = 0.1;   // Energieketten zu den lebenden Ankern
       for (const a of this.anchors) if (a.alive && game.zaps && game.zaps.length < 40) game.zaps.push({ kind: 'chain', cy: 1, pts: [{ x: this.x, y: this.y, z: enemyZ(this) }, { x: a.x, y: a.y, z: enemyZ(a) }], life: 0.13, max: 0.13, seed: Math.random() * 1000 }); }
@@ -9827,7 +9833,7 @@ class Enemy {
     }
     if (this.tossT > 0) { this.tossT -= dt; this.angle += dt * 9; }   // von der Windhose hochgerissen: dreht sich in der Luft
     if (this.gulpT > 0) this.gulpT -= dt; if (this.eatT > 0) this.eatT -= dt; if (this.crackT > 0) this.crackT -= dt; if (this.mirT > 0) this.mirT -= dt; if (this.plateT > 0) this.plateT -= dt; if (this.hard > 0) this.hard = Math.max(0, this.hard - dt * this.cfg.harden.decay);
-    if (this.boss && !game.demo && !game.selftest) {   // Schwachstelle: Bosse zeigen ab und zu einen leuchtenden Schwachpunkt (Antippen = harter Treffer)
+    if (this.boss && !this.decoyOf && !game.demo && !game.selftest) {   // Schwachstelle: Bosse zeigen ab und zu einen leuchtenden Schwachpunkt (Antippen = harter Treffer)
       const WP = CONFIG.weak;
       if (this.wpOpen > 0) { this.wpOpen -= dt; if (this.wpOpen <= 0) this.wpNext = WP.every + Math.random() * WP.jitter; }
       else if ((this.wpNext = (this.wpNext ?? WP.first) - dt) <= 0 && !(this.dug > 0) && !this.jump && !(this.invulnT > 0)) { this.wpOpen = WP.open; this.wpA = Math.random() * TAU; game.weakOpen(this); }
@@ -12337,6 +12343,29 @@ class Game {
       Lexicon.hint('titan', '👹', 'Titanenmarsch', 'Der Bergkoloss läuft nur während der Wellen und jede Welle nur ein Stück weiter. Sein Leben wächst nicht nach: Jeder Treffer zählt bis zum Schluss. Türme schießen auf ihn, wenn sonst nichts in Reichweite ist; mit der Zielwahl „Stärkste“ nehmen sie ihn zuerst. In der letzten Welle stürmt er zum Tor und kostet dort ' + CONFIG.chiefLives + ' Leben. Fällt er vorher, gibt es reiche Beute.');
     }
   }
+  /** Trugfürst: wirft Trugbilder ab (gleiches Modell, wenig Leben, keine Beute, kosten kein Leben), eins voraus, eins dahinter */
+  trugCast(e) {
+    const D = e.bdef.decoy, W = e.wave; e.decoys = (e.decoys || []).filter(d => d.alive);
+    const n = Math.min(D.n, D.max - e.decoys.length); if (n <= 0) return;
+    for (let k = 0; k < n; k++) {
+      const m = new Enemy('boss', W ? W.number : this.waveNumber, this); m.makeBoss(e.bk); m.decoyOf = e;
+      m.maxHp = Math.max(1, Math.round(e.maxHp * D.hp)); m.hp = m.hpShown = m.maxHp; m.reward = 0; m.speed = e.speed; m.armor = e.armor;
+      m.wp = e.wp; m.x = e.x; m.y = e.y; m.seg = e.seg; m.traveled = e.traveled; m.angle = e.angle; if (e.tgt) m.tgt = { ...e.tgt }; m.pdc = e.pdc; m.pdr = e.pdr;
+      const off = (k % 2 ? -1 : 1) * T * (0.9 + 0.35 * Math.random());
+      if (!this.map.open && !e.flying) this.titanPlace(m, Math.max(0, e.traveled + off)); else m.x += off * 0.6;
+      m.wave = W; if (W) W.alive++; this.enemies.push(m); e.decoys.push(m);
+      if (!this.demo && !this.selftest) this.particles.burst(m.x, m.y, { count: 10, colors: ['#ffd76a', '#fff2c0', '#8a7a4a'], speed: 140, life: 0.45, size: 2.2, type: 'glow', z: enemyZ(m) });
+    }
+    if (!this.demo && !this.selftest) { this.particles.ring(e.x, e.y, T * 1.3, '#ffd76a', 0.45); this.followText(e, '🪞 Trugbilder!', '#ffd76a', 14, 1.4); this.sfx('mirror');
+      Lexicon.hint('trug', '🪞', 'Trugbilder', 'Der Trugfürst wirft Trugbilder ab, die genauso aussehen wie er. Sie halten wenig aus, bringen keine Beute und kosten kein Leben, ziehen aber das Feuer deiner Türme auf sich. Trugbilder flackern ab und zu. Zielmodus „Stärkster“ bleibt am echten Fürsten.'); }
+  }
+  /** Trugbild zerplatzt (erlegt) oder verpufft (im Ziel / Fürst gefallen) */
+  decoyPop(d, hit) {
+    if (this.demo || this.selftest) return;
+    this.particles.burst(d.x, d.y, { count: 14, colors: ['#ffd76a', '#fff2c0', '#ffffff'], speed: 180, life: 0.5, size: 2.2, type: 'spark', z: enemyZ(d) }); this.particles.ring(d.x, d.y, T * 0.9, '#ffd76a', 0.3);
+    if (hit && this.time - (this.trugFT || -9) > 1.2) { this.trugFT = this.time; this.floatText(d.x, d.y - 30, '🪞 Nur ein Trugbild', '#ffe7a0', 13); }
+  }
+  decoyClear(e) { for (const d of e.decoys) if (d.alive) { d.alive = false; if (d.wave) d.wave.alive--; this.decoyPop(d, false); } e.decoys = []; }
   /** Kettenwächter: zwei zähe Ankerträger laufen neben ihm (einer etwas voraus, einer dahinter), Energieketten verbinden sie */
   spawnAnchors(e) {
     const D = e.bdef.anchor, W = e.wave; e.anchors = [];
@@ -14395,6 +14424,8 @@ class Game {
   }
   enemyKilled(e, source) {
     if (!e.alive) return;
+    if (e.decoyOf) { e.alive = false; if (e.wave) e.wave.alive--; this.decoyPop(e, true); return; }   // Trugbild zerplatzt: keine Beute, zählt nicht
+    if (e.decoys) this.decoyClear(e);
     if (e.titanM) this.titanEnd(e, true);
     if (e.anchorOf) this.anchorBreak(e);
     e.alive = false;
@@ -14646,6 +14677,8 @@ class Game {
   enemyLeaked(e) {
     if (!e.alive) return;
     if (this.rev) { Rev.leak(this, e); return; }
+    if (e.decoyOf) { e.alive = false; if (e.wave) e.wave.alive--; this.decoyPop(e, false); return; }   // Trugbild im Ziel: verpufft, kostet kein Leben
+    if (e.decoys) this.decoyClear(e);
     if (e.titanM) this.titanEnd(e, false);
     if (e.raid && !e.carry && this.cellN > 0 && !this.demo && !this.map.open) { this.raidGrab(e); return; }   // Plünderer: Zelle statt Leben
     e.alive = false;
@@ -15303,7 +15336,7 @@ class Game {
     }
     if (BD) {
       // Fähigkeiten des Bosses, dazu wie viele Bosse noch auf dem Feld sind
-      const nB = this.enemies.reduce((a, e) => a + (e.boss && e.alive ? 1 : 0), 0);
+      const nB = this.enemies.reduce((a, e) => a + (e.boss && e.alive && !e.decoyOf ? 1 : 0), 0);
       c.font = '700 11px system-ui, sans-serif'; c.textAlign = 'left'; c.fillStyle = '#d8c8c0';
       c.fillText(BD.abil.map(a => CONFIG.bossAbil[a].icon + ' ' + CONFIG.bossAbil[a].name + (a === 'rage' && boss.raged ? ' (aktiv)' : '')).join('   ') + (nB > 1 ? '   ·   ' + nB + ' Bosse auf dem Feld' : ''), x, y + 34, w);
     }
@@ -24185,8 +24218,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
           else if (e.chief && !mt.emissiveMap && e.cact.includes('rage')) { mt.emissive.set(e.chief.color); mt.emissiveIntensity = 0.14 + 0.08 * Math.sin(this.time * 12); }
           else if (e.hard > 1) { const q = Math.min(1, e.hard / e.cfg.harden.max);   // Hornbock: gehärtete Haut glüht bernsteinfarben, die Leuchtteile werden heiß
             if (mt.emissiveMap) { mt.emissive.setRGB(1, 0.86 - 0.3 * q, 0.72 - 0.5 * q); mt.emissiveIntensity = 1 + 0.25 * q; } else { mt.emissive.setRGB(1, 0.32, 0.05); mt.emissiveIntensity = 0.004 + 0.026 * q; } }   // linear: schon wenig färbt die dunkle Haut sichtbar
-          else if ((e.bdef && e.bdef.glow) || (e.anchorOf && e.anchorOf.bdef)) { const c = e.anchorOf ? e.anchorOf.bdef.glow : e.bdef.glow;   // Bossart auf fremdem Modell (Spaltkoloss): Augen und Adern glühen in ihrer Farbe, die Haut pulsiert schwach
-            if (mt.emissiveMap) { mt.emissive.setRGB(c[0], c[1], c[2]); mt.emissiveIntensity = 1.4 + 0.3 * Math.sin(this.time * 4 + e.phase); } else { mt.emissive.setRGB(c[0], c[1], c[2]); mt.emissiveIntensity = 0.05 + 0.03 * Math.sin(this.time * 4 + e.phase); } }
+          else if ((e.bdef && e.bdef.glow) || (e.anchorOf && e.anchorOf.bdef)) { const c = e.anchorOf ? e.anchorOf.bdef.glow : e.bdef.glow, fk = e.decoyOf && Math.sin(this.time * 6 + e.phase * 5) > 0.82 ? 0.12 : 1;   // Bossart auf fremdem Modell (Spaltkoloss): Augen und Adern glühen in ihrer Farbe, die Haut pulsiert schwach
+            if (mt.emissiveMap) { mt.emissive.setRGB(c[0], c[1], c[2]); mt.emissiveIntensity = (1.4 + 0.3 * Math.sin(this.time * 4 + e.phase)) * fk; } else { mt.emissive.setRGB(c[0], c[1], c[2]); mt.emissiveIntensity = (0.05 + 0.03 * Math.sin(this.time * 4 + e.phase)) * fk; } }
           else if (e.elite) { const c = CONFIG.elite.kinds[e.elite].color;   // Elite: Leuchtteile (Augen, Adern) glühen in ihrer Farbe, die Haut nur ein Hauch (0.22 machte sie pastellbunt wie Gummibärchen; Aura, Kopflicht und Funken zeigen sie ohnehin)
             if (mt.emissiveMap) { mt.emissive.setRGB(0.35 + c[0] * 0.65, 0.35 + c[1] * 0.65, 0.35 + c[2] * 0.65); mt.emissiveIntensity = 1.25; } else { mt.emissive.setRGB(c[0], c[1], c[2]); mt.emissiveIntensity = 0.05 + 0.025 * Math.sin(this.time * 5 + e.phase); } }   // Elite: Haut glimmt in ihrer Farbe
           else if (mt.emissiveIntensity !== 0 && !mt.emissiveMap) mt.emissiveIntensity = 0;
