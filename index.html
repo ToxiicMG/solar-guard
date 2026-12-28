@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 102, items: [
+  news: { v: 103, items: [
+    { v: 103, icon: '💥', kind: 'Neu', name: 'Turm-Modul „Splitterkern“', text: 'Neues Turm-Modul: Treffer schleudern Splitter auf bis zu drei Bestien daneben. Am stärksten in Blaster, Railgun, Flak und Plasma (30 % des Schadens), schwächer in Flächenwaffen.' },
     { v: 102, icon: '👻', kind: 'Neu', name: 'Fluch „Geisterbrut“', text: 'Neuer Fluch: Jede fünfte Bodenbestie trägt Phasenhaut und lässt Turmtreffer alle paar Sekunden kurz durch sich hindurchgleiten. Je Fluch werden es mehr.' },
     { v: 101, icon: '⚖', kind: 'Neu', name: 'Kriegsregel „Waffenkontingent“', text: 'Neue Kriegsregel im freien Spiel: Von jeder Turmart darfst du höchstens drei bauen. Wer durchkommen will, muss gemischt bauen. +20 % Punkte.' },
     { v: 100, icon: '👻', kind: 'Neu', name: 'Elite „Phasenhaut“', text: 'Neue Elite ab Welle 7: Alle paar Sekunden gleitet sie kurz aus der Wirklichkeit und flackert fahl violett. Dann gehen Turmtreffer durch sie hindurch. Volt und Spezialwaffen treffen sie immer.' },
@@ -7978,7 +7979,8 @@ const CONFIG = {
     range: { icon: '🔭', name: 'Zielsucher', desc: '+15 % Reichweite', col: '#7affb0', rgb: [0.45, 1, 0.65] },
     loot:  { icon: '💰', name: 'Beutezähler', desc: '+40 % Kopfgeld für Abschüsse dieses Turms', col: '#ffd060', rgb: [1, 0.68, 0.12] },
     exec:  { icon: '🗡', name: 'Gnadenstoß', desc: 'Erledigt angeschlagene Bestien unter 15 % Leben mit einem Treffer (nicht Bosse)', col: '#e05aff', rgb: [0.88, 0.35, 1], low: 0.15 },
-    wound: { icon: '🩸', name: 'Wundmal', desc: 'Getroffene Bestien nehmen 2,5 s lang 15 % mehr Schaden von allen Türmen', col: '#ff3a4a', rgb: [1, 0.22, 0.28], t: 2.5, mul: 1.15 } } },
+    wound: { icon: '🩸', name: 'Wundmal', desc: 'Getroffene Bestien nehmen 2,5 s lang 15 % mehr Schaden von allen Türmen', col: '#ff3a4a', rgb: [1, 0.22, 0.28], t: 2.5, mul: 1.15 },
+    shrap: { icon: '💥', name: 'Splitterkern', desc: 'Treffer schleudern Splitter auf bis zu 3 Bestien daneben: 30 % des Schadens bei Einzelschuss-Türmen, weniger bei Flächenwaffen', col: '#ffb070', rgb: [1, 0.66, 0.36], r: 0.85, n: 3, k: { projectile: 0.3, rail: 0.3, missile: 0.12, splash: 0.12, chain: 0.12, pulse: 0.08, aura: 0.06, beam: 0.1 } } } },
   /* Brutangriff (Rollentausch): rounds Angriffe, core = Lebenspunkte des Sonnenkerns. Brutmasse: start, je Angriff income + grow × (Angriff − 1), je Kerntreffer thru.
      hpN: Lebenspunkte der Brut wachsen je Angriff wie hpN Wellen, hpMul: Grundaufschlag (die Wacht hat Türme, die Brut nur sich selbst). gap: Abstand der Bestien in s. ai: Baubudget der Wacht zu Beginn (start) und je Angriff
      (round + grow × …) plus kill × Kopfgeld der erlegten Brut, höchstens maxT Türme. units: [Art, Preis, ab Angriff] */
@@ -10242,7 +10244,8 @@ class Enemy {
     if (mir && !crk && !game.dotHit && source instanceof Tower && mir.types.includes(source.type) && amount > 0) { const off = amount * mir.resist; amount -= off; game.mirrorHit(this, source, off); }
     if (this.shiftI >= 0 && source instanceof Tower && amount > 0) { const M = this.bdef.morph, G = M.groups[this.shiftI];   // Wandelkoloss: diese Waffenart prallt gerade ab
       if (G.t.includes(source.type)) { amount *= 1 - M.resist; if (game && !game.demo && !game.dotHit && !(this.shiftFx > game.time)) { this.shiftFx = game.time + 0.12; game.particles.burst(this.x, this.y, { count: 3, colors: [G.c, '#ffffff'], speed: 160, life: 0.22, size: 1.6, type: 'spark', z: enemyZ(this) }); } } }
-    if (game && source instanceof Tower && source.tmod && !game.dotHit && amount > 0) { const mk = game.modHit(this, source); if (mk) amount *= mk; }   // Turm-Modul: Brand, Kälte, Gnadenstoß, Wundmal
+    if (game && source instanceof Tower && source.tmod && !game.dotHit && amount > 0) { const mk = game.modHit(this, source); if (mk) amount *= mk; }
+    if (source instanceof Tower && source.tmod === 'shrap' && !game.dotHit && !game.shrapOn && amount > 0) game.shrapHit(this, source, amount);   // Splitterkern   // Turm-Modul: Brand, Kälte, Gnadenstoß, Wundmal
     if (this.woundT > 0 && source instanceof Tower && amount > 0) amount *= CONFIG.tmods.kinds.wound.mul;   // Wundmal: alle Türme treffen härter
     if (this.plates > 0 && source instanceof Tower && !game.dotHit && amount >= CONFIG.elite.kinds.husk.heavy * this.armor) { this.plates--; this.armor = Math.max(0, this.armor - 1); game.plateBreak(this); }   // Schalenpanzer: schwerer Treffer sprengt eine Schale ab
     let dmg = amount, arm = crk ? Math.max(0, this.armor - 3) : this.armor;
@@ -12911,6 +12914,13 @@ class Game {
     this.particles.ring(t.x, t.y, T * 0.9, M.col, 0.45); this.particles.burst(t.x, t.y, { count: 12, colors: [M.col, '#ffffff'], speed: 110, life: 0.45, size: 2.2, type: 'spark', z: T * 0.6 });
     this.floatText(t.x - 44, t.y - 34, M.icon + ' ' + M.name + ' eingebaut', M.col, 14); this.sfx('upgrade', t.x);
     if (typeof UI !== 'undefined' && UI.modChip) UI.modChip(); return true;
+  }
+  /** Turm-Modul Splitterkern: ein Teil des Treffers fliegt als Splitter in bis zu n Bestien daneben (gleiche Ebene: Boden oder Luft) */
+  shrapHit(e, t, amount) {
+    const K = CONFIG.tmods.kinds.shrap, f = K.k[t.cfg.kind] || 0.1, R2 = (K.r * T) ** 2; let n = 0; this.shrapOn = true;
+    for (const o of this.enemies) { if (o === e || !o.alive || o.dug > 0 || !!o.flying !== !!e.flying || dist2(o.x, o.y, e.x, e.y) > R2) continue; o.takeDamage(amount * f, false, t, this); if (++n >= K.n) break; }
+    this.shrapOn = false; if (!n || this.demo || t.shrapFx > this.time) return; t.shrapFx = this.time + 0.12;
+    this.particles.burst(e.x, e.y, { count: 6, colors: ['#ffe0b0', '#ffb070', '#8a5a30'], speed: 210, life: 0.22, size: 1.6, type: 'spark', z: enemyZ(e) });
   }
   /** Treffer eines Turms mit Modul: Brand oder Kälte */
   modHit(e, t) {
