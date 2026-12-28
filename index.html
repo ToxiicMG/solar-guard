@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 105, items: [
+  news: { v: 106, items: [
+    { v: 106, icon: '⚡', kind: 'Ereignis', name: 'Mehr Wellen-Ereignisse', text: 'Wellen-Ereignisse kommen jetzt schon ab Welle 4 und dann jede vierte Welle statt jede fünfte. Bei über dreißig verschiedenen Ereignissen wird so fast jede Partie anders.' },
     { v: 105, icon: '☀', kind: 'Neu', name: 'Wellen-Ereignis „Sonnenglut“', text: 'Neues Wellen-Ereignis: Die Sonne lädt die Kollektoren, alle Türme feuern 25 % schneller. Dafür ist die Brut 35 % zäher. Das Feld liegt in gleißendem Licht. Außerdem heißt das Ereignis mit den drei Bombenabwürfen jetzt „Bombenteppich“, damit es nicht mit der Spezialwaffe Luftschlag verwechselt wird.' },
     { v: 104, icon: '⚡', kind: 'Neu', name: 'Volt-Talent „Schockgeschosse“', text: 'Neues Talent für Volt: Jeder vierte Treffer lähmt die Bestie kurz, Bosse nur einen Augenblick. Gut, um Ausreißer am Ende des Wegs festzunageln.' },
     { v: 103, icon: '💥', kind: 'Neu', name: 'Turm-Modul „Splitterkern“', text: 'Neues Turm-Modul: Treffer schleudern Splitter auf bis zu drei Bestien daneben. Am stärksten in Blaster, Railgun, Flak und Plasma (30 % des Schadens), schwächer in Flächenwaffen.' },
@@ -7892,7 +7893,7 @@ const CONFIG = {
   /* Wellen-Ereignisse: ab Welle from etwa jede every-te Welle eine angesagte Sonderwelle (nie Boss-, Endboss- oder Durchbruchwelle).
      spd = Tempo, reward = Kopfgeld, range = Reichweite der Türme, armor = Panzerung extra (+1 je 12 Wellen), fast = Kriecher werden zu Hetzern */
   waveEvents: {
-    from: 5, every: 5,
+    from: 4, every: 4,
     list: [
       { id: 'blood', icon: '🩸', name: 'Blutmond',      desc: 'Bestien 20 % schneller, doppeltes Kopfgeld', spd: 1.2, reward: 2 },
       { id: 'fog',   icon: '🌫️', name: 'Nebelbank',     desc: 'Türme sehen 20 % weniger weit, +50 % Kopfgeld', range: 0.8, reward: 1.5 },
@@ -13678,16 +13679,21 @@ class Game {
     { const WE = this.daily && this.daily.event;   // Wochenregel mit festem Wellen-Ereignis (Bebenwoche): ab evFrom jede evEvery-te Welle
       if (WE && WE.evId && n >= (WE.evFrom || C.from) && (n - (WE.evFrom || C.from)) % (WE.evEvery || 3) === 0) { const E = C.list.find(e => e.id === WE.evId); if (E) return E; } }
     if (this.rule('front') && n >= CONFIG.challenge.rules.front.from && n % 2 === 0 && (n + h) % C.every) {   // Kriegsregel „Unruhige Front“: jede zweite Welle ein Ereignis, nie zweimal dasselbe hintereinander
-      const L = C.list.filter(e => !e.duel && !(e.fixed && this.map.open)), pk = k => hashStr(this.map.def.id + sd + '/front' + k) % L.length;
-      let i = pk(n); if (i === pk(n - 2)) i = (i + 1) % L.length; return L[i]; }
+      const P = this.evPerm('front', C.list.filter(e => !e.duel && !(e.fixed && this.map.open))); return P[Math.floor(n / 2) % P.length]; }
     if ((n + h) % C.every) {   // Zweikampf: einmal früh je Karte, dann alle every Wellen (die erste freie Welle im Fenster, keine Ereignis-, Boss- oder Durchbruchwelle)
       if (n < dw) return null; const b0 = n - (n - dw) % CONFIG.duel.every, wo = this.waveOpts || {};
       for (let m = b0; m < b0 + 3; m++) { if (!((m + h) % C.every) || (this.map.entries || []).some(e => e.late === m) || CONFIG.waves.composition(m, wo).some(q => CONFIG.enemies[q.type].boss)) continue; return m === n ? C.list.find(e => e.id === 'duel') : null; }
       return null; }
-    const L = C.list.filter(e => !e.duel), sl = Math.floor((n + h) / C.every), pick = k => hashStr(this.map.def.id + sd + '/ev' + k) % L.length;   // der Zweikampf hat seinen eigenen Takt (oben)
-    let i = this.evSeed ? pick(sl) : (sl + h) % L.length; if (this.evSeed && i === pick(sl - 1)) i = (i + 1 + hashStr(sd + sl) % (L.length - 1)) % L.length;   // je Partie gemischt, nie zweimal dasselbe hintereinander
-    const E = L[i];
-    return E.fixed && this.map.open ? L[(i + 1) % L.length] : E;   // Hinterhalt nur auf festen Wegen
+    const P = this.evPerm('ev', C.list.filter(e => !e.duel && !(e.fixed && this.map.open)));   // Zweikampf hat seinen eigenen Takt (oben), Hinterhalt nur auf festen Wegen
+    return P[Math.floor((n + h) / C.every) % P.length];
+  }
+  /** Reihenfolge der Wellen-Ereignisse: die Liste einmal gemischt je Karte und Partie-Saat (Tagesmission: fest je Karte), dann reihum.
+      So kommt kein Ereignis doppelt, bis alle dran waren (früher lief die Auswahl über einen schwachen Hash fast immer in derselben Zehnerschritt-Folge durch die Liste) */
+  evPerm(tag, L) {
+    const key = tag + '|' + this.map.def.id + '|' + (this.evSeed || 0) + '|' + L.length, c = this._evP || (this._evP = {}); if (c[key]) return c[key];
+    let x = hashStr(key); x ^= x >>> 16; x = Math.imul(x, 0x85ebca6b) >>> 0; x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35) >>> 0; x ^= x >>> 16;
+    const R = seededRandom(x); for (let k = 0; k < 8; k++) R();
+    return (c[key] = L.map(e => [R(), e]).sort((a, b) => a[0] - b[0]).map(q => q[1]));
   }
   /** Bonusziel einer Welle (fest je Karte und Welle, damit die Vorschau es ansagen kann); nicht bei Ereignis-, Durchbruch- und Schlusswellen */
   waveGoal(n) {
