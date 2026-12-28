@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 103, items: [
+  news: { v: 104, items: [
+    { v: 104, icon: '⚡', kind: 'Neu', name: 'Volt-Talent „Schockgeschosse“', text: 'Neues Talent für Volt: Jeder vierte Treffer lähmt die Bestie kurz, Bosse nur einen Augenblick. Gut, um Ausreißer am Ende des Wegs festzunageln.' },
     { v: 103, icon: '💥', kind: 'Neu', name: 'Turm-Modul „Splitterkern“', text: 'Neues Turm-Modul: Treffer schleudern Splitter auf bis zu drei Bestien daneben. Am stärksten in Blaster, Railgun, Flak und Plasma (30 % des Schadens), schwächer in Flächenwaffen.' },
     { v: 102, icon: '👻', kind: 'Neu', name: 'Fluch „Geisterbrut“', text: 'Neuer Fluch: Jede fünfte Bodenbestie trägt Phasenhaut und lässt Turmtreffer alle paar Sekunden kurz durch sich hindurchgleiten. Je Fluch werden es mehr.' },
     { v: 101, icon: '⚖', kind: 'Neu', name: 'Kriegsregel „Waffenkontingent“', text: 'Neue Kriegsregel im freien Spiel: Von jeder Turmart darfst du höchstens drei bauen. Wer durchkommen will, muss gemischt bauen. +20 % Punkte.' },
@@ -7752,7 +7753,8 @@ const CONFIG = {
     jagd:     { icon: '🎖️', name: 'Kopfgeldjäger',  desc: '+40 % Schaden gegen Elite-Bestien, Bosse und Champions', mul: 0.4 },
     rauch:    { icon: '🌫️', name: 'Rauchsicht',     desc: 'Bestien in 2,5 Feldern um Volt sehen alle Türme, auch im Qualm und getarnt', r: 2.5 },
     mal:      { icon: '🩸', name: 'Wundmale',       desc: 'Volts Treffer reißen Wundmale: 3 s lang nehmen getroffene Bestien 15 % mehr Schaden von allen Türmen', t: 3 },
-    gnade:    { icon: '🔱', name: 'Gnadenschuss',   desc: 'Volts Treffer erledigen angeschlagene Bestien unter 20 % Leben sofort (nicht Bosse, Champions und Erzfeinde)', low: 0.2 } } },
+    gnade:    { icon: '🔱', name: 'Gnadenschuss',   desc: 'Volts Treffer erledigen angeschlagene Bestien unter 20 % Leben sofort (nicht Bosse, Champions und Erzfeinde)', low: 0.2 },
+    schock:   { icon: '⚡', name: 'Schockgeschosse', desc: 'Jeder vierte Treffer von Volt lähmt die Bestie kurz (0,6 s, Bosse und Champions 0,15 s)', every: 4, t: 0.6, boss: 0.15 } } },
   /* Spezialisierung auf der letzten Stufe: zwei Richtungen je Turm (einmalig, nicht umkehrbar außer durch Verkaufen).
      mul = Werte malnehmen, add = dazuzählen, set = festsetzen. Preis = specCost × Kosten der letzten Stufe. */
   specCost: 0.9,
@@ -11190,6 +11192,9 @@ class Hero {
     const K = CONFIG.heroPerks.list, P = game.particles;
     if (this.pk('gnade') && e.alive && !e.boss && !e.chief && !e.champ && !e.titanM && !e.nem && e.hp <= e.maxHp * K.gnade.low) {   // Gnadenschuss
       P.burst(e.x, e.y, { count: 8, colors: ['#ffffff', '#7ff6ff', '#2a6a7a'], speed: 160, life: 0.3, size: 2, type: 'spark', z: enemyZ(e) }); e.takeDamage(e.hp + (e.shield || 0) + 1, true, this, game); game.stats.heroExec = (game.stats.heroExec || 0) + 1; }
+    if (this.pk('schock') && e.alive && (this.sk = (this.sk || 0) + 1) % K.schock.every === 0 && e.elite !== 'unstop') { const st = e.boss || e.chief || e.champ || e.titanM || e.nem ? K.schock.boss : K.schock.t;   // Schockgeschosse
+      e.stunT = Math.max(e.stunT || 0, st); game.stats.heroStun = (game.stats.heroStun || 0) + 1;
+      if (!game.demo) { P.burst(e.x, e.y, { count: 6, colors: ['#ffffff', '#9ff0ff', '#3aa8ff'], speed: 130, life: 0.3, size: 1.8, type: 'spark', z: enemyZ(e) }); P.ring(e.x, e.y, T * 0.45, '#9ff0ff', 0.22); } }
     if (this.pk('glut') && e.alive) { e.burn = Math.max(e.burn || 0, dmg * K.glut.burn); e.burnT = Math.max(e.burnT || 0, K.glut.t); e.burnSrc = this;
       P.burst(e.x, e.y, { count: 3, colors: ['#ffb347', '#ff6a2a'], speed: 60, life: 0.35, size: 1.8, type: 'spark', z: enemyZ(e) }); }
     if (this.pk('mal') && e.alive) { if (!(e.woundT > 0)) P.burst(e.x, e.y, { count: 5, colors: ['#ff3a4a', '#7a0a10'], speed: 90, life: 0.35, size: 1.8, type: 'spark', z: enemyZ(e) }); e.woundT = Math.max(e.woundT || 0, K.mal.t); }   // Wundmale: Türme treffen härter
