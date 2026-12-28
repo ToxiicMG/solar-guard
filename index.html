@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 81, items: [
+  news: { v: 82, items: [
+    { v: 82, icon: '🔩', kind: 'Neu', name: 'Zwei neue Turm-Module', text: '🗡 Gnadenstoß erledigt angeschlagene Bestien unter 15 % Leben mit einem Treffer, ideal für schnelle Türme. 🩸 Wundmal lässt getroffene Bestien kurz von allen Türmen 15 % mehr Schaden nehmen, ideal vorn am Weg. Beide fallen wie die anderen Module von Bossen und Elite-Bestien.' },
     { v: 81, icon: '💢', kind: 'Neu', name: 'Fluch „Rachedurst“', text: 'Neuer Fluch für Freies Spiel und Endlos: Jede dritte gefallene Bodenbestie stößt einen Todesschrei aus, die Bestien um sie herum rennen kurz schneller. Wer eine Gruppe auf einmal erledigt, weckt keine Rache.' },
     { v: 80, icon: '💎', kind: 'Neu', name: 'Lagemeldung „Prospektor“', text: 'Neue Lagemeldung in Gefechten ohne Erz-Mission: Ein Prospektor zeigt dir gegen seinen Anteil eine Erzader direkt am Weg. Ein Turm darauf fördert nach jeder Welle Erz, vorbeilaufende Bestien reißen Brocken heraus.' },
     { v: 79, icon: '💰', kind: 'Neu', name: 'Zwei neue Bonusziele', text: 'Goldträger: Erledige den Goldträger der Welle. Erz sichern (nur bei Erzadern): Lass keine Bestie mit geraubtem Erz entkommen.' },
@@ -7943,7 +7944,9 @@ const CONFIG = {
     ap:    { icon: '🎯', name: 'Panzerbrecher', desc: 'Halbiert die Panzerung getroffener Bestien', col: '#ffd24a', rgb: [1, 0.8, 0.25] },
     rate:  { icon: '⚙', name: 'Überlader', desc: '+20 % Feuerrate (Strahl- und Feldtürme: +20 % Schaden)', col: '#ff6a7a', rgb: [1, 0.35, 0.4] },
     range: { icon: '🔭', name: 'Zielsucher', desc: '+15 % Reichweite', col: '#7affb0', rgb: [0.45, 1, 0.65] },
-    loot:  { icon: '💰', name: 'Beutezähler', desc: '+40 % Kopfgeld für Abschüsse dieses Turms', col: '#ffd060', rgb: [1, 0.68, 0.12] } } },
+    loot:  { icon: '💰', name: 'Beutezähler', desc: '+40 % Kopfgeld für Abschüsse dieses Turms', col: '#ffd060', rgb: [1, 0.68, 0.12] },
+    exec:  { icon: '🗡', name: 'Gnadenstoß', desc: 'Erledigt angeschlagene Bestien unter 15 % Leben mit einem Treffer (nicht Bosse)', col: '#e05aff', rgb: [0.88, 0.35, 1], low: 0.15 },
+    wound: { icon: '🩸', name: 'Wundmal', desc: 'Getroffene Bestien nehmen 2,5 s lang 15 % mehr Schaden von allen Türmen', col: '#ff3a4a', rgb: [1, 0.22, 0.28], t: 2.5, mul: 1.15 } } },
   /* Brutangriff (Rollentausch): rounds Angriffe, core = Lebenspunkte des Sonnenkerns. Brutmasse: start, je Angriff income + grow × (Angriff − 1), je Kerntreffer thru.
      hpN: Lebenspunkte der Brut wachsen je Angriff wie hpN Wellen, hpMul: Grundaufschlag (die Wacht hat Türme, die Brut nur sich selbst). gap: Abstand der Bestien in s. ai: Baubudget der Wacht zu Beginn (start) und je Angriff
      (round + grow × …) plus kill × Kopfgeld der erlegten Brut, höchstens maxT Türme. units: [Art, Preis, ab Angriff] */
@@ -9987,7 +9990,7 @@ class Enemy {
     if (SM && !game.demo && !(this.stunT > 0) && !(this.dug > 0) && (this.smkCd = (this.smkCd === undefined ? SM.first : this.smkCd) - dt) <= 0) { this.smkCd = SM.every * (0.9 + Math.random() * 0.2); game.smokePuff(this, SM); }   // Qualmspeier (und Elite „Qualmend“): Qualmwolke
     if (SM && !game.demo && !(this.dug > 0) && Math.random() < dt * 6) game.particles.smoke(this.x - Math.cos(this.angle || 0) * this.radius * 0.5, this.y - Math.sin(this.angle || 0) * this.radius * 0.5, 3.2, 0.32, T * 0.45, '#5a6052', 0.7, 0.8);   // qualmt ständig aus dem Rücken
     if (this.elite === 'blood' && !game.demo && this.hp < this.maxHp * 0.6 && Math.random() < dt * 7) game.particles.burst(this.x, this.y, { count: 1, colors: ['#7a0a08', '#b81810', '#4a0604'], speed: 35, life: 0.55, size: 1.7, type: 'debris', gravity: 240, z: enemyZ(this) * 0.7 });   // Blutrünstig: tropft, wenn verwundet
-    if (this.roarT > 0) this.roarT -= dt; if (this.cryT > 0) this.cryT -= dt;
+    if (this.roarT > 0) this.roarT -= dt; if (this.cryT > 0) this.cryT -= dt; if (this.woundT > 0) this.woundT -= dt;
     const DR = this.cfg.drop;
     if (DR && !game.demo && !game.map.open && !(this.stunT > 0) && (this.dropN || 0) < DR.max && (this.dropT = (this.dropT === undefined ? DR.first : this.dropT) - dt) <= 0) {   // Schwarmträger: Brut abwerfen
       this.dropT = DR.every * (0.85 + Math.random() * 0.3);
@@ -10179,7 +10182,8 @@ class Enemy {
     }
     const mir = this.cfg.mirror;   // Spiegelkäfer: Energie prallt zum Großteil ab (außer der Spiegel ist vom Stampfer gesprungen)
     if (mir && !crk && !game.dotHit && source instanceof Tower && mir.types.includes(source.type) && amount > 0) { const off = amount * mir.resist; amount -= off; game.mirrorHit(this, source, off); }
-    if (game && source instanceof Tower && source.tmod && !game.dotHit && amount > 0) game.modHit(this, source);   // Turm-Modul: Brand, Kälte
+    if (game && source instanceof Tower && source.tmod && !game.dotHit && amount > 0) { const mk = game.modHit(this, source); if (mk) amount *= mk; }   // Turm-Modul: Brand, Kälte, Gnadenstoß, Wundmal
+    if (this.woundT > 0 && source instanceof Tower && amount > 0) amount *= CONFIG.tmods.kinds.wound.mul;   // Wundmal: alle Türme treffen härter
     let dmg = amount, arm = crk ? Math.max(0, this.armor - 3) : this.armor;
     if (source instanceof Tower && source.tmod === 'ap') arm = Math.floor(arm / 2);   // Turm-Modul Panzerbrecher
     const hd = this.cfg.harden;   // Hornbock: abgefangene Treffer härten die Haut (Panzerbruch des Stampfers setzt aus)
@@ -12820,7 +12824,7 @@ class Game {
     const x = e ? e.x : W / 2, y = e ? e.y : H * 0.45;
     this.floatText(x - 50, y - 36, '🔩 Modul: ' + M.icon + ' ' + M.name, M.col, 15);
     this.particles.burst(x, y, { count: 16, colors: [M.col, '#ffffff', '#ffe08a'], speed: 140, life: 0.6, size: 2.4, type: 'spark', z: T * 0.4 }); this.sfx('bonus');
-    if (!this.modSeen) { this.modSeen = true; if (!this.selftest) Lexicon.hint('tmod', '🔩', 'Turm-Module', 'Bosse und manche Elite-Bestien lassen Module fallen. Tippe einen Turm an und baue das Modul ein: Brandmunition, Kryo-Kammer, Panzerbrecher, Überlader, Zielsucher oder Beutezähler. Ein Modul je Turm, beim Verkaufen kommt es zurück.'); }
+    if (!this.modSeen) { this.modSeen = true; if (!this.selftest) Lexicon.hint('tmod', '🔩', 'Turm-Module', 'Bosse und manche Elite-Bestien lassen Module fallen. Tippe einen Turm an und baue das Modul ein: Brandmunition, Kryo-Kammer, Panzerbrecher, Überlader, Zielsucher, Beutezähler, Gnadenstoß oder Wundmal. Ein Modul je Turm, beim Verkaufen kommt es zurück.'); }
     if (typeof UI !== 'undefined') { if (UI.modChip) UI.modChip(true); if (this.selectedTower) UI.renderInfo(); }
   }
   installMod(t, id) {
@@ -12835,6 +12839,11 @@ class Game {
     if (!e.alive) return; const id = t.tmod;
     if (id === 'fire') { const bd = Math.min((t.stats.damage || 10) * t.dm * 0.25, 6 + 2.5 * this.waveNumber); e.burn = Math.max(e.burn || 0, bd); e.burnT = Math.max(e.burnT || 0, 2); e.burnSrc = t; }
     else if (id === 'cryo') e.applySlow(e.boss ? 0.12 : 0.25, 0.6);
+    else if (id === 'exec' && !e.boss && !e.chief && !e.titanM && !e.nem && e.hp <= e.maxHp * CONFIG.tmods.kinds.exec.low) {   // Gnadenstoß: der Treffer reicht sicher
+      this.particles.burst(e.x, e.y, { count: 8, colors: ['#ffffff', '#e05aff', '#5a1a6a'], speed: 160, life: 0.3, size: 2, type: 'spark', z: enemyZ(e) }); this.stats.execs = (this.stats.execs || 0) + 1;
+      if (!this.selftest && !this.demo && this.time - (this.execFT || -9) > 5) { this.execFT = this.time; this.floatText(e.x, e.y - 26, '🗡 Gnadenstoß', '#efa0ff', 13); }
+      return 40; }
+    else if (id === 'wound') { const W2 = CONFIG.tmods.kinds.wound; if (!(e.woundT > 0)) this.particles.burst(e.x, e.y, { count: 5, colors: ['#ff3a4a', '#7a0a10'], speed: 90, life: 0.35, size: 1.8, type: 'spark', z: enemyZ(e) }); e.woundT = W2.t; }
   }
   /* ---------- Lagemeldungen ---------- */
   /** Wellen mit Lagemeldung festlegen (gleichmäßig verteilt, nicht in Reliquien-Wellen, nicht in der letzten Welle) */
