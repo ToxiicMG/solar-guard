@@ -25599,9 +25599,10 @@ const UI = {
     { const cr = $('crChip'); if (cr && cr.classList.contains('on')) { cr.style.top = y + 'px'; y += H(cr) + 6; } }
     { const md = $('mdChip'); if (md && md.classList.contains('on')) { md.style.top = y + 'px'; y += H(md) + 6; } }
     { const st = $('stChip'); if (st && st.classList.contains('on')) { st.style.top = y + 'px'; y += H(st) + 6; } }
-    if (rb.classList.contains('on')) rb.style.top = y + 'px';
+    if (rb.classList.contains('on')) { rb.style.top = y + 'px'; y += H(rb) + 6; }
+    { const lt = $('lexToast'); if (lt) lt.style.top = window.innerWidth < 600 && y > y0 ? y + 'px' : '';   // Handy hochkant: Hinweis-Karte unter die Anzeigen links, sonst lägen beide übereinander
+    }
   },
-  /** Missionsart Brutnester: Zähler oben links (antippen = Erklärung) */
   /** Brutstamm der Partie (antippen = Erklärung) */
   strainChip(fresh) {
     const el = $('stChip'), g = game; if (!el) return; clearTimeout(el._t);
@@ -25632,6 +25633,7 @@ const UI = {
     if (fresh) el._t = setTimeout(() => { el.classList.remove('open'); this.stackChips(); }, 9000);
     el.onclick = e => { e.stopPropagation(); el.classList.toggle('open'); this.stackChips(); };
   },
+  /** Missionsart Brutnester: Zähler oben links (antippen = Erklärung) */
   nestChip(fresh) {
     const el = $('msChip'), g = game; clearTimeout(el._t);
     const cp = g && !g.demo && !g.nestsAll && g.convoyPlan && g.convoyPlan.length ? g.convoyPlan : null;
