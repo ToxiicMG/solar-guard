@@ -7288,7 +7288,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 71, items: [
+  news: { v: 72, items: [
+    { v: 72, icon: '🌫️', kind: 'Neu', name: 'Gefechtsübung „Qualmwand“', text: 'Neues Taktik-Rätsel bei den Gefechtsübungen: Qualmspeier hüllen ein Kriecher-Rudel in dichten Qualm. Mit 770 Credits und fünf Turmarten musst du die Türme dorthin stellen, wo die Meute gerade nicht im Qualm steckt.' },
     { v: 71, icon: '🌫️', kind: 'Boss', name: 'Aschenfürst', text: 'Neuer Boss in den Boss-Wellen (Kampagne ab Level 12, im freien Spiel je nach Karte): Er bläst dicken Qualm über die Meute um sich herum. Bestien darin sehen die Türme nicht, nur ihn selbst trefft ihr. Im Endlos-Modus und in den Überstunden kann jeder Boss den Qualm als zweite Fähigkeit bekommen.' },
     { v: 70, icon: '🌫️', kind: 'Erfolge', name: 'Erfolg „Durch den Qualm“', text: 'Erledige in einem Spiel 10 Bestien, während sie im Qualm stecken. Türme sehen sie dort nicht, also müssen Kanone, Raketen, Plasma, Stampfer oder Brand ran.' },
     { v: 69, icon: '🎖️', kind: 'Held', name: 'Zwei neue Volt-Talente', text: '🎖️ Kopfgeldjäger (+40\u00a0% Schaden gegen Elite-Bestien, Bosse und Champions) und 🌫️ Rauchsicht (Bestien in 2,5 Feldern um Volt sehen alle Türme, auch im Qualm und getarnt). Jetzt zwölf Talente zur Wahl.' },
@@ -7963,6 +7964,8 @@ const CONFIG = {
       desc: 'Rammschilde tragen eine schwere Platte vor sich her. Treffer von vorn prallen ab.' },
     { id: 'kette',    icon: '⚙', name: 'Kettenpanzer',     map: 'kupferschlucht', lv: 11, money: 1200,  towers: ['blaster', 'cannon', 'rail', 'rocket', 'plasma'], waves: [[['panzer', 6, 3]]], tip: 'panzer',
       desc: 'Kettenpanzer sind dick gepanzert, und ihre Kanone schießt den nächsten Turm kurz lahm.' },
+    { id: 'qualm',    icon: '🌫️', name: 'Qualmwand',        map: 'hakenpass',      lv: 9,  money: 770,  towers: ['blaster', 'laser', 'rail', 'cannon', 'rocket'], waves: [[['smoke', 4, 0.8], ['standard', 18, 0.45], ['smoke', 4, 1.6]]], tip: 'smoke',
+      desc: 'Qualmspeier hüllen ein Kriecher-Rudel in dichten Qualm. Türme sehen darin nichts. Stell sie dorthin, wo die Bestien noch nicht oder nicht mehr im Qualm stecken.' },
     { id: 'pruef',    icon: '👑', name: 'Feuerprobe',       map: 'sonnental',      lv: 7,  money: 1400, towers: ['blaster', 'cannon', 'frost', 'laser', 'tesla', 'rocket', 'rail', 'flak', 'plasma', 'pulse'],
       waves: [[['fast', 18, 0.45], ['tank', 6, 1.5]], [['flyer', 10, 0.8], ['shield', 6, 1.2]], [['splitter', 8, 1.0], ['healer', 3, 2], ['panzer', 2, 3]]], tip: null,
       desc: 'Drei Wellen, alles gemischt. Zwischen den Wellen darfst du umbauen und zum vollen Preis verkaufen, Geld kommt aber keins dazu.' },
