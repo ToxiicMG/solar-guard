@@ -7285,7 +7285,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 53, items: [
-    { v: 53, icon: '🪞', kind: 'Boss', name: 'Trugfürst', text: 'Neuer Boss in den Boss-Wellen (Kampagne ab Level 16, im freien Spiel je nach Karte): Er wirft immer wieder Trugbilder ab, die genauso aussehen wie er. Sie kosten kein Leben, ziehen aber das Feuer auf sich. Trugbilder flackern ab und zu, „Stärkster“ zielt auf den echten.' },
+    { v: 53, icon: '🪞', kind: 'Boss', name: 'Trugfürst', text: 'Neuer Boss in den Boss-Wellen (Kampagne ab Level 16, im freien Spiel je nach Karte): Er wirft immer wieder Trugbilder ab, die genauso aussehen wie er. Sie kosten kein Leben, ziehen aber das Feuer auf sich. Trugbilder flackern ab und zu, „Stärkster“ zielt auf den echten. Dazu der Erfolg „Kolossbezwinger“: jeden Boss einmal besiegen, der Kodex zählt mit.' },
     { v: 52, icon: '⛓', kind: 'Boss', name: 'Kettenwächter', text: 'Neuer Boss in den Boss-Wellen (Kampagne ab Level 15, im freien Spiel je nach Karte): Zwei blau leuchtende Ankerträger halten ihn an Energieketten. Solange einer lebt, prallen 80 % jedes Treffers ab. Erst die Anker sprengen!' },
     { v: 51, icon: '🧬', kind: 'Boss', name: 'Spaltkoloss', text: 'Neuer Boss in den Boss-Wellen (Kampagne ab Level 13, im freien Spiel überall): Bei halbem Leben reißt er in zwei kleinere, schnellere Hälften auseinander. Beide müssen fallen, Flächenschaden trifft sie zugleich.' },
     { v: 50, icon: '👹', kind: 'Missionsart', name: 'Titanenmarsch', text: 'Sechste Missionsart, im freien Spiel unter „Mission“ und im Zufalls-Feldzug: Ein riesiger Bergkoloss kriecht die ganze Schlacht über den Weg, jede Welle ein Stück. Sein Leben wächst nicht nach, also zermürbe ihn Welle für Welle. In der letzten Welle stürmt er zum Tor. Wer ihn fällt, bekommt den Erfolg „Bergfäller“.' },
@@ -11400,6 +11400,7 @@ const ACHIEVEMENTS = [
   { id: 'perks6',    icon: '⬆', name: 'Voll ausgebildet',     desc: 'Wähle in einer Partie sechs Volt-Talente.', test: (p, g) => !!(g && g.hero && g.hero.perks.length >= 6) },
   { id: 'drillall',  icon: '🎯', name: 'Ausbilder',            desc: 'Schaffe alle Gefechtsübungen mit drei Sternen.', stars: 2, prog: p => [CONFIG.drill.list.filter(d => (p.drill || {})[d.id] >= 3).length, CONFIG.drill.list.length] },
   { id: 'huntwin',   icon: '👹', name: 'Großwildjäger',        desc: 'Gewinne eine Bossjagd: alle Bosse und den Endboss.', prog: p => [p.stats.huntWins || 0, 1] },
+  { id: 'bossall',   icon: '🏆', name: 'Kolossbezwinger',      desc: 'Besiege jeden Boss der Boss-Wellen mindestens einmal (Kodex zeigt, welche noch fehlen).', prog: p => [Object.keys(p.stats.bk || {}).filter(k => CONFIG.bosses[k]).length, Object.keys(CONFIG.bosses).length] },
   { id: 'titan1',    icon: '👹', name: 'Bergfäller',           desc: 'Bring im Titanenmarsch einen Bergkoloss zu Fall, bevor er das Tor erreicht.', prog: p => [p.stats.titans || 0, 1] },
   { id: 'drops5',    icon: '📦', name: 'Nachschubjäger',       desc: 'Öffne 5 Versorgungskapseln in einem Spiel.', test: (p, g) => !!g && (g.stats.drops || 0) >= 5 },
   { id: 'wreck6',    icon: '⚙', name: 'Schrottsammler',       desc: 'Räume 6 Kriegswracks (über alle Spiele).', prog: p => [p.stats.wrecks || 0, 6] },
@@ -11735,7 +11736,8 @@ const Meta = {
       if (v >= 1 && nx && !N[type] && nx - n <= Math.min(120, Math.max(10, Math.round((nx - pv) * 0.1))) && typeof UI !== 'undefined') { N[type] = 1; UI.toast({ id: 'mstn_' + type, icon: '🎯', name: CONFIG.towers[type].name + ': ' + CONFIG.mastery.names[v] + ' in Reichweite', desc: 'Noch ' + fmt(nx - n) + ' Abschüsse bis zum nächsten Meisterschafts-Rang (' + UI.mstBonus(type, v + 1) + ')', kicker: 'Turm-Meisterschaft · fast geschafft' }); }
     }
   },
-  onKill(g, e) { if (!g.meta) return; const p = this.load(), s = p.stats; s.kills++; if (e.boss) s.bosses++; if (e.gold) s.goldKills = (s.goldKills || 0) + 1;
+  onKill(g, e) { if (!g.meta) return; const p = this.load(), s = p.stats; s.kills++; const bw = e.boss && !(e.half && e.half.n > 1);   // Spaltkoloss: erst die letzte Hälfte zählt
+    if (bw) s.bosses++; if (bw && e.bk && !g.selftest && !g.demo) { const bk = s.bk || (s.bk = {}); bk[e.bk] = (bk[e.bk] || 0) + 1; } if (e.gold) s.goldKills = (s.goldKills || 0) + 1;
     if (!g.rev && !g.demo && !g.selftest && CONFIG.enemies[e.type] && !e.nest) { const jb = p.jb || (p.jb = {}), n = jb[e.type] = (jb[e.type] || 0) + 1, v = this.jLv(n); if (v > this.jLv(n - 1)) { if (g.jbL) g.jbL[e.type] = v; this.save(); if (g.jagdUp) g.jagdUp(e, v); } } },
   /* ---- Jagdbuch: Abschüsse je Bestienart ---- */
   jLv(n) { const K = CONFIG.jagd.kills; let v = 0; while (v < K.length && n >= K[v]) v++; return v; },
@@ -26276,7 +26278,7 @@ const UI = {
       return { ok: s.includes(k) || !L, img: k, name: e.name, txt: e.desc + (L ? `<br><b class="cg">＋</b> ${L.good}<br><b class="cb">－</b> ${L.bad}<br><b class="ct">Tipp:</b> ${L.tip}` : ''),
         st: 'Leben ' + e.hp + ' · Panzer ' + (e.armor || 0) + ' · Tempo ' + String(e.speed).replace('.', ',') + (e.flying ? ' · fliegt' : '') + ' · kostet ' + (e.lives || 0) + ' ❤' + this.jbLine(k) }; }));
     sec('Bosse', 'Kommen in Boss-Wellen, jeder mit eigenen Fähigkeiten', Object.entries(CONFIG.bosses).map(([k, b]) => ({ ok: s.includes('boss:' + k) || (k === 'schlund' && P.stats.bosses > 0), ic: CONFIG.bossAbil[b.abil[0]].icon, name: b.name, txt: b.intro,
-      st: b.abil.map(a => CONFIG.bossAbil[a].icon + ' ' + CONFIG.bossAbil[a].name).join(' · ') })));
+      st: b.abil.map(a => CONFIG.bossAbil[a].icon + ' ' + CONFIG.bossAbil[a].name).join(' · ') + ((P.stats.bk || {})[k] ? ' · 🏆 besiegt ' + P.stats.bk[k] + '×' : '') })));
     sec('Endbosse', 'Am Ende eines Kapitels', Object.entries(CONFIG.chiefs).map(([i, c]) => ({ ok: s.includes('chief:' + i) || Meta.campWon(+i), ic: '👑', name: c.name, txt: c.intro + ' (Level ' + (+i + 1) + ')',
       st: c.phases.map(k => CONFIG.chiefPhases[k].icon + ' ' + CONFIG.chiefPhases[k].name).join(' · ') })).concat([{ ok: s.includes('titan'), ic: '👹', name: CONFIG.titan.def.name, txt: CONFIG.titan.def.intro + ' (Missionsart Titanenmarsch)',
       st: CONFIG.titan.def.phases.map(k => CONFIG.chiefPhases[k].icon + ' ' + CONFIG.chiefPhases[k].name).join(' · ') }]));
