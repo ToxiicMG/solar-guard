@@ -11509,6 +11509,7 @@ const ACHIEVEMENTS = [
   { id: 'relicall',  icon: '🏺', name: 'Reliquiensammler',     desc: 'Wähle jede Reliquie mindestens einmal.', prog: p => { const S = Lexicon.seen(), L = CONFIG.relics.list; return [L.filter(r => S.includes('relic:' + r.id)).length, L.length]; } },
   { id: 'titan1',    icon: '👹', name: 'Bergfäller',           desc: 'Bring im Titanenmarsch einen Bergkoloss zu Fall, bevor er das Tor erreicht.', prog: p => [p.stats.titans || 0, 1] },
   { id: 'ore600',    icon: '💎', name: 'Erzbaron',             desc: 'Fördere in einem Spiel mit der Missionsart Erzadern 600 Erz.', test: (p, g) => !!g && (g.oreMined || 0) >= 600 },
+  { id: 'exec25',    icon: '🗡', name: 'Gnadenlos',            desc: 'Erledige in einem Spiel 25 Bestien mit dem Turm-Modul Gnadenstoß.', test: (p, g) => !!g && (g.stats.execs || 0) >= 25 },
   { id: 'drops5',    icon: '📦', name: 'Nachschubjäger',       desc: 'Öffne 5 Versorgungskapseln in einem Spiel.', test: (p, g) => !!g && (g.stats.drops || 0) >= 5 },
   { id: 'wreck6',    icon: '⚙', name: 'Schrottsammler',       desc: 'Räume 6 Kriegswracks (über alle Spiele).', prog: p => [p.stats.wrecks || 0, 6] },
   { id: 'codex20',   icon: '📜', name: 'Chronist',             desc: 'Entdecke 20 Einträge im Kodex.', prog: p => [typeof UI !== 'undefined' && UI.codexData ? UI.codexData().got : 0, 20] },
@@ -12845,7 +12846,7 @@ class Game {
     if (id === 'fire') { const bd = Math.min((t.stats.damage || 10) * t.dm * 0.25, 6 + 2.5 * this.waveNumber); e.burn = Math.max(e.burn || 0, bd); e.burnT = Math.max(e.burnT || 0, 2); e.burnSrc = t; }
     else if (id === 'cryo') e.applySlow(e.boss ? 0.12 : 0.25, 0.6);
     else if (id === 'exec' && !e.boss && !e.chief && !e.titanM && !e.nem && e.hp <= e.maxHp * CONFIG.tmods.kinds.exec.low) {   // Gnadenstoß: der Treffer reicht sicher
-      this.particles.burst(e.x, e.y, { count: 8, colors: ['#ffffff', '#e05aff', '#5a1a6a'], speed: 160, life: 0.3, size: 2, type: 'spark', z: enemyZ(e) }); this.stats.execs = (this.stats.execs || 0) + 1;
+      this.particles.burst(e.x, e.y, { count: 8, colors: ['#ffffff', '#e05aff', '#5a1a6a'], speed: 160, life: 0.3, size: 2, type: 'spark', z: enemyZ(e) }); this.stats.execs = (this.stats.execs || 0) + 1; if (this.stats.execs === 25 && !this.selftest && !this.demo) Meta.check(this);
       if (!this.selftest && !this.demo && this.time - (this.execFT || -9) > 5) { this.execFT = this.time; this.floatText(e.x, e.y - 26, '🗡 Gnadenstoß', '#efa0ff', 13); }
       return 40; }
     else if (id === 'wound') { const W2 = CONFIG.tmods.kinds.wound; if (!(e.woundT > 0)) this.particles.burst(e.x, e.y, { count: 5, colors: ['#ff3a4a', '#7a0a10'], speed: 90, life: 0.35, size: 1.8, type: 'spark', z: enemyZ(e) }); e.woundT = W2.t; }
