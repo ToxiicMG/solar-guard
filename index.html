@@ -1331,7 +1331,7 @@ body.rev #infoSec .help{display:none}
   #radio.evil .rt{font-family:'SGCond',system-ui,sans-serif;letter-spacing:.04em;color:#ffd0c8}
 .il-text{max-width:600px;margin:4px auto 16px;color:#d8c8a8;font-size:15px;line-height:1.45}
 .rl-cards.il-cards{grid-template-columns:repeat(2,minmax(0,1fr));max-width:620px;margin:0 auto}
-.rl-cards.il-cards .rl-card b{font-size:18px} .rl-cards.il-cards .rl-card .d{font-size:13px;line-height:1.35} .rl-cards.il-cards .rl-card[disabled]{opacity:.45;cursor:not-allowed}
+.rl-cards.il-cards .rl-card b img{display:block;width:64px;height:64px;margin:0 auto 4px} .rl-cards.il-cards .rl-card b{font-size:18px} .rl-cards.il-cards .rl-card .d{font-size:13px;line-height:1.35} .rl-cards.il-cards .rl-card[disabled]{opacity:.45;cursor:not-allowed}
 @media (max-width:700px),(max-height:500px){.il-text{font-size:13px;margin-bottom:10px}}
 /* Zufalls-Feldzug: breite Karte im Menü, Leiste der Gefechte, Belohnungskarten */
 #dailyCard .daily.run{grid-column:1 / -1}
@@ -7279,7 +7279,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 41, items: [
+  news: { v: 42, items: [
+    { v: 42, icon: '📦', kind: 'Neu', name: 'Kriegsregel Nachschub', text: 'Neue Kriegsregel im freien Spiel: Du beginnst mit nur zwei zufälligen Turmarten. Nach Welle 2 und dann alle drei Wellen wählst du eine von zwei neuen Waffen dazu. So spielt sich jede Partie anders, +20 % Punkte.' },
     { v: 41, icon: '📅', kind: 'Neu', name: 'Tagesübung', text: 'Bei den Gefechtsübungen wartet jetzt jeden Tag ein neues Rätsel: eigenes Thema wie Totentanz, Wühlerplage oder Spiegelpanzer, eigene Turmauswahl und eigenes Budget. Drei Sterne bringen jeden Tag einen Forschungsstern.' },
     { v: 40, icon: '🔥', kind: 'Neu', name: 'Kriegsregeln im freien Spiel', text: 'Unter den Flüchen im freien Spiel lassen sich jetzt die neun Regeln der Herausforderungen frei kombinieren: Ein Leben, Rohbau, Stellungskrieg, Ohne Atempause und die anderen. Jede Regel zählt extra Punkte, Ein Leben sogar +60 %.' },
     { v: 39, icon: '🎯', kind: 'Neu', name: 'Gefechtsübungen', text: 'Zwölf kurze Taktik-Rätsel unter der Bossjagd: festes Budget, kein Kopfgeld, nur wenige Turmarten und eine knifflige Welle aus Hetzern, Panzern, Fliegern, Schleichern oder Spiegelkäfern. Bauen geht nur vor der Welle, bis dahin kannst du alles zum vollen Preis umstellen. Drei Sterne gibt es nur, wenn nichts durchkommt.' },
@@ -8045,6 +8046,7 @@ const CONFIG = {
   challenge: {
     // score: Punkte-Aufschlag, wenn die Regel im freien Spiel freiwillig gewählt wird (Kriegsregeln)
     reward: 1, order: ['onelife', 'nosell', 'tower3', 'noup', 'night', 'elite', 'calm', 'swift', 'rush'],
+    free: ['draft'],   // nur als Kriegsregel im freien Spiel, nicht in der Kampagnen-Reihe
     rules: {
       onelife: { icon: '❤️', name: 'Ein Leben',       desc: 'Nur 1 Leben: eine einzige Bestie im Ziel beendet das Spiel', score: 0.6 },
       nosell:  { icon: '🔒', name: 'Ohne Rückzieher', desc: 'Kein Verkaufen und keine Spezialwaffen', score: 0.15 },
@@ -8054,6 +8056,7 @@ const CONFIG = {
       tower3:  { icon: '🎲', name: 'Drei Türme',      desc: 'Nur 3 verschiedene Turmtypen – du wählst sie mit deinen ersten Bauten', score: 0.25 },
       noup:    { icon: '🔩', name: 'Rohbau',          desc: 'Kein Ausbau: Jeder Turm bleibt auf der Grundstufe, dafür kostet jeder Bau 25\u00a0% weniger', cost: 0.75, score: 0.25 },
       calm:    { icon: '⏳', name: 'Stellungskrieg',  desc: 'Bauen, Ausbauen, Versetzen und Verkaufen geht nur in den Pausen zwischen den Wellen, die dafür länger sind. Spezialwaffen und Fallen gehen jederzeit', brk: 1.6, score: 0.15 },
+      draft:   { icon: '📦', name: 'Nachschub',       desc: 'Du beginnst mit nur zwei zufälligen Turmarten. Nach Welle 2 und dann alle drei Wellen schickt das Kommando Nachschub: eine von zwei neuen Waffen', start: 2, first: 2, every: 3, score: 0.2 },
       rush:    { icon: '⏩', name: 'Ohne Atempause',  desc: 'Ab Welle 3 keine Pausen mehr: Sobald eine Welle ganz auf dem Feld ist, rollt 6\u00a0s später die nächste an. Dafür 30\u00a0% mehr Startgeld', gap: 6, from: 3, money: 1.3, score: 0.3 },
     },
   },
@@ -11703,7 +11706,7 @@ const SaveGame = {
   quiet(g) { return g && !g.demo && !g.rev && !g.drill && g.state === 'playing' && g.activeWaves.length === 0 && g.foes() === 0 && !g.convoy && !g.convoyArm && !g.selftest && !g.overtime; },
   write(g) {
     if (!this.quiet(g)) return false;
-    const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily && !g.weekly ? Meta.today() : null, weekly: g.weekly ? g.daily.week : null, chal: g.chal || null, rl: !g.chal && g.rules && g.rules.size ? [...g.rules] : undefined, ct: g.chalTypes && g.chalTypes.length ? g.chalTypes : undefined,
+    const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily && !g.weekly ? Meta.today() : null, weekly: g.weekly ? g.daily.week : null, chal: g.chal || null, rl: !g.chal && g.rules && g.rules.size ? [...g.rules] : undefined, ct: g.chalTypes && g.chalTypes.length ? g.chalTypes : undefined, dr: g.draftPool ? { a: [...g.allowed], p: g.draftPool, d: g.draftDue || (g.intel && g.intel.id === 'draft') ? 1 : 0, n: g.draftN } : undefined,
       money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], va: g.variant || undefined, fm: g.freeMis || undefined, tms: g.tmods && g.tmods.length ? g.tmods : undefined, nm: g.nem || undefined, es: g.evSeed || undefined, sn: g.strain ? g.strain.id : undefined, hu: g.hunt ? 1 + (g.hunt.kills || 0) : undefined, cu: g.coreLv || undefined, ad: g.adapt && g.adapt.length ? g.adapt.join(',') : undefined, as: g.adSnap || undefined, ag: g.adGone || undefined, fp: g.frontPlan || undefined, fr: g.front ? { k: g.front.k, end: g.front.end } : undefined, ef: g.evForce || undefined, iu: g.intelUsed && g.intelUsed.length ? g.intelUsed : undefined, im: g.intelMods && g.intelMods.length ? g.intelMods : undefined, ls: g.lastStand ? 1 : 0, wr: (g.wrecks || []).map(w => w.gone ? 1 : 0), ar: (g.arches || []).some(a => a.st) ? g.arches.map(a => a.st ? 1 : 0) : undefined, cont: g.cont || 0,
       towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined, pd: t.podium ? 1 : undefined, tm: t.tmod || undefined, ru: t.ruin ? 1 : undefined })),
       traps: g.traps.map(t => ({ k: t.k, c: t.c, r: t.r, t: Math.round(t.t * 10) / 10, h: t.horiz ? 1 : 0, hp: t.hp ? Math.round(t.hp) : undefined, hm: t.hpMax, o: t.open ? 1 : undefined })),
@@ -11732,6 +11735,7 @@ const SaveGame = {
     if (d.ad) { g.adapt = d.ad.split(',').filter(f => CONFIG.adapt.list[f]); g.adF = Object.fromEntries(g.adapt.map(f => [f, 1])); } if (d.as) g.adSnap = d.as; if (d.ag) g.adGone = d.ag;   // Brut-Anpassung
     g.money = d.money; g.lives = d.lives; g.startLives = d.startLives; g.score = d.score; g.waveNumber = d.wave; g.cont = d.cont || 0;
     if (d.ct && g.rule('tower3')) { g.chalTypes = d.ct.slice(); g.applyChalTypes(); }
+    if (d.dr && g.rule('draft')) { g.allowed = new Set(d.dr.a.filter(k => g.tcfg[k])); g.draftPool = d.dr.p.filter(k => g.tcfg[k] && !g.allowed.has(k)); g.draftN = d.dr.n || 0; if (d.dr.d) { g.draftN = Math.max(0, g.draftN - 1); g.draftDue = true; } }   // Nachschub
     Object.assign(g.stats, d.stats); Object.assign(g.best, d.best || {});
     for (const id of d.relics || []) g.applyRelic(id, false);
     if (d.curses && d.curses.length) { g.curses = d.curses.slice(); if (g.curses.includes('air')) g.waveOpts = Object.assign({}, g.waveOpts || {}, { airMul: ((g.waveOpts || {}).airMul || 1) * 1.5 ** g.curseN('air') }); }
@@ -11940,8 +11944,9 @@ class Game {
     // Kriegsregeln im freien Spiel: dieselben Regeln freiwillig, gegen Punkte (Stellungskrieg und Ohne Atempause schließen sich aus, Ewige Nacht braucht einen festen Weg)
     this.rules = new Set(this.chal ? [this.chal] : []); this.ruleScore = 0;
     if (!this.chal && opts.rules && opts.rules.length && levelIndex === null && !DY && !opts.demo && !this.run && !opts.hunt && !opts.drill)
-      for (const id of opts.rules) { const R = CONFIG.challenge.rules[id]; if (!R || (id === 'night' && this.map.open) || (id === 'rush' && opts.rules.includes('calm'))) continue; this.rules.add(id); this.ruleScore += R.score || 0; }
+      for (const id of opts.rules) { const R = CONFIG.challenge.rules[id]; if (!R || (id === 'night' && this.map.open) || (id === 'rush' && opts.rules.includes('calm')) || (id === 'draft' && opts.rules.includes('tower3'))) continue; this.rules.add(id); this.ruleScore += R.score || 0; }
     if (this.rule('onelife')) { this.lives = 1; this.startLives = 1; }
+    this.draftPool = null; this.draftDue = false; this.draftN = 0; if (this.rule('draft')) this.draftInit();
     this.chalTypes = [];   // „Drei Türme“: die gewählten Typen (Reihenfolge der ersten Bauten)
     this.noSell = this.noSpecials = this.rule('nosell');
     if (this.rule('rush')) this.money = Math.round(this.money * CONFIG.challenge.rules.rush.money);
@@ -12259,6 +12264,35 @@ class Game {
     this.particles.ring(t.x, t.y, T * 1.1, '#7ad8ff', 0.5); this.particles.burst(t.x, t.y, { count: 22, colors: ['#bff0ff', '#7ad8ff', '#ffffff', '#ffd84a'], speed: 150, life: 0.6, size: 2.4, type: 'spark', z: T * 0.6 });
     this.floatText(t.x - 46, t.y - 36, '🔧 ' + t.cfg.name + ' instand gesetzt', '#9fe4ff', 15); this.sfx('upgrade', t.x); t.spawnAnim = 1;
     return true;
+  }
+  /* ---------- Kriegsregel Nachschub ---------- */
+  /** Start mit zwei zufälligen Kampftürmen (einer trifft Flieger und ist bezahlbar), der Rest kommt über die Wahl nach den Wellen dazu */
+  draftInit() {
+    const R = CONFIG.challenge.rules.draft, all = [...this.allowed], cmb = all.filter(k => k !== 'wall' && k !== 'booster'), cost = k => this.tcfg[k].levels[0].cost;
+    let air = cmb.filter(k => CONFIG.towers[k].canHitFlying && cost(k) <= this.money * 0.5); if (!air.length) air = cmb.filter(k => CONFIG.towers[k].canHitFlying); if (!air.length) air = cmb;
+    const pick = air.length ? [air[Math.floor(Math.random() * air.length)]] : [], rest = cmb.filter(k => !pick.includes(k));
+    while (pick.length < R.start && rest.length) pick.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0]);
+    this.draftPool = all.filter(k => k !== 'wall' && !pick.includes(k));
+    this.allowed = new Set(pick.concat(all.includes('wall') ? ['wall'] : [])); this.draftDue = false; this.draftN = 0;
+  }
+  /** Welle, nach der die nächste Wahl kommt */
+  draftNext() { const R = CONFIG.challenge.rules.draft; return R.first + this.draftN * R.every; }
+  /** nach jeder Welle: ist eine Wahl fällig? (gezeigt wird sie, sobald keine Reliquien- oder Lagemeldungs-Wahl offen ist) */
+  draftCheck(n) { if (this.draftPool && this.draftPool.length && n >= this.draftNext() && n < this.totalWaves) this.draftDue = true; }
+  offerDraft() {
+    if (!this.draftDue || this.paused || this.intel || this.relicOffer || this.state !== 'playing' || this.selftest || this.demo) return false;
+    const P = this.draftPool.slice(); this.draftDue = false; this.draftN++; if (!P.length) return false;
+    const a = P.splice(Math.floor(Math.random() * P.length), 1)[0];
+    if (!P.length) { this.draftTake(a); return true; }
+    const b = P[Math.floor(Math.random() * P.length)], card = k => { const C = CONFIG.towers[k], c0 = this.tcfg[k].levels[0].cost;
+      return { label: (typeof UI !== 'undefined' && UI.towerImg ? UI.towerImg(k) : '') + C.name, sub: C.role + ' · ' + C.short + ' · 💰 ' + c0, go: () => this.draftTake(k) }; };
+    this.intel = { id: 'draft', icon: '📦', kicker: 'Welle gehalten · Nachschub', title: 'Nachschub', text: 'Das Kommando schickt eine neue Waffengattung. Wähle eine, sie steht ab sofort im Baumenü.' + (this.draftPool.length > 2 ? ' Die andere kann später noch kommen.' : ''), a: card(a), b: card(b) };
+    if (typeof UI !== 'undefined') UI.showIntel(this); return true;
+  }
+  draftTake(k) {
+    this.allowed.add(k); this.draftPool = this.draftPool.filter(x => x !== k); this.stats.drafts = (this.stats.drafts || 0) + 1;
+    this.floatText(W / 2 - 110, H * 0.42, '📦 Neu im Baumenü: ' + CONFIG.towers[k].name, '#ffd27a', 17); this.sfx('bonus');
+    if (typeof UI !== 'undefined' && !this.selftest) UI.chalChip();
   }
   /* ---------- Einsatzbefehl ---------- */
   /** Vor der ersten Welle: zwei zufällige Unterstützungen zur Wahl (gleiche Sperren wie die Lagemeldungen) */
@@ -14367,6 +14401,7 @@ class Game {
     if (!this.demo && !this.drill && w.number % CONFIG.relics.every === 0 && w.number < this.totalWaves && this.state === 'playing') this.offerRelics();
     if (this.intelOn && (this.intelPlan.includes(w.number) || (!isFinite(this.totalWaves) && w.number % CONFIG.intel.endlessEvery === 0 && w.number % CONFIG.relics.every !== 0))) this.intelDue = true;
     if (this.intelDue && !this.relicOffer && !this.intel && this.state === 'playing' && !this.activeWaves.some(q => q !== w && !q.completed)) { this.intelDue = false; this.offerIntel(); }   // Lagemeldung (nur ohne laufende Welle)
+    if (this.draftPool) { this.draftCheck(w.number); this.offerDraft(); }   // Kriegsregel Nachschub
   }
   /** Reliquie „Kettenreaktion“: gesammelte Berstungen abarbeiten, höchstens 4 je Bild (keine Endlos-Kaskade in einem Schritt) */
   runChain() {
@@ -14427,7 +14462,7 @@ class Game {
     for (const w of this.activeWaves) w.update(dt, this);
     for (const e of this.enemies) if (e.alive) e.update(dt, this);
     if (this.state !== 'playing') return;
-    this.updateLinks(); this.applyBuffs(); if (Radio.pend) Radio.tick(this); if (this.rev) Rev.tick(this, dt); if (this.coreLv) this.coreTick(dt); if (this.drill || this.rule('calm')) this.calmTick();
+    this.updateLinks(); this.applyBuffs(); if (Radio.pend) Radio.tick(this); if (this.rev) Rev.tick(this, dt); if (this.coreLv) this.coreTick(dt); if (this.drill || this.rule('calm')) this.calmTick(); if (this.draftDue) this.offerDraft();
     for (const t of this.towers) t.update(dt, this);
     if (this.hero) this.hero.update(dt, this);
     for (const p of this.projectiles) p.update(dt, this);
@@ -25781,11 +25816,12 @@ const UI = {
   /** Freies Spiel: Kriegsregeln der Herausforderungen freiwillig dazunehmen (Punkte-Aufschlag je Regel) */
   renderRuleRow() {
     const sel = menuSelection, rr = $('ruleRow'), rs = sel.rules || (sel.rules = []); if (!rr) return;
-    const R = CONFIG.challenge.rules, m = CONFIG.maps[sel.map] || {}, ok = id => !(id === 'night' && m.open) && !(id === 'rush' && rs.includes('calm')) && !(id === 'calm' && rs.includes('rush'));
+    const R = CONFIG.challenge.rules, m = CONFIG.maps[sel.map] || {}, ok = id => !(id === 'night' && m.open) && !(id === 'rush' && rs.includes('calm')) && !(id === 'calm' && rs.includes('rush'))
+      && !(id === 'draft' && rs.includes('tower3')) && !(id === 'tower3' && rs.includes('draft'));
     for (let i = rs.length - 1; i >= 0; i--) if (!R[rs[i]] || !ok(rs[i])) rs.splice(i, 1);
     const mul = rs.reduce((a, id) => a + (R[id].score || 0), 0);
     rr.innerHTML = `<b>Kriegsregeln</b><span class="help">Die Regeln der Herausforderungen, frei kombinierbar: jede zählt extra Punkte</span><div class="curse-pick rule-pick">`
-      + CONFIG.challenge.order.map(id => `<button class="cp${rs.includes(id) ? ' on' : ''}" data-r="${id}"${ok(id) || rs.includes(id) ? '' : ' disabled'} title="${R[id].desc}">${R[id].icon} ${R[id].name} <small>+${Math.round((R[id].score || 0) * 100)}\u00a0%</small></button>`).join('') + '</div>'
+      + CONFIG.challenge.order.concat(CONFIG.challenge.free || []).map(id => `<button class="cp${rs.includes(id) ? ' on' : ''}" data-r="${id}"${ok(id) || rs.includes(id) ? '' : ' disabled'} title="${R[id].desc}">${R[id].icon} ${R[id].name} <small>+${Math.round((R[id].score || 0) * 100)}\u00a0%</small></button>`).join('') + '</div>'
       + `<span class="cp-mul">${rs.length ? 'Punkte +' + Math.round(mul * 100) + '\u00a0% · ' + rs.map(id => R[id].desc).join(' · ') : 'Keine Regel gewählt'}</span>`;
     rr.querySelectorAll('.cp').forEach(b => b.onclick = () => { if (b.disabled) return; const id = b.dataset.r, i = rs.indexOf(id); if (i >= 0) rs.splice(i, 1); else rs.push(id); SFX.init(); SFX.play('click'); this.renderRuleRow(); });
   },
@@ -26117,7 +26153,8 @@ const UI = {
     const el = $('chChip'), g = game;
     if (!g || g.demo || !g.rules || !g.rules.size) { el.className = ''; return; }
     const R = CONFIG.challenge.rules, ids = [...g.rules], n = g.chalTypes.length;
-    const extra = (g.rule('tower3') ? ' · ' + (n ? g.chalTypes.map(k => CONFIG.towers[k].name).join(', ') + ' ' : '') + '(' + n + '/3)' : '') + (g.rule('calm') ? (g.calmLock() ? ' · ⏳ Gefecht: Bauen gesperrt' : ' · 🔨 Bauphase') : '');
+    const extra = (g.rule('tower3') ? ' · ' + (n ? g.chalTypes.map(k => CONFIG.towers[k].name).join(', ') + ' ' : '') + '(' + n + '/3)' : '') + (g.rule('calm') ? (g.calmLock() ? ' · ⏳ Gefecht: Bauen gesperrt' : ' · 🔨 Bauphase') : '')
+      + (g.rule('draft') && g.draftPool ? ' · 📦 ' + (g.draftPool.length ? 'neue Waffe nach Welle ' + g.draftNext() : 'Arsenal komplett') : '');
     el.innerHTML = `<span>🔥</span><span><b>${ids.map(id => R[id].name).join(', ')}</b>${extra}<span class="d"> · ${ids.map(id => R[id].desc).join(' · ')}</span></span>`;
     const was = el.classList.contains('open'); el.className = 'on' + (was ? ' open' : ''); this.stackChips();
     el.onclick = e => { e.stopPropagation(); el.classList.toggle('open'); this.stackChips(); };
