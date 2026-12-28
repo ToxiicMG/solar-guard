@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 96, items: [
+  news: { v: 97, items: [
+    { v: 97, icon: '⚖', kind: 'Neu', name: 'Reliquie „Gemischtes Arsenal“', text: 'Neue Reliquie: Jede weitere Turmart auf dem Feld gibt allen Türmen 4 % mehr Schaden, bis zu 28 %. Wer bunt baut statt immer dieselben Türme, schlägt härter zu.' },
     { v: 96, icon: '🧬', kind: 'Neu', name: 'Boss „Wandelkoloss“', text: 'Neuer Boss: Seine Haut wechselt alle sechs Sekunden, wogegen sie hält: Energie, Geschosse oder Sprengstoff. Sein Leuchten und die Bossleiste zeigen, was gerade abprallt. In der Kampagne ab Level 19, im freien Spiel und in der Bossjagd sofort.' },
     { v: 95, icon: '✈', kind: 'Neu', name: 'Wellen-Ereignis „Luftschlag“', text: 'Neues Wellen-Ereignis: Die Luftflotte wirft dreimal einen Bombenteppich ins dichteste Rudel. Ein roter Kreis zeigt den Einschlag an. Dafür gibt es 25 % weniger Kopfgeld.' },
     { v: 94, icon: '⚡', kind: 'Neu', name: 'Elite „Entladend“', text: 'Neue Elite-Art ab Welle 8: Im Tod entlädt sie sich, Türme in ihrer Nähe feuern ein paar Sekunden nicht. Erledige sie auf Abstand, bevor sie an deine Stellung herankommt.' },
@@ -8094,6 +8095,7 @@ const CONFIG = {
       { id: 'stasis', icon: '⏳', name: 'Stasisglocke',       desc: 'Jede Welle beginnt mit 6 s Zeitbann: Bestien am Boden 45 % langsamer', w: 3, once: true, flag: 'relStasis' },
       { id: 'wrath',  icon: '🌋', name: 'Zorn der Wacht',     desc: 'Bricht eine Bestie durch, feuern alle Türme 5 s mit Volllast (höchstens alle 25 s)', w: 3, once: true, flag: 'relWrath' },
       { id: 'mark',   icon: '🗡️', name: 'Todesmarke',         desc: 'Jeder Turmtreffer hat 10 % Chance auf dreifachen Schaden', w: 3, once: true, flag: 'relCrit' },
+      { id: 'mix',    icon: '⚖️', name: 'Gemischtes Arsenal', desc: 'Jede weitere Turmart auf dem Feld gibt allen Türmen +4 % Schaden (bis +28 %). Bollwerk und Verstärker zählen nicht', w: 5, once: true, flag: 'relMix', mix: { per: 0.04, cap: 7 } },
     ],
   },
   // Kraftknoten: leuchtende Bodenplatten auf guten Bauplätzen; der Turm darauf wird stärker (ab Level 5, Endlos und freies Spiel)
@@ -10630,7 +10632,7 @@ class Tower {
   get liftPx() { return this.podium ? CONFIG.podium.h * T : 0; }
   get canPodium() { return !this.podium && !['wall', 'buff', 'aura', 'pulse'].includes(this.cfg.kind); }
   /** Schadensfaktor durch Verstärker in der Nähe */
-  get dm() { return (this.g && this.g.ordUp ? (this.type === this.g.ordUp ? CONFIG.challenge.rules.orders.up : this.type === this.g.ordDn ? CONFIG.challenge.rules.orders.dn : 1) : 1) * (this.g && this.g.garMul || 1) * (this.rustT > 0 ? 1 - CONFIG.elite.kinds.rust.rust : 1) * (this.creepK > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1 - CONFIG.creep.slow * this.creepK : 1) * (this.tmod === 'rate' && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1.2 : 1) * (this.nd && this.nd.dmg ? 1 + this.nd.dmg : 1) * (this.ovT > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? CONFIG.over.dmg : 1) * (this.dmgMul || 1) * (this.lkD ? 1 + this.lkD : 1) * (game && game.front ? game.frontMul(this.type, 'damage') : 1) * (1 + (this.vet || 0) * (CONFIG.vet.dmg + (MODS.vetDmg || 0)) + (MST[this.type] || 0) * CONFIG.mastery.dmg) * (this.podium && MODS.podDmg ? 1 + MODS.podDmg : 1) * (this.vfk ? 1 + CONFIG.heroPerks.list.funk.dmg : 1) * (game && game.adF && game.adF[CONFIG.adapt.fam[this.type]] ? CONFIG.adapt.mul : 1); }
+  get dm() { return (this.g && this.g.relMix ? this.g.mixK || 1 : 1) * (this.g && this.g.ordUp ? (this.type === this.g.ordUp ? CONFIG.challenge.rules.orders.up : this.type === this.g.ordDn ? CONFIG.challenge.rules.orders.dn : 1) : 1) * (this.g && this.g.garMul || 1) * (this.rustT > 0 ? 1 - CONFIG.elite.kinds.rust.rust : 1) * (this.creepK > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1 - CONFIG.creep.slow * this.creepK : 1) * (this.tmod === 'rate' && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1.2 : 1) * (this.nd && this.nd.dmg ? 1 + this.nd.dmg : 1) * (this.ovT > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? CONFIG.over.dmg : 1) * (this.dmgMul || 1) * (this.lkD ? 1 + this.lkD : 1) * (game && game.front ? game.frontMul(this.type, 'damage') : 1) * (1 + (this.vet || 0) * (CONFIG.vet.dmg + (MODS.vetDmg || 0)) + (MST[this.type] || 0) * CONFIG.mastery.dmg) * (this.podium && MODS.podDmg ? 1 + MODS.podDmg : 1) * (this.vfk ? 1 + CONFIG.heroPerks.list.funk.dmg : 1) * (game && game.adF && game.adF[CONFIG.adapt.fam[this.type]] ? CONFIG.adapt.mul : 1); }
   /** Schaden verbuchen; der Anteil durch einen Verstärker zählt extra (beim Turm und beim Verstärker) */
   addDealt(x) {
     this.damageDealt += x;
@@ -15199,6 +15201,8 @@ class Game {
   update(dt) {
     if (this.state !== 'playing' || this.relicHold) return;
     this.time += dt; this.stats.time += dt;
+    if (this.relMix && (this.mixT = (this.mixT || 0) - dt) <= 0) { this.mixT = 0.5; const M = CONFIG.relics.list.find(r => r.id === 'mix').mix, ty = new Set();   // Reliquie „Gemischtes Arsenal“: Bonus je Turmart
+      for (const t of this.towers) if (t.type !== 'wall' && t.type !== 'booster') ty.add(t.type); this.mixN = ty.size; this.mixK = 1 + M.per * Math.max(0, Math.min(M.cap, ty.size - 1)); }
     if (this.stasisT > 0) { this.stasisT -= dt; for (const e of this.enemies) if (e.alive && !e.chief) { e.applySlow(0.45, 0.25); if (Math.random() < dt * 2 && !e.flying) this.particles.burst(e.x, e.y, { count: 1, colors: ['#bfe8ff', '#7fc8ff'], speed: 30, life: 0.5, size: 2, type: 'glow', z: 6 }); } }
     if (this.chainQ && this.chainQ.length) this.runChain();
     if (this.nextWaveTimer !== null && this.waveNumber < this.totalWaves) {
