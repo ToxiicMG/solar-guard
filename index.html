@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 91, items: [
+  news: { v: 92, items: [
+    { v: 92, icon: '🔱', kind: 'Neu', name: 'Volt-Talent „Gnadenschuss“', text: 'Neues Talent für Volt: Seine Treffer erledigen angeschlagene Bestien unter 20 % Leben sofort. Stell ihn hinten an den Weg, dann räumt er auf, was die Türme übrig lassen.' },
     { v: 91, icon: '🔨', kind: 'Neu', name: 'Zwei neue Themenwellen', text: '🔨 Hornherde: Hornböcke statt Kriechern und Panzerkäfern, deren Haut mit jedem Treffer härter wird. 💥 Brenngasflut: Glutbäuche statt Kriechern, die im Tod platzen und die Meute mitreißen.' },
     { v: 90, icon: '⬆', kind: 'Neu', name: 'Kriegsregel „Riesenland“', text: 'Neue Kriegsregel im Freien Spiel: Jede Welle ist Riesenwuchs. Halb so viele Bodenbestien, aber riesig, mit gut doppeltem Leben und doppeltem Kopfgeld. Ein ganz anderes Spiel für Railgun und Kanone.' },
     { v: 89, icon: '🧰', kind: 'Neu', name: 'Reliquie „Modulkammer“', text: 'Neue Reliquie: Sie bringt sofort zwei zufällige Turm-Module, auch die neuen wie Gnadenstoß und Wundmal.' },
@@ -7739,7 +7740,8 @@ const CONFIG = {
     schrott:  { icon: '🔩', name: 'Schrottsammler', desc: 'Abschüsse in 3 Feldern um Volt bringen 30 % mehr Kopfgeld', r: 3, bonus: 0.3 },
     jagd:     { icon: '🎖️', name: 'Kopfgeldjäger',  desc: '+40 % Schaden gegen Elite-Bestien, Bosse und Champions', mul: 0.4 },
     rauch:    { icon: '🌫️', name: 'Rauchsicht',     desc: 'Bestien in 2,5 Feldern um Volt sehen alle Türme, auch im Qualm und getarnt', r: 2.5 },
-    mal:      { icon: '🩸', name: 'Wundmale',       desc: 'Volts Treffer reißen Wundmale: 3 s lang nehmen getroffene Bestien 15 % mehr Schaden von allen Türmen', t: 3 } } },
+    mal:      { icon: '🩸', name: 'Wundmale',       desc: 'Volts Treffer reißen Wundmale: 3 s lang nehmen getroffene Bestien 15 % mehr Schaden von allen Türmen', t: 3 },
+    gnade:    { icon: '🔱', name: 'Gnadenschuss',   desc: 'Volts Treffer erledigen angeschlagene Bestien unter 20 % Leben sofort (nicht Bosse, Champions und Erzfeinde)', low: 0.2 } } },
   /* Spezialisierung auf der letzten Stufe: zwei Richtungen je Turm (einmalig, nicht umkehrbar außer durch Verkaufen).
      mul = Werte malnehmen, add = dazuzählen, set = festsetzen. Preis = specCost × Kosten der letzten Stufe. */
   specCost: 0.9,
@@ -11149,6 +11151,8 @@ class Hero {
   /** Treffer eines Volt-Schusses: Talente auslösen */
   perkHit(e, dmg, game) {
     const K = CONFIG.heroPerks.list, P = game.particles;
+    if (this.pk('gnade') && e.alive && !e.boss && !e.chief && !e.champ && !e.titanM && !e.nem && e.hp <= e.maxHp * K.gnade.low) {   // Gnadenschuss
+      P.burst(e.x, e.y, { count: 8, colors: ['#ffffff', '#7ff6ff', '#2a6a7a'], speed: 160, life: 0.3, size: 2, type: 'spark', z: enemyZ(e) }); e.takeDamage(e.hp + (e.shield || 0) + 1, true, this, game); game.stats.heroExec = (game.stats.heroExec || 0) + 1; }
     if (this.pk('glut') && e.alive) { e.burn = Math.max(e.burn || 0, dmg * K.glut.burn); e.burnT = Math.max(e.burnT || 0, K.glut.t); e.burnSrc = this;
       P.burst(e.x, e.y, { count: 3, colors: ['#ffb347', '#ff6a2a'], speed: 60, life: 0.35, size: 1.8, type: 'spark', z: enemyZ(e) }); }
     if (this.pk('mal') && e.alive) { if (!(e.woundT > 0)) P.burst(e.x, e.y, { count: 5, colors: ['#ff3a4a', '#7a0a10'], speed: 90, life: 0.35, size: 1.8, type: 'spark', z: enemyZ(e) }); e.woundT = Math.max(e.woundT || 0, K.mal.t); }   // Wundmale: Türme treffen härter
