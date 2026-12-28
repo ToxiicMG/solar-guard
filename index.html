@@ -7288,7 +7288,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 69, items: [
+  news: { v: 70, items: [
+    { v: 70, icon: '🌫️', kind: 'Erfolge', name: 'Erfolg „Durch den Qualm“', text: 'Erledige in einem Spiel 10 Bestien, während sie im Qualm stecken. Türme sehen sie dort nicht, also müssen Kanone, Raketen, Plasma, Stampfer oder Brand ran.' },
     { v: 69, icon: '🎖️', kind: 'Held', name: 'Zwei neue Volt-Talente', text: '🎖️ Kopfgeldjäger (+40\u00a0% Schaden gegen Elite-Bestien, Bosse und Champions) und 🌫️ Rauchsicht (Bestien in 2,5 Feldern um Volt sehen alle Türme, auch im Qualm und getarnt). Jetzt zwölf Talente zur Wahl.' },
     { v: 68, icon: '🔭', kind: 'Neu', name: 'Lagemeldung „Spähdrohne mit Wärmesicht“', text: 'Ab Welle 8 kann die Aufklärung eine Spähdrohne leihen: 3 Wellen lang sehen die Türme durch Qualm und erkennen Schleicher und getarnte Bosse sofort. Oder du verkaufst die Ersatzteile.' },
     { v: 67, icon: '🌫️', kind: 'Brutangriff', name: 'Brutruf „Qualmschleier“', text: 'Im Brutangriff gibt es einen dritten Brutruf: Drei Qualmwolken legen sich 6 s lang über deine vordersten Bestien. Die Türme der Wacht sehen sie nicht mehr, nur Flächenschaden trifft. Lädt 32 s nach.' },
@@ -11444,6 +11445,7 @@ const ACHIEVEMENTS = [
   { id: 'rock3',     icon: '🪨', name: 'Lawinenwart',          desc: 'Ein Brocken vom Schluchthang erledigt 3 Bestien auf einmal.', test: (p, g) => !!g && (g.best.rock || 0) >= 3 },
   { id: 'arch4',     icon: '🧱', name: 'Einsturzgefahr',       desc: 'Ein einstürzender Bogen begräbt 4 Bestien auf einmal.', test: (p, g) => !!g && (g.best.arch || 0) >= 4 },
   { id: 'eggs25',    icon: '🐝', name: 'Brutbrecher',          desc: 'Zerschieße 25 Brut-Eier in einem Spiel.', test: (p, g) => !!g && (g.stats.eggs || 0) >= 25 },
+  { id: 'smoke10',   icon: '🌫️', name: 'Durch den Qualm',      desc: 'Erledige in einem Spiel 10 Bestien, während sie im Qualm stecken (Flächenschaden trifft auch dort).', test: (p, g) => !!g && (g.stats.smokeK || 0) >= 10 },
   { id: 'elite10',   icon: '⭐', name: 'Elitejäger',           desc: 'Erlege 10 Elite-Bestien in einem Spiel.', test: (p, g) => !!g && (g.stats.elites || 0) >= 10 },
   { id: 'goals5',    icon: '🎯', name: 'Pflichterfüllung',     desc: 'Erfülle 5 Bonusziele in einem Spiel.', test: (p, g) => !!g && (g.stats.goals || 0) >= 5 },
   { id: 'revwin',    icon: '🐝', name: 'Brutfürst',            desc: 'Gewinne einen Brutangriff: Der Sonnenkern erlischt.', prog: p => [p.stats.revWins || 0, 1] },
@@ -14618,6 +14620,7 @@ class Game {
     this.stats.kills++; this.q('kill'); if (e.type === 'egg') this.stats.eggs = (this.stats.eggs || 0) + 1; if (source && source === this.hero) { this.q('heroKill'); this.goalHit('hero'); } if (this.dmgSrc === 'barrel') this.goalHit('barrel'); else if (this.dmgSrc && this.dmgSrc.startsWith('tr:')) this.goalHit('trap');
     if (source instanceof Tower) { const ty = source.type; if (ty === 'cannon' || ty === 'rocket' || ty === 'plasma') this.goalHit('splash'); else if (ty === 'laser' || ty === 'rail' || ty === 'tesla') this.goalHit('energy'); }   // Bonusziele nach Waffengattung
     if (e.slow > 0) this.goalHit('chill');
+    if (e.inSmoke) this.stats.smokeK = (this.stats.smokeK || 0) + 1;   // Erfolg „Durch den Qualm“
     Meta.onKill(this, e);
     if (source) source.kills++;
     if (this.meta && !this.demo && !this.selftest) Meta.mstCredit(this, source, e);
