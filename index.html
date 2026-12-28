@@ -12043,7 +12043,7 @@ class Game {
   }
   installMod(t, id) {
     const i = this.tmods.indexOf(id); if (i < 0 || t.tmod || t.cfg.kind === 'buff' || t.cfg.kind === 'wall') return false;
-    this.tmods.splice(i, 1); t.tmod = id; const M = CONFIG.tmods.kinds[id]; this.stats.modsUsed = (this.stats.modsUsed || 0) + 1;
+    this.tmods.splice(i, 1); t.tmod = id; const M = CONFIG.tmods.kinds[id]; this.stats.modsUsed = (this.stats.modsUsed || 0) + 1; if (!this.demo && !this.selftest) Lexicon.mark('tmod:' + id);
     this.particles.ring(t.x, t.y, T * 0.9, M.col, 0.45); this.particles.burst(t.x, t.y, { count: 12, colors: [M.col, '#ffffff'], speed: 110, life: 0.45, size: 2.2, type: 'spark', z: T * 0.6 });
     this.floatText(t.x - 44, t.y - 34, M.icon + ' ' + M.name + ' eingebaut', M.col, 14); this.sfx('upgrade', t.x);
     if (typeof UI !== 'undefined' && UI.modChip) UI.modChip(); return true;
@@ -25274,6 +25274,7 @@ const UI = {
     sec('Wellen-Ereignisse', 'Besondere Wellen, in der Wellenvorschau angekündigt', CONFIG.waveEvents.list.map(v => ({ ok: s.includes('ev:' + v.id), ic: v.icon, name: v.name, txt: v.desc })));
     const eK = CONFIG.elite.kinds, eT = { armored: k => '+' + k.armor + ' Panzerung', rage: k => Math.round((k.spd - 1) * 100) + ' % schneller', regen: k => 'heilt ' + Math.round(k.regen * 100) + ' % pro Sekunde', brood: k => 'beim Tod ' + k.brood + ' Brütlinge', ward: k => 'Bestien in ihrer Nähe nehmen ' + Math.round(k.ward * 100) + '\u00a0% weniger Schaden' };
     sec('Elite-Bestien', 'Farbige Aura, dreifaches Kopfgeld', Object.entries(eK).map(([k, d]) => ({ ok: s.includes('elite:' + k), ic: d.icon, name: d.name, txt: 'Elite-Bestie mit ' + String(d.hp).replace('.', ',') + '-fachem Leben, ' + (eT[k] ? eT[k](d) : '') + '.' })));
+    sec('Turm-Module', 'Beute von Bossen, Erzfeinden und manchen Elite-Bestien; ein Modul je Turm', Object.entries(CONFIG.tmods.kinds).map(([k, d]) => ({ ok: s.includes('tmod:' + k), ic: d.icon, name: d.name, txt: d.desc })));
     sec('Reliquien', 'Alle ' + CONFIG.relics.every + ' Wellen eine zur Wahl; violette sind legendär', CONFIG.relics.list.map(r => ({ ok: s.includes('relic:' + r.id), ic: r.icon, name: r.name, txt: r.desc + (r.w < 6 ? ' <b class="ct">Legendär</b>' : '') })));
     sec('Flüche der Tiefe', 'Endlos-Modus: alle 10 Wellen ein Fluch mehr, jeder bringt +20 % Punkte', CONFIG.curses.list.map(c => ({ ok: s.includes('curse:' + c.id), ic: c.icon, name: c.name, txt: c.desc })));
     sec('Schlachtfeld', 'Was es auf den Karten gibt', [
@@ -25292,6 +25293,10 @@ const UI = {
       ['🔥', 'Letztes Aufgebot', 'Einmal pro Spiel, wenn die Leben knapp werden: alle Türme fahren auf Volllast und die Spezialwaffen sind sofort geladen.'],
       ['🏺', 'Reliquien', 'Alle ' + CONFIG.relics.every + ' Wellen eine von drei Reliquien wählen: Boni für den Rest des Spiels.'],
       ['⇅', 'Weiche', 'Auf manchen Karten: Abzweig antippen, dann laufen die Bestien über den anderen Weg.'],
+      ['🔧', 'Verlassenes Geschütz', 'Ab Level 5 oft: ein zerschossener Turm an einem guten Platz am Weg, schon eine Stufe ausgebaut. Instand setzen kostet gut die Hälfte, Abreißen macht den Platz frei.'],
+      ['📜', 'Einsatzbefehl', 'Vor der ersten Welle (ab Level 3): Eine von zwei zufälligen Unterstützungen wählen, etwa Kriegskasse, Waffenkammer, Reliquie, Aufklärung, Kopfgeldvertrag oder Veteran Volt.'],
+      ['⛈', 'Lagemeldungen', 'Zwei Mal pro Gefecht nach einer gehaltenen Welle: eine Lage mit zwei Wegen, etwa Verwundete aufnehmen, Händler, Feldschmiede, Veteranen oder das Ereignis der nächsten Welle bestimmen.'],
+      ['👹', 'Erzfeind', 'In vielen Partien ab Level 4: ein benannter Anführer. Zweimal flieht er verwundet und kommt mit einer Narbe zurück (halber Schaden vom Turmtyp, der ihn am meisten verwundet hat). Beim dritten Mal kämpft er bis zum Ende: reiches Kopfgeld und ein Turm-Modul.'],
       ['🎯', 'Schwachstelle', 'Bosse zeigen ab und zu einen leuchtenden Schwachpunkt. Antippen, solange der Ring läuft: 7 % ihres Lebens (Endbosse 3,5 %) und kurz betäubt.'],
     ].map(([ic, name, txt]) => ({ ok: true, ic, name, txt })), false);
     sec('Kombos', 'Türme, die sich gegenseitig stärken; werden beim ersten Auslösen eingetragen (die Turm-Infos nennen sie schon vorher)', Object.entries(COMBOS).map(([k, c]) => ({ ok: s.includes('combo:' + k), ic: c[0], name: c[1], txt: c[2] })));
