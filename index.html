@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 79, items: [
+  news: { v: 80, items: [
+    { v: 80, icon: '💎', kind: 'Neu', name: 'Lagemeldung „Prospektor“', text: 'Neue Lagemeldung in Gefechten ohne Erz-Mission: Ein Prospektor zeigt dir gegen seinen Anteil eine Erzader direkt am Weg. Ein Turm darauf fördert nach jeder Welle Erz, vorbeilaufende Bestien reißen Brocken heraus.' },
     { v: 79, icon: '💰', kind: 'Neu', name: 'Zwei neue Bonusziele', text: 'Goldträger: Erledige den Goldträger der Welle. Erz sichern (nur bei Erzadern): Lass keine Bestie mit geraubtem Erz entkommen.' },
     { v: 78, icon: '🔭', kind: 'Neu', name: 'Zwei neue Reliquien', text: 'Wärmebildlinsen: Türme sehen durch jeden Qualm (kommt erst zur Wahl, wenn Qualm aufgetaucht ist). Goldwitterung: Jede Welle bringt einen zweiten Goldträger, und Goldträger geben 50 % mehr Beute.' },
     { v: 77, icon: '🐺', kind: 'Neu', name: 'Rudelstamm und Störstamm', text: 'Zwei neue Brutstämme: Beim Rudelstamm kommen mehr Aasschlinger und Springer, beim Störstamm mehr Kristallstörer und Rammschilde, dazu Schwarmträger in der Luft. Der Stamm einer Partie steht oben links.' },
@@ -11909,7 +11910,7 @@ const SaveGame = {
   write(g) {
     if (!this.quiet(g)) return false;
     const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily && !g.weekly ? Meta.today() : null, weekly: g.weekly ? g.daily.week : null, chal: g.chal || null, rl: !g.chal && g.rules && g.rules.size ? [...g.rules] : undefined, ct: g.chalTypes && g.chalTypes.length ? g.chalTypes : undefined, dr: g.draftPool ? { a: [...g.allowed], p: g.draftPool, d: g.draftDue || (g.intel && g.intel.id === 'draft') ? 1 : 0, n: g.draftN } : undefined, od: g.ordUp ? [g.ordUp, g.ordDn] : undefined, tt: g.titanOn ? (g.titanE && g.titanE.alive ? { hp: Math.round(g.titanE.hp), d: Math.round(g.titanE.traveled), ph: g.titanE.cphase || 0 } : 0) : undefined,
-      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], va: g.variant || undefined, fm: g.freeMis || undefined, ore: g.ores ? g.ores.map(o => [o.c, o.r, o.left, o.max]) : undefined, om: g.oreMined || undefined, ol: g.oreLost || undefined, tms: g.tmods && g.tmods.length ? g.tmods : undefined, nm: g.nem || undefined, es: g.evSeed || undefined, sn: g.strain ? g.strain.id : undefined, hu: g.hunt ? 1 + (g.hunt.kills || 0) : undefined, cu: g.coreLv || undefined, ad: g.adapt && g.adapt.length ? g.adapt.join(',') : undefined, as: g.adSnap || undefined, ag: g.adGone || undefined, fp: g.frontPlan || undefined, fr: g.front ? { k: g.front.k, end: g.front.end } : undefined, ef: g.evForce || undefined, iu: g.intelUsed && g.intelUsed.length ? g.intelUsed : undefined, im: g.intelMods && g.intelMods.length ? g.intelMods : undefined, bi: g.bossIntel || undefined, sw: g.scanW || undefined, ls: g.lastStand ? 1 : 0, wr: (g.wrecks || []).map(w => w.gone ? 1 : 0), ar: (g.arches || []).some(a => a.st) ? g.arches.map(a => a.st ? 1 : 0) : undefined, cont: g.cont || 0,
+      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], va: g.variant || undefined, fm: g.freeMis || undefined, ore: g.ores ? g.ores.map(o => [o.c, o.r, o.left, o.max, o.single ? 1 : 0]) : undefined, om: g.oreMined || undefined, ol: g.oreLost || undefined, tms: g.tmods && g.tmods.length ? g.tmods : undefined, nm: g.nem || undefined, es: g.evSeed || undefined, sn: g.strain ? g.strain.id : undefined, hu: g.hunt ? 1 + (g.hunt.kills || 0) : undefined, cu: g.coreLv || undefined, ad: g.adapt && g.adapt.length ? g.adapt.join(',') : undefined, as: g.adSnap || undefined, ag: g.adGone || undefined, fp: g.frontPlan || undefined, fr: g.front ? { k: g.front.k, end: g.front.end } : undefined, ef: g.evForce || undefined, iu: g.intelUsed && g.intelUsed.length ? g.intelUsed : undefined, im: g.intelMods && g.intelMods.length ? g.intelMods : undefined, bi: g.bossIntel || undefined, sw: g.scanW || undefined, ls: g.lastStand ? 1 : 0, wr: (g.wrecks || []).map(w => w.gone ? 1 : 0), ar: (g.arches || []).some(a => a.st) ? g.arches.map(a => a.st ? 1 : 0) : undefined, cont: g.cont || 0,
       towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined, pd: t.podium ? 1 : undefined, tm: t.tmod || undefined, ru: t.ruin ? 1 : undefined })),
       traps: g.traps.map(t => ({ k: t.k, c: t.c, r: t.r, t: Math.round(t.t * 10) / 10, h: t.horiz ? 1 : 0, hp: t.hp ? Math.round(t.hp) : undefined, hm: t.hpMax, o: t.open ? 1 : undefined })),
       hero: g.hero ? { l: g.hero.level, xp: Math.round(g.hero.xp), x: Math.round(g.hero.x), y: Math.round(g.hero.y), k: g.hero.kills, d: Math.round(g.hero.damageDealt), pk: g.hero.perks.join(','), po: g.hero.offers.length } : null,
@@ -11955,7 +11956,7 @@ const SaveGame = {
     g.frontPlan = d.fp || null; g.front = d.fr && CONFIG.weather[d.fr.k] ? { k: d.fr.k, W: CONFIG.weather[d.fr.k], end: d.fr.end } : null;   // Wetterumschwung
     if (d.tms) g.tmods = d.tms.filter(id => CONFIG.tmods.kinds[id]);   // Turm-Module im Lager
     if (d.iu) g.intelUsed = d.iu.slice(); if (d.im) g.intelMods = d.im.map(m => Object.assign({}, m)); if (d.bi) g.bossIntel = Object.assign({}, d.bi); if (d.sw) g.scanW = d.sw;
-    if (d.ore && g.ores) { g.ores = d.ore.map(([c, r, left, max]) => ({ c, r, x: (c + 0.5) * T, y: (r + 0.5) * T, left, max, ph: Math.random() * TAU, t: 1, hitT: 0 })); g.oreMined = d.om || 0; g.oreLost = d.ol || 0; }   // Erzadern   // Lagemeldungen
+    if (d.ore) { g.ores = d.ore.map(([c, r, left, max, sg]) => ({ c, r, x: (c + 0.5) * T, y: (r + 0.5) * T, left, max, single: !!sg, ph: Math.random() * TAU, t: 1, hitT: 0 })); g.oreR = g.oreR || seededRandom(hashStr(g.mapDef.id) + 4111); g.oreMined = d.om || 0; g.oreLost = d.ol || 0; }   // Erzadern   // Lagemeldungen
     if (d.ar) (g.arches || []).forEach((a, i) => { if (d.ar[i]) a.st = 2; });
     g.lastStand = !!d.ls;
     for (const q of d.towers) {
@@ -12300,10 +12301,19 @@ class Game {
     }
     if (this.ores.some(o => o.gone)) this.ores = this.ores.filter(o => !o.gone);
   }
+  /** Lagemeldung „Prospektor“: eine einzelne Erzader in einem Gefecht ohne Erz-Mission (bricht nicht neu auf, wenn sie leer ist) */
+  oreAdd() {
+    if (!this.ores) { this.ores = []; this.oreMined = this.oreMined || 0; this.oreLost = this.oreLost || 0; this.oreR = seededRandom(hashStr(this.mapDef.id) + 4111 + this.waveNumber); }
+    const o = this.oreSpot(0.25 + this.oreR() * 0.5); if (!o) { if (!this.ores.length) this.ores = null; return null; }
+    o.single = true; this.floatText(o.x, o.y - 30, '💎 Erzader freigelegt', '#9ff4ff', 15); this.particles.ring(o.x, o.y, T * 1.1, '#9ff4ff', 0.5);
+    if (!this.selftest) Lexicon.hint('ore', '💎', 'Erzadern', 'Die glimmenden Adern direkt am Weg sind Bauplätze: Ein Turm darauf fördert nach jeder Welle Erz, das bringt Geld. Bestien, die vorbeilaufen, reißen Brocken heraus. Erledigst du sie, bekommst du das Erz zurück, entkommen sie, ist es weg.');
+    if (typeof UI !== 'undefined' && !this.selftest) UI.nestChip(true);
+    return o;
+  }
   /** Ader leer: verlischt, anderswo bricht eine neue auf */
   oreGone(o) {
     o.left = 0; o.gone = true; this.floatText(o.x, o.y - 40, 'Erzader erschöpft', '#9fb8c0', 13);
-    const nw = this.oreSpot(0.15 + this.oreR() * 0.7); if (nw) { nw.fresh = true; this.floatText(nw.x, nw.y - 30, '💎 Neue Erzader', '#9ff4ff', 15); this.particles.ring(nw.x, nw.y, T * 1.1, '#9ff4ff', 0.5); }
+    const nw = o.single ? null : this.oreSpot(0.15 + this.oreR() * 0.7); if (nw) { nw.fresh = true; this.floatText(nw.x, nw.y - 30, '💎 Neue Erzader', '#9ff4ff', 15); this.particles.ring(nw.x, nw.y, T * 1.1, '#9ff4ff', 0.5); }
     if (typeof UI !== 'undefined' && !this.selftest) UI.nestChip();
   }
   /** nach jeder Welle: Türme auf den Adern fördern */
@@ -12866,6 +12876,9 @@ class Game {
       { id: 'drone', icon: '🔭', title: 'Spähdrohne mit Wärmesicht', text: 'Die Aufklärung leiht dir eine Spähdrohne. Mit ihrer Wärmesicht sehen die Türme durch Qualm und erkennen Schleicher sofort. Ein Händler würde die Ersatzteile auch nehmen.', need: () => w >= 8 && !(g.scanW >= w + 1),
         a: { label: 'Drohne aufsteigen lassen', sub: '−' + cost(45, 4) + ' 💰 · 3 Wellen lang: Türme sehen durch Qualm und Tarnung', ...cash(cost(45, 4)), go: () => { pay(cost(45, 4)); g.scanW = w + 3; note('🔭 Wärmesicht für 3 Wellen'); } },
         b: { label: 'Ersatzteile verkaufen', sub: '+' + cost(25, 2) + ' 💰', go: () => earn(cost(25, 2)) } },
+      { id: 'prospect', icon: '💎', title: 'Ein Prospektor kennt eine Erzader', text: 'Ein alter Prospektor hat direkt am Weg eine Erzader gefunden. Für seinen Anteil zeigt er dir die Stelle. Ein Turm darauf fördert nach jeder Welle Erz, aber vorbeilaufende Bestien reißen Brocken heraus.', need: () => w >= 4 && !g.ores && !g.map.open && !(g.convoyPlan && g.convoyPlan.length) && !g.titanOn && !g.nestsAll && !g.cellMax,
+        a: { label: 'Ader freilegen', sub: '−' + cost(40, 3) + ' 💰 · eine Erzader am Weg, ein Turm darauf fördert Erz', ...cash(cost(40, 3)), go: () => { pay(cost(40, 3)); if (!g.oreAdd()) earn(cost(40, 3)); } },
+        b: { label: 'Seine Karte verkaufen', sub: '+' + cost(20, 2) + ' 💰', go: () => earn(cost(20, 2)) } },
       { id: 'scouts', icon: '🔭', title: 'Späher melden einen Schwarm', text: 'Ein Schwarm zieht heran. Ein Stoßtrupp könnte ihn unterwegs ausdünnen, bevor er das Tor erreicht.',
         a: { label: 'Gegenschlag', sub: '−' + c7 + ' 💰 · nächste Welle Bestien −20 % Leben', ...cash(c7), go: () => { pay(c7); g.intelMods.push({ hp: 0.8, rew: 1, until: w + 1 }); note('🔭 Stoßtrupp unterwegs'); } },
         b: { label: 'Stellung halten', sub: 'Keine Kosten', go: () => {} } },
@@ -26955,7 +26968,7 @@ const UI = {
     }
     if (g && !g.demo && g.ores) {   // Missionsart Erzadern
       const was = el.classList.contains('open'), n = g.ores.filter(o => o.left > 0).length, mined = g.ores.filter(o => o.left > 0 && g.towerAt(o.c, o.r)).length;
-      el.innerHTML = `<span>💎</span><span><b>Erz ${g.oreMined} gefördert${g.oreLost ? ' · ' + g.oreLost + ' geraubt' : ''}</b><span class="d"> · ${mined} von ${n} Adern mit Turm. Ein Turm auf der Ader fördert nach jeder Welle Erz. Bestien reißen im Vorbeilaufen Brocken heraus: Erledige sie, dann gehört das Erz dir.</span></span>`;
+      el.innerHTML = `<span>💎</span><span><b>Erz ${g.oreMined} gefördert${g.oreLost ? ' · ' + g.oreLost + ' geraubt' : ''}</b><span class="d"> · ${mined} von ${n} ${n === 1 ? 'Ader' : 'Adern'} mit Turm. Ein Turm auf der Ader fördert nach jeder Welle Erz. Bestien reißen im Vorbeilaufen Brocken heraus: Erledige sie, dann gehört das Erz dir.</span></span>`;
       el.className = 'on' + (was || fresh ? ' open' : ''); this.stackChips();
       if (fresh) el._t = setTimeout(() => { el.classList.remove('open'); this.stackChips(); }, 9000);
       el.onclick = ev => { ev.stopPropagation(); el.classList.toggle('open'); this.stackChips(); }; return;
