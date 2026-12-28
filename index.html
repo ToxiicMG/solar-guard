@@ -7046,7 +7046,7 @@ const CONFIG = {
     // o = { splitter: ab Welle, shield: ab Welle, healer, stealth, jammer } – steuert, wann die neuen Gegnertypen auftauchen
     // Wochenevent zusätzlich: countMul (alle Gruppen außer Boss), tankFrom/tankMul, flyFrom/airMul, bossEvery, stealthEvery
     composition(n, o = {}) {
-      const g = [], c = Math.min(n, CONFIG.endless.countCap);   // c = Anzahl-Welle (im Endlos-Modus gedeckelt)
+      const g = [], c = Math.min(n, CONFIG.endless.countCap), s = o.ph || 0;   // c = Anzahl-Welle (im Endlos-Modus gedeckelt); s = Takt-Versatz der Partie (welche Wellen Sonderbestien bringen)
       const tf = o.tankFrom || 5, ff = o.flyFrom || 7;
       g.push({ type: 'standard', count: 5 + Math.floor(c * 1.2), interval: Math.max(0.45, 1.0 - c * 0.02) });
       if ((n >= 3 && n % 2 === 1) || n >= 12) g.push({ type: 'fast', count: 3 + Math.floor(c * 0.9), interval: 0.4 });
@@ -7055,38 +7055,38 @@ const CONFIG = {
       if (o.splitter && n >= o.splitter) g.push({ type: 'splitter', count: 2 + Math.floor(Math.max(0, c - o.splitter) * 0.5), interval: 1.3 });
       if (o.shield && n >= o.shield) g.push({ type: 'shield', count: 1 + Math.floor(Math.max(0, c - o.shield) * 0.45), interval: 1.5 });
       const hw = o.healer || 11, sw = o.stealth || 14;
-      if (n >= hw && (n - hw) % 2 === 0) g.push({ type: 'healer', count: 1 + Math.floor((c - hw) / 6), interval: 2.2 });
-      if (n >= sw && (n - sw) % (o.stealthEvery || 3) === 0) g.push({ type: 'stealth', count: 1 + Math.floor((c - sw) / 5), interval: 1.8 });
+      if (n >= hw && (n - hw + s) % 2 === 0) g.push({ type: 'healer', count: 1 + Math.floor((c - hw) / 6), interval: 2.2 });
+      if (n >= sw && (n - sw + s) % (o.stealthEvery || 3) === 0) g.push({ type: 'stealth', count: 1 + Math.floor((c - sw) / 5), interval: 1.8 });
       const bw = o.burrow || 9;
-      if (n >= bw && (n - bw) % 3 === 1) g.push({ type: 'burrower', count: 2 + Math.floor((c - bw) / 5), interval: 1.5 });
+      if (n >= bw && (n - bw + s) % 3 === 1) g.push({ type: 'burrower', count: 2 + Math.floor((c - bw) / 5), interval: 1.5 });
       const lw = o.leap || 13;
-      if (n >= lw && (n - lw) % 3 === 2) g.push({ type: 'leaper', count: 1 + Math.floor((c - lw) / 6), interval: 1.3 });
+      if (n >= lw && (n - lw + s) % 3 === 2) g.push({ type: 'leaper', count: 1 + Math.floor((c - lw) / 6), interval: 1.3 });
       const vw = o.scav || 11;   // Aasschlinger: kommt mitten in der Meute und frisst, was neben ihm fällt
-      if (n >= vw && (n - vw) % 3 === 0) g.push({ type: 'scav', count: 1 + Math.floor((c - vw) / 7), interval: 2.2 });
+      if (n >= vw && (n - vw + s) % 3 === 0) g.push({ type: 'scav', count: 1 + Math.floor((c - vw) / 7), interval: 2.2 });
       const ww = o.revenant || 10;   // Wiedergänger: steht einmal wieder auf, Feuer verhindert das
-      if (n >= ww && (n - ww) % 4 === 0) g.push({ type: 'revenant', count: Math.round((2 + Math.floor((c - ww) / 8)) * (o.revMul || 1)), interval: 1.5 });
+      if (n >= ww && (n - ww + s) % 4 === 0) g.push({ type: 'revenant', count: Math.round((2 + Math.floor((c - ww) / 8)) * (o.revMul || 1)), interval: 1.5 });
       const kw = o.crier || 16;   // Heulschlund: treibt die Meute an, will zuerst erledigt werden
-      if (n >= kw && (n - kw) % 4 === 1) g.push({ type: 'crier', count: 1 + Math.floor((c - kw) / 9), interval: 2.6 });
+      if (n >= kw && (n - kw + s) % 4 === 1) g.push({ type: 'crier', count: 1 + Math.floor((c - kw) / 9), interval: 2.6 });
       const qw = o.smoke || 19;   // Qualmspeier: hüllt die Meute in Qualm, verlangt Flächenschaden
-      if (n >= qw && (n - qw) % 4 === 3) g.push({ type: 'smoke', count: 1 + Math.floor((c - qw) / 10), interval: 3.2 });
+      if (n >= qw && (n - qw + s) % 4 === 3) g.push({ type: 'smoke', count: 1 + Math.floor((c - qw) / 10), interval: 3.2 });
       const rw = o.ram || 12;   // Rammschild: Platte nach vorn, belohnt Türme an Kurven und hinter dem Weg
-      if (n >= rw && (n - rw) % 3 === 2) g.push({ type: 'ram', count: 1 + Math.floor((c - rw) / 6), interval: 2.0 });
+      if (n >= rw && (n - rw + s) % 3 === 2) g.push({ type: 'ram', count: 1 + Math.floor((c - rw) / 6), interval: 2.0 });
       const pw = o.prism || 14;   // Spiegelkäfer: zwingt zu Wuchtwaffen statt reiner Energie
-      if (n >= pw && (n - pw) % 3 === 1) g.push({ type: 'prism', count: Math.round((1 + Math.floor((c - pw) / 6)) * (o.prismMul || 1)), interval: 1.8 });
+      if (n >= pw && (n - pw + s) % 3 === 1) g.push({ type: 'prism', count: Math.round((1 + Math.floor((c - pw) / 6)) * (o.prismMul || 1)), interval: 1.8 });
       const hb = o.horn || 17;   // Hornbock: härtet unter Dauerfeuer, verlangt Laser, Railgun oder den Stampfer
-      if (n >= hb && (n - hb) % 3 === 0) g.push({ type: 'horn', count: Math.round((1 + Math.floor((c - hb) / 6)) * (o.hornMul || 1)), interval: 2.1 / Math.sqrt(o.hornMul || 1) });
+      if (n >= hb && (n - hb + s) % 3 === 0) g.push({ type: 'horn', count: Math.round((1 + Math.floor((c - hb) / 6)) * (o.hornMul || 1)), interval: 2.1 / Math.sqrt(o.hornMul || 1) });
       const gb = o.bloat || 9;   // Glutbauch: platzt im Tod und reißt die Meute mit, zündet sich an Türmen selbst
-      if (n >= gb && (n - gb) % 3 === 1) g.push({ type: 'bloat', count: Math.round((2 + Math.floor((c - gb) / 5)) * (o.bloatMul || 1)), interval: 1.4 / Math.sqrt(o.bloatMul || 1) });
+      if (n >= gb && (n - gb + s) % 3 === 1) g.push({ type: 'bloat', count: Math.round((2 + Math.floor((c - gb) / 5)) * (o.bloatMul || 1)), interval: 1.4 / Math.sqrt(o.bloatMul || 1) });
       const cw = o.carrier || 16;   // Schwarmträger: fliegt und wirft Brütlinge auf den Weg
-      if (n >= cw && n >= ff && (n - cw) % 4 === 2) g.push({ type: 'carrier', count: 1 + Math.floor((c - cw) / 8), interval: 3 });
+      if (n >= cw && n >= ff && (n - cw + s) % 4 === 2) g.push({ type: 'carrier', count: 1 + Math.floor((c - cw) / 8), interval: 3 });
       const mw = o.mother || 15;
-      if (n >= mw && (n - mw) % 4 === 0) g.push({ type: 'broodmother', count: 1 + Math.floor((c - mw) / 12), interval: 4 });
-      if (o.jammer && n >= o.jammer && (n - o.jammer) % 3 === 0) g.push({ type: 'jammer', count: 1 + Math.floor((c - o.jammer) / 10), interval: 2.6 });
+      if (n >= mw && (n - mw + s) % 4 === 0) g.push({ type: 'broodmother', count: 1 + Math.floor((c - mw) / 12), interval: 4 });
+      if (o.jammer && n >= o.jammer && (n - o.jammer + s) % 3 === 0) g.push({ type: 'jammer', count: 1 + Math.floor((c - o.jammer) / 10), interval: 2.6 });
       // Maschinen: Brutschlepper (lädt Kriecher ab), Sturzgleiter (gepanzerte Flieger), Kettenpanzer (schießt Türme lahm)
       const mf = o.mech || 12;
-      if (n >= mf && (n - mf) % 2 === 0) g.push({ type: 'apc', count: 1 + Math.floor((c - mf) / 6), interval: 2.4 });
-      if (n >= mf + 1 && n >= ff && (n - mf - 1) % 2 === 0) g.push({ type: 'gleiter', count: 2 + Math.floor((c - mf) / 5), interval: 1.1 });
-      if (n >= mf + 3 && (n - mf - 3) % 3 === 0) g.push({ type: 'panzer', count: 1 + Math.floor((c - mf) / 9), interval: 3.2 });
+      if (n >= mf && (n - mf + s) % 2 === 0) g.push({ type: 'apc', count: 1 + Math.floor((c - mf) / 6), interval: 2.4 });
+      if (n >= mf + 1 && n >= ff && (n - mf - 1 + s) % 2 === 0) g.push({ type: 'gleiter', count: 2 + Math.floor((c - mf) / 5), interval: 1.1 });
+      if (n >= mf + 3 && (n - mf - 3 + s) % 3 === 0) g.push({ type: 'panzer', count: 1 + Math.floor((c - mf) / 9), interval: 3.2 });
       if (o.countMul && o.countMul !== 1) for (const q of g) { q.count = Math.max(1, Math.round(q.count * o.countMul)); q.interval /= Math.sqrt(o.countMul); }
       if (n % (o.bossEvery || 10) === 0) g.push({ type: 'boss', count: Math.min(6, Math.ceil(n / 10)), interval: 5 });
       return g;
@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 107, items: [
+  news: { v: 108, items: [
+    { v: 108, icon: '🧬', kind: 'Bestie', name: 'Wellen je Partie anders', text: 'In welchen Wellen Heilquallen, Wühler, Springer, Hornböcke, Maschinen und die anderen Sonderbestien auftauchen, ist jetzt je Partie anders getaktet. Dieselbe Karte spielt sich so nicht mehr Welle für Welle gleich.' },
     { v: 107, icon: '👹', kind: 'Boss', name: 'Bosse je Partie gemischt', text: 'Welcher Koloss in einer Boss-Welle anrückt, wird jetzt je Partie neu ausgelost. Auf derselben Karte kommen also nicht mehr immer dieselben Bosse. Ein neu freigeschalteter Boss zeigt sich in der Kampagne weiterhin im ersten Bosskampf seines Levels.' },
     { v: 106, icon: '⚡', kind: 'Ereignis', name: 'Mehr Wellen-Ereignisse', text: 'Wellen-Ereignisse kommen jetzt schon ab Welle 4 und dann jede vierte Welle statt jede fünfte. Bei über dreißig verschiedenen Ereignissen wird so fast jede Partie anders.' },
     { v: 105, icon: '☀', kind: 'Neu', name: 'Wellen-Ereignis „Sonnenglut“', text: 'Neues Wellen-Ereignis: Die Sonne lädt die Kollektoren, alle Türme feuern 25 % schneller. Dafür ist die Brut 35 % zäher. Das Feld liegt in gleißendem Licht. Außerdem heißt das Ereignis mit den drei Bombenabwürfen jetzt „Bombenteppich“, damit es nicht mit der Spezialwaffe Luftschlag verwechselt wird.' },
@@ -12038,7 +12039,7 @@ const SaveGame = {
     if (g.cellMax) g.cellN = Math.max(0, g.cellMax - (g.stats.cellsLost || 0));   // Sonnenzellen: verlorene bleiben verloren
     if (d.cr && g.creep) for (let i = 0; i < g.creep.length; i++) g.creep[i] = (parseInt(d.cr[i] || '0', 36) || 0) / 35;   // Wucherung
     if (d.nm) g.nem = d.nm;   // Erzfeind
-    if (d.es) g.evSeed = d.es;   // Ereignis-Saat der Partie
+    if (d.es) { g.evSeed = d.es; if (g.waveOpts && g.waveOpts.ph !== undefined) g.waveOpts.ph = d.es % 12; }   // Ereignis-Saat der Partie (auch Takt der Sonderbestien)
     if (d.ef) g.evForce = d.ef;
     g.strain = d.sn ? CONFIG.strains.list.find(x => x.id === d.sn) || null : null;   // Brutstamm
     g.frontPlan = d.fp || null; g.front = d.fr && CONFIG.weather[d.fr.k] ? { k: d.fr.k, W: CONFIG.weather[d.fr.k], end: d.fr.end } : null;   // Wetterumschwung
@@ -12230,6 +12231,7 @@ class Game {
     this.allowed = L ? new Set(L.towers) : DY && DY.towers ? new Set(DY.towers) : new Set(Object.keys(CONFIG.towers).filter(k => !CONFIG.towers[k].openOnly || this.map.open));
     this.waveOpts = L ? { splitter: L.splitter, shield: L.shield, healer: L.healer, stealth: L.stealth, jammer: L.jammer } : DY ? Object.assign({ splitter: DY.splitter, shield: DY.shield, jammer: 15 }, DY.wave || {}) : { splitter: 12, shield: 16, jammer: 18 };
     if (this.diff.countMul && !DY) this.waveOpts.countMul = (this.waveOpts.countMul || 1) * this.diff.countMul;
+    if (this.evSeed) this.waveOpts.ph = this.evSeed % 12;   // je Partie ein anderer Takt der Sonderbestien
     this.zaps = []; this.best = { chain: 0, rail: 0, route: 0 }; this.newAch = [];
     this.money = Math.round((L ? L.money * this.diff.startMoney / 240 : this.diff.startMoney) * (1 + (mods.money || 0)) * (DY ? DY.moneyMul : 1));
     this.lives = Math.max(1, CONFIG.startLives + (mods.lives || 0) + (DY ? DY.lives : 0)); this.startLives = this.lives; this.score = 0;
