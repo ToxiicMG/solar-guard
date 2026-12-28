@@ -14652,18 +14652,18 @@ class Game {
   }
   /** Wellen-Ereignis „Luftschlag“: n Einschläge ins dichteste Bodenrudel; das Ziel wird markiert und bis kurz vor dem Einschlag mitgeführt */
   updateStrikes(dt) {
-    const w = this.activeWaves.find(v => v.ev && v.ev.strike); if (!w) return;
+    const w = this.activeWaves.find(v => v.ev && v.ev.strike); if (!w) { this.strikeMark = null; return; }
     const S = w.ev.strike, K = w.stk || (w.stk = { n: 0, t: S.first, tgt: null }); if (K.n >= S.n) return;
     if (K.tgt) { const q = K.tgt; q.t -= dt;
       if (q.e && q.e.alive && q.t > 0.35) { q.x = q.e.x; q.y = q.e.y; }
       if ((q.ring -= dt) <= 0) { q.ring = 0.25; this.particles.ring(q.x, q.y, S.r * T, '#ff4a2a', 0.28); }
-      if (q.t <= 0) { this.strikeBlast(q.x, q.y, S); K.tgt = null; K.n++; K.t = S.every; }
+      if (q.t <= 0) { this.strikeBlast(q.x, q.y, S); K.tgt = null; this.strikeMark = null; K.n++; K.t = S.every; }
       return; }
     if ((K.t -= dt) > 0) return;
     const R2 = (S.r * T) ** 2, L = this.enemies.filter(e => e.alive && !e.flying && !(e.dug > 0) && !e.parent); let best = null, bn = 0;
     for (const e of L) { let n = 0; for (const o of L) if (dist2(o.x, o.y, e.x, e.y) < R2) n++; if (n > bn) { bn = n; best = e; } }
     if (!best || bn < 2) { K.t = 1; return; }   // warten, bis ein Rudel beisammen ist
-    K.tgt = { e: best, x: best.x, y: best.y, t: S.warn, ring: 0 };
+    K.tgt = this.strikeMark = { e: best, x: best.x, y: best.y, t: S.warn, ring: 0, r: S.r };   // strikeMark: Zielkreis in 3D
     if (!this.selftest && !this.demo) { this.floatText(best.x - 34, best.y - 36, '✈ Luftschlag!', '#ffb08a', 15); this.sfx('nukefall'); }
   }
   strikeBlast(x, y, S) {
@@ -25776,6 +25776,10 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
           for (const p of C.pts) { const x = this.X(p.x), z = this.Z(p.y), g0 = this.groundH ? this.groundH(x, z) : 0; this.addGlow(x, g0 + 0.08, z, 0.55, ok ? 1 : 1, ok ? 0.45 : 0.3, ok ? 0.12 : 0.3, 0.32 * pu); }
         }
         u.uCol.value.set(nk ? '#ff3a22' : ok ? S.color : '#ff5a5a'); u.uStrong.value = nk ? 0.75 + 0.25 * Math.sin(this.time * 18) : 0.85 + 0.15 * Math.sin(this.time * 6);
+      }
+      else if (game.strikeMark) {   // Luftschlag: roter Zielkreis über dem Rudel
+        const sm = game.strikeMark, u = this.nukeMesh.material.uniforms; this.nukeMesh.visible = true;
+        this.nukeMesh.position.set(this.X(sm.x), 0.045, this.Z(sm.y)); this.nukeMesh.scale.setScalar(sm.r); u.uCol.value.set('#ff3a22'); u.uStrong.value = 0.75 + 0.25 * Math.sin(this.time * 18);
       }
     }
     // Auswahlring
