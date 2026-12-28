@@ -14349,11 +14349,14 @@ class Game {
     if (q && q.elite && !q.chief && !e.boss) {
       e.makeElite(q.elite); const D = CONFIG.elite.kinds[q.elite]; if (!this.demo && !this.selftest) Lexicon.mark('elite:' + q.elite);
       this.followText(e, D.icon + ' ' + (e.eName || 'Elite: ' + D.name), '#' + D.color.map(v => Math.round(160 + v * 95).toString(16).padStart(2, '0')).join(''), 15, 1.6);
-      if (!this.selftest) Lexicon.hint('elite', '⭐', 'Elite-Bestien', 'Bestien mit farbiger Aura haben eine Eigenschaft: gepanzert, rasend, zählebig (heilt sich), brütend oder schirmend. Sie sind zäher, bringen aber dreifaches Kopfgeld.');
+      if (!this.selftest) Lexicon.hint('elite', '⭐', 'Elite-Bestien', 'Bestien mit farbiger Aura haben eine besondere Eigenschaft, etwa gepanzert, rasend, zählebig, blutrünstig oder zwiegestaltig (der Kodex listet alle zwölf). Sie sind zäher, bringen aber dreifaches Kopfgeld.');
       if (q.elite === 'lunge' && !this.selftest) Lexicon.hint('elite_lunge', '🌀', 'Sprunghafte Elite', 'Diese Elite stößt alle paar Sekunden ruckartig ein gutes Stück vor. Gebremst springt sie kürzer: Frostfeld und Stampfer helfen, Flächenschaden trifft sie trotzdem.');
       if (q.elite === 'unstop' && !this.selftest) Lexicon.hint('elite_unstop', '🪨', 'Unaufhaltsame Elite', 'Bleich glühende Elite: Frost, Betäubung und Bremsen wirken bei ihr nicht. Nur Schaden hält sie auf, also Railgun, Kanone und Volllast auf sie richten.');
       if (q.elite === 'taunt' && !this.selftest) Lexicon.hint('elite_taunt', '📣', 'Lockrufer', 'Orange glühende Elite: Türme in ihrer Nähe schießen zuerst auf sie, auch wenn andere Bestien vorbeiziehen. Schnell erledigen, sonst schlüpft die Meute durch.');
       if (q.elite === 'rust' && !this.selftest) Lexicon.hint('elite_rust', '🧪', 'Zersetzende Elite', 'Grünlich dampfende Elite: Türme, an denen sie vorbeiläuft, rosten und machen ein paar Sekunden 30\u00a0% weniger Schaden. Möglichst früh am Weg erledigen.');
+      if (q.elite === 'blood' && !this.selftest) Lexicon.hint('elite_blood', '🩸', 'Blutrünstige Elite', 'Rot glühende Elite: Je mehr sie blutet, desto schneller rennt sie, kurz vor dem Tod um bis zu 70\u00a0%. Angeschossen nicht entkommen lassen: schwere Treffer, Railgun und Volllast machen sie in einem Stoß fertig.');
+      if (q.elite === 'smoke' && !this.selftest) Lexicon.hint('elite_smoke', '🌫️', 'Qualmende Elite', 'Diese Elite speit Qualmwolken auf den Weg. Bodenbestien darin sehen die Türme nicht, Flächenschaden, Stampfer und Frostfeld treffen sie trotzdem.');
+      if (q.elite === 'twin' && !this.selftest) Lexicon.hint('elite_twin', '🪞', 'Zwiegestaltige Elite', 'Violett glühende Elite: Im Tod zerfällt sie in zwei schwächere Abbilder ihrer selbst. Türme weiter hinten am Weg räumen die Abbilder ab.');
       if (q.elite === 'ward' && !this.selftest) Lexicon.hint('elite_ward', '🔰', 'Schirmende Elite', 'Diese Elite spannt einen rosa Schutzschirm auf: Bestien in ihrer Nähe nehmen 30\u00a0% weniger Schaden. Sie selbst ist nicht geschützt, also zuerst sie erledigen (Zielwahl „Stärkste“ oder Volt).');
     }
     if (this.curses && this.curses.length && !e.chief) {   // Flüche der Tiefe (Endlos)
