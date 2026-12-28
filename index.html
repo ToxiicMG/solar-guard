@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 83, items: [
+  news: { v: 84, items: [
+    { v: 84, icon: '🩸', kind: 'Neu', name: 'Volt-Talent „Wundmale“', text: 'Neues Talent für Volt: Seine Treffer reißen Wundmale, getroffene Bestien nehmen 3 s lang 15 % mehr Schaden von allen Türmen. Stell ihn vorn an den Weg, dann profitiert die ganze Verteidigung.' },
     { v: 83, icon: '⬆', kind: 'Neu', name: 'Wellen-Ereignis „Riesenwuchs“', text: 'Neues Wellen-Ereignis: Nur halb so viele Bodenbestien, aber jede riesig, mit gut doppeltem Leben und etwas langsamer. Schwere Einzeltreffer zählen jetzt mehr als Flächenschaden. +40 % Kopfgeld.' },
     { v: 82, icon: '🔩', kind: 'Neu', name: 'Zwei neue Turm-Module', text: '🗡 Gnadenstoß erledigt angeschlagene Bestien unter 15 % Leben mit einem Treffer, ideal für schnelle Türme. 🩸 Wundmal lässt getroffene Bestien kurz von allen Türmen 15 % mehr Schaden nehmen, ideal vorn am Weg. Beide fallen wie die anderen Module von Bossen und Elite-Bestien.' },
     { v: 81, icon: '💢', kind: 'Neu', name: 'Fluch „Rachedurst“', text: 'Neuer Fluch für Freies Spiel und Endlos: Jede dritte gefallene Bodenbestie stößt einen Todesschrei aus, die Bestien um sie herum rennen kurz schneller. Wer eine Gruppe auf einmal erledigt, weckt keine Rache.' },
@@ -7730,7 +7731,8 @@ const CONFIG = {
     frost:    { icon: '❄', name: 'Kälteschleier',  desc: 'Bodenbestien in 2 Feldern um Volt sind 25 % langsamer', r: 2, slow: 0.25 },
     schrott:  { icon: '🔩', name: 'Schrottsammler', desc: 'Abschüsse in 3 Feldern um Volt bringen 30 % mehr Kopfgeld', r: 3, bonus: 0.3 },
     jagd:     { icon: '🎖️', name: 'Kopfgeldjäger',  desc: '+40 % Schaden gegen Elite-Bestien, Bosse und Champions', mul: 0.4 },
-    rauch:    { icon: '🌫️', name: 'Rauchsicht',     desc: 'Bestien in 2,5 Feldern um Volt sehen alle Türme, auch im Qualm und getarnt', r: 2.5 } } },
+    rauch:    { icon: '🌫️', name: 'Rauchsicht',     desc: 'Bestien in 2,5 Feldern um Volt sehen alle Türme, auch im Qualm und getarnt', r: 2.5 },
+    mal:      { icon: '🩸', name: 'Wundmale',       desc: 'Volts Treffer reißen Wundmale: 3 s lang nehmen getroffene Bestien 15 % mehr Schaden von allen Türmen', t: 3 } } },
   /* Spezialisierung auf der letzten Stufe: zwei Richtungen je Turm (einmalig, nicht umkehrbar außer durch Verkaufen).
      mul = Werte malnehmen, add = dazuzählen, set = festsetzen. Preis = specCost × Kosten der letzten Stufe. */
   specCost: 0.9,
@@ -11128,6 +11130,7 @@ class Hero {
     const K = CONFIG.heroPerks.list, P = game.particles;
     if (this.pk('glut') && e.alive) { e.burn = Math.max(e.burn || 0, dmg * K.glut.burn); e.burnT = Math.max(e.burnT || 0, K.glut.t); e.burnSrc = this;
       P.burst(e.x, e.y, { count: 3, colors: ['#ffb347', '#ff6a2a'], speed: 60, life: 0.35, size: 1.8, type: 'spark', z: enemyZ(e) }); }
+    if (this.pk('mal') && e.alive) { if (!(e.woundT > 0)) P.burst(e.x, e.y, { count: 5, colors: ['#ff3a4a', '#7a0a10'], speed: 90, life: 0.35, size: 1.8, type: 'spark', z: enemyZ(e) }); e.woundT = Math.max(e.woundT || 0, K.mal.t); }   // Wundmale: Türme treffen härter
     if (this.pk('splitter')) { const S = K.splitter, R = S.r * T;
       for (const o of game.enemies) if (o !== e && o.alive && !o.hidden && dist2(o.x, o.y, e.x, e.y) <= (R + o.radius) ** 2) o.takeDamage(dmg * S.mul, false, this, game);
       P.flash(e.x, e.y, R * 0.9, '#ffb347', 0.12); P.burst(e.x, e.y, { count: 7, colors: ['#fff3b0', '#ffb347', '#7ff6ff'], speed: 170, life: 0.3, size: 1.7, type: 'spark', z: enemyZ(e) }); }
