@@ -10011,6 +10011,8 @@ class Enemy {
     const SM = this.cfg.smoke || (this.elite === 'smoke' ? CONFIG.elite.kinds.smoke.smoke : null);
     if (SM && !game.demo && !(this.stunT > 0) && !(this.dug > 0) && (this.smkCd = (this.smkCd === undefined ? SM.first : this.smkCd) - dt) <= 0) { this.smkCd = SM.every * (0.9 + Math.random() * 0.2); game.smokePuff(this, SM); }   // Qualmspeier (und Elite „Qualmend“): Qualmwolke
     if (SM && !game.demo && !(this.dug > 0) && Math.random() < dt * 6) game.particles.smoke(this.x - Math.cos(this.angle || 0) * this.radius * 0.5, this.y - Math.sin(this.angle || 0) * this.radius * 0.5, 3.2, 0.32, T * 0.45, '#5a6052', 0.7, 0.8);   // qualmt ständig aus dem Rücken
+    if (this.giant && !game.demo && !this.flying && !(this.dug > 0) && !(this.stunT > 0) && Math.random() < dt * 5) { const sd = Math.random() < 0.5 ? 1 : -1, ca = Math.cos(this.angle || 0), sa = Math.sin(this.angle || 0);   // Riese: schwere Schritte wirbeln Staub auf
+      game.particles.smoke(this.x - ca * this.radius * 0.3 - sa * this.radius * 0.5 * sd, this.y - sa * this.radius * 0.3 + ca * this.radius * 0.5 * sd, 4 + Math.random() * 3, 0.32, 2, '#6a5e50', 0.4, 0.8); }
     if (this.elite === 'blood' && !game.demo && this.hp < this.maxHp * 0.6 && Math.random() < dt * 7) game.particles.burst(this.x, this.y, { count: 1, colors: ['#7a0a08', '#b81810', '#4a0604'], speed: 35, life: 0.55, size: 1.7, type: 'debris', gravity: 240, z: enemyZ(this) * 0.7 });   // Blutrünstig: tropft, wenn verwundet
     if (this.roarT > 0) this.roarT -= dt; if (this.cryT > 0) this.cryT -= dt; if (this.woundT > 0) this.woundT -= dt;
     const DR = this.cfg.drop;
