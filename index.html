@@ -7215,7 +7215,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 23, items: [
-    { v: 23, icon: '🤖', kind: 'Ereignis', name: 'Themenwellen', text: 'Drei neue Wellen-Ereignisse, die andere Türme verlangen: Maschinenzug (Panzer, Schlepper und Gleiter statt Bestien), Nacht der Wiedergänger (nur Feuer hält sie unten) und Spiegelschwarm (Laser, Blitzspule und Plasma prallen ab). Die Wellenvorschau zeigt die getauschten Arten schon vorher.' },
+    { v: 23, icon: '🤖', kind: 'Ereignis', name: 'Themenwellen', text: 'Sechs neue Wellen-Ereignisse, die andere Türme verlangen: Maschinenzug (Panzer, Schlepper und Gleiter statt Bestien), Nacht der Wiedergänger (nur Feuer hält sie unten), Spiegelschwarm (Laser, Blitzspule und Plasma prallen ab), Schildwall, Lazarettzug (Heilquallen) und Brutfieber (jede erlegte Bestie setzt einen Brütling frei). Die Wellenvorschau zeigt die getauschten Arten schon vorher.' },
     { v: 22, icon: '⛈️', kind: 'Ereignis', name: 'Ereignisse neu gemischt', text: 'Wellen-Ereignisse und Bonusziele stehen nicht mehr je Karte fest: Jede Partie mischt sie neu, auch auf bekannten Karten. Dazu kommen Ereignisse jetzt alle 5 statt alle 6 Wellen.' },
     { v: 21, icon: '👹', kind: 'Neu', name: 'Erzfeind', text: 'In vielen Partien taucht ein benannter Anführer der Bestien auf. Schwer verwundet flieht er und kehrt ein paar Wellen später größer zurück, mit einer Narbe gegen den Turmtyp, der ihn am meisten verwundet hat. Beim dritten Mal kämpft er bis zum Ende: Sein Fall bringt reiches Kopfgeld und ein Turm-Modul.' },
     { v: 20, icon: '🔩', kind: 'Neu', name: 'Turm-Module', text: 'Bosse und manche Elite-Bestien lassen Module fallen, die Feldschmiede baut auch welche. Ein Modul gibt einem Turm eine neue Eigenschaft: Brandmunition, Kryo-Kammer, Panzerbrecher, Überlader, Zielsucher oder Beutezähler. Turm antippen und einbauen, ein Modul je Turm.' },
@@ -7680,10 +7680,13 @@ const CONFIG = {
       { id: 'duel',   icon: '🗡️', name: 'Zweikampf',    desc: 'Ein Champion der Bestien fordert Volt heraus: Türme kratzen ihn kaum, Volt trifft voll. Fällt er durch Volt, gibt es reiche Beute und viel Erfahrung. +20 % Kopfgeld', duel: true, reward: 1.2 },
       { id: 'twister', icon: '🌪️', name: 'Windhose', desc: 'Eine Windhose zieht quer übers Feld: sie reißt Bestien hoch und wirft sie ein gutes Stück zurück, Flieger zerzaust sie. Türme in ihrer Bahn feuern kurz nicht. +30 % Kopfgeld', twister: true, reward: 1.3, fixed: true },
       { id: 'acid',   icon: '☔', name: 'Säureregen',   desc: 'Ätzender Regen frisst die Panzerung an: Bestien verlieren alle 2 s einen Punkt Panzerung (bis zu 4). Die Nässe bremst die Türme um 10 %. Gegen Panzerkäfer glänzen jetzt Blaster und Flak. +30 % Kopfgeld', acid: { every: 2, max: 4 }, rate: 0.9, reward: 1.3 },
-      // Themenwellen (swap): Arten werden getauscht, die Anzahl nach Lebenspunkten ausgeglichen; jede verlangt andere Türme
+      // Themenwellen (swap): Arten werden getauscht, die Anzahl nach Lebenspunkten ausgeglichen (hpk = Faktor für Schilde/Spiegel); jede verlangt andere Türme
       { id: 'mech',   icon: '🤖', name: 'Maschinenzug', desc: 'Statt Bestien rollen Maschinen an: Brutschlepper und Kettenpanzer am Boden, gepanzerte Sturzgleiter in der Luft. Schwere Treffer, Panzerbrecher und Flak lohnen sich. +30 % Kopfgeld', swap: { standard: 'apc', fast: 'gleiter', tank: 'panzer', splitter: 'apc' }, reward: 1.3 },
       { id: 'rise',   icon: '🧟', name: 'Nacht der Wiedergänger', desc: 'Gefallene stehen einmal wieder auf, außer sie verbrennen. Brandmunition, Plasma und Brandwalze lohnen sich. +30 % Kopfgeld', swap: { standard: 'revenant', fast: 'revenant', splitter: 'revenant' }, reward: 1.3 },
-      { id: 'mirror', icon: '🪞', name: 'Spiegelschwarm', desc: 'Ein Schwarm Spiegelkäfer: Ihr Panzer lenkt Laser, Blitzspule und Plasma ab. Blaster, Kanone, Railgun und Raketen treffen voll. +30 % Kopfgeld', swap: { standard: 'prism', tank: 'prism', splitter: 'prism' }, reward: 1.3 },
+      { id: 'mirror', icon: '🪞', name: 'Spiegelschwarm', desc: 'Ein Schwarm Spiegelkäfer: Ihr Panzer lenkt Laser, Blitzspule und Plasma ab. Blaster, Kanone, Railgun und Raketen treffen voll. +30 % Kopfgeld', swap: { standard: 'prism', tank: 'prism', splitter: 'prism' }, hpk: 0.75, reward: 1.3 },
+      { id: 'shieldwall', icon: '🛡️', name: 'Schildwall', desc: 'Schildbestien rücken in geschlossener Reihe vor. Ihre Kristallschilde laden sich nach kurzer Feuerpause wieder auf: Dauerfeuer und Laser halten sie unten. +30 % Kopfgeld', swap: { standard: 'shield', tank: 'shield', splitter: 'shield' }, hpk: 0.5, reward: 1.3 },
+      { id: 'medic',  icon: '💚', name: 'Lazarettzug', desc: 'Heilquallen ziehen mit und flicken sich und alles ringsum: Erst die Quallen mit schweren Treffern oder Flächenschaden erledigen. +30 % Kopfgeld', swap: { standard: 'healer', splitter: 'healer' }, reward: 1.3 },
+      { id: 'fever',  icon: '🥚', name: 'Brutfieber', desc: 'Die Brut ist trächtig: Jede erlegte Bodenbestie setzt einen Brütling frei. Flächenschaden räumt auf. +15 % Kopfgeld', fever: 1, reward: 1.15 },
       { id: 'frenzy', icon: '💢', name: 'Raserei',      desc: 'Angeschlagene Bestien drehen durch: unter halbem Leben 45 % schneller. Schwere Treffer lohnen sich. +35 % Kopfgeld', frenzy: 1.45, reward: 1.35 },
       { id: 'quake',  icon: '🌋', name: 'Erdbeben',     desc: 'Alle paar Sekunden bebt die Erde: Bodenbestien stolpern, Brocken brechen aus dem Boden, volle Steinbögen stürzen ein. Die Türme setzen bei jedem Stoß kurz aus. +35 % Kopfgeld', quake: { every: 7, stun: 0.45, n: 2, radius: 0.9, dmg: 25, per: 10, jam: 0.6 }, reward: 1.35 },
     ],
@@ -13255,7 +13258,7 @@ class Game {
     if (w.ev && w.ev.swap) {   // Themenwelle: Arten tauschen, Anzahl nach Lebenspunkten (gleichmäßig verteilt, passt zur Vorschau)
       const S = w.ev.swap, by = {}, drop = new Set();
       for (const q of w.queue) if (S[q.type] && !q.chief && CONFIG.enemies[S[q.type]]) (by[q.type] || (by[q.type] = [])).push(q);
-      for (const k in by) { const L = by[k], to = S[k], m = Math.max(1, Math.round(L.length * CONFIG.enemies[k].hp / CONFIG.enemies[to].hp));
+      for (const k in by) { const L = by[k], to = S[k], m = Math.max(1, Math.round(L.length * CONFIG.enemies[k].hp / CONFIG.enemies[to].hp * (w.ev.hpk || 1)));
         L.forEach((q, i) => { if (Math.floor((i + 1) * m / L.length) > Math.floor(i * m / L.length)) q.type = to; else drop.add(q); }); }
       if (drop.size) w.queue = w.queue.filter(q => !drop.has(q));
     }
@@ -13526,7 +13529,8 @@ class Game {
       this.nestDead(e); return;
     }
     // Panzerkäfer ab Welle 8: Brut im Bauch – beim Abschuss krabbeln Brütlinge heraus (Überraschung, auf Schwer mehr)
-    const nSplit = e.cfg.splits || (e.bdef && e.bdef.brood ? e.bdef.brood.death : 0) || (e.elite === 'brood' ? CONFIG.elite.kinds.brood.brood : 0) || (e.type === 'tank' && !e.chief && (e.wave ? e.wave.number : this.waveNumber) >= 8 ? (this.diff.brood || 0) : 0);
+    const nSplit = e.cfg.splits || (e.bdef && e.bdef.brood ? e.bdef.brood.death : 0) || (e.elite === 'brood' ? CONFIG.elite.kinds.brood.brood : 0) || (e.type === 'tank' && !e.chief && (e.wave ? e.wave.number : this.waveNumber) >= 8 ? (this.diff.brood || 0) : 0)
+      || (e.wave && e.wave.ev && e.wave.ev.fever && !e.boss && !e.chief && !e.nem && !e.flying && !e.cfg.mech && e.type !== 'mini' && e.type !== 'egg' ? e.wave.ev.fever : 0);   // Brutfieber
     if (nSplit && e.cfg.splitType && !this.demo) { this.floatText(e.x, e.y - 20, 'Ladung!', '#ffb070', 13); this.particles.burst(e.x, e.y, { count: 16, colors: ['#ffb347', '#ff6a2a', '#3a3530'], speed: 150, life: 0.6, size: 3, type: 'debris', gravity: 260, drag: 1.5 }); }
     if (nSplit && !e.cfg.splits && !this.demo) { this.floatText(e.x, e.y - 20, 'Brut!', '#9dff5a', 13); this.particles.burst(e.x, e.y, { count: 14, colors: ['#9dff5a', '#4cc96a', '#2a3a1e'], speed: 130, life: 0.6, size: 3, type: 'debris', gravity: 260, drag: 1.5 }); }
     if (nSplit) {
@@ -25551,7 +25555,7 @@ const UI = {
     for (const q of CONFIG.waves.composition(n, g.waveOpts || {})) cnt[q.type] = (cnt[q.type] || 0) + q.count;
     { const EV0 = g.waveEvent(n);   // Hetzjagd und Themenwellen: die getauschten Arten zeigen
       if (EV0 && EV0.fast && cnt.standard) { cnt.fast = (cnt.fast || 0) + cnt.standard; delete cnt.standard; }
-      if (EV0 && EV0.swap) for (const k of Object.keys(cnt)) { const to = EV0.swap[k]; if (to && CONFIG.enemies[to]) { const m = Math.max(1, Math.round(cnt[k] * CONFIG.enemies[k].hp / CONFIG.enemies[to].hp)); delete cnt[k]; cnt[to] = (cnt[to] || 0) + m; } } }
+      if (EV0 && EV0.swap) for (const k of Object.keys(cnt)) { const to = EV0.swap[k]; if (to && CONFIG.enemies[to]) { const m = Math.max(1, Math.round(cnt[k] * CONFIG.enemies[k].hp / CONFIG.enemies[to].hp * (EV0.hpk || 1))); delete cnt[k]; cnt[to] = (cnt[to] || 0) + m; } } }
     el.innerHTML = `<span class="wl">Welle ${n}:</span>` + Object.entries(cnt).map(([k, c]) => { const e = CONFIG.enemies[k];
       return `<span class="ch${e.boss ? ' boss' : ''}" data-k="${k}" title="${e.name}">${this.enemyImg(k)}<b>${c}</b>${e.flying ? '<i>✈</i>' : ''}</span>`; }).join('')
       + (() => {   // Eingänge der nächsten Welle: Durchbruch, alles durch einen Eingang, Stoßtrupps
