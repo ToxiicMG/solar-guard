@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 106, items: [
+  news: { v: 107, items: [
+    { v: 107, icon: '👹', kind: 'Boss', name: 'Bosse je Partie gemischt', text: 'Welcher Koloss in einer Boss-Welle anrückt, wird jetzt je Partie neu ausgelost. Auf derselben Karte kommen also nicht mehr immer dieselben Bosse. Ein neu freigeschalteter Boss zeigt sich in der Kampagne weiterhin im ersten Bosskampf seines Levels.' },
     { v: 106, icon: '⚡', kind: 'Ereignis', name: 'Mehr Wellen-Ereignisse', text: 'Wellen-Ereignisse kommen jetzt schon ab Welle 4 und dann jede vierte Welle statt jede fünfte. Bei über dreißig verschiedenen Ereignissen wird so fast jede Partie anders.' },
     { v: 105, icon: '☀', kind: 'Neu', name: 'Wellen-Ereignis „Sonnenglut“', text: 'Neues Wellen-Ereignis: Die Sonne lädt die Kollektoren, alle Türme feuern 25 % schneller. Dafür ist die Brut 35 % zäher. Das Feld liegt in gleißendem Licht. Außerdem heißt das Ereignis mit den drei Bombenabwürfen jetzt „Bombenteppich“, damit es nicht mit der Spezialwaffe Luftschlag verwechselt wird.' },
     { v: 104, icon: '⚡', kind: 'Neu', name: 'Volt-Talent „Schockgeschosse“', text: 'Neues Talent für Volt: Jeder vierte Treffer lähmt die Bestie kurz, Bosse nur einen Augenblick. Gut, um Ausreißer am Ende des Wegs festzunageln.' },
@@ -11462,7 +11463,7 @@ function pickBoss(game, number, k) {
   let pool = camp ? ids.filter(id => B[id].unlock <= li) : ids; if (!pool.length) pool = ['schlund'];
   const r = Math.max(0, Math.round(number / 10) - 1);
   if (camp && r === 0 && k === 0) { const fresh = pool.find(id => B[id].unlock === li); if (fresh) return fresh; }
-  const base = (camp ? li * 3 : (game.mapIndex || 0) * 3 + 7) + r * 5;
+  const base = (camp ? li * 3 : (game.mapIndex || 0) * 3 + 7) + r * 5 + (game.evSeed ? game.evSeed % 101 : 0);   // je Partie andere Bosse (Tagesmission: fest)
   return pool[((base + k) % pool.length + pool.length) % pool.length];
 }
 /** Elite-Bestien tragen einen Namen (Rostfang, der Unbeugsame …): zwei Silben aus Schlacke und Biss, dazu ein Beiname nach ihrer Eigenschaft */
