@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 76, items: [
+  news: { v: 77, items: [
+    { v: 77, icon: '🐺', kind: 'Neu', name: 'Rudelstamm und Störstamm', text: 'Zwei neue Brutstämme: Beim Rudelstamm kommen mehr Aasschlinger und Springer, beim Störstamm mehr Kristallstörer und Rammschilde, dazu Schwarmträger in der Luft. Der Stamm einer Partie steht oben links.' },
     { v: 76, icon: '💰', kind: 'Wellen-Ereignis', name: 'Goldrausch und Kriegsgeheul', text: 'Zwei neue Wellen-Ereignisse: Beim Goldrausch ist jede fünfte Bestie ein Goldträger, zäh und schnell, aber voller Beute. Beim Kriegsgeheul kommen Heulschlünde statt Panzerkäfern, ihr Schrei peitscht die Meute voran. Außerdem erklärt der Kodex jetzt Qualm, Erzadern und den Zufallseinsatz.' },
     { v: 75, icon: '🌀', kind: 'Neu', name: 'Zufallseinsatz', text: 'Im freien Spiel ganz oben: Ein Tipp mischt Karte, Wetter, Mission, Fluch und Kriegsregel neu zusammen. Gefällt dir die Mischung, startest du wie immer mit „Einsatz starten“, sonst einfach noch einmal mischen.' },
     { v: 74, icon: '🌫️', kind: 'Neu', name: 'Fluch „Aschenbrut“ und Erfolg „Erzbaron“', text: 'Neuer Fluch der Tiefe (Endlos-Modus und frei wählbar): Jede vierte gefallene Bodenbestie zerfällt zu einer Qualmwolke, in der die nachfolgenden Bestien für Türme unsichtbar sind. Dazu der Erfolg „Erzbaron“: Fördere in einem Spiel mit Erzadern 600 Erz.' },
@@ -7922,6 +7923,8 @@ const CONFIG = {
     { id: 'shadow', icon: '👻', name: 'Schattenstamm',  desc: 'Mehr Schleicher, Wühler und Springer: Sie tauchen spät auf oder kürzen ab. Türme tief entlang des Wegs lohnen sich.', swap: { standard: ['stealth', 'burrower'], fast: ['leaper'] } },
     { id: 'smog',   icon: '🌫️', name: 'Qualmstamm',     desc: 'Mehr Qualmspeier, Heulschlunde und Glutbäuche: Die Meute kommt im Qualm und mit Gebrüll. Flächenschaden und das Frostfeld lohnen sich.', swap: { standard: ['smoke', 'crier'], fast: ['bloat'] } },
     { id: 'glass',  icon: '🪞', name: 'Spiegelstamm',   desc: 'Mehr Spiegelkäfer und Schildbestien: Laser, Blitzspule und Plasma prallen ab. Kanone, Railgun und Raketen lohnen sich.', swap: { standard: ['prism', 'shield'], fast: ['prism'] } },
+    { id: 'pack',   icon: '🐺', name: 'Rudelstamm',     desc: 'Mehr Aasschlinger und Springer: Die einen fressen Gefallene und wachsen, die anderen springen über die Kurven. Früh ausdünnen, Frostfeld und Türme an den Kurven lohnen sich.', swap: { standard: ['scav', 'leaper'], fast: ['leaper'] } },
+    { id: 'jam',    icon: '📶', name: 'Störstamm',      desc: 'Mehr Kristallstörer und Rammschilde, dazu Schwarmträger in der Luft: Türme fallen kurz aus, Treffer von vorn prallen ab. Railgun, Raketen und Flak lohnen sich.', swap: { standard: ['jammer', 'ram'], fast: ['carrier'] } },
   ] },
   // Erzfeind: ein benannter Anführer (Anteil chance der Partien, nicht in den ersten drei Leveln). Er kommt dreimal: die ersten beiden Male flieht er
   // unter flee seiner Lebenspunkte und bringt beim nächsten Mal eine Narbe mit (resist weniger Schaden vom Turmtyp, der ihn am meisten verwundet hat).
