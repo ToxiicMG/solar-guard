@@ -7311,7 +7311,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 209, items: [
+  news: { v: 210, items: [
+    { v: 210, icon: '🔩', kind: 'Reliquie', name: 'Schnellwechsel', text: 'Neue Reliquie: Volt wechselt die Waffe ohne Ladepause, und nach jedem Wechsel feuert er 4\u00a0s lang 60\u00a0% schneller. Lohnt sich, wenn du mit Z zwischen Glutlanze und Sturmrepetierer springst.' },
     { v: 209, icon: '🛩', kind: 'Ereignis', name: 'Sturzangriff', text: 'Neues Wellen-Ereignis: Stoßflügler statt Hetzern und Aasflüglern. Jeder stürzt sich auf den nächsten Turm und legt ihn 4 Sekunden lahm. Flugabwehr vorn am Weg fängt sie ab. +30\u00a0% Kopfgeld. 47 Ereignisse, jedes mit eigener Lichtstimmung.' },
     { v: 208, icon: '🛩', kind: 'Erfolg', name: 'Abfangjäger', text: 'Neuer Erfolg: Hol in einer Partie 25 Stoßflügler vom Himmel, ohne dass ein einziger in einen Turm einschlägt.' },
     { v: 207, icon: '🛩', kind: 'Bestie', name: 'Stoßflügler', text: 'Neue fliegende Bestie ab Welle 9 bis 12: Sie fliegt den Weg entlang und stürzt sich auf den nächsten Turm. Beim Einschlag fällt der Turm 4 s aus, der Flügler vergeht dabei (kostet kein Leben). Flak, Blitzspule und Raketen vorn am Weg holen sie vorher vom Himmel.' },
@@ -8303,6 +8304,7 @@ const CONFIG = {
       { id: 'elitebane', icon: '⭐', name: 'Elitebann', desc: 'Türme machen 25\u00a0% mehr Schaden gegen Elite-Bestien, und jede erlegte Elite bringt doppeltes Kopfgeld', w: 5, once: true, flag: 'relElite' },
       { id: 'trophy', icon: '🏆', name: 'Trophäenwand', desc: 'Jeder erlegte Boss hängt als Trophäe in der Wacht: +4\u00a0% Schaden für alle Türme je Boss in dieser Partie, bis +32\u00a0%', w: 4, once: true, flag: 'relTrophy' },
       { id: 'rustproof', icon: '🛡', name: 'Rostschutz', desc: 'Gefettete Lager und Schutzlack: Rostwolken, Bleifelder und zersetzende Elite bremsen deine Türme nur noch halb so stark', w: 4, once: true, flag: 'relRust' },
+      { id: 'wmag', icon: '🔩', name: 'Schnellwechsel', desc: 'Volt wechselt die Waffe ohne Ladepause, und nach jedem Wechsel feuert er 4\u00a0s lang 60\u00a0% schneller', w: 4, once: true, flag: 'relWmag' },
       { id: 'plan', icon: '📜', name: 'Schlachtplan', desc: 'Bonusziele bringen 60\u00a0% mehr Geld, und ein verfehltes Ziel gibt immerhin ein Viertel davon als Trost', w: 4, once: true, flag: 'relPlan' },
     ],
   },
@@ -11546,7 +11548,8 @@ class Hero {
   /** Volt-Bewaffnung wechseln: kurzes Umrüsten (kein Schuss), die Wahl bleibt fürs nächste Gefecht */
   setWeap(k, game) {
     const HW = CONFIG.heroWeaps, D = HW.list[k]; if (!D || k === this.weap) return false;
-    this.weap = k; this._s = null; this.cd = Math.max(this.cd, HW.swap);
+    this.weap = k; this._s = null; this.cd = Math.max(this.cd, game.relWmag ? 0 : HW.swap);
+    if (game.relWmag) this.wmT = game.time + 4;   // Reliquie Schnellwechsel
     try { if (!game.demo && !game.selftest) localStorage.setItem('solarguard_heroweap', k); } catch (e) {}
     game.stats.weapSw = (game.stats.weapSw || 0) + 1;
     if (!game.demo) { const P = game.particles, c = D.col || '#7ff6ff'; P.ring(this.x, this.y, T * 0.8, c, 0.4); P.burst(this.x, this.y, { count: 10, colors: ['#ffffff', c, '#8a7a68'], speed: 120, life: 0.45, size: 1.8, type: 'spark', z: T * 0.6 });
@@ -11636,7 +11639,7 @@ class Hero {
     const want = this.target ? Math.atan2(this.target.y - this.y, this.target.x - this.x) : this.moving ? this.moveAng : this.angle;
     const diff = ((want - this.angle + Math.PI) % TAU + TAU) % TAU - Math.PI;
     this.angle += clamp(diff, -10 * dt, 10 * dt);
-    if (this.target && this.cd <= 0 && Math.abs(diff) < 0.6) { this.fire(game); this.cd = 1 / this.stats.fireRate / (this.rsT > game.time ? 1 + CONFIG.heroPerks.list.krausch.k * this.rsN : 1); }
+    if (this.target && this.cd <= 0 && Math.abs(diff) < 0.6) { this.fire(game); this.cd = 1 / this.stats.fireRate / (this.rsT > game.time ? 1 + CONFIG.heroPerks.list.krausch.k * this.rsN : 1) / (this.wmT > game.time ? 1.6 : 1); }
   }
   fire(game) {
     const s = this.stats, a = this.angle, WK = R3D.ok && R3D.glb.held_walker ? R3D.HERO_WALKER : null; this.side = R3D.ok && R3D.glb.held_volt && !WK ? 1 : -this.side;
@@ -13713,7 +13716,7 @@ class Game {
   protoPick() { const n = {}; for (const t of this.towers) if (t.cfg.kind !== 'wall' && t.cfg.kind !== 'buff' && t.type !== this.proto) n[t.type] = (n[t.type] || 0) + 1; const top = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; return top && top[1] >= 2 ? top[0] : null; }
   omenSet(id) { this.evForce = { n: this.waveNumber + 1, id }; const E = CONFIG.waveEvents.list.find(e => e.id === id); if (E) this.floatText(W / 2 - 90, H * 0.4, E.icon + ' ' + E.name + ' kommt', '#ffd27a', 17); if (typeof UI !== 'undefined') UI._wpKey = null; }
   intelRelic() {
-    const have = new Set(this.towers.map(t => t.type)), P = CONFIG.relics.list.filter(r => !r.cash && !(r.once && this.relicCount(r.id)) && (!r.need || r.need.some(k => have.has(k))) && (r.id !== 'hero' || this.hero) && (r.id !== 'satlink' || !this.noSpecials) && (r.id !== 'heat' || this.smokeSeen || this.curseN('smog') > 0 || (this.strain && this.strain.id === 'smog')));
+    const have = new Set(this.towers.map(t => t.type)), P = CONFIG.relics.list.filter(r => !r.cash && !(r.once && this.relicCount(r.id)) && (!r.need || r.need.some(k => have.has(k))) && (r.id !== 'hero' || this.hero) && (r.id !== 'wmag' || this.hero) && (r.id !== 'satlink' || !this.noSpecials) && (r.id !== 'heat' || this.smokeSeen || this.curseN('smog') > 0 || (this.strain && this.strain.id === 'smog')));
     if (!P.length) return null; let sum = 0; for (const r of P) sum += r.w; let x = Math.random() * sum, i = 0; for (; i < P.length - 1; i++) { x -= P[i].w; if (x <= 0) break; }
     const r = P[i]; this.applyRelic(r.id); if (typeof UI !== 'undefined') UI.relicBar(); return r;
   }
@@ -16143,7 +16146,7 @@ class Game {
   relicCount(id) { let n = 0; for (const r of this.relics) if (r === id) n++; return n; }
   /** drei verschiedene Reliquien zur Wahl (gewichtet; Turm-Reliquien nur, wenn so ein Turm steht) */
   offerRelics() {
-    const have = new Set(this.towers.map(t => t.type)), pool = CONFIG.relics.list.filter(r => !(r.once && this.relicCount(r.id)) && (!r.need || r.need.some(k => have.has(k))) && (r.id !== 'hero' || this.hero) && (r.id !== 'satlink' || !this.noSpecials) && (r.id !== 'heat' || this.smokeSeen || this.curseN('smog') > 0 || (this.strain && this.strain.id === 'smog')));
+    const have = new Set(this.towers.map(t => t.type)), pool = CONFIG.relics.list.filter(r => !(r.once && this.relicCount(r.id)) && (!r.need || r.need.some(k => have.has(k))) && (r.id !== 'hero' || this.hero) && (r.id !== 'wmag' || this.hero) && (r.id !== 'satlink' || !this.noSpecials) && (r.id !== 'heat' || this.smokeSeen || this.curseN('smog') > 0 || (this.strain && this.strain.id === 'smog')));
     const pick = []; const P = pool.slice();
     while (pick.length < 3 && P.length) { let sum = 0; for (const r of P) sum += r.w; let x = Math.random() * sum, i = 0; for (; i < P.length - 1; i++) { x -= P[i].w; if (x <= 0) break; } pick.push(P.splice(i, 1)[0]); }
     if (!pick.length) return;
