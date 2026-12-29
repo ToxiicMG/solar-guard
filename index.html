@@ -7314,7 +7314,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 221, items: [
+  news: { v: 222, items: [
+    { v: 222, icon: '🔗', kind: 'Brutstamm', name: 'Kletterstamm', text: 'Neuer Brutstamm: Mehr Klammerbrut und Stoßflügler. Diese Brut greift deine Türme selbst an. Türme in zweiter Reihe, Flugabwehr vorn am Weg und der Stachelpanzer lohnen sich. 12 Brutstämme.' },
     { v: 221, icon: '🔗', kind: 'Erfolg', name: 'Gestutzte Krallen', text: 'Neuer Erfolg: Erlege eine Krallenmutter, bevor sie zum zweiten Mal Brut schleudert.' },
     { v: 220, icon: '🔌', kind: 'Reliquie', name: 'Notstromkreis', text: 'Neue Reliquie: Gestörte Türme kommen schneller wieder ans Netz. EMP-Stöße, Störer, Netzausfall und Stoßflügler legen sie nur noch knapp zwei Drittel so lange lahm. Dazu der Erfolg 🔌 Notbeleuchtung: eine Netzausfall-Welle ohne Durchbruch halten.' },
     { v: 219, icon: '🔌', kind: 'Ereignis', name: 'Netzausfall', text: 'Neues Wellen-Ereignis: Das Stromnetz flackert. Reihum fällt alle 5\u00a0s ein Drittel der Karte (links, Mitte, rechts) für 3\u00a0s aus, rote Funken warnen vorher. Wer seine Türme über die ganze Karte verteilt, kommt gut durch. +40\u00a0% Kopfgeld. 49 Ereignisse.' },
@@ -8159,6 +8160,7 @@ const CONFIG = {
     { id: 'pack',   icon: '🐺', name: 'Rudelstamm',     desc: 'Mehr Aasschlinger und Springer: Die einen fressen Gefallene und wachsen, die anderen springen über die Kurven. Früh ausdünnen, Frostfeld und Türme an den Kurven lohnen sich.', swap: { standard: ['scav', 'leaper'], fast: ['leaper'] } },
     { id: 'zornst', icon: '💢', name: 'Zornstamm',      desc: 'Mehr Zornkäfer und Wechselbälge: Angeschlagen rasen die einen davon, die anderen wechseln ständig die Gestalt. Schwere Einzeltreffer, Railgun und ein Frostfeld kurz vor dem Kern lohnen sich.', swap: { standard: ['zorn', 'wechsel'], fast: ['wechsel'] } },
     { id: 'hungst', icon: '🩸', name: 'Hungerstamm',    desc: 'Mehr Fallenfresser und Rostkäfer: Die einen fressen deine Fallen, die anderen platzen im Tod zu Rostwolken über deinen Türmen. Türme mit Abstand zum Weg, Flächenschaden und Brandmunition lohnen sich.', swap: { standard: ['fresser', 'rostk'], fast: ['fresser'] } },
+    { id: 'kletst', icon: '🔗', name: 'Kletterstamm',   desc: 'Mehr Klammerbrut und Stoßflügler: Diese Brut greift deine Türme selbst an. Türme in zweiter Reihe, die ihre Nachbarn decken, Flugabwehr vorn am Weg und der Stachelpanzer lohnen sich.', swap: { standard: ['klammer'], fast: ['stoss'] } },
     { id: 'jam',    icon: '📶', name: 'Störstamm',      desc: 'Mehr Kristallstörer und Rammschilde, dazu Schwarmträger in der Luft: Türme fallen kurz aus, Treffer von vorn prallen ab. Railgun, Raketen und Flak lohnen sich.', swap: { standard: ['jammer', 'ram'], fast: ['carrier'] } },
   ] },
   // Erzfeind: ein benannter Anführer (Anteil chance der Partien, nicht in den ersten drei Leveln). Er kommt dreimal: die ersten beiden Male flieht er
