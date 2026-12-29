@@ -7317,7 +7317,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 229, items: [
+  news: { v: 230, items: [
+    { v: 230, icon: '🔰', kind: 'Bonusziel', name: 'Bann brechen', text: 'Neues Bonusziel in Wellen mit Bannträgern: Lass keinen von ihnen durch.' },
     { v: 229, icon: '🔰', kind: 'Ereignis', name: 'Bannzug', text: 'Neues Wellen-Ereignis: Bannträger statt Kriechern. Ihre Goldkreise überlappen, und die ganze Meute schüttelt Frost und Betäubung ab. +35\u00a0% Kopfgeld. Dazu der Erfolg „Bannbrecher“: 20 Bannträger in einer Partie.' },
     { v: 228, icon: '🔰', kind: 'Bestie', name: 'Bannträger', text: 'Neue Bestie ab Welle 14: Der Bannträger trägt einen Resonanzkern. Alle Bodenbestien im blassen Goldkreis um ihn schütteln Frost, Betäubung und Bremsen ab. Erst ihn mit Schaden erledigen, dann greifen deine Bremsen wieder.' },
     { v: 227, icon: '🔗', kind: 'Bonusziele', name: 'Zwei neue Bonusziele', text: 'In Wellen mit Klammerbrut: Erledige sie, bevor sie einen Turm erreichen. In Wellen mit Stoßflüglern: Lass keinen in einen Turm einschlagen.' },
@@ -8380,6 +8381,7 @@ const CONFIG = {
     { id: 'kinds',   icon: '⚖', text: 'Lass {n} verschiedene Turmarten Bestien erledigen', short: '{n} Turmarten', k: 1.0, n: [3, 0.04, 5] },
     { id: 'blitz',   icon: '⏱', text: 'Erledige {n} Bestien in den ersten 25 Sekunden der Welle', short: '{n}× Blitzstart', k: 1.1, n: [5, 0.3, 20] },
     { id: 'klfrei',  icon: '🔗', text: 'Erledige {n} Klammerbruten, bevor sie einen Turm erreichen',  short: '{n}× Klammer', k: 1.1, need: 'klammer', pref: 1, n: [2, 0.06, 5] },
+    { id: 'bannfrei', icon: '🔰', text: 'Lass keinen Bannträger durch', short: 'Bann brechen', k: 0.9, ban: true, need: 'bann', pref: 1 },
     { id: 'nodive',  icon: '🛩', text: 'Lass keinen Stoßflügler in einen Turm einschlagen', short: 'Kein Einschlag', k: 1.0, ban: true, need: 'stoss', pref: 1 },
     { id: 'toss',    icon: '⬆', text: 'Wirf {n} Bestien mit dem Katapult zurück',         short: '{n}× Katapult', k: 1.1, n: [2, 0.1, 8] },
     { id: 'burn',    icon: '🔥', text: 'Erledige {n} brennende Bestien (Plasma, Ölbrand)',  short: '{n}× Brand',    k: 1.0, n: [4, 0.2, 15], tw: ['plasma'] },
@@ -14560,10 +14562,10 @@ class Game {
     const id = this.map.def.id + (this.evSeed ? '#' + this.evSeed : ''), h = hashStr(id) % CONFIG.waveEvents.every + 1; if ((n + h) % C.every) return null;   // versetzt zu den Ereignis-Wellen
     const comp = CONFIG.waves.composition(n, this.waveOpts || {});
     const L = C.list.filter(d => (d.need !== 'barrels' || (this.barrels && this.barrels.length)) && (!d.tw || d.tw.some(k => !this.allowed || this.allowed.has(k))) && (d.need !== 'hero' || this.hero) && (d.need !== 'ore' || this.ores) && !((d.id === 'nospc' || d.id === 'trap' || d.id === 'toss') && this.noSpecials) && !(d.id === 'kinds' && this.allowed && this.allowed.size < 5)
-      && (d.need !== 'path' || !this.map.open) && (d.need !== 'air' || comp.some(q => CONFIG.enemies[q.type].flying)) && (d.need !== 'klammer' || comp.some(q => q.type === 'klammer')) && (d.need !== 'stoss' || comp.some(q => q.type === 'stoss')) && !(d.id === 'half' && comp.some(q => CONFIG.enemies[q.type].boss)));
+      && (d.need !== 'path' || !this.map.open) && (d.need !== 'air' || comp.some(q => CONFIG.enemies[q.type].flying)) && (d.need !== 'klammer' || comp.some(q => q.type === 'klammer')) && (d.need !== 'stoss' || comp.some(q => q.type === 'stoss')) && (d.need !== 'bann' || comp.some(q => q.type === 'bann')) && !(d.id === 'half' && comp.some(q => CONFIG.enemies[q.type].boss)));
     const R = seededRandom(hashStr('g' + id)), P = L.map(d => [R(), d]).sort((x, y) => x[0] - y[0]).map(x => x[1]);   // je Karte gemischt, dann reihum: keine Wiederholung
     let d = P[Math.floor((n + h) / C.every) % P.length];
-    { const F = L.filter(x => x.pref); if (F.length && !F.includes(d) && hashStr('gp' + id + '#' + n) % 100 < 40) d = F[n % F.length]; }   // passende Ziele für Klammerbrut/Stoßflügler öfter
+    { const F = L.filter(x => x.pref); if (F.length && !F.includes(d) && hashStr('gp' + id + '#' + n) % 100 < 40) d = F[hashStr('gq' + id + '#' + n) % F.length]; }   // passende Ziele für Klammerbrut/Stoßflügler öfter
     let k = d.n ? Math.min(d.n[2], d.n[0] + Math.floor(n * d.n[1])) : 0;
     if (d.id === 'sky') k = Math.max(1, Math.min(k, comp.filter(q => CONFIG.enemies[q.type].flying).length));   // nie mehr Flieger verlangen, als kommen
     if (d.id === 'klfrei') k = Math.max(1, Math.min(k, comp.filter(q => q.type === 'klammer').reduce((a, q) => a + q.count, 0) - 1));   // Klammerbrut: eine darf durchrutschen
@@ -16183,7 +16185,7 @@ class Game {
   robLeak(e) {
     const C = e.wave.ev.rob, take = Math.min(this.money, Math.max(C.min, Math.round(this.money * C.k)));
     e.alive = false; e.wave.alive--; e.wave.robN = (e.wave.robN || 0) + 1; this.stats.leaked++; this.money -= take; this.stats.robbed = (this.stats.robbed || 0) + take;
-    if (e.wave === this.goalW) { this.goalHit('clean'); if (e.cfg.flying) this.goalHit('air'); }
+    if (e.wave === this.goalW) { this.goalHit('clean'); if (e.cfg.flying) this.goalHit('air'); if (e.cfg.bann) this.goalHit('bannfrei'); }
     if (this.selftest) return take;
     this.particles.burst(e.x, e.y, { count: 14, colors: ['#ffd84a', '#e0a030', '#ffffff'], speed: 150, life: 0.55, size: 2, type: 'spark' });
     this.floatText(e.x - 30, e.y - 24, take ? '−' + fmt(take) + ' 🪙 geraubt' : 'Kasse leer', '#ffcf5a', 15); this.sfx('sell', e.x); this.shakeIt(1.5);
@@ -16212,7 +16214,7 @@ class Game {
     if (this.relWrath && !this.demo && lost > 0 && this.lives > 0 && this.time >= (this.wrathT || 0)) { this.wrathT = this.time + 25;   // Reliquie „Zorn der Wacht“
       for (const t of this.towers) if (t.cfg.kind !== 'buff' && t.cfg.kind !== 'wall' && !(t.upT > 0)) { t.ovT = Math.max(t.ovT || 0, 5); t.hotT = 0; t.ovFree = true; this.particles.ring(t.x, t.y, T * 0.8, '#ff5a2a', 0.45); }
       this.floatText(W / 2, H * 0.3, '🌋 Zorn der Wacht: Volllast!', '#ff7a4a', 18); this.sfx('boss'); }
-    if (e.wave && e.wave === this.goalW) { this.goalHit('clean'); if (e.cfg.flying) this.goalHit('air'); }
+    if (e.wave && e.wave === this.goalW) { this.goalHit('clean'); if (e.cfg.flying) this.goalHit('air'); if (e.cfg.bann) this.goalHit('bannfrei'); }
     if (lost > 0) this.flash = 0.4;
     this.particles.burst(e.x, e.y, { count: 16, colors: lost > 0 ? ['#ff4d4d', '#ffd84a'] : ['#9fd8ff', '#ffffff'], speed: 140, life: 0.5, size: 2, type: 'spark' });
     this.particles.flash(e.x, e.y, T, lost > 0 ? '#ff4d4d' : '#7ad0ff', 0.3);
