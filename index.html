@@ -7090,6 +7090,8 @@ const CONFIG = {
       if (n >= fq && (n - fq + s) % 4 === 3) g.push({ type: 'fresser', count: 1 + Math.floor((c - fq) / 8), interval: 2.4 });
       const kq = o.klammer || 12;   // Klammerbrut: krallt sich an Türme am Weg, verlangt Nachbarn, die sich gegenseitig decken
       if (n >= kq && (n - kq + s) % 4 === 0) g.push({ type: 'klammer', count: 2 + Math.floor((c - kq) / 7), interval: 1.6 });
+      const bnq = o.bann || 14;   // Bannträger: Resonanzkern macht die Meute ringsum unbeugsam, verlangt Schaden statt Frost
+      if (n >= bnq && (n - bnq + s) % 4 === 3) g.push({ type: 'bann', count: 1 + Math.floor((c - bnq) / 9), interval: 2.4 });
       const gb = o.bloat || 9;   // Glutbauch: platzt im Tod und reißt die Meute mit, zündet sich an Türmen selbst
       if (n >= gb && (n - gb + s) % 3 === 1) g.push({ type: 'bloat', count: Math.round((2 + Math.floor((c - gb) / 5)) * (o.bloatMul || 1)), interval: 1.4 / Math.sqrt(o.bloatMul || 1) });
       const cw = o.carrier || 16;   // Schwarmträger: fliegt und wirft Brütlinge auf den Weg
@@ -7308,13 +7310,15 @@ const CONFIG = {
     rostk:    { name: 'Rostkäfer', desc: 'Platzt im Tod zu einer Rostwolke: Türme darin feuern eine Weile langsamer', hp: 95, speed: 1.1, reward: 12, armor: 2, lives: 1, radius: 0.34, color: '#a0582a', shape: 'tank', rust: { r: 1.6, dur: 5, slow: 0.4 } },
     stoss:    { name: 'Stoßflügler', desc: 'Fliegt den Weg entlang und stürzt sich auf den nächsten Turm: Beim Einschlag fällt der Turm 4 s aus', hp: 55, speed: 1.6, reward: 12, armor: 0, lives: 1, radius: 0.3, color: '#c05a3a', shape: 'flyer', flying: true, dive: { r: 1.8, spd: 4.5, jam: 4, arm: 1.5 } },
     klammer:  { name: 'Klammerbrut', desc: 'Springt vom Weg auf den nächsten Turm und krallt sich fest: Der Turm schweigt, bis Nachbarn oder Volt sie herunterschießen. Nach 7 s lässt sie los und läuft weiter', hp: 70, speed: 1.75, reward: 11, armor: 1, lives: 1, radius: 0.27, color: '#3a5a4a', shape: 'dart', cling: { r: 1.1, t: 7, arm: 1.2, jump: 0.38, h: 0.62 } },
+    bann:     { name: 'Bannträger', desc: 'Trägt einen Resonanzkern: Bodenbestien ringsum schütteln Frost, Betäubung und Bremsen ab, solange er lebt', hp: 150, speed: 0.9, reward: 15, armor: 2, lives: 1, radius: 0.36, color: '#d8c08a', shape: 'tank', bann: { r: 1.8 } },
     zorn:     { name: 'Zornkäfer', desc: 'Je mehr Leben er verliert, desto schneller rennt er: angeschlagen fast doppelt so flink', hp: 120, speed: 0.85, reward: 13, armor: 2, lives: 1, radius: 0.33, color: '#a02a1a', shape: 'tank', zorn: 1.0 },
     fresser:  { name: 'Fallenfresser', desc: 'Frisst Fallen auf dem Weg, statt hineinzulaufen, und wird davon kurz heiler und flinker', hp: 105, speed: 1.2, reward: 14, armor: 1, lives: 1, radius: 0.32, color: '#8a6a2a', shape: 'dart', eat: { n: 2, heal: 0.3, spd: 1.4, t: 3 } },
     wechsel:  { name: 'Wechselbalg', desc: 'Wechselt alle paar Sekunden die Gestalt: flinker Läufer, gepanzerter Käfer oder sich heilende Qualle', hp: 115, speed: 1.05, reward: 15, armor: 1, lives: 1, radius: 0.34, color: '#a07ab8', shape: 'tank',
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 227, items: [
+  news: { v: 228, items: [
+    { v: 228, icon: '🔰', kind: 'Bestie', name: 'Bannträger', text: 'Neue Bestie ab Welle 14: Der Bannträger trägt einen Resonanzkern. Alle Bodenbestien im blassen Goldkreis um ihn schütteln Frost, Betäubung und Bremsen ab. Erst ihn mit Schaden erledigen, dann greifen deine Bremsen wieder.' },
     { v: 227, icon: '🔗', kind: 'Bonusziele', name: 'Zwei neue Bonusziele', text: 'In Wellen mit Klammerbrut: Erledige sie, bevor sie einen Turm erreichen. In Wellen mit Stoßflüglern: Lass keinen in einen Turm einschlagen.' },
     { v: 226, icon: '🧱', kind: 'Volt', name: 'Talent Verschanzen', text: 'Neues Volt-Talent: Steht Volt 3\u00a0s still, gräbt er sich ein: +30\u00a0% Schaden und +0,6 Felder Reichweite, bis er wieder losläuft. Das Gegenstück zu den Sprungdüsen. 22 Talente.' },
     { v: 225, icon: '⭐', kind: 'Volt', name: 'Waffenübung', text: 'Volts Waffen werden mit jedem Abschuss besser: Nach 30 Abschüssen mit einer Waffe ist sie geübt (+10\u00a0% Schaden), nach 90 meisterhaft (+20\u00a0%). Der Fortschritt steht im Volt-Fenster unter Bewaffnung. Dazu der Erfolg ⭐ Zweifacher Meister.' },
@@ -7615,6 +7619,7 @@ const CONFIG = {
     prism:    { good: 'Sein Spiegelpanzer lenkt die Hälfte von Laser-, Tesla- und Plasmaschaden ab. Ein Teil davon prallt als Querschläger in andere Bestien.', bad: 'Gegen Kugeln, Granaten und Raketen hilft der Spiegel nicht. Ein Stoß des Stampfers lässt ihn kurz springen.', tip: 'Blaster, Kanone, Railgun oder Raketen an seinen Weg. Steht ein Stampfer daneben, treffen auch Laser und Tesla wieder voll.' },
     rostk:    { good: 'Platzt im Tod zu einer Rostwolke: Türme darin feuern 5 s lang 40 % langsamer. Stirbt er mitten in deiner Stellung, lahmt die halbe Front.', bad: 'Fern von Türmen verpufft die Wolke wirkungslos. Nur mäßig zäh.', tip: 'Weit reichende Türme (Railgun, Raketen) erledigen ihn, bevor er an deine Stellung kommt. Ein Frostfeld weit vorne hilft.' },
     klammer:  { good: 'Springt vom Weg auf den nächsten Turm in gut einem Feld und krallt sich fest: Solange sie dranhängt, schweigt der Turm. Nach sieben Sekunden lässt sie los und läuft weiter.', bad: 'Der befallene Turm kann sie nicht treffen, seine Nachbarn und Volt schon. Ein Betäubungstreffer (Volts Überladung, Schockkern) schüttelt sie sofort ab.' },
+    bann:     { good: 'Trägt einen Resonanzkern: Alle Bodenbestien in knapp zwei Feldern um ihn schütteln Frost, Betäubung und Bremsen sofort ab, er selbst auch. Ein blasser Goldkreis zeigt, wie weit der Bann reicht.', bad: 'Selbst langsam und nicht besonders zäh. Fällt er, greifen Frostfeld und Betäubung sofort wieder: Railgun, Raketen oder Volt zuerst auf ihn.' },
     stoss:    { good: 'Stürzt sich im Flug auf den nächsten Turm in knapp zwei Feldern: Beim Einschlag fällt der Turm vier Sekunden aus. Er opfert sich dabei, kostet aber kein Leben.', bad: 'Kaum Leben, ungepanzert. Flak, Blitzspule und Raketen vorn am Weg holen ihn vom Himmel, bevor er zustößt.' },
     zorn:     { good: 'Rast immer schneller, je mehr Leben er verliert: mit wenig Leben fast doppelt so schnell wie unverletzt. Dazu leicht gepanzert.', bad: 'Unverletzt eher langsam. Wer ihn mit wenigen schweren Treffern erledigt, lässt ihm keine Zeit zum Rasen.', tip: 'Railgun, Kanone und das Modul Gnadenstoß erledigen ihn schnell. Ein Frostfeld kurz vor dem Ziel bremst ihn, wenn er schon rast.' },
     fresser:  { good: 'Frisst bis zu zwei Fallen auf dem Weg, statt hineinzulaufen. Jede Falle heilt ihn um 30 % und macht ihn 3 s lang 40 % schneller.', bad: 'Ohne Fallen auf dem Weg nur ein mittelzäher Läufer. Sperrwälle frisst er nicht.', tip: 'Leg Fallen hinter deine Türme, dann ist er tot, bevor er sie erreicht. Minen erst legen, wenn er vorbei ist.' },
@@ -10293,6 +10298,8 @@ class Enemy {
       if (this.alive) game.clingTick(this, dt); return; }
     if (this.cfg.cling && !this.klDone && !game.demo && this.traveled > this.cfg.cling.arm * T && !(this.stunT > 0) && (this.klC = (this.klC || 0) - dt) <= 0) { this.klC = 0.15; if (game.clingLook(this)) return; }
     if (this.cfg.dive && !game.demo && this.traveled > this.cfg.dive.arm * T && (this.sdvC = (this.sdvC || 0) - dt) <= 0) { this.sdvC = 0.2; game.diveLook(this); }
+    if (this.cfg.bann && !game.demo && (this.bnC = (this.bnC || 0) - dt) <= 0) { this.bnC = 0.25; game.bannPulse(this); }   // Bannträger: Resonanzkern pulst
+    if (this.bnT > game.time && (this.stunT > 0 || this.slow > 0)) { this.stunT = 0; this.slow = 0; this.slowTimer = 0; if (!game.demo && Math.random() < dt * 5) game.particles.burst(this.x, this.y, { count: 1, colors: ['#ffe6a8', '#fff4d8'], speed: 40, life: 0.4, size: 2.5, type: 'spark', z: enemyZ(this) }); }   // im Bann: Frost und Betäubung perlen ab
     if (this.tossT > 0) { this.tossT -= dt; this.angle += dt * 9; }   // von der Windhose hochgerissen: dreht sich in der Luft
     if (this.gulpT > 0) this.gulpT -= dt; if (this.eatT > 0) this.eatT -= dt; if (this.crackT > 0) this.crackT -= dt; if (this.mirT > 0) this.mirT -= dt; if (this.plateT > 0) this.plateT -= dt; if (this.hard > 0) this.hard = Math.max(0, this.hard - dt * this.cfg.harden.decay);
     if (this.boss && !this.decoyOf && !game.demo && !game.selftest) {   // Schwachstelle: Bosse zeigen ab und zu einen leuchtenden Schwachpunkt (Antippen = harter Treffer)
@@ -10528,7 +10535,7 @@ class Enemy {
     if (!game.selftest && game.time - (game.formFT ?? -99) > 12) { game.formFT = game.time; game.floatText(this.x, this.y - 26, this.formP.txt, '#d8b8ff', 13); }
   }
   applySlow(amount, duration) {
-    if (this.flying) return;
+    if (this.flying || this.bnT > game.time) return;   // im Bann des Bannträgers: Frost perlt ab
     if (amount >= this.slow) this.slow = amount;
     this.slowTimer = Math.max(this.slowTimer, duration);
   }
@@ -13133,6 +13140,12 @@ class Game {
   /** Vergelter: der Turm, der ihm seit dem letzten Blitz den meisten Schaden gemacht hat (in r Feldern), fällt t Sekunden aus */
   /** Rostkoloss: speit eine Rostwolke auf die dichteste Turmgruppe in Reichweite (gleiche Wolke wie beim Rostkäfer) */
   /** Stoßflügler: sucht den nächsten Turm in Reichweite und stürzt sich darauf; Einschlag legt ihn jam s lahm, der Flügler vergeht dabei (kein Kopfgeld, kein Leben) */
+  /** Bannträger: Resonanzkern macht Bodenbestien im Umkreis kurz unbeugsam (Frost, Betäubung und Bremsen perlen ab); Bosse bleiben außen vor */
+  bannPulse(e) {
+    const B = e.cfg.bann, R2 = (B.r * T) ** 2, until = this.time + 0.45; e.bnT = until;
+    for (const o of this.enemies) { if (!o.alive || o === e || o.flying || o.boss || o.chief || o.dug > 0 || o.kl || dist2(o.x, o.y, e.x, e.y) > R2) continue; o.bnT = until; }
+    if (!this.selftest && (e.bnR = (e.bnR || 0) + 1) % 5 === 1) this.particles.ring(e.x, e.y, B.r * T, '#ffe6a8', 0.8);
+  }
   /** Klammerbrut: springt auf den nächsten freien Turm in Sprungweite und hält ihn still, bis sie stirbt, betäubt wird oder nach t s loslässt */
   clingLook(e) {
     const C = e.cfg.cling; let best = null, bd = (C.r * T) ** 2;
@@ -17016,7 +17029,7 @@ class Game {
    Weltkoordinaten: 1 Einheit = 1 Feld, X = Spalte, Z = Zeile, Y = Höhe.
    Fällt WebGL aus, zeichnet das Spiel automatisch in 2D (alter Renderer).
    ===================================================================== */
-const ENEMY_Z = { standard: 0.42, fast: 0.32, tank: 0.2, flyer: 1.25, stoss: 1.15, klammer: 0.3, boss: 0.7, splitter: 0.42, mini: 0.32, shield: 0.45, healer: 0.4, stealth: 0.3, jammer: 0.62, nest: 0.36 };   // Körperhöhe in Feldern (für Partikel & Balken)
+const ENEMY_Z = { standard: 0.42, fast: 0.32, tank: 0.2, flyer: 1.25, stoss: 1.15, klammer: 0.3, bann: 0.36, boss: 0.7, splitter: 0.42, mini: 0.32, shield: 0.45, healer: 0.4, stealth: 0.3, jammer: 0.62, nest: 0.36 };   // Körperhöhe in Feldern (für Partikel & Balken)
 function enemyZ(e) { return (e.bdef && e.bdef.fly ? 1.7 : ENEMY_Z[e.type] || 0.3) * T * (e.dv ? 1 + e.dv * 0.085 : 1); }   // dv: Aasschlinger ist durch Fressen gewachsen
 
 /** Handy (Touch + kleiner Bildschirm): etwas niedrigere Startauflösung, damit es flüssig läuft */
@@ -18069,6 +18082,7 @@ if ( uCut0.z > 0.0 ) {
     rostk:    { glb: 'sg_monster_shield',   size: 0.98, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 6.5, amp: 0.24, glow: 1.2, tint: ['#7a3410', 0.65], rim: '#ff6a1a', iconYaw: 0.35 },
     stoss:    { glb: 'sg_monster_flyer',    size: 0.92, yaw: Math.PI / 2, y: 0.95, mon: 'fly',   gait: 11, amp: 0.6, glow: 1.6, tint: ['#3a120a', 0.55], rim: '#ff6a3a' },
     klammer:  { glb: 'sg_monster_mini',     size: 0.5,  yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 14, amp: 0.34, glow: 1.6, tint: ['#1e2a22', 0.55], rim: '#5affc8' },
+    bann:     { glb: 'sg_monster_jammer',   size: 0.8,  yaw: 0,           y: 0,    mon: 'walk',  gait: 5.5, amp: 0.2, glow: 1.8, tint: ['#2a2216', 0.5], rim: '#ffe0a0' },
     zorn:     { glb: 'sg_monster_tank',     size: 1.02, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 6.5, amp: 0.26, glow: 1.3, tint: ['#3a100a', 0.6], rim: '#ff3a1a', iconYaw: 0.35 },
     fresser:  { glb: 'sg_monster_fast',     size: 1.06, yaw: Math.PI,     y: 0,    mon: 'walk',  gait: 9,  amp: 0.3,  glow: 1.2, tint: ['#4a3a1a', 0.6], rim: '#ffb36a', iconYaw: 0.35 },
     wechsel:  { glb: 'sg_monster_stealth',  size: 1.0,  yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 9,  amp: 0.26, glow: 2.2, tint: ['#5a2a7a', 0.5], rim: '#d08aff' },
@@ -25778,6 +25792,10 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
           this.addGlow(hx, enemyZ(e) / T * 0.6, hz, 0.22 + rk * 0.5, 1, 0.35, 0.15, 0.35 + rk * 0.6); o.body.scale.set(1 + rk * 0.08, 1 + rk * 0.12, 1 + rk * 0.08); rx -= rk * 0.25; }
         if (e.bdef && e.bdef.raise) { const R = e.bdef.raise.range, ex = this.X(e.x), ez = this.Z(e.y), n = PHONE ? 18 : 28, pu = 0.6 + 0.4 * Math.sin(this.time * 2 + e.phase);   // Totenrufer: Kreis aus Grünlicht am Boden zeigt, wo Gefallene wieder aufstehen
           for (let i = 0; i < n; i++) { const a = i / n * TAU + this.time * 0.25; this.addGlow(ex + Math.cos(a) * R, 0.07, ez + Math.sin(a) * R, 0.38, 0.15, 0.85, 0.65, 0.24 * pu); } }
+        if (e.cfg.bann) { const R = e.cfg.bann.r, ex = this.X(e.x), ez = this.Z(e.y), n = PHONE ? 26 : 44, pu = 0.6 + 0.4 * Math.sin(this.time * 3 + e.phase);   // Bannträger: Kern glüht, blasser Goldkreis am Boden zeigt den Bann
+          this.addGlow(ex, enemyZ(e) / T * 0.9 + 0.12, ez, 0.26, 1, 0.88, 0.6, 0.5 * pu);
+          for (let i = 0; i < n; i++) { const a = i / n * TAU - this.time * 0.35; this.addGlow(ex + Math.cos(a) * R, 0.05, ez + Math.sin(a) * R, 0.15, 1, 0.86, 0.55, 0.34 * pu); } }
+        else if (e.bnT > game.time && !e.flying) this.addGlow(this.X(e.x), 0.06, this.Z(e.y), 0.34, 1, 0.88, 0.6, 0.14);   // vom Bann geschützt
         if (e.cfg.revive || e.revived) { const pu = 0.65 + 0.35 * Math.sin(this.time * 3.2 + e.phase), ex = this.X(e.x), ez = this.Z(e.y), hy = enemyZ(e) / T * 0.7;   // Wiedergänger: grünliches Glimmen, im zweiten Leben stärker und mit Schwaden
           this.addGlow(ex, 0.08, ez, e.revived ? 0.7 : 0.5, 0.35, 0.95, 0.8, (e.revived ? 0.3 : 0.14) * pu);
           if (e.revived) { const wc = this._rvC || (this._rvC = new THREE.Color('#5ae0c0')); for (let i = 0; i < 2; i++) { const h = (this.time * 0.9 + i * 0.5 + e.phase) % 1; this.addSmoke(ex - Math.cos(e.angle) * h * 0.4, hy + h * 0.5, ez - Math.sin(e.angle) * h * 0.4, 0.2 + h * 0.25, wc, 0.22 * (1 - h)); } } }
@@ -29524,7 +29542,7 @@ const Rev = {
     const h = $('shopSec').querySelector('h2'); if (h) h.textContent = on ? 'Brutkammer' : 'Arsenal';
   },
   role(k) { return { standard: 'Billig, kommt in Massen', fast: 'Sehr schnell, zerbrechlich', flyer: 'Fliegt über Bodentürme', leaper: 'Springt Wegstücke ab', splitter: 'Platzt in Brütlinge', shield: 'Schild schluckt Treffer',
-    tank: 'Dick gepanzert, langsam', wechsel: 'Wechselt die Gestalt', rostk: 'Rostwolke im Tod', fresser: 'Frisst Fallen', zorn: 'Rast angeschlagen', stoss: 'Stürzt auf Türme', klammer: 'Krallt sich an Türme', stealth: 'Erst spät zu sehen', healer: 'Heilt Bestien in der Nähe', crier: 'Treibt die Meute an', smoke: 'Hüllt die Meute in Qualm', broodmother: 'Legt Eier unterwegs', panzer: 'Schwer, zählt 2 am Kern', boss: 'Koloss, zählt 5 am Kern' }[k] || ''; },
+    tank: 'Dick gepanzert, langsam', wechsel: 'Wechselt die Gestalt', rostk: 'Rostwolke im Tod', fresser: 'Frisst Fallen', zorn: 'Rast angeschlagen', stoss: 'Stürzt auf Türme', klammer: 'Krallt sich an Türme', bann: 'Macht die Meute unbeugsam', stealth: 'Erst spät zu sehen', healer: 'Heilt Bestien in der Nähe', crier: 'Treibt die Meute an', smoke: 'Hüllt die Meute in Qualm', broodmother: 'Legt Eier unterwegs', panzer: 'Schwer, zählt 2 am Kern', boss: 'Koloss, zählt 5 am Kern' }[k] || ''; },
   icon(k) { if (!R3D.ok) return null; R3D.enemyIcons = R3D.enemyIcons || {}; let cv = R3D.enemyIcons[k]; if (!cv) { cv = document.createElement('canvas'); cv.width = cv.height = 136; R3D.enemyIcon(k, cv); R3D.enemyIcons[k] = cv; } return cv; },
   /** Brutkammer: Karten der Bestien und Brutrufe (im Shop-Raster, die Türme sind im Brutangriff ausgeblendet) */
   shop(g) {
