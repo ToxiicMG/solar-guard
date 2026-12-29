@@ -7295,7 +7295,7 @@ const CONFIG = {
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
   news: { v: 134, items: [
-    { v: 134, icon: '💚', kind: 'Neu', name: 'Neuer Boss: Keimträger', text: 'Ab Level 25 und in der Bossjagd: Der Keimträger schleudert Keimnester voraus auf den Weg: Wer durch das grüne Wuchern läuft, heilt sich. Explosionen sprengen die Nester weg, brennende Bestien heilen nicht.' },
+    { v: 134, icon: '💚', kind: 'Neu', name: 'Neuer Boss: Keimträger', text: 'Ab Level 25 und in der Bossjagd: Der Keimträger schleudert Keimnester voraus auf den Weg: Wer durch das grüne Wuchern läuft, heilt sich. Explosionen sprengen die Nester weg, brennende Bestien heilen nicht. Dazu der Erfolg 💚 Unkraut vergeht doch.' },
     { v: 133, icon: '🎖', kind: 'Neu', name: 'Einsatzbefehl Veteranenkader', text: 'Neuer Einsatzbefehl vor dem ersten Schuss: Die ersten drei Türme starten gleich im Rang Veteran (+3\u00a0% Schaden) und steigen entsprechend früher zur Elite auf.' },
     { v: 132, icon: '🎖', kind: 'Neu', name: 'Turm-Modul Ausbilderkern', text: 'Neues Turm-Modul: Abschüsse des Turms zählen doppelt für seinen Veteranen-Rang. Dazu der Erfolg 🎖 Legendenkompanie: drei Türme zugleich im Rang Legende.' },
     { v: 131, icon: '🎖', kind: 'Neu', name: 'Funkspruch Scharfschießen', text: 'Neue Lagemeldung: Die Ausbilder bieten eine Schießübung an. Wer zahlt, bringt jeden Turm 12 Abschüsse näher an den nächsten Rang (Veteran, Elite, Legende).' },
@@ -11670,6 +11670,7 @@ const ACHIEVEMENTS = [
   { id: 'robsafe',   icon: '🔒', name: 'Verriegelte Kasse',    desc: 'Überstehe einen Raubzug ab Welle 15, ohne dass eine Bestie an deine Kasse kommt.', test: (p, g) => !!g && (g.stats.robSafe || 0) >= 1 },
   { id: 'proto',     icon: '🧪', name: 'Feldversuch geglückt', desc: 'Gewinne eine Partie, in der dein Prototyp-Turmtyp den meisten Schaden gemacht hat.', test: (p, g) => { if (!g || !g.victory || !g.proto) return false; const by = {}; for (const t of g.towers) by[t.type] = (by[t.type] || 0) + (t.damageDealt || 0); const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0]; return !!top && top[0] === g.proto && top[1] > 0; } },
   { id: 'spurclean', icon: '💣', name: 'Funkstille', desc: 'Erledige einen Spürer, bevor seine erste Sporengranate einschlägt.', test: (p, g) => !!g && (g.stats.spurClean || 0) >= 1 },
+  { id: 'keimblast', icon: '💚', name: 'Unkraut vergeht doch', desc: 'Sprenge in einem Spiel acht Keimnester des Keimträgers weg.', test: (p, g) => !!g && (g.stats.keimBlast || 0) >= 8 },
   { id: 'zeitclean', icon: '⏳', name: 'Keine Zeit für Spielchen', desc: 'Erlege eine Zeitqualle, bevor sie auch nur einmal zurückspringen kann.', test: (p, g) => !!g && (g.stats.zeitClean || 0) >= 1 },
   { id: 'drops5',    icon: '📦', name: 'Nachschubjäger',       desc: 'Öffne 5 Versorgungskapseln in einem Spiel.', test: (p, g) => !!g && (g.stats.drops || 0) >= 5 },
   { id: 'wreck6',    icon: '⚙', name: 'Schrottsammler',       desc: 'Räume 6 Kriegswracks (über alle Spiele).', prog: p => [p.stats.wrecks || 0, 6] },
@@ -14563,7 +14564,7 @@ class Game {
   }
   explosion(x, y, radius, big) {
     const p = this.particles; this.igniteNear(x, y, radius);
-    if (this.trails) { const n0 = this.trails.length, R2 = (radius + T * 0.3) ** 2; this.trails = this.trails.filter(q => dist2(q.x, q.y, x, y) > R2); if (this.trails.length < n0) { p.burst(x, y, { count: 6, colors: ['#9aff6a', '#4a8a2a', '#2a3a1a'], speed: 90, life: 0.45, size: 2.4, type: 'debris', gravity: 200 }); if (!this.trails.length) this.trails = null; } }   // Wucherspur weggesprengt
+    if (this.trails) { const n0 = this.trails.length, R2 = (radius + T * 0.3) ** 2; this.trails = this.trails.filter(q => dist2(q.x, q.y, x, y) > R2); if (this.trails.length < n0) { const kb = this.stats.keimBlast = (this.stats.keimBlast || 0) + n0 - this.trails.length; if (kb >= 8 && this.meta && !this.demo && !this.selftest) Meta.check(this); p.burst(x, y, { count: 6, colors: ['#9aff6a', '#4a8a2a', '#2a3a1a'], speed: 90, life: 0.45, size: 2.4, type: 'debris', gravity: 200 }); if (!this.trails.length) this.trails = null; } }   // Wucherspur weggesprengt
     this.addScorch(x, y, radius * (big ? 0.6 : 0.42), big ? 0.6 : 0.32, big ? 40 : 20);
     p.flash(x, y, radius * (big ? 2.5 : 1.6), '#ffb347', big ? 0.4 : 0.2);
     p.flash(x, y, radius * 0.8, '#ffffff', 0.1);
