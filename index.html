@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 141, items: [
+  news: { v: 142, items: [
+    { v: 142, icon: '🏺', kind: 'Neu', name: 'Drei neue Reliquien', text: '🛰 Satellitenlink: Spezialwaffen und Fallen laden 40\u00a0% schneller. 🛩 Himmelswacht: Flak +25\u00a0% Schaden, alle anderen Türme treffen Flieger 15\u00a0% härter. 🔥 Glutkern: Stirbt eine brennende Bestie, springt das Feuer auf die nächste über.' },
     { v: 141, icon: '🏅', kind: 'Erfolge', name: 'Zahltag und Zerbrechliche Wucht', text: 'Zwei neue Erfolge: ein Freies Spiel mit der Kriegsregel 🪙 Soldtag gewinnen und eins mit 💎 Glaskanonen.' },
     { v: 140, icon: '🌩', kind: 'Neu', name: 'Kombo Überschlag', text: 'Die Blitzspule lädt Bestien 1,5\u00a0s lang auf. Trifft in der Zeit eine Granate oder Rakete, schlägt der Strom über: Ein Blitzbogen springt auf bis zu drei Bestien in der Nähe. Der Erfolg „Meister der Kombos“ verlangt jetzt alle dreizehn.' },
     { v: 139, icon: '🛰', kind: 'Neu', name: 'Zwei neue Wellen-Ereignisse', text: '🛰 Satellitenfenster: Zu Beginn der Welle sind alle Spezialwaffen geladen und laden dreimal so schnell nach. 📦 Abwurfzone: Während der Welle schlagen vier Versorgungskapseln ein – antippen, bevor sie sich sprengen.' },
@@ -8160,6 +8161,9 @@ const CONFIG = {
       { id: 'mix',    icon: '⚖️', name: 'Gemischtes Arsenal', desc: 'Jede weitere Turmart auf dem Feld gibt allen Türmen +4 % Schaden (bis +28 %). Bollwerk und Verstärker zählen nicht', w: 5, once: true, flag: 'relMix', mix: { per: 0.04, cap: 7 } },
       { id: 'slens',  icon: '🌞', name: 'Sonnenlinse', desc: 'In jeder Welle springt ein kleiner Brennpunkt über den Weg: Bestien im goldenen Kreis nehmen 35\u00a0% mehr Schaden', w: 7, once: true, flag: 'relLens', lens: { every: 7, r: 1.3, k: 1.35 } },
       { id: 'vetord', icon: '🎖', name: 'Veteranenorden', desc: 'Türme steigen schon nach halb so vielen Abschüssen zu Veteran, Elite und Legende auf', w: 6, once: true, flag: 'relVet' },
+      { id: 'satlink', icon: '🛰', name: 'Satellitenlink',  desc: 'Spezialwaffen und Fallen laden 40\u00a0% schneller nach', w: 6, once: true, flag: 'relSat' },
+      { id: 'skyguard', icon: '🛩', name: 'Himmelswacht',   desc: 'Flak: +25\u00a0% Schaden. Alle anderen Türme treffen Flieger 15\u00a0% härter', w: 5, need: ['flak'], once: true, flag: 'relSky', cfg: { tower: { flak: { damage: 1.25 } } } },
+      { id: 'embers', icon: '🔥', name: 'Glutkern',         desc: 'Stirbt eine brennende Bestie, springt das Feuer auf die nächste Bodenbestie über', w: 5, need: ['plasma'], once: true, flag: 'relEmber' },
     ],
   },
   // Kraftknoten: leuchtende Bodenplatten auf guten Bauplätzen; der Turm darauf wird stärker (ab Level 5, Endlos und freies Spiel)
@@ -10311,6 +10315,7 @@ class Enemy {
     if (game && game.relBoss && source instanceof Tower && (this.boss || this.chief)) amount *= 1.3;   // Reliquie „Kolossbrecher“   // Forschung „Bossjäger“
     if (MODS.hazDmg && game && (game.dmgSrc === 'shell' || game.dmgSrc === 'rock' || game.dmgSrc === 'arch' || game.dmgSrc === 'vent')) amount *= 1 + MODS.hazDmg;   // Forschung „Sprengmeister“
     if (this.lit && source) amount *= CONFIG.eclipse.dmg;   // im Licht einer Leuchtfackel
+    if (this.flying && game && game.relSky && source instanceof Tower && source.type !== 'flak') amount *= 1.15;   // Reliquie Himmelswacht
     if (game && game.jbL && source && game.jbL[this.type]) amount *= 1 + game.jbL[this.type] * CONFIG.jagd.dmg;   // Jagdbuch
     if (this.expT && game && this.expT > game.time) amount *= 1.2;   // Meisterweg Zielmarkierer
     if (this.champ && (!source || source !== game.hero)) amount *= 1 - CONFIG.duel.resist;   // Zweikampf: nur Volt trifft voll
@@ -13233,7 +13238,7 @@ class Game {
   protoPick() { const n = {}; for (const t of this.towers) if (t.cfg.kind !== 'wall' && t.cfg.kind !== 'buff' && t.type !== this.proto) n[t.type] = (n[t.type] || 0) + 1; const top = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; return top && top[1] >= 2 ? top[0] : null; }
   omenSet(id) { this.evForce = { n: this.waveNumber + 1, id }; const E = CONFIG.waveEvents.list.find(e => e.id === id); if (E) this.floatText(W / 2 - 90, H * 0.4, E.icon + ' ' + E.name + ' kommt', '#ffd27a', 17); if (typeof UI !== 'undefined') UI._wpKey = null; }
   intelRelic() {
-    const have = new Set(this.towers.map(t => t.type)), P = CONFIG.relics.list.filter(r => !r.cash && !(r.once && this.relicCount(r.id)) && (!r.need || r.need.some(k => have.has(k))) && (r.id !== 'hero' || this.hero) && (r.id !== 'heat' || this.smokeSeen || this.curseN('smog') > 0 || (this.strain && this.strain.id === 'smog')));
+    const have = new Set(this.towers.map(t => t.type)), P = CONFIG.relics.list.filter(r => !r.cash && !(r.once && this.relicCount(r.id)) && (!r.need || r.need.some(k => have.has(k))) && (r.id !== 'hero' || this.hero) && (r.id !== 'satlink' || !this.noSpecials) && (r.id !== 'heat' || this.smokeSeen || this.curseN('smog') > 0 || (this.strain && this.strain.id === 'smog')));
     if (!P.length) return null; let sum = 0; for (const r of P) sum += r.w; let x = Math.random() * sum, i = 0; for (; i < P.length - 1; i++) { x -= P[i].w; if (x <= 0) break; }
     const r = P[i]; this.applyRelic(r.id); if (typeof UI !== 'undefined') UI.relicBar(); return r;
   }
@@ -15049,6 +15054,16 @@ class Game {
     if (!this.selftest) Lexicon.hint('mirror', '🪞', 'Spiegelpanzer', 'Laser, Tesla und Plasma prallen am Spiegelkäfer zum Großteil ab und treffen als Querschläger andere Bestien. Kugeln, Granaten und Raketen wirken voll, und nach einem Stoß des Stampfers ist der Spiegel kurz gesprungen.');
   }
   /** Kombo Absturz: ein von der Flak abgeschossener Flieger schlägt auf Bodenbestien darunter ein */
+  /** Reliquie Glutkern: das Feuer einer sterbenden Bestie springt auf die nächste Bodenbestie (bis 1,6 Felder) */
+  emberJump(e) {
+    let best = null, bd = (T * 1.6) ** 2;
+    for (const o of this.enemies) { if (!o.alive || o === e || o.flying || o.dug > 0 || o.burnT > 0) continue; const d = dist2(o.x, o.y, e.x, e.y); if (d < bd) { bd = d; best = o; } }
+    if (!best) return;
+    best.burn = Math.max(best.burn || 0, e.burn || 0); best.burnT = Math.max(best.burnT || 0, 3); best.burnSrc = e.burnSrc;
+    for (let k = 1; k <= 4; k++) { const f = k / 5; this.particles.burst(e.x + (best.x - e.x) * f, e.y + (best.y - e.y) * f, { count: 3, colors: ['#ffd27a', '#ff8a2a', '#ff4a1a'], speed: 50, life: 0.35, size: 2.2, type: 'glow', z: T * (0.3 + Math.sin(f * Math.PI) * 0.5) }); }
+    this.particles.burst(best.x, best.y, { count: 8, colors: ['#ffe0a0', '#ff8a2a', '#ff3a1a'], speed: 110, life: 0.4, size: 2.2, type: 'spark', z: enemyZ(best) });
+    this.stats.ember = (this.stats.ember || 0) + 1;
+  }
   /** Kombo Überschlag: Explosion auf einer von der Blitzspule geladenen Bestie, ein Blitzbogen springt auf bis zu drei Bestien in der Nähe */
   overArc(p, ch) {
     const src = ch[0], hit = new Set(ch), pts = [{ x: src.x, y: src.y, z: enemyZ(src) }], dmg = p.damage * 0.4; let cur = src, n = 0;
@@ -15203,6 +15218,7 @@ class Game {
     if (e.cfg.blast && !this.demo) this.bloatBoom(e, false);
     if (source instanceof Tower && source.tmod === 'loot') { const xb = Math.round(e.reward * 0.4); if (xb > 0) this.earn(xb); }   // Turm-Modul Beutezähler
     if (e.flying && !e.boss && source instanceof Tower && source.type === 'flak' && !this.demo) this.flakCrash(e, source);   // Kombo Absturz
+    if (this.relEmber && e.burnT > 0 && !e.flying && !this.demo) this.emberJump(e);   // Reliquie Glutkern
     if (this.hero && this.hero.perks.includes('schrott') && dist2(e.x, e.y, this.hero.x, this.hero.y) <= (CONFIG.heroPerks.list.schrott.r * T) ** 2) { const xb = Math.round(e.reward * CONFIG.heroPerks.list.schrott.bonus); if (xb > 0) this.earn(xb); }   // Volt-Talent Schrottsammler
     this.payK(e.reward);
     this.addScore(e.reward * CONFIG.score.killMul);
@@ -15535,7 +15551,7 @@ class Game {
   relicCount(id) { let n = 0; for (const r of this.relics) if (r === id) n++; return n; }
   /** drei verschiedene Reliquien zur Wahl (gewichtet; Turm-Reliquien nur, wenn so ein Turm steht) */
   offerRelics() {
-    const have = new Set(this.towers.map(t => t.type)), pool = CONFIG.relics.list.filter(r => !(r.once && this.relicCount(r.id)) && (!r.need || r.need.some(k => have.has(k))) && (r.id !== 'hero' || this.hero) && (r.id !== 'heat' || this.smokeSeen || this.curseN('smog') > 0 || (this.strain && this.strain.id === 'smog')));
+    const have = new Set(this.towers.map(t => t.type)), pool = CONFIG.relics.list.filter(r => !(r.once && this.relicCount(r.id)) && (!r.need || r.need.some(k => have.has(k))) && (r.id !== 'hero' || this.hero) && (r.id !== 'satlink' || !this.noSpecials) && (r.id !== 'heat' || this.smokeSeen || this.curseN('smog') > 0 || (this.strain && this.strain.id === 'smog')));
     const pick = []; const P = pool.slice();
     while (pick.length < 3 && P.length) { let sum = 0; for (const r of P) sum += r.w; let x = Math.random() * sum, i = 0; for (; i < P.length - 1; i++) { x -= P[i].w; if (x <= 0) break; } pick.push(P.splice(i, 1)[0]); }
     if (!pick.length) return;
@@ -15590,7 +15606,7 @@ class Game {
     for (const t of this.towers) t.update(dt, this);
     if (this.hero) this.hero.update(dt, this);
     for (const p of this.projectiles) p.update(dt, this);
-    { const spf = this.evNow && this.evNow.spfast || 1;   // Satellitenfenster: Spezialwaffen laden schneller
+    { const spf = (this.evNow && this.evNow.spfast || 1) * (this.relSat ? 1.4 : 1);   // Satellitenfenster, Reliquie Satellitenlink: Spezialwaffen laden schneller
       for (const k in this.spCd) if (this.spCd[k] > 0) this.spCd[k] = Math.max(0, this.spCd[k] - dt * spf); }
     this.updateTraps(dt);
     if (this.scorches.length) { for (const sc of this.scorches) sc.t += dt; if (this.scorches[0].t > this.scorches[0].max) this.scorches = this.scorches.filter(sc => sc.t <= sc.max); }
