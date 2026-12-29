@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 165, items: [
+  news: { v: 166, items: [
+    { v: 166, icon: '⚖', kind: 'Bonusziel', name: 'Turmarten', text: 'Neues Bonusziel: Lass drei (später bis zu fünf) verschiedene Turmarten Bestien erledigen. Wer nur auf eine Waffe setzt, geht leer aus.' },
     { v: 165, icon: '🔒', kind: 'Modul', name: 'Zielsperre', text: 'Neues Turm-Modul: Geschosse des Turms lassen sich weder vom Fangfeld des Fangkolosses ablenken noch von ausweichenden Bestien vermeiden. Dazu +10\u00a0% Schaden gegen Bosse und Elite-Bestien. Module gibt es als Beute von Bossen und Elite-Bestien.' },
     { v: 164, icon: '💨', kind: 'Fluch', name: 'Hakenbrut', text: 'Neuer Fluch: Etwa jede sechste Bodenbestie schlägt Haken und weicht gut einem Drittel der Blaster-Schüsse aus. Frost, Stampfer, Strahlen und Flächenschaden helfen.' },
     { v: 163, icon: '🏆', kind: 'Reliquien', name: 'Elitebann und Trophäenwand', text: 'Zwei neue Reliquien: ⭐ Elitebann (+25\u00a0% Schaden gegen Elite-Bestien, doppeltes Kopfgeld für jede Elite) und 🏆 Trophäenwand (jeder erlegte Boss gibt allen Türmen +4\u00a0% Schaden, bis +32\u00a0%).' },
@@ -8242,6 +8243,7 @@ const CONFIG = {
     { id: 'combo',   icon: '🔗', text: 'Löse {n} Turm-Kombos aus',     short: '{n}× Kombo',  k: 1.0, n: [10, 0.3, 30], tw: ['frost', 'pulse', 'tesla', 'laser', 'booster'] },
     { id: 'still',   icon: '🤖', text: 'Lass Volt auf seinem Posten, bis die Welle fällt',  short: 'Volt hält',   k: 0.9, ban: true, need: 'hero' },
     { id: 'sky',     icon: '✈️', text: 'Hol {n} Flieger vom Himmel',                       short: '{n}× Flieger',  k: 0.9, need: 'air', n: [3, 0.15, 12] },
+    { id: 'kinds',   icon: '⚖', text: 'Lass {n} verschiedene Turmarten Bestien erledigen', short: '{n} Turmarten', k: 1.0, n: [3, 0.04, 5] },
     { id: 'blitz',   icon: '⏱', text: 'Erledige {n} Bestien in den ersten 25 Sekunden der Welle', short: '{n}× Blitzstart', k: 1.1, n: [5, 0.3, 20] },
     { id: 'burn',    icon: '🔥', text: 'Erledige {n} brennende Bestien (Plasma, Ölbrand)',  short: '{n}× Brand',    k: 1.0, n: [4, 0.2, 15], tw: ['plasma'] },
   ] },
@@ -14106,7 +14108,7 @@ class Game {
     if ((this.map.entries || []).some(e => e.late === n) || this.waveEvent(n)) return null;
     const id = this.map.def.id + (this.evSeed ? '#' + this.evSeed : ''), h = hashStr(id) % CONFIG.waveEvents.every + 1; if ((n + h) % C.every) return null;   // versetzt zu den Ereignis-Wellen
     const comp = CONFIG.waves.composition(n, this.waveOpts || {});
-    const L = C.list.filter(d => (d.need !== 'barrels' || (this.barrels && this.barrels.length)) && (!d.tw || d.tw.some(k => !this.allowed || this.allowed.has(k))) && (d.need !== 'hero' || this.hero) && (d.need !== 'ore' || this.ores) && !((d.id === 'nospc' || d.id === 'trap') && this.noSpecials)
+    const L = C.list.filter(d => (d.need !== 'barrels' || (this.barrels && this.barrels.length)) && (!d.tw || d.tw.some(k => !this.allowed || this.allowed.has(k))) && (d.need !== 'hero' || this.hero) && (d.need !== 'ore' || this.ores) && !((d.id === 'nospc' || d.id === 'trap') && this.noSpecials) && !(d.id === 'kinds' && this.allowed && this.allowed.size < 5)
       && (d.need !== 'path' || !this.map.open) && (d.need !== 'air' || comp.some(q => CONFIG.enemies[q.type].flying)) && !(d.id === 'half' && comp.some(q => CONFIG.enemies[q.type].boss)));
     const R = seededRandom(hashStr('g' + id)), P = L.map(d => [R(), d]).sort((x, y) => x[0] - y[0]).map(x => x[1]);   // je Karte gemischt, dann reihum: keine Wiederholung
     const d = P[Math.floor((n + h) / C.every) % P.length]; let k = d.n ? Math.min(d.n[2], d.n[0] + Math.floor(n * d.n[1])) : 0;
@@ -15485,6 +15487,7 @@ class Game {
       if (this.lives < this.startLives) { this.lives++; this.floatText(e.x - 20, e.y - 40, '🩸 Blutzoll +1 ❤', '#ff6a6a', 16); } else { this.earn(30); this.floatText(e.x - 20, e.y - 40, '🩸 Blutzoll +30', '#ffd84a', 15); }
       this.particles.ring(e.x, e.y, T * 0.9, '#c0182a', 0.5); }
     this.stats.kills++; this.q('kill'); if (e.type === 'egg') this.stats.eggs = (this.stats.eggs || 0) + 1; if (source && source === this.hero) { this.q('heroKill'); this.goalHit('hero'); } if (this.dmgSrc === 'barrel') this.goalHit('barrel'); else if (this.dmgSrc && this.dmgSrc.startsWith('tr:')) this.goalHit('trap');
+    if (source instanceof Tower) { const GK = this.goalW && this.goalW.gl; if (GK && GK.d.id === 'kinds' && !GK.st) { const ks = Array.isArray(GK.ks) ? GK.ks : (GK.ks = []); if (!ks.includes(source.type)) { ks.push(source.type); this.goalHit('kinds', ks.length, true); } } }   // Bonusziel Turmarten
     if (source instanceof Tower) { const ty = source.type; if (ty === 'cannon' || ty === 'rocket' || ty === 'plasma') this.goalHit('splash'); else if (ty === 'laser' || ty === 'rail' || ty === 'tesla') this.goalHit('energy'); }   // Bonusziele nach Waffengattung
     if (e.slow > 0) this.goalHit('chill');
     if (e.flying) this.goalHit('sky'); if (e.burnT > 0) this.goalHit('burn');   // Bonusziele Flieger und Brand
