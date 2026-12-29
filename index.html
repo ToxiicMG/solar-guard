@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 113, items: [
+  news: { v: 114, items: [
+    { v: 114, icon: '⏩', kind: 'Bestie', name: 'Elite „Antreiber“', text: 'Neue Elite-Bestie ab Welle 8: Sie pulsiert magentarot und treibt die Brut um sich herum an, alle Bestien in ihrer Nähe laufen 30\u00a0% schneller. Erledige sie zuerst, dann fällt das Rudel zurück.' },
     { v: 113, icon: '🔭', kind: 'Wellen-Ereignis', name: 'Brennpunkt', text: 'Neues Wellen-Ereignis: Die Kollektoren bündeln das Sonnenlicht auf einen Fleck des Wegs, der alle 8 Sekunden weiterspringt. Bestien im leuchtenden Kreis nehmen 60\u00a0% mehr Schaden, dafür ist die Brut 20\u00a0% zäher.' },
     { v: 112, icon: '🛢', kind: 'Karten', name: 'Sprengfässer wandern', text: 'Auch die roten Sprengfässer am Weg stehen jetzt in jeder Partie woanders. Zusammen mit den wandernden Kraftknoten sieht jede Karte bei jedem Start ein bisschen anders aus. Tagesmission und Wochenevent bleiben fest.' },
     { v: 111, icon: '🪙', kind: 'Wellen-Ereignis', name: 'Raubzug', text: 'Neues Wellen-Ereignis: Die Brut will an die Kriegskasse statt an den Kern. Wer durchkommt, kostet kein Leben, sondern raubt 8\u00a0% deines Geldes. Die Vorschau warnt eine Welle vorher: Wer dann klug ausgibt, verliert wenig. +20\u00a0% Kopfgeld.' },
@@ -7887,6 +7888,7 @@ const CONFIG = {
       // Entladend: im Tod ein EMP-Stoß, Türme im Umkreis emp.r Feldern feuern emp.t s nicht
       spark:   { icon: '⚡', name: 'Entladend', color: [0.35, 1.0, 0.9], hp: 1.4, emp: { r: 1.6, t: 2.5 }, from: 8 },
       phase:   { icon: '👻', name: 'Phasenhaut', color: [0.78, 0.62, 1.0], hp: 1.3, phase: { every: 3.2, t: 0.9 }, from: 7 },
+      herald:  { icon: '⏩', name: 'Antreiber', color: [1.0, 0.22, 0.5], hp: 1.45, r: 1.8, drive: 1.3, from: 8 },
     },
   },
   /* Volllast: aktive Fähigkeit jedes Kampfturms. dur Sekunden feuert er rate-mal so schnell (Laser/Frostfeld: dmg-fach Schaden),
@@ -10095,8 +10097,8 @@ class Enemy {
       game.particles.burst(this.x, this.y, { count: 8, colors: ['#ff3a2a', '#ff8a5a', '#7a0a06'], speed: 120, life: 0.4, size: 2.5, type: 'glow', z: enemyZ(this) });
       if (!this.wave.frzT) { this.wave.frzT = 1; game.floatText(this.x, this.y - 26, '💢 Raserei!', '#ff6a4a', 14); }
     }
-    if (this.elite === 'lunge' || this.elite === 'unstop' || this.elite === 'phase' || this.phCurse) this.eliteTick(dt, game);
-    let move = this.stunT > 0 ? 0 : this.speed * (1 - this.slow) * dt * (this.dashT > 0 ? 6 : 1) * (this.dug > 0 ? (BU ? BU.spd : 2.4) : 1) * (this.frenzy || 1) * (this.cryT > 0 ? this.crySpd : 1) * (game.front ? game.frontSpd(this) : 1) * (game.rev && game.rev.frT > 0 ? CONFIG.rev.calls.frenzy.spd : 1) * (this.elite === 'blood' ? 1 + CONFIG.elite.kinds.blood.fury * (1 - this.hp / this.maxHp) : 1);   // Blutrünstig: verwundet schneller
+    if (this.elite === 'lunge' || this.elite === 'unstop' || this.elite === 'phase' || this.elite === 'herald' || this.phCurse) this.eliteTick(dt, game);
+    let move = this.stunT > 0 ? 0 : this.speed * (1 - this.slow) * dt * (this.dashT > 0 ? 6 : 1) * (this.dug > 0 ? (BU ? BU.spd : 2.4) : 1) * (this.frenzy || 1) * (this.drvT > game.time ? CONFIG.elite.kinds.herald.drive : 1) * (this.cryT > 0 ? this.crySpd : 1) * (game.front ? game.frontSpd(this) : 1) * (game.rev && game.rev.frT > 0 ? CONFIG.rev.calls.frenzy.spd : 1) * (this.elite === 'blood' ? 1 + CONFIG.elite.kinds.blood.fury * (1 - this.hp / this.maxHp) : 1);   // Blutrünstig: verwundet schneller
     if (this.stunT > 0) this.stunT -= dt;
     if (move > 0 && game.traps.length && !this.flying && !(this.dug > 0) && !(this.jump && this.jump.t >= 0) && this.type !== 'egg') {   // Sperrwall: stehen bleiben und durchhacken
       const B = game.barrierFor(this);
@@ -10183,6 +10185,11 @@ class Enemy {
   }
   /** Elite mit eigenem Takt: Unaufhaltsam schüttelt Bremsen und Betäubung ab, Sprunghaft stößt alle paar Sekunden ruckartig vor */
   eliteTick(dt, game) {
+    if (this.elite === 'herald') { const D = CONFIG.elite.kinds.herald;   // Antreiber: Bestien in ihrer Nähe laufen schneller
+      if ((this.hdT = (this.hdT || 0) - dt) <= 0) { this.hdT = 0.25; const R2 = (D.r * T) ** 2; let n = 0;
+        for (const o of game.enemies) if (o !== this && o.alive && !o.boss && !o.chief && dist2(o.x, o.y, this.x, this.y) < R2) { o.drvT = game.time + 0.4; n++; }
+        if (!game.demo && !game.selftest && (this.hdFx = (this.hdFx || 0) - 0.25) <= 0) { this.hdFx = 0.75; game.particles.ring(this.x, this.y, D.r * T, '#ff4a8a', 0.45); if (n) game.stats.heraldN = Math.max(game.stats.heraldN || 0, n); } }
+      return; }
     if (this.elite === 'phase' || this.phCurse) { const D = CONFIG.elite.kinds.phase.phase;   // Phasenhaut: gleitet alle paar Sekunden kurz aus der Wirklichkeit, Turmtreffer gehen durch
       if (this.phT == null) this.phT = 1 + Math.random() * D.every;
       if (this.phOn > 0) { this.phOn -= dt; if (!game.demo && Math.random() < dt * 16) game.particles.burst(this.x + (Math.random() - 0.5) * this.radius, this.y + (Math.random() - 0.5) * this.radius, { count: 1, colors: ['#e0d0ff', '#9a7aff'], speed: 18, life: 0.45, size: 3, type: 'glow', z: enemyZ(this) }); }
@@ -14641,9 +14648,10 @@ class Game {
     if (q && q.elite && !q.chief && !e.boss) {
       e.makeElite(q.elite); const D = CONFIG.elite.kinds[q.elite]; if (!this.demo && !this.selftest) Lexicon.mark('elite:' + q.elite);
       this.followText(e, D.icon + ' ' + (e.eName || 'Elite: ' + D.name), '#' + D.color.map(v => Math.round(160 + v * 95).toString(16).padStart(2, '0')).join(''), 15, 1.6);
-      if (!this.selftest) Lexicon.hint('elite', '⭐', 'Elite-Bestien', 'Bestien mit farbiger Aura haben eine besondere Eigenschaft, etwa gepanzert, rasend, zählebig, blutrünstig oder zwiegestaltig (der Kodex listet alle fünfzehn). Sie sind zäher, bringen aber dreifaches Kopfgeld.');
+      if (!this.selftest) Lexicon.hint('elite', '⭐', 'Elite-Bestien', 'Bestien mit farbiger Aura haben eine besondere Eigenschaft, etwa gepanzert, rasend, zählebig, blutrünstig oder zwiegestaltig (der Kodex listet alle sechzehn). Sie sind zäher, bringen aber dreifaches Kopfgeld.');
       if (q.elite === 'lunge' && !this.selftest) Lexicon.hint('elite_lunge', '🌀', 'Sprunghafte Elite', 'Diese Elite stößt alle paar Sekunden ruckartig ein gutes Stück vor. Gebremst springt sie kürzer: Frostfeld und Stampfer helfen, Flächenschaden trifft sie trotzdem.');
       if (q.elite === 'phase' && !this.selftest) Lexicon.hint('elite_phase', '👻', 'Phasenhaut', 'Violett flackernde Elite: Alle paar Sekunden gleitet sie für knapp eine Sekunde aus der Wirklichkeit. Dann gehen Turmtreffer durch sie hindurch. Volt und Spezialwaffen treffen sie trotzdem, und Schnellfeuer verschwendet weniger als langsame, schwere Schüsse.');
+      if (q.elite === 'herald' && !this.selftest) Lexicon.hint('elite_herald', '⏩', 'Antreiber', 'Magentarot pulsierende Elite: Solange sie lebt, laufen alle Bestien in ihrer Nähe 30\u00a0% schneller. Erledige sie zuerst, dann fällt das Rudel wieder zurück.');
       if (q.elite === 'unstop' && !this.selftest) Lexicon.hint('elite_unstop', '🪨', 'Unaufhaltsame Elite', 'Bleich glühende Elite: Frost, Betäubung und Bremsen wirken bei ihr nicht. Nur Schaden hält sie auf, also Railgun, Kanone und Volllast auf sie richten.');
       if (q.elite === 'taunt' && !this.selftest) Lexicon.hint('elite_taunt', '📣', 'Lockrufer', 'Orange glühende Elite: Türme in ihrer Nähe schießen zuerst auf sie, auch wenn andere Bestien vorbeiziehen. Schnell erledigen, sonst schlüpft die Meute durch.');
       if (q.elite === 'rust' && !this.selftest) Lexicon.hint('elite_rust', '🧪', 'Zersetzende Elite', 'Grünlich dampfende Elite: Türme, an denen sie vorbeiläuft, rosten und machen ein paar Sekunden 30\u00a0% weniger Schaden. Möglichst früh am Weg erledigen.');
@@ -26893,7 +26901,7 @@ const UI = {
       st: c.phases.map(k => CONFIG.chiefPhases[k].icon + ' ' + CONFIG.chiefPhases[k].name).join(' · ') })).concat([{ ok: s.includes('titan'), ic: '👹', name: CONFIG.titan.def.name, txt: CONFIG.titan.def.intro + ' (Missionsart Titanenmarsch)',
       st: CONFIG.titan.def.phases.map(k => CONFIG.chiefPhases[k].icon + ' ' + CONFIG.chiefPhases[k].name).join(' · ') }]));
     sec('Wellen-Ereignisse', 'Besondere Wellen, in der Wellenvorschau angekündigt', CONFIG.waveEvents.list.map(v => ({ ok: s.includes('ev:' + v.id), ic: v.icon, name: v.name, txt: v.desc })));
-    const eK = CONFIG.elite.kinds, eT = { armored: k => '+' + k.armor + ' Panzerung', rage: k => Math.round((k.spd - 1) * 100) + ' % schneller', regen: k => 'heilt ' + Math.round(k.regen * 100) + ' % pro Sekunde', brood: k => 'beim Tod ' + k.brood + ' Brütlinge', ward: k => 'Bestien in ihrer Nähe nehmen ' + Math.round(k.ward * 100) + '\u00a0% weniger Schaden', lunge: () => 'stößt alle paar Sekunden ruckartig ein Stück vor', unstop: () => 'lässt sich weder bremsen noch betäuben', taunt: k => 'Türme im Umkreis von ' + String(k.taunt).replace('.', ',') + ' Feldern schießen zuerst auf sie', rust: k => 'Türme, an denen sie vorbeiläuft, machen ' + k.rustT + ' s lang ' + Math.round(k.rust * 100) + '\u00a0% weniger Schaden', blood: k => 'wird schneller, je mehr sie blutet: kurz vor dem Tod ' + Math.round(k.fury * 100) + '\u00a0% schneller', smoke: () => 'hüllt den Weg alle paar Sekunden in Qualm, Bodenbestien darin sehen die Türme nicht', twin: k => 'zerfällt im Tod in zwei Abbilder mit je ' + Math.round(k.twin.hp * 100) + '\u00a0% ihres Lebens (nie bei Maschinen)' };
+    const eK = CONFIG.elite.kinds, eT = { armored: k => '+' + k.armor + ' Panzerung', rage: k => Math.round((k.spd - 1) * 100) + ' % schneller', regen: k => 'heilt ' + Math.round(k.regen * 100) + ' % pro Sekunde', brood: k => 'beim Tod ' + k.brood + ' Brütlinge', ward: k => 'Bestien in ihrer Nähe nehmen ' + Math.round(k.ward * 100) + '\u00a0% weniger Schaden', lunge: () => 'stößt alle paar Sekunden ruckartig ein Stück vor', unstop: () => 'lässt sich weder bremsen noch betäuben', taunt: k => 'Türme im Umkreis von ' + String(k.taunt).replace('.', ',') + ' Feldern schießen zuerst auf sie', rust: k => 'Türme, an denen sie vorbeiläuft, machen ' + k.rustT + ' s lang ' + Math.round(k.rust * 100) + '\u00a0% weniger Schaden', blood: k => 'wird schneller, je mehr sie blutet: kurz vor dem Tod ' + Math.round(k.fury * 100) + '\u00a0% schneller', smoke: () => 'hüllt den Weg alle paar Sekunden in Qualm, Bodenbestien darin sehen die Türme nicht', twin: k => 'zerfällt im Tod in zwei Abbilder mit je ' + Math.round(k.twin.hp * 100) + '\u00a0% ihres Lebens (nie bei Maschinen)', husk: k => k.plates + ' Panzerschalen, die leichte Treffer fast ganz schlucken; schwere Treffer sprengen Schale um Schale ab', spark: k => 'entlädt sich im Tod: Türme im Umkreis von ' + String(k.emp.r).replace('.', ',') + ' Feldern feuern ' + String(k.emp.t).replace('.', ',') + ' s nicht', phase: k => 'gleitet alle ' + String(k.phase.every).replace('.', ',') + ' s für ' + String(k.phase.t).replace('.', ',') + ' s aus der Wirklichkeit, dann gehen Turmtreffer durch sie hindurch', herald: k => 'treibt die Bestien im Umkreis von ' + String(k.r).replace('.', ',') + ' Feldern an: Sie laufen ' + Math.round((k.drive - 1) * 100) + '\u00a0% schneller, solange sie lebt' };
     sec('Elite-Bestien', 'Farbige Aura, dreifaches Kopfgeld', Object.entries(eK).map(([k, d]) => ({ ok: s.includes('elite:' + k), ic: d.icon, name: d.name, txt: 'Elite-Bestie mit ' + String(d.hp).replace('.', ',') + '-fachem Leben, ' + (eT[k] ? eT[k](d) : '') + '.' })));
     sec('Brutstämme', 'In vielen Partien kommt die Brut aus einem Stamm, oben links angezeigt', CONFIG.strains.list.map(d => ({ ok: s.includes('strain:' + d.id), ic: d.icon, name: d.name, txt: d.desc })));
     { const rv = !!(Meta.load().stats.revN), C = CONFIG.rev;
