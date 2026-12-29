@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 139, items: [
+  news: { v: 140, items: [
+    { v: 140, icon: '🌩', kind: 'Neu', name: 'Kombo Überschlag', text: 'Die Blitzspule lädt Bestien 1,5\u00a0s lang auf. Trifft in der Zeit eine Granate oder Rakete, schlägt der Strom über: Ein Blitzbogen springt auf bis zu drei Bestien in der Nähe. Der Erfolg „Meister der Kombos“ verlangt jetzt alle dreizehn.' },
     { v: 139, icon: '🛰', kind: 'Neu', name: 'Zwei neue Wellen-Ereignisse', text: '🛰 Satellitenfenster: Zu Beginn der Welle sind alle Spezialwaffen geladen und laden dreimal so schnell nach. 📦 Abwurfzone: Während der Welle schlagen vier Versorgungskapseln ein – antippen, bevor sie sich sprengen.' },
     { v: 138, icon: '🔥', kind: 'Freies Spiel', name: 'Zwei neue Kriegsregeln', text: '🪙 Soldtag: Kopfgeld kommt erst nach der gehaltenen Welle, dann 25\u00a0% mehr. 💎 Glaskanonen: Türme machen 35\u00a0% mehr Schaden, aber Bestien im Ziel kosten doppelt Leben.' },
     { v: 137, icon: '📜', kind: 'Neu', name: 'Drei neue Einsatzbefehle', text: 'Vor dem Gefecht kann das Kommando jetzt auch schicken: ⏩ Sturmbefehl (doppelter Bonus fürs frühe Rufen der Wellen), 🔬 Ingenieurstrupp (erste Spezialisierung gratis und sofort fertig) und 🧰 Feldwerkstatt (Ausbauten dauern nur halb so lange).' },
@@ -10998,7 +10999,7 @@ class Tower {
     for (let j = 0; j < NC && cur; j++) {
       hit.add(cur);
       pts.push({ x: cur.x, y: cur.y, z: enemyZ(cur) });
-      cur.takeDamage(dmg, false, this, game);
+      cur.takeDamage(dmg, false, this, game); cur.tzT = game.time;   // geladen (Kombo Überschlag)
       game.particles.burst(cur.x, cur.y, { count: 4, colors: ['#ffffff', '#d9c2ff', '#b583ff'], speed: 90, life: 0.25, size: 1.6, type: 'spark', z: enemyZ(cur) });
       if (!(cur.slow > 0)) dmg *= this.cfg.falloff;   // Kombo Supraleiter: auf gebremsten Bestien keine Abschwächung
       else if (j < NC - 1) game.combo('supra', cur.x, cur.y);
@@ -11175,9 +11176,11 @@ class Projectile {
         P.flash(this.x, this.y, this.splash * 1.5, '#7dfcff', 0.35); P.ring(this.x, this.y, this.splash * 1.25, '#3ff2ff'); P.ring(this.x, this.y, this.splash * 0.7, '#ffffff', 0.3);
         P.burst(this.x, this.y, { count: 22, colors: ['#ffffff', '#bff8ff', '#3ff2ff', '#7d9cff'], speed: 240, life: 0.55, size: 2.2, type: 'spark', z: T * 0.35, drag: 2.2 });
       }
+      const tzOk = !this.plasma && this.source instanceof Tower && (this.source.type === 'cannon' || this.source.type === 'rocket'); let ch = null;   // Kombo Überschlag
       for (const e of game.enemies) {
         if (!e.alive || (e.flying && !this.canHitFlying)) continue;
         if (dist2(this.x, this.y, e.x, e.y) > (this.splash + e.radius) ** 2) continue;
+        if (tzOk && e.tzT != null && game.time - e.tzT < 1.5) (ch || (ch = [])).push(e);
         if (this.plasma && e.slow > 0 && e.alive) {
           // Kombo Thermoschock: gebremste (vereiste) Bestie zerspringt fast – +60 % Schaden
           e.takeDamage(this.damage * 0.6, true, this.source, game);
@@ -11189,6 +11192,7 @@ class Projectile {
         if (this.burn && e.alive) { e.burn = Math.max(e.burn || 0, this.burn); e.burnT = Math.max(e.burnT || 0, this.burnTime); e.burnSrc = this.source; }
         if (e.alive && this.source && this.source.fx === 'mark') { if (!(e.expT > game.time)) game.particles.ring(e.x, e.y, T * 0.5, '#ff4a3a', 0.3); e.expT = game.time + 4; }   // Meisterweg Zielmarkierer
       }
+      if (ch && !game.demo) game.overArc(this, ch);
       if (this.source && this.source.fx === 'cluster' && !this.sub) game.cluster(this);   // Meisterweg Streubombe
     } else if (this.target && this.target.alive) {
       const tg = this.target;
@@ -11568,6 +11572,7 @@ const COMBOS = {
   pincer: ['🔱', 'Zangenfeuer', 'Trifft ein Blaster eine Bestie, die ein anderer Blaster in der letzten Sekunde getroffen hat, macht er 25\u00a0% mehr Schaden.', '#fff36b'],
   crash:  ['💥', 'Absturz', 'Flieger, die die Flak abschießt, stürzen brennend ab: Bodenbestien darunter nehmen 30\u00a0% der Lebenspunkte des Fliegers als Schaden.', '#ffb347'],
   frostb: ['💠', 'Frostsprengung', 'Kanonen-Granaten, die neben einer gebremsten Bestie einschlagen (Frostfeld, Stampfer), sprengen 35\u00a0% weiter.', '#bfe8ff'],
+  arcov:  ['🌩', 'Überschlag', 'Kanonen- und Raketentreffer auf Bestien, die die Blitzspule gerade geladen hat (1,5\u00a0s), schlagen über: Ein Blitzbogen springt auf bis zu drei Bestien in der Nähe (je 40\u00a0% des Treffers).', '#b8a8ff'],
   supra:  ['⚡', 'Supraleiter', 'Der Blitz der Blitzspule schwächt sich auf gebremsten Bestien nicht ab.', '#b583ff', true],
 };
 function eliteName(k) {
@@ -11722,7 +11727,7 @@ const ACHIEVEMENTS = [
   { id: 'duel1',     icon: '🗡️', name: 'Champion gefällt',     desc: 'Lass Volt einen Champion im Zweikampf erlegen.', test: (p, g) => !!g && (g.stats.duelWin || 0) >= 1 },
   { id: 'hornbrk',   icon: '🦏', name: 'Krustenbrecher',       desc: 'Sprenge mit dem Stampfer die fast voll gehärtete Haut eines Hornbocks.', test: (p, g) => !!g && !!g.stats.hornBreak },
   { id: 'ward5',     icon: '🔰', name: 'Schirmbrecher',        desc: 'Erlege in einem Spiel fünf schirmende Elite-Bestien.', test: (p, g) => !!g && (g.stats.wardKills || 0) >= 5 },
-  { id: 'combo8',    icon: '🔗', name: 'Meister der Kombos',   desc: 'Löse in einem Spiel alle zwölf Turm-Kombos aus.', stars: 2, test: (p, g) => !!g && Object.keys(g.stats.cmb || {}).length >= Object.keys(COMBOS).length },
+  { id: 'combo8',    icon: '🔗', name: 'Meister der Kombos',   desc: 'Löse in einem Spiel alle dreizehn Turm-Kombos aus.', stars: 2, test: (p, g) => !!g && Object.keys(g.stats.cmb || {}).length >= Object.keys(COMBOS).length },
   { id: 'barjam',    icon: '🧱', name: 'Stau vor dem Wall',    desc: 'Halte mit einem Sperrwall zehn Bestien gleichzeitig auf.', test: (p, g) => !!g && !!g.stats.barJam },
   { id: 'flare15',   icon: '🔥', name: 'Leuchtfeuer',          desc: 'Erlege in einem Spiel 15 Bestien im Licht deiner Leuchtfackeln.', test: (p, g) => !!g && (g.stats.litKills || 0) >= 15 },
   { id: 'shatter',   icon: '🪞', name: 'Scherbenhaufen',       desc: 'Erlege in einem Spiel drei Spiegelkäfer, während ihr Spiegel nach einem Stampfer-Stoß gesprungen ist.', test: (p, g) => !!g && (g.stats.shatter || 0) >= 3 },
@@ -15041,6 +15046,18 @@ class Game {
     if (!this.selftest) Lexicon.hint('mirror', '🪞', 'Spiegelpanzer', 'Laser, Tesla und Plasma prallen am Spiegelkäfer zum Großteil ab und treffen als Querschläger andere Bestien. Kugeln, Granaten und Raketen wirken voll, und nach einem Stoß des Stampfers ist der Spiegel kurz gesprungen.');
   }
   /** Kombo Absturz: ein von der Flak abgeschossener Flieger schlägt auf Bodenbestien darunter ein */
+  /** Kombo Überschlag: Explosion auf einer von der Blitzspule geladenen Bestie, ein Blitzbogen springt auf bis zu drei Bestien in der Nähe */
+  overArc(p, ch) {
+    const src = ch[0], hit = new Set(ch), pts = [{ x: src.x, y: src.y, z: enemyZ(src) }], dmg = p.damage * 0.4; let cur = src, n = 0;
+    for (let j = 0; j < 3; j++) { let next = null, bd = (T * 2) ** 2;
+      for (const e of this.enemies) { if (!e.alive || hit.has(e) || e.dug > 0) continue; const d = dist2(cur.x, cur.y, e.x, e.y); if (d < bd) { bd = d; next = e; } }
+      if (!next) break; hit.add(next); pts.push({ x: next.x, y: next.y, z: enemyZ(next) }); next.takeDamage(dmg, false, p.source, this); n++; cur = next;
+      this.particles.burst(next.x, next.y, { count: 5, colors: ['#ffffff', '#d9c2ff', '#b8a8ff'], speed: 110, life: 0.25, size: 1.7, type: 'spark', z: enemyZ(next) }); }
+    if (!n) return;
+    this.zaps.push({ kind: 'chain', pts, life: 0.22, max: 0.22, seed: Math.random() * 1000 });
+    this.particles.flash(src.x, src.y, T * 0.8, '#c8b8ff', 0.18); this.combo('arcov', src.x, src.y); this.sfx('zap', src.x);
+    this.stats.arcov = (this.stats.arcov || 0) + n;
+  }
   flakCrash(e, src) {
     const R = T * 0.9, dmg = e.maxHp * 0.3, L = this.enemies.filter(o => o.alive && o !== e && !o.flying && !o.decoyOf && dist2(o.x, o.y, e.x, e.y) < (R + o.radius) ** 2); if (!L.length || !(dmg > 0)) return;
     this.explosion(e.x, e.y, R, false); this.particles.burst(e.x, e.y, { count: 16, colors: ['#ffd27a', '#ff8a3a', '#5a4a3a', '#2a2420'], speed: 150, life: 0.7, size: 3, type: 'debris', gravity: 200 }); this.sfx('rockhit', e.x);
@@ -26515,8 +26532,8 @@ function towerNotesBase(type) {
   const c = CONFIG.towers[type], n = [];
   if (c.kind === 'wall') return ['Flieger fliegen einfach darüber', 'Den Weg ganz zu versperren ist nicht erlaubt'];
   if (c.kind === 'buff') return ['Stärkt alle Türme im Umkreis', 'Mehrere Verstärker zählen nicht doppelt', '🔗 Kombo: Laser im Umkreis schlagen Kettenblitze'];
-  if (c.kind === 'chain') return ['Springt auf nahe Gegner über', 'Trifft auch Flieger', '🔗 Kombo Supraleiter: auf gebremsten Bestien schwächt sich der Blitz nicht ab'];
-  if (c.kind === 'missile') return ['Zielsuchend, kleine Explosion', '+50 % Schaden gegen Flieger', '🔗 Kombo Zielmarkierung: vom Laser angestrahlte Bestien nehmen +30\u00a0% Raketenschaden'];
+  if (c.kind === 'chain') return ['Springt auf nahe Gegner über', 'Trifft auch Flieger', '🔗 Kombo Supraleiter: auf gebremsten Bestien schwächt sich der Blitz nicht ab', '🔗 Kombo Überschlag: geladene Bestien leiten Kanonen- und Raketentreffer als Blitzbogen weiter'];
+  if (c.kind === 'missile') return ['Zielsuchend, kleine Explosion', '+50 % Schaden gegen Flieger', '🔗 Kombo Zielmarkierung: vom Laser angestrahlte Bestien nehmen +30\u00a0% Raketenschaden', '🔗 Kombo Überschlag: trifft die Rakete eine von der Blitzspule geladene Bestie, springt ein Blitzbogen auf bis zu drei weitere'];
   if (c.kind === 'rail') return ['Durchschlägt alle Gegner in einer Linie', 'Ignoriert Panzerung', '🔗 Kombo Sprödbruch: gebremste Bestien (Frostfeld, Stampfer) nehmen +35\u00a0% Schaden', '🎯 Braucht freie Schusslinie: schießt nicht durch andere Türme (außer auf einem 🏛 Podium)'];
   if (type === 'flak') return ['Schießt nur auf Flieger', '2,5× Schaden gegen Flieger (Wert oben schon eingerechnet)', '🔗 Kombo Absturz: abgeschossene Flieger stürzen auf Bodenbestien darunter (30\u00a0% ihrer Lebenspunkte als Schaden)'];
   if (type === 'pulse') return ['🔗 Kombo Panzerbruch: erschütterte Bestien haben 2,5 s lang 3 Panzerung weniger und nehmen +15 % Schaden von allen anderen Türmen', 'Trifft alle Bestien im Umkreis gleichzeitig, auch Flieger', 'Erschütterung: zusätzlich 0,3 % der Lebenspunkte je Stampfer (Bosse 0,12 %) – bleibt in späten Wellen stark', 'Bodenbestien stolpern: 0,8 s lang halb so schnell', 'Am besten an Kurven und Kreuzungen, wo sich Bestien stauen'];
@@ -26525,7 +26542,7 @@ function towerNotesBase(type) {
   if (c.kind === 'beam' || c.kind === 'aura') n.push('Ignoriert Panzerung');
   if (type === 'frost') n.push('🔗 Kombo: Plasma, Railgun, Kanone und Blitzspule wirken auf gebremste Bestien stärker');
   if (type === 'blaster') n.push('🔗 Kombo Zangenfeuer: nehmen zwei Blaster dasselbe Ziel unter Beschuss, macht jeder Treffer 25\u00a0% mehr Schaden');
-  if (type === 'cannon') n.push('🔗 Kombo Frostsprengung: neben gebremsten Bestien (Frostfeld, Stampfer) sprengt die Granate 35\u00a0% weiter');
+  if (type === 'cannon') { n.push('🔗 Kombo Frostsprengung: neben gebremsten Bestien (Frostfeld, Stampfer) sprengt die Granate 35\u00a0% weiter'); n.push('🔗 Kombo Überschlag: trifft die Granate eine von der Blitzspule geladene Bestie, springt ein Blitzbogen auf bis zu drei weitere'); }
   if (type === 'laser') { n.push('🔗 Kombo Brennglas: brennende Bestien (Plasma, Ölbrand) nehmen 40 % mehr Laserschaden'); n.push('🔗 Kombo Zielmarkierung: angestrahlte Bestien nehmen 1,5\u00a0s lang +30\u00a0% Raketenschaden'); n.push('⚡ Durchschlag: Bestien in der Strahllinie bekommen 45 % des Schadens ab'); n.push('🔥 Brennt sich durch: zusätzlich ' + c.levels.map(l => String(+(l.pct * 100).toFixed(1)).replace('.', ',')).join(' / ') + ' % der Lebenspunkte des Ziels pro Sekunde (mal Hitze, je Stufe) – bleibt auch in hohen Wellen stark'); n.push('🔗 Kombo Kettenlaser: mit Verstärker springen Blitze auf Nachbarn über'); }
   if (type === 'laser' || type === 'blaster' || type === 'rail') n.push('🎯 Braucht freie Schusslinie: schießt nicht durch andere Türme (außer auf einem 🏛 Podium)');
   return n;
