@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 127, items: [
+  news: { v: 128, items: [
+    { v: 128, icon: '💣', kind: 'Neu', name: 'Fluch Spürbrut', text: 'Neuer Fluch für Mutige: Ab Welle 5 zieht in jeder Welle ohne Boss ein Spürer mit, der Sporengranaten auf deine Türme lenkt (je Fluch einer mehr). Dazu der Erfolg 💣 Funkstille: einen Spürer erledigen, bevor er trifft.' },
     { v: 127, icon: '💣', kind: 'Neu', name: 'Wellen-Ereignis Sporenbeschuss', text: 'Ein Spürer zieht mit der Brut und lenkt Sporengranaten auf den Turm, der ihm am nächsten ist: Ein roter Zielkreis warnt, der getroffene Turm fällt 2,5 Sekunden aus. Solange der Spürer lebt, geht der Beschuss weiter. Ab Welle 20 sind es zwei.' },
     { v: 126, icon: '💢', kind: 'Neu', name: 'Volt-Talent Kampfrausch', text: 'Neues Talent für Volt: Jeder Abschuss durch Volt beschleunigt sein Feuer 4 s lang um 8\u00a0%, bis zu fünffach. Wer Volt mitten ins Getümmel stellt, sieht ihn heißlaufen.' },
     { v: 125, icon: '🔱', kind: 'Neu', name: 'Kombo Zangenfeuer', text: 'Nehmen zwei Blaster dasselbe Ziel unter Beschuss, macht jeder Treffer 25\u00a0% mehr Schaden. Zwei Blaster auf beiden Seiten des Wegs lohnen sich jetzt auch spät noch.' },
@@ -8349,6 +8350,7 @@ const CONFIG = {
     { id: 'husk',   icon: '🧱', name: 'Schalenbrut',  desc: 'Alle Bestien tragen zwei Panzerschalen (je Fluch zwei mehr): Leichte Treffer prallen ab, bis schwere Treffer die Schalen abgesprengt haben', plates: 2 },
     { id: 'ghost',  icon: '👻', name: 'Geisterbrut',  desc: 'Jede fünfte Bodenbestie hat Phasenhaut (je Fluch mehr): Alle paar Sekunden gleitet sie kurz aus der Wirklichkeit, und Turmtreffer gehen durch sie hindurch', p: 0.2 },
     { id: 'hetzb',  icon: '⏩', name: 'Hetzbrut',     desc: 'Etwa jede achte Bestie treibt die Brut um sich herum an (je Fluch mehr): Bestien in ihrer Nähe laufen 30\u00a0% schneller, solange sie lebt', p: 0.12 },
+    { id: 'spurb',  icon: '💣', name: 'Spürbrut',     desc: 'Ab Welle 5 zieht in jeder Welle ohne Boss ein Spürer mit (je Fluch einer mehr): Solange er lebt, lenkt er Sporengranaten auf den Turm, der ihm am nächsten ist' },
   ] },   // Endlos-Modus: ab dieser Welle wächst nur noch die Stärke der Bestien, nicht ihre Anzahl
 
   /* ---------------- KAMPAGNE ----------------
@@ -14661,9 +14663,10 @@ class Game {
       const from = Math.floor(cand.length * 0.25), q = cand.slice(from).find(q => q.type === 'tank' || q.type === 'horn' || q.type === 'ram') || cand[from];
       if (q) q.duel = true;
     }
-    if (w.ev && w.ev.spur && !this.demo) {   // Sporenbeschuss: ein bis zwei Bodenbestien früh in der Welle werden Spürer
+    const spC = !w.hasBoss && !w.chief && this.waveNumber >= 5 ? Math.min(3, this.curseN('spurb')) : 0;   // Fluch „Spürbrut“
+    if ((w.ev && w.ev.spur || spC) && !this.demo) {   // Sporenbeschuss: ein bis zwei Bodenbestien früh in der Welle werden Spürer (dazu je Fluch einer)
       const NO = ['mini', 'egg', 'broodmother', 'burrower', 'stealth', 'bloat'], cand = w.queue.filter(q => { const C = CONFIG.enemies[q.type]; return !C.boss && !C.flying && !C.mech && !q.chief && !q.gold && !q.elite && !q.duel && q.pod === undefined && !NO.includes(q.type); });
-      const n = Math.min(cand.length, this.waveNumber >= w.ev.spur.n2 ? 2 : 1); for (let i = 0; i < n; i++) { const q = cand[Math.floor(cand.length * (0.12 + i * 0.3))]; if (q) q.spur = true; }
+      const n = Math.min(cand.length, (w.ev && w.ev.spur ? (this.waveNumber >= w.ev.spur.n2 ? 2 : 1) : 0) + spC); for (let i = 0; i < n; i++) { const q = cand[Math.floor(cand.length * (0.12 + i * 0.17))]; if (q) q.spur = true; }
     }
     if (this.cellMax && this.cellN > 0 && this.waveNumber >= CONFIG.raid.from && !this.demo) {   // Sonnenzellen: einige Bodenbestien werden Plünderer
       const NO = ['mini', 'egg', 'bloat', 'broodmother'], cand = w.queue.filter(q => { const C = CONFIG.enemies[q.type]; return !C.boss && !C.flying && !q.chief && !q.duel && !q.bk && !NO.includes(q.type); });
@@ -14737,7 +14740,7 @@ class Game {
     if (q && q.raid && !q.chief && !e.boss && !e.flying) { const R = CONFIG.raid; e.raid = true; e.maxHp = Math.round(e.maxHp * R.hp); e.hp = e.hpShown = e.maxHp; e.speed *= R.spd; e.reward = Math.round(e.reward * 1.5);   // Plünderer
       if (!wave.raidTxt) { wave.raidTxt = 1; this.followText(e, '🔋 Plünderer', '#a8f070', 14, 1.4); }
       if (!this.selftest) Lexicon.hint('raid', '🔋', 'Plünderer', 'Grün markierte Bestien sind Plünderer: flink und zäh. Am Kern kosten sie keine Leben, sondern schnappen sich eine Sonnenzelle und fliehen den Weg zurück zum Tor. Erledige sie unterwegs, dann fliegt die Zelle heim und es gibt einen Bonus. Entkommt einer, ist die Zelle verloren: ' + R.lost + ' Leben.'); }
-    if (q && q.spur && wave.ev && wave.ev.spur) { const S = wave.ev.spur; e.spur = S; e.spurT = S.every * 0.6; e.maxHp = Math.round(e.maxHp * S.hp); e.hp = e.hpShown = e.maxHp; e.reward = Math.round(e.reward * S.rew); (this.spurs || (this.spurs = [])).push(e); this.followText(e, '💣 Spürer!', '#ff7a5a', 15, 1.5);
+    if (q && q.spur) { const S = CONFIG.waveEvents.list.find(v => v.id === 'spore').spur; e.spur = S; e.spurT = S.every * 0.6; e.maxHp = Math.round(e.maxHp * S.hp); e.hp = e.hpShown = e.maxHp; e.reward = Math.round(e.reward * S.rew); (this.spurs || (this.spurs = [])).push(e); this.followText(e, '💣 Spürer!', '#ff7a5a', 15, 1.5);
       if (!this.selftest) Lexicon.hint('spur', '💣', 'Spürer', 'Der Spürer wittert deine Türme und lenkt Sporengranaten aus dem Hinterland: Ein roter Zielkreis zeigt, wo die nächste einschlägt, der getroffene Turm fällt kurz aus. Solange der Spürer lebt, geht das weiter: Erst ihn erledigen.'); }
     if (q && q.gold && !q.chief) { e.makeGold(); this.followText(e, '💰 Goldträger!', '#ffd84a', 15, 1.5); this.sfx('bonus'); if (!this.selftest) Lexicon.hint('gold', '💰', 'Goldträger', 'Golden leuchtende Bestie: zäher und schneller. Erlege sie für Extra-Beute!'); }
     if (q && q.elite && !q.chief && !e.boss) {
