@@ -7304,7 +7304,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 189, items: [
+  news: { v: 190, items: [
+    { v: 190, icon: '🔥', kind: 'Kombo', name: 'Ausbrennen', text: 'Neue Kombo: Explosionen von Kanone, Raketen, Minen oder Sprengfässern mitten in einer Rostwolke brennen sie weg, die Türme darin feuern sofort wieder normal. Hilft gegen Rostkäfer und den Rostkoloss.' },
     { v: 189, icon: '☢', kind: 'Boss', name: 'Rostkoloss', text: 'Neuer Boss: Er speit alle paar Sekunden eine Rostwolke auf die dichteste Stelle deiner Stellung, Türme darin feuern sechs Sekunden lang fast nur halb so schnell. Verteilte Türme, die Reliquie Rostschutz und Volts Störschirm helfen. In der Kampagne ab Level 26, im freien Spiel sofort.' },
     { v: 188, icon: '🏦', kind: 'Lagemeldung', name: 'Kriegsanleihe', text: 'Neue Lagemeldung: Die Händlergilde will Geld für neue Geschütze und zahlt es drei Wellen später mit 80\u00a0% Zins zurück. Bricht bis dahin eine Bestie durch, gibt es nur die Hälfte. Jetzt weniger bauen, später mehr.' },
     { v: 187, icon: '🛡', kind: 'Volt-Talent', name: 'Störschirm', text: 'Neues Talent für Volt: Türme in 2,5 Feldern um ihn schütteln Störungen durch EMP und Störpulse dreimal so schnell ab, und Rostwolken und Bleifelder bremsen sie nur halb so stark. Stell ihn dahin, wo Störer und Rostkäfer zuschlagen.' },
@@ -11794,6 +11795,7 @@ const COMBOS = {
   arcov:  ['🌩', 'Überschlag', 'Kanonen- und Raketentreffer auf Bestien, die die Blitzspule gerade geladen hat (1,5\u00a0s), schlagen über: Ein Blitzbogen springt auf bis zu drei Bestien in der Nähe (je 40\u00a0% des Treffers).', '#b8a8ff'],
   supra:  ['⚡', 'Supraleiter', 'Der Blitz der Blitzspule schwächt sich auf gebremsten Bestien nicht ab.', '#b583ff', true],
   fverb:  ['🎆', 'Feuerverbund', 'Treffen drei verschiedene Turmarten dieselbe Bestie binnen einer Sekunde, nimmt sie 2\u00a0s lang 15\u00a0% mehr Schaden von allen Türmen.', '#ffd27a'],
+  burnoff: ['🔥', 'Ausbrennen', 'Explosionen (Kanone, Raketen, Minen, Sprengfässer) mitten in einer Rostwolke brennen sie weg: Die Türme darin feuern sofort wieder normal.', '#ff9a5a'],
   icecrack: ['💎', 'Spannungsriss', 'Der Laser heizt auf gebremsten Bestien (Frostfeld, Stampfer) doppelt so schnell auf: Kälte und Hitze sprengen den Panzer.', '#ffc8f0'],
 };
 function eliteName(k) {
@@ -15007,6 +15009,8 @@ class Game {
   }
   explosion(x, y, radius, big) {
     const p = this.particles; this.igniteNear(x, y, radius);
+    if (this.rusts && this.rusts.length) { let n = 0; for (const c of this.rusts) if (c.t > 0.4 && dist2(c.x, c.y, x, y) < (c.r * 0.8 + radius * 0.5) ** 2) { c.t = 0.4; n++; p.smoke(c.x, c.y, 6, 0.5, 3, '#5a3a22'); }   // Kombo Ausbrennen: Explosion zehrt die Rostwolke auf
+      if (n) { this.stats.burnoff = (this.stats.burnoff || 0) + n; this.combo('burnoff', x, y); } }
     if (this.trails) { const n0 = this.trails.length, R2 = (radius + T * 0.3) ** 2; this.trails = this.trails.filter(q => dist2(q.x, q.y, x, y) > R2); if (this.trails.length < n0) { const kb = this.stats.keimBlast = (this.stats.keimBlast || 0) + n0 - this.trails.length; if (kb >= 8 && this.meta && !this.demo && !this.selftest) Meta.check(this); p.burst(x, y, { count: 6, colors: ['#9aff6a', '#4a8a2a', '#2a3a1a'], speed: 90, life: 0.45, size: 2.4, type: 'debris', gravity: 200 }); if (!this.trails.length) this.trails = null; } }   // Wucherspur weggesprengt
     this.addScorch(x, y, radius * (big ? 0.6 : 0.42), big ? 0.6 : 0.32, big ? 40 : 20);
     p.flash(x, y, radius * (big ? 2.5 : 1.6), '#ffb347', big ? 0.4 : 0.2);
