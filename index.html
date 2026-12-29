@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 111, items: [
+  news: { v: 112, items: [
+    { v: 112, icon: '🛢', kind: 'Karten', name: 'Sprengfässer wandern', text: 'Auch die roten Sprengfässer am Weg stehen jetzt in jeder Partie woanders. Zusammen mit den wandernden Kraftknoten sieht jede Karte bei jedem Start ein bisschen anders aus. Tagesmission und Wochenevent bleiben fest.' },
     { v: 111, icon: '🪙', kind: 'Wellen-Ereignis', name: 'Raubzug', text: 'Neues Wellen-Ereignis: Die Brut will an die Kriegskasse statt an den Kern. Wer durchkommt, kostet kein Leben, sondern raubt 8\u00a0% deines Geldes. Die Vorschau warnt eine Welle vorher: Wer dann klug ausgibt, verliert wenig. +20\u00a0% Kopfgeld.' },
     { v: 110, icon: '💠', kind: 'Karten', name: 'Kraftknoten wandern', text: 'Die leuchtenden Kraftknoten liegen jetzt in jeder Partie woanders, und welcher Knoten Schaden, Reichweite oder Feuerrate gibt, wird neu ausgelost. Den besten Bauplatz sucht man jedes Mal neu. Tagesmission und Wochenevent bleiben fest.' },
     { v: 109, icon: '🎯', kind: 'Boss', name: 'Boss „Vergelter“', text: 'Neuer Boss: Er merkt sich, welcher Turm ihn am härtesten trifft, und schlägt mit einem Störblitz zurück. Dieser Turm fällt drei Sekunden aus. Verteilt den Schaden auf viele Türme. In der Kampagne ab Level 21, im freien Spiel sofort.' },
@@ -9511,13 +9512,7 @@ class GameMap {
       }
     }
     this.goals = []; for (const w of this.routes) { const g = w[w.length - 1]; if (!this.goals.some(q => q.x === g.x && q.y === g.y)) this.goals.push(g); }
-    // Sprengfässer: bis zu drei Baufelder direkt am Weg, weit auseinander, nicht am Tor und nicht am Kern
-    this.barrels = [];
-    { const br = seededRandom(hashStr(def.id) + 77), cand = [], isP = (c, r) => c >= 0 && c < COLS && r >= 0 && r < ROWS && this.cells[r][c] === 'path';
-      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (this.cells[r][c] === 'build' && (isP(c - 1, r) || isP(c + 1, r) || isP(c, r - 1) || isP(c, r + 1))
-        && !this.entries.some(e => Math.abs(e.x / T - 0.5 - c) + Math.abs(e.y / T - 0.5 - r) < 4) && !this.goals.some(g => Math.abs(g.x / T - 0.5 - c) + Math.abs(g.y / T - 0.5 - r) < 4)) cand.push([c, r, br()]);
-      cand.sort((a, b) => a[2] - b[2]);
-      for (const [c, r] of cand) { if (this.barrels.length >= 3) break; if (this.barrels.every(b => Math.max(Math.abs(b.c - c), Math.abs(b.r - r)) >= 5)) this.barrels.push({ c, r, x: (c + 0.5) * T, y: (r + 0.5) * T }); } }
+    this.pickBarrels(def);
     // Dampfventile: auf geraden Wegstücken, weit weg von Toren, Kern und Weiche, untereinander mindestens 6 Felder Abstand
     this.vents = [];
     { const sc = typeof R3D !== 'undefined' && R3D.sceneOf ? R3D.sceneOf(def) : '';
@@ -9589,6 +9584,16 @@ class GameMap {
     this.flowVersion = 0;
     this.dist = this.computeFlow();
     this.barrels = []; this.vents = []; this.arches = []; this.pickNodes(def); this.wrecks = [];
+  }
+  /** Sprengfässer: bis zu drei Baufelder direkt am Weg, weit auseinander, nicht am Tor und nicht am Kern (sd: Saat der Partie, dann je Partie woanders) */
+  pickBarrels(def, sd = 0) {
+    this.barrels = []; let x = hashStr(def.id) + 77;
+    if (sd) { x = hashStr(def.id + '|b|' + sd); x ^= x >>> 16; x = Math.imul(x, 0x85ebca6b) >>> 0; x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35) >>> 0; x = (x ^ (x >>> 16)) >>> 0; }
+    { const br = seededRandom(x), cand = [], isP = (c, r) => c >= 0 && c < COLS && r >= 0 && r < ROWS && this.cells[r][c] === 'path';
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (this.cells[r][c] === 'build' && (isP(c - 1, r) || isP(c + 1, r) || isP(c, r - 1) || isP(c, r + 1))
+        && !this.entries.some(e => Math.abs(e.x / T - 0.5 - c) + Math.abs(e.y / T - 0.5 - r) < 4) && !this.goals.some(g => Math.abs(g.x / T - 0.5 - c) + Math.abs(g.y / T - 0.5 - r) < 4)) cand.push([c, r, br()]);
+      cand.sort((a, b) => a[2] - b[2]);
+      for (const [c, r] of cand) { if (this.barrels.length >= 3) break; if (this.barrels.every(b => Math.max(Math.abs(b.c - c), Math.abs(b.r - r)) >= 5)) this.barrels.push({ c, r, x: (c + 0.5) * T, y: (r + 0.5) * T }); } }
   }
   /** Kraftknoten: drei Baufelder (je eins Schaden, Reichweite, Feuerrate), weit auseinander, nicht auf Fässern; feste Karten: viel Weg im Umkreis von zwei Feldern, offene Karten: nahe der Luftlinie Tor–Kern */
   pickNodes(def, sd = 0) {
@@ -12237,7 +12242,7 @@ class Game {
     const L = this.level || this.runL;
     this.totalWaves = this.endless ? Infinity : L ? L.waves : DY ? DY.waves : CONFIG.waves.total;
     this.evSeed = DY ? 0 : opts.es || 1 + Math.floor(Math.random() * 1e9);   // Wellen-Ereignisse und Bonusziele je Partie neu gemischt (Tages- und Wochenmission: fest je Datum)
-    if (this.evSeed && !opts.demo) { this.map.pickNodes(this.mapDef, this.evSeed); if (!this.map.open) this.map.pickWrecks(this.mapDef); }   // Kraftknoten (und Wracks drumherum) je Partie woanders
+    if (this.evSeed && !opts.demo) { if (!this.map.open) this.map.pickBarrels(this.mapDef, this.evSeed); this.map.pickNodes(this.mapDef, this.evSeed); if (!this.map.open) this.map.pickWrecks(this.mapDef); }   // Sprengfässer, Kraftknoten und Wracks je Partie woanders
     this.levelHpMul = (L ? L.hpMul : 1) * (DY ? DY.hpMul : 1); this.hpN = L && L.hpN ? L.hpN : 1;
     this.speedMul = DY ? DY.speedMul : 1;
     this.rewardMul = (1 + (mods.reward || 0)) * (DY ? DY.rewardMul : 1);
