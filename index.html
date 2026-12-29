@@ -7317,7 +7317,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 230, items: [
+  news: { v: 231, items: [
+    { v: 231, icon: '🔰', kind: 'Boss', name: 'Bannhüter', text: 'Neuer Boss: Der Bannhüter lässt sich weder bremsen noch betäuben, und Bodenbestien in gut drei Feldern um ihn auch nicht. Alle zehn Sekunden jagt er einen Bannstoß über die ganze Karte: drei Sekunden lang wirken Frost und Betäubung nirgends. Setz sie zwischen den Stößen ein.' },
     { v: 230, icon: '🔰', kind: 'Bonusziel', name: 'Bann brechen', text: 'Neues Bonusziel in Wellen mit Bannträgern: Lass keinen von ihnen durch.' },
     { v: 229, icon: '🔰', kind: 'Ereignis', name: 'Bannzug', text: 'Neues Wellen-Ereignis: Bannträger statt Kriechern. Ihre Goldkreise überlappen, und die ganze Meute schüttelt Frost und Betäubung ab. +35\u00a0% Kopfgeld. Dazu der Erfolg „Bannbrecher“: 20 Bannträger in einer Partie.' },
     { v: 228, icon: '🔰', kind: 'Bestie', name: 'Bannträger', text: 'Neue Bestie ab Welle 14: Der Bannträger trägt einen Resonanzkern. Alle Bodenbestien im blassen Goldkreis um ihn schütteln Frost, Betäubung und Bremsen ab. Erst ihn mit Schaden erledigen, dann greifen deine Bremsen wieder.' },
@@ -8529,6 +8530,7 @@ const CONFIG = {
     schwur:   { name: 'Schwurpaar', art: 'Das', model: 'boss_spring', tint: '#5a0c12', glow: [1, 0.3, 0.25], color: '#ff6a5a', unlock: 19, hp: 0.62, speed: 1.0, abil: ['vow'], vow: { t: 7, hp: 0.5, gap: 2.2, first: 1 }, intro: 'Zwei Kolosse, durch einen Blutschwur aneinander gebunden. Fällt einer, steht er 7 Sekunden später an der Seite des anderen wieder auf, mit halben Lebenspunkten. Bring beide kurz nacheinander zu Fall.' },
     fang:     { name: 'Fangkoloss', art: 'Der', model: 'boss_funken', mech: true, tint: '#14283a', glow: [0.4, 0.85, 1], color: '#7ad0ff', unlock: 21, hp: 0.95, armor: 3, speed: 0.9, abil: ['pull'], pull: { r: 2.6, dmg: 0.4 }, intro: 'Sein Fangfeld reißt Granaten, Raketen und Geschosse in der Nähe auf ihn und schwächt sie auf 40 %: So schützt er die Meute um sich. Strahlwaffen wie Laser, Railgun und Blitzspule lässt das Feld kalt, Volt auch.' },
     krall:    { name: 'Krallenmutter', art: 'Die', model: 'boss_spring', tint: '#1c2a24', glow: [0.35, 1, 0.78], color: '#5affc8', unlock: 26, hp: 1.0, armor: 1, speed: 0.9, abil: ['sling'], sling: { first: 5, every: 8, n: 2, r: 3.5, dur: 0.75, arc: 1.4 }, intro: 'Sie trägt Klammerbrut auf dem Rücken und schleudert alle acht Sekunden zwei davon auf die nächsten Türme in dreieinhalb Feldern. Hol die Brut mit Nachbartürmen, Volt oder dem Stachelpanzer herunter, sonst schweigt deine Front.' },
+    bannhut:  { name: 'Bannhüter', art: 'Der', model: 'boss_qualle', tint: '#3a2c10', glow: [1, 0.85, 0.5], color: '#ffd890', unlock: 27, hp: 0.95, armor: 2, speed: 0.9, abil: ['bannw'], bannw: { r: 3.2, first: 6, every: 10, t: 3, warn: 1.2 }, intro: 'Ein schwebender Resonanzkern: Er selbst lässt sich weder bremsen noch betäuben, und Bodenbestien in gut drei Feldern um ihn auch nicht. Alle zehn Sekunden jagt er einen Bannstoß über die ganze Karte: Drei Sekunden lang schüttelt jede Bestie Frost und Betäubung ab. Setz Frost und Schock zwischen den Stößen ein, gegen ihn selbst zählt nur Schaden.' },
     wjag:     { name: 'Wachtjäger', art: 'Der', model: 'boss', tint: '#2c2a26', glow: [0.95, 0.92, 0.8], color: '#e8e0c8', unlock: 22, hp: 0.95, armor: 2, speed: 0.95, abil: ['pounce'], pounce: { first: 4, every: 7, r: 4, warn: 1.3, hit: 0.95, daze: 3 }, intro: 'Er jagt Volt: Kommt Volt ihm auf vier Felder nahe, markiert er dessen Standort mit einem roten Kreis und schleudert kurz darauf einen Fanghaken hinein. Steht Volt dann noch im Kreis, ist er drei Sekunden lang betäubt. Halte Volt in Bewegung oder auf Abstand.' },
     oxid:     { name: 'Rostkoloss', art: 'Der', model: 'boss_eisen', mech: true, tint: '#4a2410', glow: [1, 0.5, 0.2], color: '#e08a4a', unlock: 25, hp: 1.0, armor: 3, speed: 0.85, abil: ['breath'], breath: { first: 3, every: 5, r: 3.4, cr: 1.3, dur: 6, slow: 0.45 }, intro: 'Er speit alle paar Sekunden eine Rostwolke auf die dichteste Stelle deiner Stellung: Türme darin feuern sechs Sekunden lang fast nur halb so schnell. Verteil deine Türme, Rostschutz und Volts Störschirm halbieren die Wirkung.' },
     stumm:    { name: 'Schweigefürst', art: 'Der', model: 'boss_ruf', tint: '#22262c', glow: [0.75, 0.82, 1], color: '#b8c4d8', unlock: 23, hp: 1.05, speed: 0.95, abil: ['hush'], intro: 'Sein Störfeld legt die Funkverbindung lahm: Solange er lebt, laden Spezialwaffen und Fallen nicht nach. Setz sie ein, bevor er kommt, oder bring ihn schnell zu Fall.' },
@@ -8563,6 +8565,7 @@ const CONFIG = {
     breath: { icon: '☢', name: 'Rostatem' },
     pounce: { icon: '🗡', name: 'Heldenhatz' },
     sling:  { icon: '🔗', name: 'Brutschleuder' },
+    bannw:  { icon: '🔰', name: 'Bannstoß' },
     hush:   { icon: '🔇', name: 'Sendesperre' },
     vow:    { icon: '🩸', name: 'Blutschwur' },
   },
@@ -10189,6 +10192,7 @@ class Enemy {
     if (A.includes('trail')) this.trT = D.trail.first;
     if (A.includes('breath')) this.brT = D.breath.first;
     if (A.includes('sling')) this.slT = D.sling.first;
+    if (A.includes('bannw')) this.bsT = D.bannw.first;
     if (A.includes('pounce')) this.pnT = D.pounce.first;
     if (D.fly) this.flying = true;
     if (A.includes('drop')) this.dropT = 3;
@@ -10212,6 +10216,10 @@ class Enemy {
     if (A.includes('morph') && (this.shiftT -= dt) <= 0) { this.shiftT = D.morph.every; game.morphShift(this); }   // Wandelkoloss: Haut wechselt, wogegen sie hält
     if (A.includes('breath') && !game.demo && !this.decoyOf && (this.brT -= dt) <= 0) { this.brT = D.breath.every; game.rustBreath(this); }   // Rostkoloss: Rostwolke auf die dichteste Turmgruppe
     if (A.includes('sling') && !game.demo && !this.decoyOf && !(this.stunT > 0) && !(this.dug > 0) && (this.slT -= dt) <= 0) { this.slT = D.sling.every; game.slingBrood(this); }   // Krallenmutter: Klammerbrut auf die nächsten Türme
+    if (A.includes('bannw') && !game.demo && !this.decoyOf) {   // Bannhüter: Bann um sich, alle every s ein Bannstoß über die ganze Karte
+      if ((this.bnC = (this.bnC || 0) - dt) <= 0) { this.bnC = 0.25; game.bannPulse(this, D.bannw.r); }
+      if ((this.bsT -= dt) <= 0) { this.bsT = D.bannw.every; this.bsW = 0; game.bannWave(this); }
+      else if (this.bsT < D.bannw.warn && !this.bsW) { this.bsW = 1; if (!game.selftest) { game.followText(this, '🔰 Bannstoß!', '#ffe6a8', 14, 1.2); game.particles.ring(this.x, this.y, T * 1.4, '#ffe6a8', 0.5); } } }
     if (A.includes('pounce') && !game.demo && !this.decoyOf) game.pounceTick(this, dt);   // Wachtjäger: Fanghaken auf Volts Standort
     if (A.includes('trail') && !game.demo && !this.flying && !(this.dug > 0) && (this.trT -= dt) <= 0) { this.trT = D.trail.every; game.keimThrow(this); }   // Keimträger: Keimnest vor sich auf den Weg
     if (A.includes('retal') && !game.demo && (this.retT -= dt) <= 0) { this.retT = D.retal.every; game.retalStrike(this); }   // Vergelter: Störblitz auf den Turm, der ihn am härtesten trifft
@@ -13146,10 +13154,19 @@ class Game {
   /** Rostkoloss: speit eine Rostwolke auf die dichteste Turmgruppe in Reichweite (gleiche Wolke wie beim Rostkäfer) */
   /** Stoßflügler: sucht den nächsten Turm in Reichweite und stürzt sich darauf; Einschlag legt ihn jam s lahm, der Flügler vergeht dabei (kein Kopfgeld, kein Leben) */
   /** Bannträger: Resonanzkern macht Bodenbestien im Umkreis kurz unbeugsam (Frost, Betäubung und Bremsen perlen ab); Bosse bleiben außen vor */
-  bannPulse(e) {
-    const B = e.cfg.bann, R2 = (B.r * T) ** 2, until = this.time + 0.45; e.bnT = until;
-    for (const o of this.enemies) { if (!o.alive || o === e || o.flying || o.boss || o.chief || o.dug > 0 || o.kl || dist2(o.x, o.y, e.x, e.y) > R2) continue; o.bnT = until; }
-    if (!this.selftest && (e.bnR = (e.bnR || 0) + 1) % 5 === 1) this.particles.ring(e.x, e.y, B.r * T, '#ffe6a8', 0.8);
+  bannPulse(e, rr) {
+    const R = rr || e.cfg.bann.r, R2 = (R * T) ** 2, until = this.time + 0.45; e.bnT = Math.max(e.bnT || 0, until);
+    for (const o of this.enemies) { if (!o.alive || o === e || o.flying || o.boss || o.chief || o.dug > 0 || o.kl || dist2(o.x, o.y, e.x, e.y) > R2) continue; o.bnT = Math.max(o.bnT || 0, until); }
+    if (!this.selftest && (e.bnR = (e.bnR || 0) + 1) % 5 === 1) this.particles.ring(e.x, e.y, R * T, '#ffe6a8', 0.8);
+  }
+  /** Bannhüter: Bannstoß über die ganze Karte, jede Bestie schüttelt t s lang Frost und Betäubung ab */
+  bannWave(e) {
+    const B = e.bdef.bannw, until = this.time + B.t; let n = 0;
+    for (const o of this.enemies) { if (!o.alive) continue; o.bnT = Math.max(o.bnT || 0, until); if (o.stunT > 0 || o.slow > 0) n++; o.stunT = 0; o.slow = 0; o.slowTimer = 0; }
+    this.stats.bannWaves = (this.stats.bannWaves || 0) + 1; e.bwN = (e.bwN || 0) + 1;
+    if (this.selftest) return;
+    this.particles.ring(e.x, e.y, T * 4, '#ffe6a8', 0.9); this.particles.ring(e.x, e.y, T * 9, '#ffd890', 1.3); this.particles.flash(e.x, e.y, T * 1.6, '#ffe6a8', 0.3);
+    this.sfx('stasis', e.x); this.floatText(e.x, e.y - 40, '🔰 Bannstoß' + (n ? ': ' + n + (n === 1 ? ' Bestie' : ' Bestien') + ' frei' : ''), '#ffe6a8', 15);
   }
   /** Klammerbrut: springt auf den nächsten freien Turm in Sprungweite und hält ihn still, bis sie stirbt, betäubt wird oder nach t s loslässt */
   clingLook(e) {
@@ -25799,7 +25816,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
           this.addGlow(hx, enemyZ(e) / T * 0.6, hz, 0.22 + rk * 0.5, 1, 0.35, 0.15, 0.35 + rk * 0.6); o.body.scale.set(1 + rk * 0.08, 1 + rk * 0.12, 1 + rk * 0.08); rx -= rk * 0.25; }
         if (e.bdef && e.bdef.raise) { const R = e.bdef.raise.range, ex = this.X(e.x), ez = this.Z(e.y), n = PHONE ? 18 : 28, pu = 0.6 + 0.4 * Math.sin(this.time * 2 + e.phase);   // Totenrufer: Kreis aus Grünlicht am Boden zeigt, wo Gefallene wieder aufstehen
           for (let i = 0; i < n; i++) { const a = i / n * TAU + this.time * 0.25; this.addGlow(ex + Math.cos(a) * R, 0.07, ez + Math.sin(a) * R, 0.38, 0.15, 0.85, 0.65, 0.24 * pu); } }
-        if (e.cfg.bann) { const R = e.cfg.bann.r, ex = this.X(e.x), ez = this.Z(e.y), n = PHONE ? 26 : 44, pu = 0.6 + 0.4 * Math.sin(this.time * 3 + e.phase);   // Bannträger: Kern glüht, blasser Goldkreis am Boden zeigt den Bann
+        if (e.cfg.bann || (e.bdef && e.bdef.bannw)) { const R = (e.cfg.bann || e.bdef.bannw).r, ex = this.X(e.x), ez = this.Z(e.y), n = PHONE ? 26 : 44, pu = 0.6 + 0.4 * Math.sin(this.time * 3 + e.phase);   // Bannträger: Kern glüht, blasser Goldkreis am Boden zeigt den Bann
           this.addGlow(ex, enemyZ(e) / T * 0.9 + 0.12, ez, 0.26, 1, 0.88, 0.6, 0.5 * pu);
           for (let i = 0; i < n; i++) { const a = i / n * TAU - this.time * 0.35; this.addGlow(ex + Math.cos(a) * R, 0.05, ez + Math.sin(a) * R, 0.15, 1, 0.86, 0.55, 0.34 * pu); } }
         else if (e.bnT > game.time && !e.flying) this.addGlow(this.X(e.x), 0.06, this.Z(e.y), 0.34, 1, 0.88, 0.6, 0.14);   // vom Bann geschützt
