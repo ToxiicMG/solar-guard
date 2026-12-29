@@ -7314,7 +7314,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 218, items: [
+  news: { v: 219, items: [
+    { v: 219, icon: '🔌', kind: 'Ereignis', name: 'Netzausfall', text: 'Neues Wellen-Ereignis: Das Stromnetz flackert. Reihum fällt alle 5\u00a0s ein Drittel der Karte (links, Mitte, rechts) für 3\u00a0s aus, rote Funken warnen vorher. Wer seine Türme über die ganze Karte verteilt, kommt gut durch. +40\u00a0% Kopfgeld. 49 Ereignisse.' },
     { v: 218, icon: '🔗', kind: 'Boss', name: 'Krallenmutter', text: 'Neuer Boss: Die Krallenmutter schleudert alle acht Sekunden zwei Klammerbruten im hohen Bogen auf die nächsten Türme. Nachbartürme, Volt und der Stachelpanzer holen sie herunter. 28 Bosse.' },
     { v: 217, icon: '☄', kind: 'Erfolg', name: 'Schrothagel', text: 'Neuer Erfolg: Volt erlegt in einer Partie 120 Bestien mit dem Streuwerfer.' },
     { v: 216, icon: '🔗', kind: 'Ereignis', name: 'Klammerflut', text: 'Neues Wellen-Ereignis: Klammerbrut statt Kriechern. Jede springt auf den nächsten Turm am Weg und legt ihn lahm, bis Nachbarn oder Volt sie herunterholen. Türme in zweiter Reihe und der Stachelpanzer helfen. +30\u00a0% Kopfgeld. 48 Ereignisse.' },
@@ -8112,6 +8113,7 @@ const CONFIG = {
       { id: 'wandel', icon: '🌀', name: 'Wandelbrut', desc: 'Wechselbälge statt Kriechern, Hetzern und Panzerkäfern: Alle drei Sekunden eine neue Gestalt, mal flink, mal gepanzert, mal heilend. Nur gemischte Abwehr hält sie auf. +30\u00a0% Kopfgeld', swap: { standard: 'wechsel', fast: 'wechsel', tank: 'wechsel' }, hpk: 0.8, reward: 1.3 },
       { id: 'mfeld', icon: '🧨', name: 'Blindgänger', desc: 'Ein altes Bombardement hat fünf Blindgänger auf der zweiten Weghälfte hinterlassen: Sie gehen hoch, sobald eine Bestie drauftritt, und zählen nicht zu deinen Minen. Dafür sind die Bestien 15\u00a0% zäher', mines: 5, hp: 1.15, fixed: true },
       { id: 'nspitz', icon: '⚡', name: 'Netzspitzen',   desc: 'Die Kollektoren schlagen über, und Volt lenkt die Spitzen: Alle 6 Sekunden laufen die drei Türme, die Volt am nächsten stehen, 3 Sekunden auf Volllast, ohne zu überhitzen. Schick Volt dorthin, wo die Brut gerade ist. Dafür ist die Brut 20\u00a0% zäher. +10\u00a0% Kopfgeld', spikes: { every: 6, n: 3, t: 3 }, hp: 1.2, reward: 1.1 },
+      { id: 'blackout', icon: '🔌', name: 'Netzausfall',   desc: 'Das Stromnetz der Wacht flackert: Reihum fällt alle 5\u00a0s ein Drittel der Karte für 3\u00a0s aus (links, Mitte, rechts), die Türme dort schweigen. Rote Funken warnen eine Sekunde vorher. Verteile deine Türme, damit immer genug feuern. +40\u00a0% Kopfgeld', outage: { every: 5, t: 3, n: 3, warn: 1, first: 3 }, reward: 1.4 },
       { id: 'klflut', icon: '🔗', name: 'Klammerflut',   desc: 'Klammerbrut statt Kriechern: Jede springt auf den nächsten Turm am Weg und legt ihn lahm, bis Nachbarn oder Volt sie herunterholen. Türme in zweiter Reihe und der Stachelpanzer helfen. +30\u00a0% Kopfgeld', swap: { standard: 'klammer' }, hpk: 0.8, reward: 1.3 },
       { id: 'sturza', icon: '🛩', name: 'Sturzangriff',  desc: 'Stoßflügler statt Hetzern und Aasflüglern: Jeder stürzt sich auf den nächsten Turm und legt ihn 4 Sekunden lahm. Flugabwehr vorn am Weg fängt sie ab, bevor sie einschlagen. +30\u00a0% Kopfgeld', swap: { fast: 'stoss', flyer: 'stoss' }, hpk: 1, reward: 1.3 },
       { id: 'elitek', icon: '⭐', name: 'Elitekommando', desc: 'Die Brut schickt ihre Besten: Mindestens vier Elite-Bestien ziehen mit (später mehr), jede mit ihrer eigenen Eigenschaft und dreifachem Kopfgeld. +15\u00a0% Kopfgeld', eliteN: 4, reward: 1.15 },
@@ -14320,6 +14322,20 @@ class Game {
       else { e.x = p.x; e.y = p.y; e.traveled -= l; d -= l; if (e.seg === 0) break; e.seg--; } }
   }
   /** Wellen-Ereignis Netzspitzen: im Takt laufen die Türme nächst Volt kurz gratis auf Volllast (ohne Überhitzen); ohne Volt die nächsten zur Feldmitte */
+  /** Netzausfall: reihum fällt ein Kartendrittel (nach x) für t s aus; warn s vorher sprühen dort rote Funken */
+  updateOutage(dt) {
+    const O = this.evNow && this.evNow.outage; if (!O || this.state !== 'playing' || this.demo) { this.outT = (O && O.first) || 3; this.outN = 0; this.outW = false; return; }
+    const sec = (this.outN || 0) % O.n, inSec = t => Math.min(O.n - 1, Math.floor(t.x / (W / O.n))) === sec, nm = O.n === 3 ? ['links', 'in der Mitte', 'rechts'][sec] : String(sec + 1);
+    const L = () => this.towers.filter(t => t.cfg.kind !== 'wall' && !t.sold && inSec(t));
+    this.outT -= dt;
+    if (!this.outW && this.outT <= O.warn) { this.outW = true;
+      if (!this.selftest) { for (const t of L()) { this.particles.burst(t.x, t.y, { count: 6, colors: ['#ff5a3a', '#ffb08a', '#3a2a2a'], speed: 90, life: 0.5, size: 1.6, type: 'spark', z: T * 0.9 }); this.particles.ring(t.x, t.y, T * 0.55, '#ff5a3a', 0.3); }
+        this.floatText(W * (sec + 0.5) / O.n - 60, H * 0.18, '🔌 Gleich Netzausfall ' + nm, '#ff9a7a', 14); } }
+    if (this.outT > 0) return;
+    const tw = L(); for (const t of tw) { t.jamT = Math.max(t.jamT || 0, O.t); t.flash = 0.25; if (!this.selftest) this.particles.burst(t.x, t.y, { count: 8, colors: ['#ffffff', '#bfe0ff', '#3a3a44'], speed: 120, life: 0.35, size: 1.6, type: 'spark', z: T * 0.9 }); }
+    this.stats.outages = (this.stats.outages || 0) + 1; this.outN = (this.outN || 0) + 1; this.outT = O.every; this.outW = false;
+    if (!this.selftest && tw.length) this.sfx('emp', W * (sec + 0.5) / O.n);
+  }
   updateSpikes(dt) {
     const S = this.evNow && this.evNow.spikes; if (!S || this.state !== 'playing' || this.demo) { this.spkT = 1.5; return; }
     if ((this.spkT -= dt) > 0) return; this.spkT = S.every;
@@ -16302,7 +16318,7 @@ class Game {
     this.updateDrops(dt); this.updateAirdrop(dt); this.updateStrikes(dt); this.updateMad(dt); this.updateFocus(dt); if (this.spurs) this.updateSpur(dt); this.updateBloom(dt); if (this.trails) this.updateTrails(dt); this.updateBeacon(dt); this.updateFlares(dt); this.updateSmokes(dt); if (this.ores) this.updateOres(dt); if (this.convoy || this.convoyArm) this.convoyTick(dt); if (this.cellFly && this.cellFly.length) this.updateRaid(dt); if (this.creep) this.creepTick(dt);
     if (this.rlines && this.rlines.length) this.updateRlines(dt);
     if (this.pools && this.pools.length) this.updatePools(dt);
-    this.updateMeteors(dt); this.updateAcid(dt); this.updateVents(dt); this.updateSupport(dt); this.updateRockfall(dt); this.updateArches(dt); this.updateQuake(dt); this.updatePods(dt); this.updateIon(dt); this.updateSpikes(dt); this.updateTwister(dt); this.updateRevives(dt); this.goalTick();
+    this.updateMeteors(dt); this.updateAcid(dt); this.updateVents(dt); this.updateSupport(dt); this.updateRockfall(dt); this.updateArches(dt); this.updateQuake(dt); this.updatePods(dt); this.updateIon(dt); this.updateSpikes(dt); this.updateOutage(dt); this.updateTwister(dt); this.updateRevives(dt); this.goalTick();
     { let WS = null; for (const e of this.enemies) if (e.elite === 'ward' && e.alive && !(e.dug > 0)) (WS || (WS = [])).push(e); this.wards = WS; }   // schirmende Elite-Bestien
     for (const e of this.enemies) if (e.elite === 'rust' && e.alive && !(e.dug > 0)) { const D = CONFIG.elite.kinds.rust, R2 = (D.rr * T) ** 2;   // Zersetzend: Türme ringsum rosten
       if (Math.random() < dt * 5 && !this.demo) this.particles.burst(e.x, e.y, { count: 1, colors: ['#a8c040', '#6a7a2a'], speed: 20, life: 0.7, size: 3, type: 'glow', z: T * 0.3, gravity: -20 });
@@ -24330,6 +24346,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       medic:    { sun: '#a8f0c8', fog: '#123024', m: 0.28, sh: [0.82, 0.98, 0.88], hi: [1.0, 1.1, 1.02], sat: 0.95 },
       twister:  { sun: '#d0c0a0', sky: '#7a7058', fog: '#3a3428', m: 0.38, sh: [0.95, 0.9, 0.8], hi: [1.05, 1.0, 0.9], sat: 0.8 },
       mech:     { sun: '#c8d4e0', sky: '#5a6470', fog: '#1e242a', m: 0.35, sh: [0.85, 0.9, 0.98], hi: [1.02, 1.04, 1.1], sat: 0.75 },
+      blackout: { sun: '#e0d8c8', sky: '#3a3a44', fog: '#1e1e26', m: 0.3, sh: [0.96, 0.96, 1.02], hi: [1.06, 1.05, 1.12], sat: 0.86 },
       klflut:   { sun: '#c8e0d0', sky: '#3a4a44', fog: '#1e2a26', m: 0.32, sh: [0.86, 1.0, 0.94], hi: [0.98, 1.1, 1.04], sat: 0.92 },
       sturza:   { sun: '#ffa070', sky: '#5a3a3a', fog: '#2a1410', m: 0.35, sh: [1.0, 0.8, 0.72], hi: [1.15, 0.94, 0.84], sat: 0.95 },
       duel:     { sun: '#ffe8c0', fog: '#2a2418', m: 0.3, sh: [0.95, 0.92, 0.88], hi: [1.15, 1.08, 0.95], sat: 1.05, boost: 0.1 },
