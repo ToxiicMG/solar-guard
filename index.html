@@ -7301,7 +7301,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 179, items: [
+  news: { v: 180, items: [
+    { v: 180, icon: '🛡', kind: 'Reliquie', name: 'Rostschutz', text: 'Neue Reliquie: Rostwolken des Rostkäfers, Bleifelder des Bleikolosses und zersetzende Elite bremsen deine Türme nur noch halb so stark.' },
     { v: 179, icon: '🌫', kind: 'Ereignis', name: 'Rostflut und Rostbrut', text: 'Neues Wellen-Ereignis Rostflut: Rostkäfer statt Kriechern und Panzerkäfern. Dazu der Fluch Rostbrut: Etwa jede achte Bodenbestie hinterlässt im Tod eine kleine Rostwolke.' },
     { v: 178, icon: '🔋', kind: 'Türme', name: 'Vier neue Turm-Verbünde', text: 'Ionenbrand (Blitzspule + Plasmawerfer), Luftsperre (Flak + Raketenwerfer), Kältebrecher (Frostfeld + Railgun) und Sturmriegel (Blaster + Stampfer). Jeder Turm hat weiter höchstens einen Partner, aber jetzt mehr Möglichkeiten.' },
     { v: 177, icon: '🏆', kind: 'Erfolge', name: 'Zwei neue Erfolge', text: 'Abschussrampe: Wirf in einer Partie 30 Bestien mit dem Katapult zurück. Rostfrei: Erledige 12 Rostkäfer, ohne dass eine Rostwolke je einen Turm erreicht.' },
@@ -8243,6 +8244,7 @@ const CONFIG = {
       { id: 'embers', icon: '🔥', name: 'Glutkern',         desc: 'Stirbt eine brennende Bestie, springt das Feuer auf die nächste Bodenbestie über', w: 5, need: ['plasma'], once: true, flag: 'relEmber' },
       { id: 'elitebane', icon: '⭐', name: 'Elitebann', desc: 'Türme machen 25\u00a0% mehr Schaden gegen Elite-Bestien, und jede erlegte Elite bringt doppeltes Kopfgeld', w: 5, once: true, flag: 'relElite' },
       { id: 'trophy', icon: '🏆', name: 'Trophäenwand', desc: 'Jeder erlegte Boss hängt als Trophäe in der Wacht: +4\u00a0% Schaden für alle Türme je Boss in dieser Partie, bis +32\u00a0%', w: 4, once: true, flag: 'relTrophy' },
+      { id: 'rustproof', icon: '🛡', name: 'Rostschutz', desc: 'Gefettete Lager und Schutzlack: Rostwolken, Bleifelder und zersetzende Elite bremsen deine Türme nur noch halb so stark', w: 4, once: true, flag: 'relRust' },
     ],
   },
   // Kraftknoten: leuchtende Bodenplatten auf guten Bauplätzen; der Turm darauf wird stärker (ab Level 5, Endlos und freies Spiel)
@@ -10897,7 +10899,7 @@ class Tower {
   get liftPx() { return this.podium ? CONFIG.podium.h * T : 0; }
   get canPodium() { return !this.podium && !['wall', 'buff', 'aura', 'pulse'].includes(this.cfg.kind); }
   /** Schadensfaktor durch Verstärker in der Nähe */
-  get dm() { return (this.g && this.g.relMix ? this.g.mixK || 1 : 1) * (this.g && this.g.proto === this.type ? this.g.protoDmg || CONFIG.proto.dmg : 1) * (this.g && this.g.ordUp ? (this.type === this.g.ordUp ? CONFIG.challenge.rules.orders.up : this.type === this.g.ordDn ? CONFIG.challenge.rules.orders.dn : 1) : 1) * (this.g && this.g.garMul || 1) * (this.g && this.g.glassK || 1) * (this.rustT > 0 ? 1 - CONFIG.elite.kinds.rust.rust : 1) * (this.creepK > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1 - CONFIG.creep.slow * this.creepK : 1) * (this.tmod === 'rate' && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1.2 : 1) * (this.nd && this.nd.dmg ? 1 + this.nd.dmg : 1) * (this.ovT > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? CONFIG.over.dmg : 1) * (this.dmgMul || 1) * (this.lkD ? 1 + this.lkD : 1) * (game && game.front ? game.frontMul(this.type, 'damage') : 1) * (1 + (this.vet || 0) * (CONFIG.vet.dmg + (MODS.vetDmg || 0)) + (MST[this.type] || 0) * CONFIG.mastery.dmg) * (this.podium && MODS.podDmg ? 1 + MODS.podDmg : 1) * (this.vfk ? 1 + CONFIG.heroPerks.list.funk.dmg : 1) * (game && game.adF && game.adF[CONFIG.adapt.fam[this.type]] ? CONFIG.adapt.mul : 1); }
+  get dm() { return (this.g && this.g.relMix ? this.g.mixK || 1 : 1) * (this.g && this.g.proto === this.type ? this.g.protoDmg || CONFIG.proto.dmg : 1) * (this.g && this.g.ordUp ? (this.type === this.g.ordUp ? CONFIG.challenge.rules.orders.up : this.type === this.g.ordDn ? CONFIG.challenge.rules.orders.dn : 1) : 1) * (this.g && this.g.garMul || 1) * (this.g && this.g.glassK || 1) * (this.rustT > 0 ? 1 - CONFIG.elite.kinds.rust.rust * (this.g && this.g.relRust ? 0.5 : 1) : 1) * (this.creepK > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1 - CONFIG.creep.slow * this.creepK : 1) * (this.tmod === 'rate' && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1.2 : 1) * (this.nd && this.nd.dmg ? 1 + this.nd.dmg : 1) * (this.ovT > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? CONFIG.over.dmg : 1) * (this.dmgMul || 1) * (this.lkD ? 1 + this.lkD : 1) * (game && game.front ? game.frontMul(this.type, 'damage') : 1) * (1 + (this.vet || 0) * (CONFIG.vet.dmg + (MODS.vetDmg || 0)) + (MST[this.type] || 0) * CONFIG.mastery.dmg) * (this.podium && MODS.podDmg ? 1 + MODS.podDmg : 1) * (this.vfk ? 1 + CONFIG.heroPerks.list.funk.dmg : 1) * (game && game.adF && game.adF[CONFIG.adapt.fam[this.type]] ? CONFIG.adapt.mul : 1); }
   /** Schaden verbuchen; der Anteil durch einen Verstärker zählt extra (beim Turm und beim Verstärker) */
   addDealt(x) {
     this.damageDealt += x;
@@ -10958,7 +10960,7 @@ class Tower {
   }
   update(dt, game) {
     const s = this.stats;
-    this.cooldown -= dt * (this.creepK > 0 ? 1 - CONFIG.creep.slow * this.creepK : 1) * (this.tmod === 'rate' ? 1.2 : 1) * (this.lkF ? 1 + this.lkF : 1) * (game && game.evRate || 1) * (this.ovT > 0 ? CONFIG.over.rate : 1) * (this.nd && this.nd.rate ? 1 + this.nd.rate : 1) * (this.cmd ? 1 + CONFIG.hero.aura.rate : 1) * (this.rtMul || 1) * (game && this.leadT > game.time ? this.leadK || 0.5 : 1);   // Bleifeld des Bleikolosses
+    this.cooldown -= dt * (this.creepK > 0 ? 1 - CONFIG.creep.slow * this.creepK : 1) * (this.tmod === 'rate' ? 1.2 : 1) * (this.lkF ? 1 + this.lkF : 1) * (game && game.evRate || 1) * (this.ovT > 0 ? CONFIG.over.rate : 1) * (this.nd && this.nd.rate ? 1 + this.nd.rate : 1) * (this.cmd ? 1 + CONFIG.hero.aura.rate : 1) * (this.rtMul || 1) * (game && this.leadT > game.time ? (game.relRust ? 0.5 + (this.leadK || 0.5) / 2 : this.leadK || 0.5) : 1);   // Bleifeld des Bleikolosses
     if (this.ovCd > 0) this.ovCd -= dt * (this.vsp ? 1 + CONFIG.heroPerks.list.spender.cd : 1) * (this.tmod === 'cap' ? 2 : 1) * (this.ovNet ? 1.5 : 1);   // Volt-Talent Energiespender, Modul Kondensator, Überlastnetz
     if (this.ovT > 0) { this.ovT -= dt; if (this.ovT <= 0) { this.ovT = 0; this.hotT = this.ovFree ? 0 : CONFIG.over.heat * (this.g && this.g.relCool ? 0.5 : 1); this.ovFree = false; } }
     if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - dt * (this.type === 'rail' ? 1.6 : this.type === 'cannon' ? 3.5 : 6));
@@ -11081,7 +11083,7 @@ class Tower {
         if (t !== this.target) { this.target = t; this.heat = 1 + (this.heat - 1) * (this.fx === 'heat' ? 1 : 0.6); if (t) game.sfx('zap', this.x); }   // Meisterweg Hitzestau: Hitze bleibt
         if (!t && this.heat > 1) this.heat = Math.max(1, this.heat - dt * (this.fx === 'heat' ? 0.25 : 1));
         if (t) {
-          const icy = t.slow > 0 && !t.flying && this.heat < this.cfg.maxHeat; this.heat = Math.min(this.cfg.maxHeat, this.heat + s.ramp * dt * (icy ? 2 : 1) * (this.leadT > game.time ? this.leadK || 0.5 : 1)); if (icy) game.combo('icecrack', t.x, t.y);   // Kombo Spannungsriss
+          const icy = t.slow > 0 && !t.flying && this.heat < this.cfg.maxHeat; this.heat = Math.min(this.cfg.maxHeat, this.heat + s.ramp * dt * (icy ? 2 : 1) * (this.leadT > game.time ? (game.relRust ? 0.5 + (this.leadK || 0.5) / 2 : this.leadK || 0.5) : 1)); if (icy) game.combo('icecrack', t.x, t.y);   // Kombo Spannungsriss
           this.flash = (this.heat - 1) / (this.cfg.maxHeat - 1) * 0.5 + 0.5;
           this.aimAt(t, dt, true);
           const lens = t.burnT > 0 ? 1.4 : 1, bd = s.damage * this.dm * this.heat * dt * lens;   // Kombo Brennglas: brennende Bestien
