@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 135, items: [
+  news: { v: 136, items: [
+    { v: 136, icon: '⛈️', kind: 'Neu', name: 'Erfolg Allwetterkommandant', text: 'Neuer Erfolg: jedes Wellen-Ereignis mindestens einmal erleben. Der Kodex zeigt, welche noch fehlen – es sind inzwischen über dreißig.' },
     { v: 135, icon: '💚', kind: 'Neu', name: 'Wellen-Ereignis Wucherblüte', text: 'Neues Wellen-Ereignis: Überall am Weg brechen Keimnester vor der Brut auf, in denen sie sich heilt. Explosionen sprengen sie weg, brennende Bestien heilen nicht. +20\u00a0% Kopfgeld.' },
     { v: 134, icon: '💚', kind: 'Neu', name: 'Neuer Boss: Keimträger', text: 'Ab Level 25 und in der Bossjagd: Der Keimträger schleudert Keimnester voraus auf den Weg: Wer durch das grüne Wuchern läuft, heilt sich. Explosionen sprengen die Nester weg, brennende Bestien heilen nicht. Dazu der Erfolg 💚 Unkraut vergeht doch.' },
     { v: 133, icon: '🎖', kind: 'Neu', name: 'Einsatzbefehl Veteranenkader', text: 'Neuer Einsatzbefehl vor dem ersten Schuss: Die ersten drei Türme starten gleich im Rang Veteran (+3\u00a0% Schaden) und steigen entsprechend früher zur Elite auf.' },
@@ -11658,6 +11659,7 @@ const ACHIEVEMENTS = [
   { id: 'drillall',  icon: '🎯', name: 'Ausbilder',            desc: 'Schaffe alle Gefechtsübungen mit drei Sternen.', stars: 2, prog: p => [CONFIG.drill.list.filter(d => (p.drill || {})[d.id] >= 3).length, CONFIG.drill.list.length] },
   { id: 'huntwin',   icon: '👹', name: 'Großwildjäger',        desc: 'Gewinne eine Bossjagd: alle Bosse und den Endboss.', prog: p => [p.stats.huntWins || 0, 1] },
   { id: 'bossall',   icon: '🏆', name: 'Kolossbezwinger',      desc: 'Besiege jeden Boss der Boss-Wellen mindestens einmal (Kodex zeigt, welche noch fehlen).', prog: p => [Object.keys(p.stats.bk || {}).filter(k => CONFIG.bosses[k]).length, Object.keys(CONFIG.bosses).length] },
+  { id: 'evall',     icon: '⛈️', name: 'Allwetterkommandant',  desc: 'Erlebe jedes Wellen-Ereignis mindestens einmal (Kodex zeigt, welche noch fehlen).', stars: 2, prog: p => { const S = Lexicon.seen(), K = CONFIG.waveEvents.list.map(v => v.id); return [K.filter(k => S.includes('ev:' + k)).length, K.length]; } },
   { id: 'eliteall',  icon: '⭐', name: 'Elitenkenner',         desc: 'Triff auf jede Elite-Art mindestens einmal (Kodex zeigt, welche noch fehlen).', prog: p => { const S = Lexicon.seen(), K = Object.keys(CONFIG.elite.kinds); return [K.filter(k => S.includes('elite:' + k)).length, K.length]; } },
   { id: 'strainall', icon: '🐝', name: 'Stammbaum',            desc: 'Kämpfe gegen jeden Brutstamm mindestens einmal.', prog: p => { const S = Lexicon.seen(), L = CONFIG.strains.list; return [L.filter(d => S.includes('strain:' + d.id)).length, L.length]; } },
   { id: 'relicall',  icon: '🏺', name: 'Reliquiensammler',     desc: 'Wähle jede Reliquie mindestens einmal.', prog: p => { const S = Lexicon.seen(), L = CONFIG.relics.list; return [L.filter(r => S.includes('relic:' + r.id)).length, L.length]; } },
