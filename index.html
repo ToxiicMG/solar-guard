@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 162, items: [
+  news: { v: 163, items: [
+    { v: 163, icon: '🏆', kind: 'Reliquien', name: 'Elitebann und Trophäenwand', text: 'Zwei neue Reliquien: ⭐ Elitebann (+25\u00a0% Schaden gegen Elite-Bestien, doppeltes Kopfgeld für jede Elite) und 🏆 Trophäenwand (jeder erlegte Boss gibt allen Türmen +4\u00a0% Schaden, bis +32\u00a0%).' },
     { v: 162, icon: '🪙', kind: 'Lagemeldung', name: 'Wette der Wachmannschaft', text: 'Neue Lagemeldung: Die Mannschaft wettet, dass die nächste Welle durchbricht. Wettest du dagegen und lässt keine Bestie durch, bekommst du deinen Einsatz dreifach zurück. Die Wellen-Vorschau zeigt die laufende Wette.' },
     { v: 161, icon: '💨', kind: 'Elite', name: 'Ausweichend', text: 'Neue Elite-Bestie ab Welle 6: Sie weicht gut einem Drittel der Blaster-Schüsse mit einem Haken aus. Frostfeld oder Stampfer nehmen ihr den Schwung, Laser, Railgun, Blitzspule und Flächenschaden treffen sie immer.' },
     { v: 160, icon: '🎵', kind: 'Ereignis', name: 'Kriegstrommeln', text: 'Neues Wellen-Ereignis: Trommeln schlagen den Takt. Alle 5 Sekunden stürmt die Brut knapp 2 Sekunden lang fast doppelt so schnell los, dazwischen kriecht sie. Wer Frost, Stampfer und Minen im richtigen Moment einsetzt, hat leichtes Spiel. +30\u00a0% Kopfgeld.' },
@@ -8203,6 +8204,8 @@ const CONFIG = {
       { id: 'satlink', icon: '🛰', name: 'Satellitenlink',  desc: 'Spezialwaffen und Fallen laden 40\u00a0% schneller nach', w: 6, once: true, flag: 'relSat' },
       { id: 'skyguard', icon: '🛩', name: 'Himmelswacht',   desc: 'Flak: +25\u00a0% Schaden. Alle anderen Türme treffen Flieger 15\u00a0% härter', w: 5, need: ['flak'], once: true, flag: 'relSky', cfg: { tower: { flak: { damage: 1.25 } } } },
       { id: 'embers', icon: '🔥', name: 'Glutkern',         desc: 'Stirbt eine brennende Bestie, springt das Feuer auf die nächste Bodenbestie über', w: 5, need: ['plasma'], once: true, flag: 'relEmber' },
+      { id: 'elitebane', icon: '⭐', name: 'Elitebann', desc: 'Türme machen 25\u00a0% mehr Schaden gegen Elite-Bestien, und jede erlegte Elite bringt doppeltes Kopfgeld', w: 5, once: true, flag: 'relElite' },
+      { id: 'trophy', icon: '🏆', name: 'Trophäenwand', desc: 'Jeder erlegte Boss hängt als Trophäe in der Wacht: +4\u00a0% Schaden für alle Türme je Boss in dieser Partie, bis +32\u00a0%', w: 4, once: true, flag: 'relTrophy' },
     ],
   },
   // Kraftknoten: leuchtende Bodenplatten auf guten Bauplätzen; der Turm darauf wird stärker (ab Level 5, Endlos und freies Spiel)
@@ -10379,7 +10382,9 @@ class Enemy {
     if (this.cfg.stealth || this.cloaked) this.revealT = Math.max(this.revealT || 0, 1.2);   // getroffen = aufgedeckt
     this.regT = 0;
     if (MODS.bossDmg && source && (this.boss || this.chief)) amount *= 1 + MODS.bossDmg;
-    if (game && game.relBoss && source instanceof Tower && (this.boss || this.chief)) amount *= 1.3;   // Reliquie „Kolossbrecher“   // Forschung „Bossjäger“
+    if (game && game.relBoss && source instanceof Tower && (this.boss || this.chief)) amount *= 1.3;
+    if (game && game.relElite && source instanceof Tower && this.elite) amount *= 1.25;   // Reliquie „Elitebann“
+    if (game && game.relTrophy && source instanceof Tower && game.stats.bosses) amount *= 1 + Math.min(0.32, game.stats.bosses * 0.04);   // Reliquie „Trophäenwand“   // Reliquie „Kolossbrecher“   // Forschung „Bossjäger“
     if (MODS.hazDmg && game && (game.dmgSrc === 'shell' || game.dmgSrc === 'rock' || game.dmgSrc === 'arch' || game.dmgSrc === 'vent')) amount *= 1 + MODS.hazDmg;   // Forschung „Sprengmeister“
     if (this.lit && source) amount *= CONFIG.eclipse.dmg;   // im Licht einer Leuchtfackel
     if (this.flying && game && game.relSky && source instanceof Tower && source.type !== 'flak') amount *= 1.15;   // Reliquie Himmelswacht
@@ -15443,7 +15448,7 @@ class Game {
     if (this.relEmber && e.burnT > 0 && !e.flying && !this.demo) this.emberJump(e);   // Reliquie Glutkern
     if (source instanceof Tower && source.fx === 'heat' && source.heat >= source.cfg.maxHeat * 0.95 && !this.demo) this.heatPop(e, source);   // Meisterweg Hitzestau
     if (this.hero && this.hero.perks.includes('schrott') && dist2(e.x, e.y, this.hero.x, this.hero.y) <= (CONFIG.heroPerks.list.schrott.r * T) ** 2) { const xb = Math.round(e.reward * CONFIG.heroPerks.list.schrott.bonus); if (xb > 0) this.earn(xb); }   // Volt-Talent Schrottsammler
-    this.payK(e.reward);
+    this.payK(e.reward); if (this.relElite && e.elite) this.payK(e.reward);   // Reliquie „Elitebann“: doppeltes Kopfgeld
     this.addScore(e.reward * CONFIG.score.killMul);
     if (!this.demo && !e.boss && !e.chief && e.type !== 'egg' && !e.cfg.devour && !e.dvc) this.devour(e);
     if (e.cfg.drop && !this.demo && !this.map.open && e.seg < (e.wp || this.map.waypoints).length - 1) { this.dropBrood(e, e.cfg.drop.death); this.floatText(e.x, e.y - 22, 'Brut fällt!', '#d07bff', 13); }
@@ -15488,7 +15493,7 @@ class Game {
     if (this.hero) this.hero.onKill(e, source, this);
     if (e.boss) {
       const half = e.half && --e.half.n > 0;   // Spaltkoloss: erst die letzte Hälfte zählt als Boss
-      if (!half && !e.vowHalf) { this.stats.bosses++; this.q('boss'); }
+      if (!half && !e.vowHalf) { this.stats.bosses++; this.q('boss'); if (this.relTrophy && this.stats.bosses <= 8 && !this.demo) this.floatText(W / 2, H / 2 - 100, '🏆 Trophäe: +' + this.stats.bosses * 4 + '\u00a0% Schaden für alle Türme', '#ffd27a', 16); }
       if (!this.demo) this.slowmo = 1.5;   // Zeitlupe (echte Sekunden)
       this.explosion(e.x, e.y, T * 1.6, true);
       if (e.organic && !this.demo) { this.particles.burst(e.x, e.y, { count: 30, colors: ['#7a0a06', '#a3160d', '#4e0503', '#2e0302'], speed: 200, life: 1, size: 4, type: 'debris', gravity: 380, drag: 1, z: enemyZ(e) }); this.addBlood(e.x, e.y, e.radius * 1.6, 70); this.addBlood(e.x + T * 0.4, e.y - T * 0.2, e.radius * 0.8, 70); }
