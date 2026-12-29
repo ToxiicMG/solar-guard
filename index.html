@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 124, items: [
+  news: { v: 125, items: [
+    { v: 125, icon: '🔱', kind: 'Neu', name: 'Kombo Zangenfeuer', text: 'Nehmen zwei Blaster dasselbe Ziel unter Beschuss, macht jeder Treffer 25\u00a0% mehr Schaden. Zwei Blaster auf beiden Seiten des Wegs lohnen sich jetzt auch spät noch.' },
     { v: 124, icon: '💥', kind: 'Neu', name: 'Kombo Absturz', text: 'Flieger, die die Flak abschießt, stürzen brennend ab: Bodenbestien darunter nehmen 30\u00a0% der Lebenspunkte des Fliegers als Schaden. Damit gibt es elf Turm-Kombos.' },
     { v: 123, icon: '💠', kind: 'Neu', name: 'Kombo Frostsprengung', text: 'Kanonen-Granaten, die neben einer gebremsten Bestie einschlagen (Frostfeld oder Stampfer), sprengen 35\u00a0% weiter, mit Eissplittern. Damit gibt es zehn Turm-Kombos.' },
     { v: 122, icon: '📜', kind: 'Neu', name: 'Zwei neue Einsatzbefehle', text: 'Vor dem ersten Schuss stehen jetzt auch zur Wahl: 🧪 Werkstatt-Vorrang (der Prototyp der Partie macht +40\u00a0% statt +20\u00a0% Schaden) und 🔧 Baukolonne (die ersten vier Türme kosten ein Viertel weniger).' },
@@ -11161,6 +11162,7 @@ class Projectile {
     } else if (this.target && this.target.alive) {
       const tg = this.target;
       tg.takeDamage(this.damage * (tg.flying ? (this.airBonus || 1) : (this.groundMul || 1)) * (this.hero && this.source && this.source.perks && this.source.pk('jagd') && (tg.elite || tg.boss || tg.chief || tg.champ) ? 1 + CONFIG.heroPerks.list.jagd.mul : 1), false, this.source, game);   // Talent Kopfgeldjäger
+      if (this.source instanceof Tower && this.source.type === 'blaster' && tg.alive) { if (tg.pzS && tg.pzS !== this.source && game.time - tg.pzT < 1) { tg.takeDamage(this.damage * 0.25, false, this.source, game); game.combo('pincer', tg.x, tg.y); } tg.pzS = this.source; tg.pzT = game.time; }   // Kombo Zangenfeuer: zwei Blaster auf dasselbe Ziel
       if (this.hero && this.source && this.source.perks && this.source.perks.length) this.source.perkHit(tg, this.damage, game);   // Volt-Talente
       if (this.source && this.source.fx === 'ric' && !this.ric) game.ricochet(this, tg);   // Meisterweg Querschläger
       if (this.source && this.source.fx === 'burst' && tg.flying) game.flakBurst(this, tg);   // Meisterweg Splitterwolke
@@ -11531,6 +11533,7 @@ const COMBOS = {
   brittle: ['🧊', 'Sprödbruch', 'Die Railgun trifft gebremste Bestien (Frostfeld, Stampfer): +35\u00a0% Schaden.', '#bfe8ff'],
   mark:   ['🎯', 'Zielmarkierung', 'Vom Laser angestrahlte Bestien bleiben 1,5\u00a0s markiert: Raketen treffen sie mit +30\u00a0% Schaden.', '#ffb070'],
   gasfire: ['💥', 'Verpuffung', 'Feuer in der Giftwolke einer Gasfalle (brennende Bestie, Explosion, Brandwalze) lässt sie explodieren. Benachbarte Wolken und Ölflecken zünden mit.', '#c8f07a'],
+  pincer: ['🔱', 'Zangenfeuer', 'Trifft ein Blaster eine Bestie, die ein anderer Blaster in der letzten Sekunde getroffen hat, macht er 25\u00a0% mehr Schaden.', '#fff36b'],
   crash:  ['💥', 'Absturz', 'Flieger, die die Flak abschießt, stürzen brennend ab: Bodenbestien darunter nehmen 30\u00a0% der Lebenspunkte des Fliegers als Schaden.', '#ffb347'],
   frostb: ['💠', 'Frostsprengung', 'Kanonen-Granaten, die neben einer gebremsten Bestie einschlagen (Frostfeld, Stampfer), sprengen 35\u00a0% weiter.', '#bfe8ff'],
   supra:  ['⚡', 'Supraleiter', 'Der Blitz der Blitzspule schwächt sich auf gebremsten Bestien nicht ab.', '#b583ff', true],
@@ -11684,7 +11687,7 @@ const ACHIEVEMENTS = [
   { id: 'duel1',     icon: '🗡️', name: 'Champion gefällt',     desc: 'Lass Volt einen Champion im Zweikampf erlegen.', test: (p, g) => !!g && (g.stats.duelWin || 0) >= 1 },
   { id: 'hornbrk',   icon: '🦏', name: 'Krustenbrecher',       desc: 'Sprenge mit dem Stampfer die fast voll gehärtete Haut eines Hornbocks.', test: (p, g) => !!g && !!g.stats.hornBreak },
   { id: 'ward5',     icon: '🔰', name: 'Schirmbrecher',        desc: 'Erlege in einem Spiel fünf schirmende Elite-Bestien.', test: (p, g) => !!g && (g.stats.wardKills || 0) >= 5 },
-  { id: 'combo8',    icon: '🔗', name: 'Meister der Kombos',   desc: 'Löse in einem Spiel alle elf Turm-Kombos aus.', stars: 2, test: (p, g) => !!g && Object.keys(g.stats.cmb || {}).length >= Object.keys(COMBOS).length },
+  { id: 'combo8',    icon: '🔗', name: 'Meister der Kombos',   desc: 'Löse in einem Spiel alle zwölf Turm-Kombos aus.', stars: 2, test: (p, g) => !!g && Object.keys(g.stats.cmb || {}).length >= Object.keys(COMBOS).length },
   { id: 'barjam',    icon: '🧱', name: 'Stau vor dem Wall',    desc: 'Halte mit einem Sperrwall zehn Bestien gleichzeitig auf.', test: (p, g) => !!g && !!g.stats.barJam },
   { id: 'flare15',   icon: '🔥', name: 'Leuchtfeuer',          desc: 'Erlege in einem Spiel 15 Bestien im Licht deiner Leuchtfackeln.', test: (p, g) => !!g && (g.stats.litKills || 0) >= 15 },
   { id: 'shatter',   icon: '🪞', name: 'Scherbenhaufen',       desc: 'Erlege in einem Spiel drei Spiegelkäfer, während ihr Spiegel nach einem Stampfer-Stoß gesprungen ist.', test: (p, g) => !!g && (g.stats.shatter || 0) >= 3 },
@@ -26394,6 +26397,7 @@ function towerNotesBase(type) {
   if (!c.canHitFlying) n.push(c.kind === 'aura' ? 'Wirkt nicht auf Flieger' : 'Trifft keine Flieger');
   if (c.kind === 'beam' || c.kind === 'aura') n.push('Ignoriert Panzerung');
   if (type === 'frost') n.push('🔗 Kombo: Plasma, Railgun, Kanone und Blitzspule wirken auf gebremste Bestien stärker');
+  if (type === 'blaster') n.push('🔗 Kombo Zangenfeuer: nehmen zwei Blaster dasselbe Ziel unter Beschuss, macht jeder Treffer 25\u00a0% mehr Schaden');
   if (type === 'cannon') n.push('🔗 Kombo Frostsprengung: neben gebremsten Bestien (Frostfeld, Stampfer) sprengt die Granate 35\u00a0% weiter');
   if (type === 'laser') { n.push('🔗 Kombo Brennglas: brennende Bestien (Plasma, Ölbrand) nehmen 40 % mehr Laserschaden'); n.push('🔗 Kombo Zielmarkierung: angestrahlte Bestien nehmen 1,5\u00a0s lang +30\u00a0% Raketenschaden'); n.push('⚡ Durchschlag: Bestien in der Strahllinie bekommen 45 % des Schadens ab'); n.push('🔥 Brennt sich durch: zusätzlich ' + c.levels.map(l => String(+(l.pct * 100).toFixed(1)).replace('.', ',')).join(' / ') + ' % der Lebenspunkte des Ziels pro Sekunde (mal Hitze, je Stufe) – bleibt auch in hohen Wellen stark'); n.push('🔗 Kombo Kettenlaser: mit Verstärker springen Blitze auf Nachbarn über'); }
   if (type === 'laser' || type === 'blaster' || type === 'rail') n.push('🎯 Braucht freie Schusslinie: schießt nicht durch andere Türme (außer auf einem 🏛 Podium)');
