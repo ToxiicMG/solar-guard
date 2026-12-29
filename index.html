@@ -7317,7 +7317,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 238, items: [
+  news: { v: 239, items: [
+    { v: 239, icon: '⛓', kind: 'Lagemeldung', name: 'Die Falkner der Wacht', text: 'Neue Lagemeldung: Die Falkner bieten zwei Netzwerfer an. Aufgestellt stehen sie kostenlos am Weg und holen Flieger vom Himmel, oder du verkaufst sie an die Gilde.' },
     { v: 238, icon: '⚠', kind: 'Wellen', name: 'Vorboten', text: 'In den Wellen 3 bis 11 schaut manchmal ein Vorbote vorbei: eine einzelne Bestie, die sonst erst viel später kommt, etwa ein Hornbock, eine Klammerbrut oder ein Bannträger. Blassvioletter Schimmer, doppeltes Kopfgeld, und jede Art höchstens einmal je Partie.' },
     { v: 237, icon: '🔰', kind: 'Kriegsregel', name: 'Unbeugsame Brut', text: 'Neue Kriegsregel im freien Spiel: Keine Bestie lässt sich bremsen oder betäuben, nur Schaden hält die Brut auf. +20\u00a0% Punkte. Dazu der Erfolg „Ohne Bremse“ für einen Sieg mit dieser Regel.' },
     { v: 236, icon: '⛓', kind: 'Forschung', name: 'Netzwerfer-Forschung', text: 'Zwei neue Forschungen für den Netzwerfer: „Stahlgeflecht“ hält Flieger 1,5\u00a0s länger am Boden und gibt ein Netz mehr, „Doppelmörser“ lädt doppelt so schnell nach und erlaubt einen Netzwerfer mehr.' },
@@ -13819,6 +13820,10 @@ class Game {
         need: () => !g.map.open && !g.noSpecials && !!SPC.mine && g.intelMineCells().length >= 2,
         a: { label: 'Auf den Weg legen', sub: '−' + cost(25, 2) + ' 💰 · bis zu 3 Minen kostenlos am Weg', ...cash(cost(25, 2)), go: () => { pay(cost(25, 2)); const n = g.intelMines(3); note('💣 ' + n + ' Minen am Weg'); } },
         b: { label: 'Ausgraben und verkaufen', sub: '+' + cost(35, 3) + ' 💰', go: () => earn(cost(35, 3)) } },
+      { id: 'falkner', icon: '⛓', title: 'Die Falkner der Wacht', text: 'Die Falkner haben zwei Netzwerfer übrig, mit denen sie sonst Aasflügler für die Küche fangen. Aufgestellt holen sie Flieger vom Himmel, verkauft füllen sie die Kasse.',
+        need: () => !g.map.open && !g.noSpecials && !!SPC.netzw && g.intelMineCells().length >= 2,
+        a: { label: 'Am Weg aufstellen', sub: '−' + cost(20, 2) + ' 💰 · bis zu 2 Netzwerfer kostenlos am Weg', ...cash(cost(20, 2)), go: () => { pay(cost(20, 2)); const n = g.intelMines(2, 'netzw'); note('⛓ ' + n + (n === 1 ? ' Netzwerfer' : ' Netzwerfer') + ' am Weg'); } },
+        b: { label: 'An die Gilde verkaufen', sub: '+' + cost(30, 3) + ' 💰', go: () => earn(cost(30, 3)) } },
       { id: 'mason', icon: '🏛', title: 'Steinmetze aus den Ruinen', text: 'Ein Trupp Steinmetze bietet an, einen Turm auf ein Hochpodest zu setzen, für einen Bruchteil des üblichen Preises. Danach schießt er über andere Türme hinweg.',
         need: () => g.towers.some(t => t.canPodium && !t.broken && !(t.upT > 0)),
         a: { label: 'Podest bauen lassen', sub: '−' + Math.round(g.podiumCost * 0.35 / 5) * 5 + ' 💰 · dein stärkster Turm kommt aufs Podest', ...cash(Math.round(g.podiumCost * 0.35 / 5) * 5),
@@ -13855,10 +13860,10 @@ class Game {
       acc += l; }
     return out;
   }
-  intelMines(n) {
-    const S = SPC.mine, C = this.intelMineCells(), room = Math.max(0, S.max - this.traps.filter(t => t.k === 'mine').length); let k = 0;
+  intelMines(n, kind = 'mine') {
+    const S = SPC[kind], C = this.intelMineCells(), room = Math.max(0, S.max - this.traps.filter(t => t.k === kind).length); let k = 0;
     for (let i = 0; i < Math.min(n, room) && C.length; i++) { const [c, r] = C.splice(Math.floor((i + 0.5) / Math.min(n, room) * C.length) % C.length, 1)[0];
-      this.traps.push({ k: 'mine', c, r, x: (c + 0.5) * T, y: (r + 0.5) * T, t: S.time || 0, max: S.time || 0, horiz: false, seed: Math.random() }); this.particles.ring((c + 0.5) * T, (r + 0.5) * T, T * 0.6, S.color, 0.4); k++; }
+      this.traps.push({ k: kind, c, r, x: (c + 0.5) * T, y: (r + 0.5) * T, t: S.time || 0, max: S.time || 0, horiz: false, seed: Math.random() }); this.particles.ring((c + 0.5) * T, (r + 0.5) * T, T * 0.6, S.color, 0.4); k++; }
     if (k) this.sfx('build'); return k;
   }
   /** eine zufällige Reliquie (gewichtet wie das Reliquien-Angebot) */
