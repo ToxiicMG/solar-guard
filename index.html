@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 129, items: [
+  news: { v: 130, items: [
+    { v: 130, icon: '🎖', kind: 'Neu', name: 'Reliquie Veteranenorden', text: 'Neue Reliquie: Türme steigen schon nach halb so vielen Abschüssen zu Veteran, Elite und Legende auf. Wer sie früh zieht, hat bald eine Reihe Legenden auf dem Feld.' },
     { v: 129, icon: '🎯', kind: 'Neu', name: 'Drei neue Bonusziele', text: 'Die Bonusziele mancher Wellen sind jetzt abwechslungsreicher: ✈️ Flieger vom Himmel holen, ⏱ Blitzstart (Abschüsse in den ersten 25 Sekunden) und 🔥 brennende Bestien erledigen.' },
     { v: 128, icon: '💣', kind: 'Neu', name: 'Fluch Spürbrut', text: 'Neuer Fluch für Mutige: Ab Welle 5 zieht in jeder Welle ohne Boss ein Spürer mit, der Sporengranaten auf deine Türme lenkt (je Fluch einer mehr). Dazu der Erfolg 💣 Funkstille: einen Spürer erledigen, bevor er trifft.' },
     { v: 127, icon: '💣', kind: 'Neu', name: 'Wellen-Ereignis Sporenbeschuss', text: 'Ein Spürer zieht mit der Brut und lenkt Sporengranaten auf den Turm, der ihm am nächsten ist: Ein roter Zielkreis warnt, der getroffene Turm fällt 2,5 Sekunden aus. Solange der Spürer lebt, geht der Beschuss weiter. Ab Welle 20 sind es zwei.' },
@@ -8143,6 +8144,7 @@ const CONFIG = {
       { id: 'mark',   icon: '🗡️', name: 'Todesmarke',         desc: 'Jeder Turmtreffer hat 10 % Chance auf dreifachen Schaden', w: 3, once: true, flag: 'relCrit' },
       { id: 'mix',    icon: '⚖️', name: 'Gemischtes Arsenal', desc: 'Jede weitere Turmart auf dem Feld gibt allen Türmen +4 % Schaden (bis +28 %). Bollwerk und Verstärker zählen nicht', w: 5, once: true, flag: 'relMix', mix: { per: 0.04, cap: 7 } },
       { id: 'slens',  icon: '🌞', name: 'Sonnenlinse', desc: 'In jeder Welle springt ein kleiner Brennpunkt über den Weg: Bestien im goldenen Kreis nehmen 35\u00a0% mehr Schaden', w: 7, once: true, flag: 'relLens', lens: { every: 7, r: 1.3, k: 1.35 } },
+      { id: 'vetord', icon: '🎖', name: 'Veteranenorden', desc: 'Türme steigen schon nach halb so vielen Abschüssen zu Veteran, Elite und Legende auf', w: 6, once: true, flag: 'relVet' },
     ],
   },
   // Kraftknoten: leuchtende Bodenplatten auf guten Bauplätzen; der Turm darauf wird stärker (ab Level 5, Endlos und freies Spiel)
@@ -15224,7 +15226,7 @@ class Game {
   }
   /** Veteranen-Rang: nach 25 / 75 / 180 Abschüssen, je Rang +3 % Schaden */
   vetCheck(t) {
-    const V = CONFIG.vet; let v = 0; while (v < V.kills.length && t.kills >= V.kills[v]) v++;
+    const V = CONFIG.vet, km = this.relVet ? 0.5 : 1; let v = 0; while (v < V.kills.length && t.kills >= Math.round(V.kills[v] * km)) v++;   // Reliquie Veteranenorden: halbe Abschusszahl
     if (v <= (t.vet || 0)) return;
     t.vet = v;
     this.floatText(t.x, t.y - 30, '★'.repeat(v) + ' ' + V.names[v - 1].toUpperCase(), '#ffd24a', 15);
@@ -15462,6 +15464,7 @@ class Game {
     if (R.reward) this.rewardMul *= 1 + R.reward;
     if (R.hero) { this.mods.heroDmg = (this.mods.heroDmg || 0) + R.hero; if (this.hero) this.hero._s = null; }
     if (R.flag) this[R.flag] = true;
+    if (fresh && R.flag === 'relVet') for (const t of this.towers) if (t.cfg.kind !== 'buff' && t.cfg.kind !== 'wall') this.vetCheck(t);   // Veteranenorden: Ränge sofort nachziehen
     if (!this.demo && !this.selftest) Lexicon.mark('relic:' + id);
     if (fresh) {
       if (R.lives) this.lives += R.lives;
@@ -26696,7 +26699,7 @@ const UI = {
   },
   /** Veteranen-Zeile im Turm-Infofeld: Rang, Bonus und Abschüsse bis zum nächsten Rang */
   vetLine(t) {
-    const V = CONFIG.vet, v = t.vet || 0, nx = V.kills[v];
+    const V = CONFIG.vet, v = t.vet || 0, nx = V.kills[v] && Math.round(V.kills[v] * (game && game.relVet ? 0.5 : 1));
     if (t.cfg.kind === 'buff' || t.cfg.kind === 'wall') return '';
     const head = v ? `<b>${'★'.repeat(v)} ${V.names[v - 1]}</b> · +${Math.round(v * (V.dmg + (MODS.vetDmg || 0)) * 100)} % Schaden` : `<b>☆ Rekrut</b>`;
     return `<div class="note vet">${head}${nx ? ` · nächster Rang bei ${nx} Abschüssen` : ' · höchster Rang'}</div>`;
