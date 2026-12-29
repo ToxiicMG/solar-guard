@@ -7314,7 +7314,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 220, items: [
+  news: { v: 221, items: [
+    { v: 221, icon: '🔗', kind: 'Erfolg', name: 'Gestutzte Krallen', text: 'Neuer Erfolg: Erlege eine Krallenmutter, bevor sie zum zweiten Mal Brut schleudert.' },
     { v: 220, icon: '🔌', kind: 'Reliquie', name: 'Notstromkreis', text: 'Neue Reliquie: Gestörte Türme kommen schneller wieder ans Netz. EMP-Stöße, Störer, Netzausfall und Stoßflügler legen sie nur noch knapp zwei Drittel so lange lahm. Dazu der Erfolg 🔌 Notbeleuchtung: eine Netzausfall-Welle ohne Durchbruch halten.' },
     { v: 219, icon: '🔌', kind: 'Ereignis', name: 'Netzausfall', text: 'Neues Wellen-Ereignis: Das Stromnetz flackert. Reihum fällt alle 5\u00a0s ein Drittel der Karte (links, Mitte, rechts) für 3\u00a0s aus, rote Funken warnen vorher. Wer seine Türme über die ganze Karte verteilt, kommt gut durch. +40\u00a0% Kopfgeld. 49 Ereignisse.' },
     { v: 218, icon: '🔗', kind: 'Boss', name: 'Krallenmutter', text: 'Neuer Boss: Die Krallenmutter schleudert alle acht Sekunden zwei Klammerbruten im hohen Bogen auf die nächsten Türme. Nachbartürme, Volt und der Stachelpanzer holen sie herunter. 28 Bosse.' },
@@ -12028,6 +12029,7 @@ const ACHIEVEMENTS = [
   { id: 'proto',     icon: '🧪', name: 'Feldversuch geglückt', desc: 'Gewinne eine Partie, in der dein Prototyp-Turmtyp den meisten Schaden gemacht hat.', test: (p, g) => { if (!g || !g.victory || !g.proto) return false; const by = {}; for (const t of g.towers) by[t.type] = (by[t.type] || 0) + (t.damageDealt || 0); const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0]; return !!top && top[0] === g.proto && top[1] > 0; } },
   { id: 'spurclean', icon: '💣', name: 'Funkstille', desc: 'Erledige einen Spürer, bevor seine erste Sporengranate einschlägt.', test: (p, g) => !!g && (g.stats.spurClean || 0) >= 1 },
   { id: 'keimblast', icon: '💚', name: 'Unkraut vergeht doch', desc: 'Sprenge in einem Spiel acht Keimnester weg (Keimträger, Wucherblüte).', test: (p, g) => !!g && (g.stats.keimBlast || 0) >= 8 },
+  { id: 'krall2', icon: '🔗', name: 'Gestutzte Krallen', desc: 'Erlege eine Krallenmutter, bevor sie zum zweiten Mal Brut schleudert.', test: (p, g) => !!g && (g.stats.krallFast || 0) >= 1 },
   { id: 'outclean', icon: '🔌', name: 'Notbeleuchtung', desc: 'Halte eine Welle mit Netzausfall, ohne dass eine Bestie durchkommt.', test: (p, g) => !!g && (g.stats.outClean || 0) >= 1 },
   { id: 'drumclean', icon: '🎵', name: 'Im Takt', desc: 'Halte eine Welle mit Kriegstrommeln, ohne dass eine Bestie durchkommt.', test: (p, g) => !!g && (g.stats.drumClean || 0) >= 1 },
   { id: 'fangbreak', icon: '📡', name: 'Fangfeldbrecher', desc: 'Erlege einen Fangkoloss, bevor sein Fangfeld 15 Geschosse abgelenkt hat.', test: (p, g) => !!g && (g.stats.fangClean || 0) >= 1 },
@@ -13135,7 +13137,7 @@ class Game {
       const dx = e.x - t.x, dy = e.y - t.y, d = Math.hypot(dx, dy) || 1;
       m.kl = { t, x0: e.x, y0: e.y, ax: t.x + dx / d * T * 0.3, ay: t.y + dy / d * T * 0.3, ph: 0, T: m.cfg.cling.t, h: 0, dur: S.dur, arc: S.arc }; t.klBy = m; m.angle = Math.atan2(t.y - e.y, t.x - e.x);
     }
-    this.stats.slings = (this.stats.slings || 0) + L.length;
+    this.stats.slings = (this.stats.slings || 0) + L.length; e.slN = (e.slN || 0) + 1;
     if (!this.selftest) { this.particles.ring(e.x, e.y, T * 1.2, '#5affc8', 0.45); this.floatText(e.x - 30, e.y - 44, '🔗 Brutschleuder!', '#7affd0', 14); this.sfx('stomp', e.x); }
     return L.length;
   }
@@ -15932,6 +15934,7 @@ class Game {
       this.particles.ring(e.x, e.y, T * 0.9, '#c0182a', 0.5); }
     if (e.kl && e.kl.ph >= 1 && ((this.stats.clingKill = (this.stats.clingKill || 0) + 1) + (this.stats.clingOff || 0)) === 15 && this.meta) Meta.check(this);   // Erfolg „Befreiungsschlag“
     if (e.cfg.dive && (this.stats.stossK = (this.stats.stossK || 0) + 1) === 25 && !this.stats.dives && this.meta) Meta.check(this);   // Erfolg „Abfangjäger“
+    if (e.bk === 'krall' && !e.decoyOf && (e.slN || 0) < 2) { this.stats.krallFast = (this.stats.krallFast || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Gestutzte Krallen“
     if (e.bk === 'wjag' && !e.dzN && (e.dgN || 0) >= 2) { this.stats.wjagClean = (this.stats.wjagClean || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Ungreifbar“
     this.stats.kills++; this.q('kill'); if (e.type === 'egg') this.stats.eggs = (this.stats.eggs || 0) + 1; if (source && source === this.hero) { this.q('heroKill'); this.goalHit('hero'); const hw = this.hero.weap, st = this.stats;   // Volt-Bewaffnung: Abschüsse je Waffe (Erfolge)
       if (hw === 'sturm' && (st.sturmK = (st.sturmK || 0) + 1) === 150 && this.meta) Meta.check(this); else if (hw === 'lanze' && (e.armor || 0) >= 3 && (st.lanzeK = (st.lanzeK || 0) + 1) === 20 && this.meta) Meta.check(this); else if (hw === 'streu' && (st.streuK = (st.streuK || 0) + 1) === 120 && this.meta) Meta.check(this); } if (this.dmgSrc === 'barrel') this.goalHit('barrel'); else if (this.dmgSrc && this.dmgSrc.startsWith('tr:')) this.goalHit('trap');
