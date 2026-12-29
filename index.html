@@ -7304,7 +7304,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 184, items: [
+  news: { v: 185, items: [
+    { v: 185, icon: '🔩', kind: 'Fluch', name: 'Nimmersatt', text: 'Neuer Fluch: Etwa jede zehnte Bodenbestie ist gefräßig und frisst eine deiner Fallen auf dem Weg, statt hineinzulaufen. Daran heilt sie sich und wird kurz schneller. Wie jeder Fluch: +20\u00a0% Punkte.' },
     { v: 184, icon: '🧨', kind: 'Wellen-Ereignis', name: 'Blindgänger', text: 'Neues Wellen-Ereignis: Ein altes Bombardement hat fünf Blindgänger auf der zweiten Weghälfte hinterlassen. Halb im Boden steckende Granaten, die hochgehen, sobald eine Bestie drauftritt. Sie zählen nicht zu deinen eigenen Minen. Dafür sind die Bestien in dieser Welle 15\u00a0% zäher.' },
     { v: 183, icon: '🏅', kind: 'Erfolge', name: 'Fallenmeister und Fastenzeit', text: 'Zwei neue Erfolge: Gewinne ein freies Spiel mit der Kriegsregel Fallensteller, und erledige in einer Partie zehn Fallenfresser, ohne dass einer eine deiner Fallen frisst.' },
     { v: 182, icon: '🔩', kind: 'Bestie', name: 'Fallenfresser', text: 'Neue Bestienart ab Welle 15 bis 18: Der Fallenfresser frisst bis zu zwei Fallen auf dem Weg, statt hineinzulaufen, und wird davon kurz heiler und flinker. Leg Fallen hinter deine Türme, dann ist er tot, bevor er sie erreicht.' },
@@ -8491,6 +8492,7 @@ const CONFIG = {
     { id: 'keimb',  icon: '💚', name: 'Keimbrut',     desc: 'Jede achte gefallene Bodenbestie hinterlässt ein Keimnest auf dem Weg (je Fluch öfter): Bestien, die hindurchlaufen, heilen sich. Explosionen sprengen es weg', p: 0.125, nest: { ahead: 0, life: 7, r: 1.0, heal: 0.05 } },
     { id: 'funkb',  icon: '⚡', name: 'Funkenbrut',   desc: 'Jede zehnte gefallene Bestie entlädt sich (je Fluch öfter): Türme im Umkreis von einem Feld feuern 1,5 s nicht. Wer auf Abstand tötet, bleibt verschont', p: 0.1, emp: { r: 1.0, t: 1.5 } },
     { id: 'rostb', icon: '🌫', name: 'Rostbrut',     desc: 'Etwa jede achte Bodenbestie trägt Rostsporen (je Fluch mehr): Im Tod hinterlässt sie eine kleine Rostwolke, Türme darin feuern 3\u00a0s lang 30\u00a0% langsamer', p: 0.12 },
+    { id: 'fressb', icon: '🔩', name: 'Nimmersatt',  desc: 'Etwa jede zehnte Bodenbestie ist gefräßig (je Fluch mehr): Sie frisst eine Falle auf dem Weg, statt hineinzulaufen, heilt sich daran und wird kurz schneller', p: 0.1 },
     { id: 'hakenb', icon: '💨', name: 'Hakenbrut',    desc: 'Etwa jede sechste Bodenbestie schlägt Haken (je Fluch mehr): Sie weicht 35\u00a0% der Blaster-Schüsse aus wie die Elite „Ausweichend“. Gebremst oder gelähmt gelingt es ihr nicht', p: 0.16 },
   ] },   // Endlos-Modus: ab dieser Welle wächst nur noch die Stärke der Bestien, nicht ihre Anzahl
 
@@ -10293,7 +10295,7 @@ class Enemy {
     if (this.elite === 'lunge' || this.elite === 'unstop' || this.elite === 'phase' || this.elite === 'herald' || this.phCurse || this.hdCurse) this.eliteTick(dt, game);
     let move = this.stunT > 0 ? 0 : this.speed * (1 - this.slow) * dt * (this.bondTo && this.bondTo.alive && this.traveled > this.bondTo.traveled && dist2(this.x, this.y, this.bondTo.x, this.bondTo.y) > 4 * T * T ? this.bondTo.bdef.bond.lag : 1) * (this.dashT > 0 ? 6 : 1) * (this.dug > 0 ? (BU ? BU.spd : 2.4) : 1) * (this.frenzy || 1) * (this.wave && this.wave.ev && this.wave.ev.drum && !this.boss && !this.chief ? (this.wave.drumOn ? this.wave.ev.drum.fast : this.wave.ev.drum.slow) : 1) * (this.drvT > game.time ? CONFIG.elite.kinds.herald.drive : 1) * (this.cryT > 0 ? this.crySpd : 1) * (game.front ? game.frontSpd(this) : 1) * (game.rev && game.rev.frT > 0 ? CONFIG.rev.calls.frenzy.spd : 1) * (this.elite === 'blood' ? 1 + CONFIG.elite.kinds.blood.fury * (1 - this.hp / this.maxHp) : 1);   // Blutrünstig: verwundet schneller
     if (this.formP) move *= this.formP.spd;   // Wechselbalg: die Gestalt bestimmt das Tempo
-    if (this.munchT > 0) { this.munchT -= dt; move *= this.cfg.eat.spd; if (Math.random() < dt * 10) game.particles.burst(this.x, this.y, { count: 1, colors: ['#8a8a8a', '#ffb36a'], speed: 40, life: 0.4, size: 2, type: 'debris', gravity: 120 }); }   // Fallenfresser: satt und flink
+    if (this.munchT > 0) { this.munchT -= dt; move *= (this.cfg.eat || this.eatC).spd; if (Math.random() < dt * 10) game.particles.burst(this.x, this.y, { count: 1, colors: ['#8a8a8a', '#ffb36a'], speed: 40, life: 0.4, size: 2, type: 'debris', gravity: 120 }); }   // Fallenfresser: satt und flink
     if (this.stunT > 0) this.stunT -= dt;
     if (move > 0 && game.traps.length && !this.flying && !(this.dug > 0) && !(this.jump && this.jump.t >= 0) && this.type !== 'egg') {   // Sperrwall: stehen bleiben und durchhacken
       const B = game.barrierFor(this);
@@ -14056,7 +14058,7 @@ class Game {
   }
   /** Fallenfresser: frisst eine Falle auf dem Weg (statt sie auszulösen), heilt sich und wird kurz flinker */
   eatTrap(e, tr) {
-    const E = e.cfg.eat, S = SPC[tr.k]; tr.dead = true; e.ateN = (e.ateN || 0) + 1; e.munchT = E.t;
+    const E = e.cfg.eat || e.eatC, S = SPC[tr.k]; tr.dead = true; e.ateN = (e.ateN || 0) + 1; e.munchT = E.t;
     e.hp = Math.min(e.maxHp, e.hp + e.maxHp * E.heal); this.stats.eaten = (this.stats.eaten || 0) + 1;
     this.particles.burst(tr.x, tr.y, { count: 14, colors: ['#8a8a8a', '#5a5048', S ? S.color : '#ffb36a'], speed: 120, life: 0.6, size: 2.6, type: 'debris', gravity: 180, drag: 1.2 });
     this.particles.smoke(tr.x, tr.y, 5, 0.5, 3, '#4a4038'); this.sfx('dig', tr.x);
@@ -14717,7 +14719,7 @@ class Game {
     for (const tr of this.traps) {
       const S = SPC[tr.k], R = S.radius * T; this.dmgSrc = 'tr:' + tr.k;
       if (tr.k !== 'barricade' && !(tr.fire > 0)) {   // Fallenfresser: frisst die Falle, statt sie auszulösen
-        const fe = this.enemies.find(e => e.alive && e.cfg.eat && (e.ateN || 0) < e.cfg.eat.n && !e.flying && !(e.dug > 0) && !(e.tossT > 0) && dist2(e.x, e.y, tr.x, tr.y) < (Math.max(R, T * 0.42) + e.radius * 0.5) ** 2);
+        const fe = this.enemies.find(e => e.alive && (e.cfg.eat || e.eatC) && (e.ateN || 0) < (e.cfg.eat || e.eatC).n && !e.flying && !(e.dug > 0) && !(e.tossT > 0) && dist2(e.x, e.y, tr.x, tr.y) < (Math.max(R, T * 0.42) + e.radius * 0.5) ** 2);
         if (fe) { this.eatTrap(fe, tr); continue; }
       }
       if (tr.k === 'mine') {
@@ -15207,6 +15209,7 @@ class Game {
       { const gk = this.curseN('ghost'); if (gk && !e.boss && !e.chief && !e.flying && !e.elite && !e.nest && e.type !== 'egg' && Math.random() < 1 - Math.pow(1 - CONFIG.curses.list.find(c => c.id === 'ghost').p, gk)) e.phCurse = true; }   // Fluch „Geisterbrut“: Phasenhaut ohne Elite-Bonus
       { const hk = this.curseN('hetzb'); if (hk && !e.boss && !e.chief && !e.elite && !e.phCurse && !e.nest && e.type !== 'egg' && e.type !== 'mini' && Math.random() < 1 - Math.pow(1 - CONFIG.curses.list.find(c => c.id === 'hetzb').p, hk)) e.hdCurse = true; }   // Fluch „Hetzbrut“: Antreiber-Aura
       { const rb = this.curseN('rostb'); if (rb && !e.boss && !e.chief && !e.flying && !e.cfg.rust && !e.nest && e.type !== 'egg' && Math.random() < 1 - Math.pow(1 - CONFIG.curses.list.find(c => c.id === 'rostb').p, rb)) e.rustC = { r: 1.1, dur: 3, slow: 0.3 }; }   // Fluch „Rostbrut“
+      { const fb = this.curseN('fressb'); if (fb && !e.boss && !e.chief && !e.flying && !e.cfg.eat && !e.nest && e.type !== 'egg' && Math.random() < 1 - Math.pow(1 - CONFIG.curses.list.find(c => c.id === 'fressb').p, fb)) e.eatC = { n: 1, heal: 0.2, spd: 1.3, t: 2.5 }; }   // Fluch „Nimmersatt“
       { const dk = this.curseN('hakenb'); if (dk && !e.boss && !e.chief && !e.flying && !e.elite && !e.nest && e.type !== 'egg' && Math.random() < 1 - Math.pow(1 - CONFIG.curses.list.find(c => c.id === 'hakenb').p, dk)) e.dgCurse = true; }   // Fluch „Hakenbrut“: weicht Blaster-Schüssen aus
       if (sh && !e.maxShield) e.maxShield = e.shield = Math.round(e.maxHp * 0.12 * sh);
       const fe = this.curseN('feast'), lp = this.curseN('leap');
