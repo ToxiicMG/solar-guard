@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 166, items: [
+  news: { v: 167, items: [
+    { v: 167, icon: '🏅', kind: 'Erfolge', name: 'Vier neue Erfolge', text: '🎵 Im Takt (Kriegstrommeln-Welle ohne Durchbruch), 📡 Fangfeldbrecher (Fangkoloss erlegen, bevor er 15 Geschosse abgelenkt hat), 🪙 Hoher Einsatz (zwei gewonnene Wetten in einer Partie) und 🏆 Volle Trophäenwand (acht Bosse mit der Trophäenwand).' },
     { v: 166, icon: '⚖', kind: 'Bonusziel', name: 'Turmarten', text: 'Neues Bonusziel: Lass drei (später bis zu fünf) verschiedene Turmarten Bestien erledigen. Wer nur auf eine Waffe setzt, geht leer aus.' },
     { v: 165, icon: '🔒', kind: 'Modul', name: 'Zielsperre', text: 'Neues Turm-Modul: Geschosse des Turms lassen sich weder vom Fangfeld des Fangkolosses ablenken noch von ausweichenden Bestien vermeiden. Dazu +10\u00a0% Schaden gegen Bosse und Elite-Bestien. Module gibt es als Beute von Bossen und Elite-Bestien.' },
     { v: 164, icon: '💨', kind: 'Fluch', name: 'Hakenbrut', text: 'Neuer Fluch: Etwa jede sechste Bodenbestie schlägt Haken und weicht gut einem Drittel der Blaster-Schüsse aus. Frost, Stampfer, Strahlen und Flächenschaden helfen.' },
@@ -11816,6 +11817,10 @@ const ACHIEVEMENTS = [
   { id: 'proto',     icon: '🧪', name: 'Feldversuch geglückt', desc: 'Gewinne eine Partie, in der dein Prototyp-Turmtyp den meisten Schaden gemacht hat.', test: (p, g) => { if (!g || !g.victory || !g.proto) return false; const by = {}; for (const t of g.towers) by[t.type] = (by[t.type] || 0) + (t.damageDealt || 0); const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0]; return !!top && top[0] === g.proto && top[1] > 0; } },
   { id: 'spurclean', icon: '💣', name: 'Funkstille', desc: 'Erledige einen Spürer, bevor seine erste Sporengranate einschlägt.', test: (p, g) => !!g && (g.stats.spurClean || 0) >= 1 },
   { id: 'keimblast', icon: '💚', name: 'Unkraut vergeht doch', desc: 'Sprenge in einem Spiel acht Keimnester weg (Keimträger, Wucherblüte).', test: (p, g) => !!g && (g.stats.keimBlast || 0) >= 8 },
+  { id: 'drumclean', icon: '🎵', name: 'Im Takt', desc: 'Halte eine Welle mit Kriegstrommeln, ohne dass eine Bestie durchkommt.', test: (p, g) => !!g && (g.stats.drumClean || 0) >= 1 },
+  { id: 'fangbreak', icon: '📡', name: 'Fangfeldbrecher', desc: 'Erlege einen Fangkoloss, bevor sein Fangfeld 15 Geschosse abgelenkt hat.', test: (p, g) => !!g && (g.stats.fangClean || 0) >= 1 },
+  { id: 'wager2', icon: '🪙', name: 'Hoher Einsatz', desc: 'Gewinne in einer Partie zwei Wetten der Wachmannschaft.', test: (p, g) => !!g && (g.stats.wagerWon || 0) >= 2 },
+  { id: 'trophy8', icon: '🏆', name: 'Volle Trophäenwand', desc: 'Bring die Trophäenwand auf +32\u00a0%: acht Bosse in einer Partie mit dieser Reliquie.', test: (p, g) => !!g && !!g.relTrophy && (g.stats.bosses || 0) >= 8 },
   { id: 'oath', icon: '🩸', name: 'Eidbrecher', desc: 'Brich den Blutschwur: Erlege beide Kolosse des Schwurpaars, bevor der erste zurückkehrt.', test: (p, g) => !!g && (g.stats.vowBreak || 0) >= 1 },
   { id: 'zeitclean', icon: '⏳', name: 'Keine Zeit für Spielchen', desc: 'Erlege eine Zeitqualle, bevor sie auch nur einmal zurückspringen kann.', test: (p, g) => !!g && (g.stats.zeitClean || 0) >= 1 },
   { id: 'drops5',    icon: '📦', name: 'Nachschubjäger',       desc: 'Öffne 5 Versorgungskapseln in einem Spiel.', test: (p, g) => !!g && (g.stats.drops || 0) >= 5 },
@@ -15418,6 +15423,7 @@ class Game {
     if (e.titanM) this.titanEnd(e, true);
     if (e.anchorOf) this.anchorBreak(e);
     if (e.vowP || e.vowT > 0) this.vowFall(e);   // Schwurpaar
+    if (e.bk === 'fang' && !e.decoyOf && (e.pullN || 0) < 15 && !this.demo && !this.selftest) { this.stats.fangClean = (this.stats.fangClean || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Fangfeldbrecher“
     if (e.bk === 'zeit' && !e.rwN && !e.decoyOf && !this.demo && !this.selftest) { this.stats.zeitClean = (this.stats.zeitClean || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Keine Zeit für Spielchen“
     e.alive = false;
     if (e.frostT !== undefined || (e.burnT > 0 && e.burnSrc)) this.masterDeath(e);   // Meisterwege
@@ -15502,7 +15508,7 @@ class Game {
     if (this.hero) this.hero.onKill(e, source, this);
     if (e.boss) {
       const half = e.half && --e.half.n > 0;   // Spaltkoloss: erst die letzte Hälfte zählt als Boss
-      if (!half && !e.vowHalf) { this.stats.bosses++; this.q('boss'); if (this.relTrophy && this.stats.bosses <= 8 && !this.demo) this.floatText(W / 2, H / 2 - 100, '🏆 Trophäe: +' + this.stats.bosses * 4 + '\u00a0% Schaden für alle Türme', '#ffd27a', 16); }
+      if (!half && !e.vowHalf) { this.stats.bosses++; this.q('boss'); if (this.relTrophy && this.stats.bosses >= 8 && this.meta) Meta.check(this); if (this.relTrophy && this.stats.bosses <= 8 && !this.demo) this.floatText(W / 2, H / 2 - 100, '🏆 Trophäe: +' + this.stats.bosses * 4 + '\u00a0% Schaden für alle Türme', '#ffd27a', 16); }
       if (!this.demo) this.slowmo = 1.5;   // Zeitlupe (echte Sekunden)
       this.explosion(e.x, e.y, T * 1.6, true);
       if (e.organic && !this.demo) { this.particles.burst(e.x, e.y, { count: 30, colors: ['#7a0a06', '#a3160d', '#4e0503', '#2e0302'], speed: 200, life: 1, size: 4, type: 'debris', gravity: 380, drag: 1, z: enemyZ(e) }); this.addBlood(e.x, e.y, e.radius * 1.6, 70); this.addBlood(e.x + T * 0.4, e.y - T * 0.2, e.radius * 0.8, 70); }
@@ -15760,8 +15766,9 @@ class Game {
     this.stats.wavesCleared++; this.q('wave');
     if (w.hard) { this.waveRec(w.number).hard = 1; this.q('hard'); this.stats.hardWaves = (this.stats.hardWaves || 0) + 1; this.addScore(CONFIG.score.perWave * w.number * (CONFIG.hard.score - 1)); }
     if (w.gl && !w.gl.st) this.goalEnd(w, !!w.gl.d.ban && !(w.gl.d.id === 'clean' && this.waveRec(w.number).leaked));
+    if (w.ev && w.ev.drum && !this.waveRec(w.number).leaked && !this.demo) { this.stats.drumClean = (this.stats.drumClean || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Im Takt“
     if (this.wager && this.wager.w === w.number) { const Wg = this.wager; this.wager = null;   // Lagemeldung „Wette der Wachmannschaft“
-      if (!this.waveRec(w.number).leaked) { this.earn(Wg.pay); this.floatText(W / 2, H / 2 - 70, '🪙 WETTE GEWONNEN  ·  +' + Wg.pay, '#ffe27a', 19); this.sfx('bonus'); for (let i = 0; i < 6 && this.coins.length < 48; i++) this.coins.push({ x: W / 2 + (Math.random() - 0.5) * T, y: H / 2 - 70, tx: 40, ty: -10, t: i * 0.05 }); }
+      if (!this.waveRec(w.number).leaked) { this.earn(Wg.pay); this.stats.wagerWon = (this.stats.wagerWon || 0) + 1; if (this.meta) Meta.check(this); this.floatText(W / 2, H / 2 - 70, '🪙 WETTE GEWONNEN  ·  +' + Wg.pay, '#ffe27a', 19); this.sfx('bonus'); for (let i = 0; i < 6 && this.coins.length < 48; i++) this.coins.push({ x: W / 2 + (Math.random() - 0.5) * T, y: H / 2 - 70, tx: 40, ty: -10, t: i * 0.05 }); }
       else this.floatText(W / 2, H / 2 - 70, '🪙 Wette verloren', '#ff9a8a', 15); }
     this.floatText(W / 2, H / 2 + 50, 'WELLE ' + w.number + ' GEHALTEN' + (bonus ? '  ·  +' + bonus : ''), '#ffc350', 20);
     this.sfx('wavedone');
