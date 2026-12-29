@@ -7308,7 +7308,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 201, items: [
+  news: { v: 202, items: [
+    { v: 202, icon: '🗡', kind: 'Erfolg', name: 'Ungreifbar', text: 'Neuer Erfolg: Besiege einen Wachtjäger, während Volt mindestens zwei Fanghaken ausweicht und kein einziger ihn trifft.' },
     { v: 201, icon: '🗡', kind: 'Boss', name: 'Wachtjäger', text: 'Neuer Boss, der Volt jagt: Kommt Volt ihm nahe, markiert er dessen Standort mit einem roten Kreis und schleudert kurz darauf einen Fanghaken hinein. Wer dann noch im Kreis steht, ist drei Sekunden betäubt. Volt antippen und wegschicken, oder ihn auf Abstand halten.' },
     { v: 200, icon: '⚡', kind: 'Ereignis', name: 'Netzspitzen', text: 'Neues Wellen-Ereignis: Alle 6 Sekunden laufen die drei Türme, die Volt am nächsten stehen, 3 Sekunden gratis auf Volllast. Schick Volt dorthin, wo die Brut gerade ist. Die Brut ist dafür 20\u00a0% zäher. Außerdem zeigt Volt seine Waffe: Mündungsfeuer und Bodenschein leuchten in der Farbe der gewählten Bewaffnung.' },
     { v: 199, icon: '💢', kind: 'Brut', name: 'Zwei neue Brutstämme', text: 'Zornstamm (mehr Zornkäfer und Wechselbälge) und Hungerstamm (mehr Fallenfresser und Rostkäfer) können jetzt eine Partie prägen. Welcher Stamm kommt, steht oben links. Elf Stämme insgesamt.' },
@@ -11969,6 +11970,7 @@ const ACHIEVEMENTS = [
   { id: 'burn8', icon: '🔥', name: 'Ausgeglüht', desc: 'Brenne in einer Partie 8 Rostwolken mit Explosionen weg (Kombo Ausbrennen).', test: (p, g) => !!g && (g.stats.burnoff || 0) >= 8 },
   { id: 'sturm150', icon: '⏩', name: 'Bolzenhagel', desc: 'Volt erlegt in einer Partie 150 Bestien, während er den Sturmrepetierer trägt.', test: (p, g) => !!g && (g.stats.sturmK || 0) >= 150 },
   { id: 'lanze20', icon: '🔱', name: 'Durchbohrt', desc: 'Volt erlegt in einer Partie 20 schwer gepanzerte Bestien (Panzerung 3 oder mehr) mit der Glutlanze.', test: (p, g) => !!g && (g.stats.lanzeK || 0) >= 20 },
+  { id: 'wjag0', icon: '🗡', name: 'Ungreifbar', desc: 'Besiege einen Wachtjäger, während Volt mindestens zwei Fanghaken ausweicht und kein einziger ihn trifft.', test: (p, g) => !!g && (g.stats.wjagClean || 0) >= 1 },
   { id: 'bond3', icon: '🏦', name: 'Anleger', desc: 'Lass dir in einer Partie drei Kriegsanleihen in voller Höhe auszahlen.', test: (p, g) => !!g && (g.stats.bondFull || 0) >= 3 },
   { id: 'trapwin', icon: '💣', name: 'Fallenmeister', desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Fallensteller.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('trapper')) },
   { id: 'fasten', icon: '🔩', name: 'Fastenzeit', desc: 'Erledige in einer Partie 10 Fallenfresser, ohne dass einer eine Falle frisst, und lege dabei mindestens 6 Fallen.', test: (p, g) => !!g && (g.stats.fresK || 0) >= 10 && !g.stats.eaten && (g.stats.traps || 0) >= 6 },
@@ -13050,8 +13052,8 @@ class Game {
       const hit = dist2(h.x, h.y, M.x, M.y) <= (D.hit * T) ** 2;
       if (!this.selftest) { for (let i = 1; i <= 6; i++) { const f = i / 6; this.particles.burst(e.x + (M.x - e.x) * f, e.y + (M.y - e.y) * f, { count: 2, colors: ['#5a2a1a', '#ff5a3a'], speed: 40, life: 0.3, size: 1.6, type: 'spark', z: T * 0.6 }); }   // Hakenkette von der Bestie zum Kreis
         this.particles.burst(M.x, M.y, { count: 14, colors: ['#ff5a3a', '#8a7a68', '#ffd25a'], speed: 150, life: 0.5, size: 2.2, type: 'debris', gravity: 200, drag: 1.4 }); this.sfx('rockhit', M.x); }
-      if (hit) { h.dazeT = Math.max(h.dazeT || 0, D.daze); this.stats.dazed = (this.stats.dazed || 0) + 1; if (!this.selftest) { this.floatText(h.x, h.y - 34, '🗡 Volt betäubt!', '#ff7a5a', 15); this.shakeIt(3); } }
-      else { this.stats.dodged = (this.stats.dodged || 0) + 1; if (!this.selftest) this.floatText(h.x, h.y - 34, 'Ausgewichen!', '#9ff0ff', 14); }
+      if (hit) { h.dazeT = Math.max(h.dazeT || 0, D.daze); this.stats.dazed = (this.stats.dazed || 0) + 1; e.dzN = (e.dzN || 0) + 1; if (!this.selftest) { this.floatText(h.x, h.y - 34, '🗡 Volt betäubt!', '#ff7a5a', 15); this.shakeIt(3); } }
+      else { this.stats.dodged = (this.stats.dodged || 0) + 1; e.dgN = (e.dgN || 0) + 1; if (!this.selftest) this.floatText(h.x, h.y - 34, 'Ausgewichen!', '#9ff0ff', 14); }
       return;
     }
     if ((e.pnT -= dt) > 0) return;
@@ -15775,6 +15777,7 @@ class Game {
     if (this.relToll && !this.demo && (this.tollN = (this.tollN || 0) + 1) >= 40) { this.tollN = 0;
       if (this.lives < this.startLives) { this.lives++; this.floatText(e.x - 20, e.y - 40, '🩸 Blutzoll +1 ❤', '#ff6a6a', 16); } else { this.earn(30); this.floatText(e.x - 20, e.y - 40, '🩸 Blutzoll +30', '#ffd84a', 15); }
       this.particles.ring(e.x, e.y, T * 0.9, '#c0182a', 0.5); }
+    if (e.bk === 'wjag' && !e.dzN && (e.dgN || 0) >= 2) { this.stats.wjagClean = (this.stats.wjagClean || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Ungreifbar“
     this.stats.kills++; this.q('kill'); if (e.type === 'egg') this.stats.eggs = (this.stats.eggs || 0) + 1; if (source && source === this.hero) { this.q('heroKill'); this.goalHit('hero'); const hw = this.hero.weap, st = this.stats;   // Volt-Bewaffnung: Abschüsse je Waffe (Erfolge)
       if (hw === 'sturm' && (st.sturmK = (st.sturmK || 0) + 1) === 150 && this.meta) Meta.check(this); else if (hw === 'lanze' && (e.armor || 0) >= 3 && (st.lanzeK = (st.lanzeK || 0) + 1) === 20 && this.meta) Meta.check(this); } if (this.dmgSrc === 'barrel') this.goalHit('barrel'); else if (this.dmgSrc && this.dmgSrc.startsWith('tr:')) this.goalHit('trap');
     if (source instanceof Tower) { const GK = this.goalW && this.goalW.gl; if (GK && GK.d.id === 'kinds' && !GK.st) { const ks = Array.isArray(GK.ks) ? GK.ks : (GK.ks = []); if (!ks.includes(source.type)) { ks.push(source.type); this.goalHit('kinds', ks.length, true); } } }   // Bonusziel Turmarten
