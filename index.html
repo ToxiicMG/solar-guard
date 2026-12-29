@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 131, items: [
+  news: { v: 132, items: [
+    { v: 132, icon: '🎖', kind: 'Neu', name: 'Turm-Modul Ausbilderkern', text: 'Neues Turm-Modul: Abschüsse des Turms zählen doppelt für seinen Veteranen-Rang. Dazu der Erfolg 🎖 Legendenkompanie: drei Türme zugleich im Rang Legende.' },
     { v: 131, icon: '🎖', kind: 'Neu', name: 'Funkspruch Scharfschießen', text: 'Neue Lagemeldung: Die Ausbilder bieten eine Schießübung an. Wer zahlt, bringt jeden Turm 12 Abschüsse näher an den nächsten Rang (Veteran, Elite, Legende).' },
     { v: 130, icon: '🎖', kind: 'Neu', name: 'Reliquie Veteranenorden', text: 'Neue Reliquie: Türme steigen schon nach halb so vielen Abschüssen zu Veteran, Elite und Legende auf. Wer sie früh zieht, hat bald eine Reihe Legenden auf dem Feld.' },
     { v: 129, icon: '🎯', kind: 'Neu', name: 'Drei neue Bonusziele', text: 'Die Bonusziele mancher Wellen sind jetzt abwechslungsreicher: ✈️ Flieger vom Himmel holen, ⏱ Blitzstart (Abschüsse in den ersten 25 Sekunden) und 🔥 brennende Bestien erledigen.' },
@@ -8019,7 +8020,8 @@ const CONFIG = {
     wound: { icon: '🩸', name: 'Wundmal', desc: 'Getroffene Bestien nehmen 2,5 s lang 15 % mehr Schaden von allen Türmen', col: '#ff3a4a', rgb: [1, 0.22, 0.28], t: 2.5, mul: 1.15 },
     shrap: { icon: '💥', name: 'Splitterkern', desc: 'Treffer schleudern Splitter auf bis zu 3 Bestien daneben: 30 % des Schadens bei Einzelschuss-Türmen, weniger bei Flächenwaffen', col: '#ffb070', rgb: [1, 0.66, 0.36], r: 0.85, n: 3, k: { projectile: 0.3, rail: 0.3, missile: 0.12, splash: 0.12, chain: 0.12, pulse: 0.08, aura: 0.06, beam: 0.1 } },
     shock: { icon: '⚡', name: 'Schockkern', desc: 'Alle 1,5 Sekunden betäubt ein Treffer die Bestie für eine halbe Sekunde (Bosse kürzer)', col: '#e8f4ff', rgb: [0.92, 0.96, 1], cd: 1.5, t: 0.5, boss: 0.12 },
-    big:   { icon: '👑', name: 'Kolossjäger', desc: '+30 % Schaden gegen Bosse, Endbosse und Elite-Bestien', col: '#4a7aff', rgb: [0.3, 0.48, 1], mul: 1.3 } } },
+    big:   { icon: '👑', name: 'Kolossjäger', desc: '+30 % Schaden gegen Bosse, Endbosse und Elite-Bestien', col: '#4a7aff', rgb: [0.3, 0.48, 1], mul: 1.3 },
+    mentor: { icon: '🎖', name: 'Ausbilderkern', desc: 'Abschüsse dieses Turms zählen doppelt für seinen Veteranen-Rang', col: '#c8ff6a', rgb: [0.78, 1, 0.42] } } },
   /* Brutangriff (Rollentausch): rounds Angriffe, core = Lebenspunkte des Sonnenkerns. Brutmasse: start, je Angriff income + grow × (Angriff − 1), je Kerntreffer thru.
      hpN: Lebenspunkte der Brut wachsen je Angriff wie hpN Wellen, hpMul: Grundaufschlag (die Wacht hat Türme, die Brut nur sich selbst). gap: Abstand der Bestien in s. ai: Baubudget der Wacht zu Beginn (start) und je Angriff
      (round + grow × …) plus kill × Kopfgeld der erlegten Brut, höchstens maxT Türme. units: [Art, Preis, ab Angriff] */
@@ -12132,7 +12134,7 @@ const SaveGame = {
       if (!g.tcfg[q.type] || !g.map.canBuild(q.c, q.r) || g.towerAt(q.c, q.r)) continue;
       { const w = (g.wrecks || []).find(w => w.c === q.c && w.r === q.r); if (w) w.gone = true; }
       const t = new Tower(q.type, q.c, q.r); t.g = g;
-      t.builtT = undefined; t.level = Math.min(q.l, t.maxLevel); t.invested = q.inv; t.targetMode = q.m || 'first'; t.damageDealt = q.dmg || 0; t.bonusDealt = q.bd || 0; t.kills = q.k || 0; t.spec = q.sp || null; t.podium = !!q.pd; t.tmod = q.tm && CONFIG.tmods.kinds[q.tm] ? q.tm : null; if (q.ru) { t.ruin = true; t.broken = true; t.dmgI = 0; t.dropAnim = 0; } t.dropAnim = 0; t.vetX = q.vx || 0; t.vet = CONFIG.vet.kills.filter(k => t.kills + t.vetX >= Math.round(k * (g.relVet ? 0.5 : 1))).length;
+      t.builtT = undefined; t.level = Math.min(q.l, t.maxLevel); t.invested = q.inv; t.targetMode = q.m || 'first'; t.damageDealt = q.dmg || 0; t.bonusDealt = q.bd || 0; t.kills = q.k || 0; t.spec = q.sp || null; t.podium = !!q.pd; t.tmod = q.tm && CONFIG.tmods.kinds[q.tm] ? q.tm : null; if (q.ru) { t.ruin = true; t.broken = true; t.dmgI = 0; t.dropAnim = 0; } t.dropAnim = 0; t.vetX = q.vx || 0; t.vet = CONFIG.vet.kills.filter(k => t.kills * (t.tmod === 'mentor' ? 2 : 1) + t.vetX >= Math.round(k * (g.relVet ? 0.5 : 1))).length;
       g.towers.push(t); if (g.map.open) g.map.setBlocked(q.c, q.r, true);
     }
     for (const q of d.traps || []) if (SPC[q.k] && g.trapCellOk(q.c, q.r)) g.traps.push({ k: q.k, c: q.c, r: q.r, x: (q.c + 0.5) * T, y: (q.r + 0.5) * T, t: q.t, max: SPC[q.k].time || 0, horiz: !!q.h, seed: Math.random(), hp: q.hp, hpMax: q.hm, open: !!q.o });
@@ -15232,7 +15234,7 @@ class Game {
   }
   /** Veteranen-Rang: nach 25 / 75 / 180 Abschüssen, je Rang +3 % Schaden */
   vetCheck(t) {
-    const V = CONFIG.vet, km = this.relVet ? 0.5 : 1; let v = 0; while (v < V.kills.length && t.kills + (t.vetX || 0) >= Math.round(V.kills[v] * km)) v++;   // Reliquie Veteranenorden: halbe Abschusszahl
+    const V = CONFIG.vet, km = this.relVet ? 0.5 : 1; const kk = t.kills * (t.tmod === 'mentor' ? 2 : 1) + (t.vetX || 0); let v = 0; while (v < V.kills.length && kk >= Math.round(V.kills[v] * km)) v++;   // Modul Ausbilderkern: Abschüsse zählen doppelt   // Reliquie Veteranenorden: halbe Abschusszahl
     if (v <= (t.vet || 0)) return;
     t.vet = v;
     this.floatText(t.x, t.y - 30, '★'.repeat(v) + ' ' + V.names[v - 1].toUpperCase(), '#ffd24a', 15);
@@ -26708,7 +26710,7 @@ const UI = {
     const V = CONFIG.vet, v = t.vet || 0, nx = V.kills[v] && Math.round(V.kills[v] * (game && game.relVet ? 0.5 : 1));
     if (t.cfg.kind === 'buff' || t.cfg.kind === 'wall') return '';
     const head = v ? `<b>${'★'.repeat(v)} ${V.names[v - 1]}</b> · +${Math.round(v * (V.dmg + (MODS.vetDmg || 0)) * 100)} % Schaden` : `<b>☆ Rekrut</b>`;
-    return `<div class="note vet">${head}${nx ? ` · nächster Rang bei ${Math.max(0, nx - (t.vetX || 0))} Abschüssen` : ' · höchster Rang'}</div>`;
+    return `<div class="note vet">${head}${nx ? ` · nächster Rang bei ${Math.max(0, Math.ceil((nx - (t.vetX || 0)) / (t.tmod === 'mentor' ? 2 : 1)))} Abschüssen` : ' · höchster Rang'}</div>`;
   },
   refreshTowerIcons() {
     if (!R3D.ok) return; this._ti = {};
