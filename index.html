@@ -7314,7 +7314,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 226, items: [
+  news: { v: 227, items: [
+    { v: 227, icon: '🔗', kind: 'Bonusziele', name: 'Zwei neue Bonusziele', text: 'In Wellen mit Klammerbrut: Erledige sie, bevor sie einen Turm erreichen. In Wellen mit Stoßflüglern: Lass keinen in einen Turm einschlagen.' },
     { v: 226, icon: '🧱', kind: 'Volt', name: 'Talent Verschanzen', text: 'Neues Volt-Talent: Steht Volt 3\u00a0s still, gräbt er sich ein: +30\u00a0% Schaden und +0,6 Felder Reichweite, bis er wieder losläuft. Das Gegenstück zu den Sprungdüsen. 22 Talente.' },
     { v: 225, icon: '⭐', kind: 'Volt', name: 'Waffenübung', text: 'Volts Waffen werden mit jedem Abschuss besser: Nach 30 Abschüssen mit einer Waffe ist sie geübt (+10\u00a0% Schaden), nach 90 meisterhaft (+20\u00a0%). Der Fortschritt steht im Volt-Fenster unter Bewaffnung. Dazu der Erfolg ⭐ Zweifacher Meister.' },
     { v: 224, icon: '🛡', kind: 'Einsatzbefehl', name: 'Stachelwerk', text: 'Neuer Einsatzbefehl vor dem ersten Schuss: Die ersten drei Türme kommen gleich mit Stachelpanzer. Klammerbrut hält sich an ihnen kaum, und Stoßflügler lähmen sie nur halb so lang.' },
@@ -8371,6 +8372,8 @@ const CONFIG = {
     { id: 'sky',     icon: '✈️', text: 'Hol {n} Flieger vom Himmel',                       short: '{n}× Flieger',  k: 0.9, need: 'air', n: [3, 0.15, 12] },
     { id: 'kinds',   icon: '⚖', text: 'Lass {n} verschiedene Turmarten Bestien erledigen', short: '{n} Turmarten', k: 1.0, n: [3, 0.04, 5] },
     { id: 'blitz',   icon: '⏱', text: 'Erledige {n} Bestien in den ersten 25 Sekunden der Welle', short: '{n}× Blitzstart', k: 1.1, n: [5, 0.3, 20] },
+    { id: 'klfrei',  icon: '🔗', text: 'Erledige {n} Klammerbruten, bevor sie einen Turm erreichen',  short: '{n}× Klammer', k: 1.1, need: 'klammer', pref: 1, n: [2, 0.06, 5] },
+    { id: 'nodive',  icon: '🛩', text: 'Lass keinen Stoßflügler in einen Turm einschlagen', short: 'Kein Einschlag', k: 1.0, ban: true, need: 'stoss', pref: 1 },
     { id: 'toss',    icon: '⬆', text: 'Wirf {n} Bestien mit dem Katapult zurück',         short: '{n}× Katapult', k: 1.1, n: [2, 0.1, 8] },
     { id: 'burn',    icon: '🔥', text: 'Erledige {n} brennende Bestien (Plasma, Ölbrand)',  short: '{n}× Brand',    k: 1.0, n: [4, 0.2, 15], tw: ['plasma'] },
   ] },
@@ -13192,7 +13195,7 @@ class Game {
     if (!this.selftest && Math.random() < dt * 20) this.particles.smoke(e.x, e.y, 2, 0.35, T * 0.8);
   }
   diveEnd(e, t) {
-    e.alive = false; if (e.wave) e.wave.alive--; if (t) { t.jamT = Math.max(t.jamT || 0, e.cfg.dive.jam * (t.tmod === 'spike' ? CONFIG.tmods.kinds.spike.jam : 1)); t.flash = 0.4; this.stats.dives = (this.stats.dives || 0) + 1; }
+    e.alive = false; if (e.wave) e.wave.alive--; if (t) { this.goalHit('nodive'); t.jamT = Math.max(t.jamT || 0, e.cfg.dive.jam * (t.tmod === 'spike' ? CONFIG.tmods.kinds.spike.jam : 1)); t.flash = 0.4; this.stats.dives = (this.stats.dives || 0) + 1; }
     if (this.selftest) return; const x = t ? t.x : e.x, y = t ? t.y : e.y;
     this.particles.burst(x, y, { count: 18, colors: ['#ff6a3a', '#ffd25a', '#5a3a2a'], speed: 170, life: 0.55, size: 2.4, type: 'debris', gravity: 220, drag: 1.3 }); this.particles.flash(x, y, T * 0.8, '#ff8a4a', 0.2); this.sfx('explode', x);
     if (t && this.time - (this.diveTT || -9) > 3) { this.diveTT = this.time; this.floatText(t.x - 24, t.y - 30, '🛩 Turm getroffen!', '#ff9a6a', 13); }
@@ -14541,10 +14544,13 @@ class Game {
     const id = this.map.def.id + (this.evSeed ? '#' + this.evSeed : ''), h = hashStr(id) % CONFIG.waveEvents.every + 1; if ((n + h) % C.every) return null;   // versetzt zu den Ereignis-Wellen
     const comp = CONFIG.waves.composition(n, this.waveOpts || {});
     const L = C.list.filter(d => (d.need !== 'barrels' || (this.barrels && this.barrels.length)) && (!d.tw || d.tw.some(k => !this.allowed || this.allowed.has(k))) && (d.need !== 'hero' || this.hero) && (d.need !== 'ore' || this.ores) && !((d.id === 'nospc' || d.id === 'trap' || d.id === 'toss') && this.noSpecials) && !(d.id === 'kinds' && this.allowed && this.allowed.size < 5)
-      && (d.need !== 'path' || !this.map.open) && (d.need !== 'air' || comp.some(q => CONFIG.enemies[q.type].flying)) && !(d.id === 'half' && comp.some(q => CONFIG.enemies[q.type].boss)));
+      && (d.need !== 'path' || !this.map.open) && (d.need !== 'air' || comp.some(q => CONFIG.enemies[q.type].flying)) && (d.need !== 'klammer' || comp.some(q => q.type === 'klammer')) && (d.need !== 'stoss' || comp.some(q => q.type === 'stoss')) && !(d.id === 'half' && comp.some(q => CONFIG.enemies[q.type].boss)));
     const R = seededRandom(hashStr('g' + id)), P = L.map(d => [R(), d]).sort((x, y) => x[0] - y[0]).map(x => x[1]);   // je Karte gemischt, dann reihum: keine Wiederholung
-    const d = P[Math.floor((n + h) / C.every) % P.length]; let k = d.n ? Math.min(d.n[2], d.n[0] + Math.floor(n * d.n[1])) : 0;
+    let d = P[Math.floor((n + h) / C.every) % P.length];
+    { const F = L.filter(x => x.pref); if (F.length && !F.includes(d) && hashStr('gp' + id + '#' + n) % 100 < 40) d = F[n % F.length]; }   // passende Ziele für Klammerbrut/Stoßflügler öfter
+    let k = d.n ? Math.min(d.n[2], d.n[0] + Math.floor(n * d.n[1])) : 0;
     if (d.id === 'sky') k = Math.max(1, Math.min(k, comp.filter(q => CONFIG.enemies[q.type].flying).length));   // nie mehr Flieger verlangen, als kommen
+    if (d.id === 'klfrei') k = Math.max(1, Math.min(k, comp.filter(q => q.type === 'klammer').reduce((a, q) => a + q.count, 0) - 1));   // Klammerbrut: eine darf durchrutschen
     return { d, n: k, reward: Math.max(10, Math.round((C.base + C.per * n) * d.k * this.diff.rewardMul * (this.relPlan ? 1.6 : 1))) };   // Reliquie Schlachtplan
   }
   /** Verstärken möglich für Welle n: ab Welle 3, nicht bei Boss-, Durchbruch- und Schlusswellen */
@@ -15962,7 +15968,7 @@ class Game {
     if (source instanceof Tower) { const GK = this.goalW && this.goalW.gl; if (GK && GK.d.id === 'kinds' && !GK.st) { const ks = Array.isArray(GK.ks) ? GK.ks : (GK.ks = []); if (!ks.includes(source.type)) { ks.push(source.type); this.goalHit('kinds', ks.length, true); } } }   // Bonusziel Turmarten
     if (source instanceof Tower) { const ty = source.type; if (ty === 'cannon' || ty === 'rocket' || ty === 'plasma') this.goalHit('splash'); else if (ty === 'laser' || ty === 'rail' || ty === 'tesla') this.goalHit('energy'); }   // Bonusziele nach Waffengattung
     if (e.slow > 0) this.goalHit('chill');
-    if (e.flying) this.goalHit('sky'); if (e.burnT > 0) this.goalHit('burn');   // Bonusziele Flieger und Brand
+    if (e.flying) this.goalHit('sky'); if (e.burnT > 0) this.goalHit('burn'); if (e.cfg.cling && !e.kl && !e.klDone) this.goalHit('klfrei');   // Bonusziele Flieger und Brand
     { const GW = this.goalW; if (GW && GW.gl && !GW.gl.st && GW.gl.d.id === 'blitz' && this.time - GW.gl.t < 25 && e.type !== 'mini' && e.type !== 'egg') this.goalHit('blitz'); }   // Bonusziel Blitzstart
     { const GW = this.goalW; if (GW && GW.gl && !GW.gl.st && GW.gl.d.id === 'vorfeld' && !this.map.open && e.type !== 'mini' && e.type !== 'egg' && !(e.digK > 0)) { const L = this.pathLenOf(e); if (L > 0 && e.traveled < L / 3) this.goalHit('vorfeld'); } }   // Bonusziel Vorfeld
     if (e.inSmoke) this.stats.smokeK = (this.stats.smokeK || 0) + 1;   // Erfolg „Durch den Qualm“
