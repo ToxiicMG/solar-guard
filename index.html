@@ -1188,6 +1188,8 @@ button.big{letter-spacing:.12em}
 .shop-item.selected{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber),inset 0 0 24px rgba(242,165,28,.16)}
 .shop-item.ordu{outline:2px solid #ffd76a;outline-offset:-2px}
 .shop-item.ordd{outline:2px dashed rgba(255,138,106,.7);outline-offset:-2px}
+.shop-item.proto{box-shadow:inset 0 0 0 1px rgba(120,220,255,.7),inset 0 0 20px rgba(90,200,255,.16)}
+.shop-item.proto::after{content:'PROTOTYP';position:absolute;left:6px;top:3px;font-size:8px;font-weight:800;letter-spacing:.1em;line-height:1;color:#8fe0ff;text-shadow:0 0 6px rgba(80,200,255,.6);pointer-events:none}
 #info{border-radius:0;clip-path:var(--cut);background:linear-gradient(180deg,#22272d,#121418);border:1px solid rgba(160,180,200,.2);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.05),inset 0 0 30px rgba(0,0,0,.4)}
 #tooltip{border-radius:0;background:linear-gradient(180deg,rgba(34,39,45,.98),rgba(13,15,18,.98));border:1px solid rgba(242,165,28,.5)}
@@ -7292,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 115, items: [
+  news: { v: 116, items: [
+    { v: 116, icon: '🧪', kind: 'Neu', name: 'Prototyp der Partie', text: 'Jede Partie bekommt die Werkstatt einen Prototyp: Ein zufälliger Turmtyp macht 20\u00a0% mehr Schaden und kostet 15\u00a0% weniger. Im Arsenal steht PROTOTYP daran. So lohnt sich jedes Mal eine andere Aufstellung.' },
     { v: 115, icon: '🌞', kind: 'Neu', name: 'Reliquie Brennglas', text: 'Neue Reliquie: In jeder Welle springt ein kleiner goldener Brennpunkt über den Weg, Bestien darin nehmen 35\u00a0% mehr Schaden. Wer Türme mit großer Reichweite hat, trifft ihn am häufigsten.' },
     { v: 114, icon: '⏩', kind: 'Bestie', name: 'Elite „Antreiber“', text: 'Neue Elite-Bestie ab Welle 8: Sie pulsiert magentarot und treibt die Brut um sich herum an, alle Bestien in ihrer Nähe laufen 30\u00a0% schneller. Erledige sie zuerst, dann fällt das Rudel zurück.' },
     { v: 113, icon: '🔭', kind: 'Wellen-Ereignis', name: 'Brennpunkt', text: 'Neues Wellen-Ereignis: Die Kollektoren bündeln das Sonnenlicht auf einen Fleck des Wegs, der alle 8 Sekunden weiterspringt. Bestien im leuchtenden Kreis nehmen 60\u00a0% mehr Schaden, dafür ist die Brut 20\u00a0% zäher.' },
@@ -8133,6 +8136,8 @@ const CONFIG = {
   } },
   // Verstärkte Welle: vor einer Welle freiwillig wählbar (Chip in der Wellenvorschau) – zähere Bestien, mehr Kopfgeld
   hard: { from: 3, hp: 1.5, armor: 1, reward: 1.75, score: 1.5 },
+  // Prototyp der Partie: ein zufälliger Turmtyp (je Partie ein anderer) macht mehr Schaden und kostet weniger
+  proto: { dmg: 1.2, cost: 0.85 },
   // Bonusziele: manche Wellen stellen eine Zusatzaufgabe (oben in der Mitte angezeigt); geschafft = Extrageld
   goals: { from: 3, every: 3, base: 30, per: 6, list: [
     { id: 'clean',   icon: '🛡️', text: 'Lass keine Bestie durch',                         short: 'Makellos',     k: 1.0, ban: true },
@@ -10687,7 +10692,7 @@ class Tower {
   get liftPx() { return this.podium ? CONFIG.podium.h * T : 0; }
   get canPodium() { return !this.podium && !['wall', 'buff', 'aura', 'pulse'].includes(this.cfg.kind); }
   /** Schadensfaktor durch Verstärker in der Nähe */
-  get dm() { return (this.g && this.g.relMix ? this.g.mixK || 1 : 1) * (this.g && this.g.ordUp ? (this.type === this.g.ordUp ? CONFIG.challenge.rules.orders.up : this.type === this.g.ordDn ? CONFIG.challenge.rules.orders.dn : 1) : 1) * (this.g && this.g.garMul || 1) * (this.rustT > 0 ? 1 - CONFIG.elite.kinds.rust.rust : 1) * (this.creepK > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1 - CONFIG.creep.slow * this.creepK : 1) * (this.tmod === 'rate' && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1.2 : 1) * (this.nd && this.nd.dmg ? 1 + this.nd.dmg : 1) * (this.ovT > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? CONFIG.over.dmg : 1) * (this.dmgMul || 1) * (this.lkD ? 1 + this.lkD : 1) * (game && game.front ? game.frontMul(this.type, 'damage') : 1) * (1 + (this.vet || 0) * (CONFIG.vet.dmg + (MODS.vetDmg || 0)) + (MST[this.type] || 0) * CONFIG.mastery.dmg) * (this.podium && MODS.podDmg ? 1 + MODS.podDmg : 1) * (this.vfk ? 1 + CONFIG.heroPerks.list.funk.dmg : 1) * (game && game.adF && game.adF[CONFIG.adapt.fam[this.type]] ? CONFIG.adapt.mul : 1); }
+  get dm() { return (this.g && this.g.relMix ? this.g.mixK || 1 : 1) * (this.g && this.g.proto === this.type ? CONFIG.proto.dmg : 1) * (this.g && this.g.ordUp ? (this.type === this.g.ordUp ? CONFIG.challenge.rules.orders.up : this.type === this.g.ordDn ? CONFIG.challenge.rules.orders.dn : 1) : 1) * (this.g && this.g.garMul || 1) * (this.rustT > 0 ? 1 - CONFIG.elite.kinds.rust.rust : 1) * (this.creepK > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1 - CONFIG.creep.slow * this.creepK : 1) * (this.tmod === 'rate' && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1.2 : 1) * (this.nd && this.nd.dmg ? 1 + this.nd.dmg : 1) * (this.ovT > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? CONFIG.over.dmg : 1) * (this.dmgMul || 1) * (this.lkD ? 1 + this.lkD : 1) * (game && game.front ? game.frontMul(this.type, 'damage') : 1) * (1 + (this.vet || 0) * (CONFIG.vet.dmg + (MODS.vetDmg || 0)) + (MST[this.type] || 0) * CONFIG.mastery.dmg) * (this.podium && MODS.podDmg ? 1 + MODS.podDmg : 1) * (this.vfk ? 1 + CONFIG.heroPerks.list.funk.dmg : 1) * (game && game.adF && game.adF[CONFIG.adapt.fam[this.type]] ? CONFIG.adapt.mul : 1); }
   /** Schaden verbuchen; der Anteil durch einen Verstärker zählt extra (beim Turm und beim Verstärker) */
   addDealt(x) {
     this.damageDealt += x;
@@ -12313,6 +12318,13 @@ class Game {
     this.rev = null; if (opts.rev && levelIndex === null && !opts.demo && !DY && !this.run) Rev.init(this);   // Brutangriff
     this.hunt = null; if (opts.hunt && levelIndex === null && !opts.demo && !DY && !this.run && !this.rev) { this.endless = false; Hunt.init(this); }   // Bossjagd
     this.drill = null; if (opts.drill && levelIndex === null && !opts.demo && !DY && !this.run && !this.rev && !this.hunt) Drill.init(this, opts.drill);   // Gefechtsübung
+    this.proto = null;   // Prototyp der Partie (Saat der Partie: Fortsetzen behält ihn; Tages- und Wochenmission ohne)
+    if (this.evSeed && !opts.demo && !this.drill && !this.rev && !this.hunt) {
+      const L = [...this.allowed].filter(k => TCFG[k] && TCFG[k].kind !== 'wall' && TCFG[k].kind !== 'buff').sort();
+      let x = hashStr('proto|' + this.evSeed); x ^= x >>> 16; x = Math.imul(x, 0x85ebca6b) >>> 0; x = (x ^ (x >>> 13)) >>> 0;
+      if (L.length >= 3) { const k = L[x % L.length], c = TCFG[k]; this.proto = k;
+        TCFG = this.tcfg = Object.assign({}, TCFG, { [k]: Object.assign({}, c, { levels: c.levels.map((lv, i) => i ? lv : Object.assign({}, lv, { cost: Math.round(lv.cost * CONFIG.proto.cost / 5) * 5 })) }) }); }
+    }
   }
 
   /** Tore, die in Welle n offen sind (Flankentore brechen erst in ihrer Welle auf) */
@@ -27701,7 +27713,7 @@ const UI = {
     (this._shopBtns || (this._shopBtns = [...document.querySelectorAll('.shop-item[data-type]')])).forEach(b => {
       const cost = TCFG[b.dataset.type].levels[0].cost;
       if (b._cost !== cost) { b._cost = cost; b.querySelector('.cost').textContent = '💰 ' + cost; }
-      b.classList.toggle('ordu', game.ordUp === b.dataset.type); b.classList.toggle('ordd', game.ordDn === b.dataset.type);
+      b.classList.toggle('ordu', game.ordUp === b.dataset.type); b.classList.toggle('ordd', game.ordDn === b.dataset.type); b.classList.toggle('proto', game.proto === b.dataset.type);
       b.classList.toggle('cant', game.money < cost || (game.drill || game.rule('calm')) && game.calmLock() || game.garMul > 1 && b.dataset.type !== 'wall' && game.garrisonN() >= CONFIG.challenge.rules.garrison.max);
       const hide = !game.allowed.has(b.dataset.type);
       if (b._hidden !== hide) { b._hidden = hide; b.style.display = hide ? 'none' : ''; }
@@ -27959,6 +27971,9 @@ function startGame(mapIndex, diffKey, levelIndex = null, opts = {}, resuming = f
   UI.renderInfo();
   UI.weatherChip(); UI.chalChip(); UI.nestChip(!resuming); UI.creepChip(!resuming); UI.modChip(!resuming); UI.strainChip(!resuming); UI.adChip();
   if (!resuming && !g.rev) game.planRuin();   // Verlassenes Geschütz
+  if (!resuming && g.proto && !g.demo) { const g0 = g; setTimeout(() => { if (game !== g0 || g0.state !== 'playing' || !g0.proto) return;   // Prototyp der Partie ansagen
+    g0.floatText(W / 2 - 170, H * 0.3, '🧪 Prototyp dieser Partie: ' + TCFG[g0.proto].name + ' · +20\u00a0% Schaden, 15\u00a0% billiger', '#8fe0ff', 16);
+    Lexicon.hint('proto', '🧪', 'Prototyp der Partie', 'In jeder Partie bekommt die Werkstatt einen Prototyp: Ein zufälliger Turmtyp macht 20\u00a0% mehr Schaden und kostet 15\u00a0% weniger. Im Arsenal ist er mit PROTOTYP markiert. Tagesmission und Wochenevent haben keinen.'); }, 5600); }
   if (!resuming && !g.rev) { const g0 = game; let tries = 0; const tick = () => { if (game !== g0 || g0.state !== 'playing' || g0.waveNumber > 0 || g0.orderDone || tries++ > 40) return;   // Einsatzbefehl, sobald nichts anderes offen ist
       if (document.querySelector('.overlay:not(.hidden)') || g0.paused) { setTimeout(tick, 1000); return; } g0.offerOrder(); }; setTimeout(tick, 1500); }
   UI.relicBar(); if (typeof R3D !== 'undefined') R3D.bossCam = null; $('relicScreen').classList.add('hidden'); $('intelScreen').classList.add('hidden');
