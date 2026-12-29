@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 134, items: [
+  news: { v: 135, items: [
+    { v: 135, icon: '💚', kind: 'Neu', name: 'Wellen-Ereignis Wucherblüte', text: 'Neues Wellen-Ereignis: Überall am Weg brechen Keimnester vor der Brut auf, in denen sie sich heilt. Explosionen sprengen sie weg, brennende Bestien heilen nicht. +20\u00a0% Kopfgeld.' },
     { v: 134, icon: '💚', kind: 'Neu', name: 'Neuer Boss: Keimträger', text: 'Ab Level 25 und in der Bossjagd: Der Keimträger schleudert Keimnester voraus auf den Weg: Wer durch das grüne Wuchern läuft, heilt sich. Explosionen sprengen die Nester weg, brennende Bestien heilen nicht. Dazu der Erfolg 💚 Unkraut vergeht doch.' },
     { v: 133, icon: '🎖', kind: 'Neu', name: 'Einsatzbefehl Veteranenkader', text: 'Neuer Einsatzbefehl vor dem ersten Schuss: Die ersten drei Türme starten gleich im Rang Veteran (+3\u00a0% Schaden) und steigen entsprechend früher zur Elite auf.' },
     { v: 132, icon: '🎖', kind: 'Neu', name: 'Turm-Modul Ausbilderkern', text: 'Neues Turm-Modul: Abschüsse des Turms zählen doppelt für seinen Veteranen-Rang. Dazu der Erfolg 🎖 Legendenkompanie: drei Türme zugleich im Rang Legende.' },
@@ -7963,6 +7964,7 @@ const CONFIG = {
       { id: 'sun',    icon: '☀', name: 'Sonnenglut',    desc: 'Die Sonne steht hoch über der Wacht und lädt die Kollektoren: Alle Türme feuern 25 % schneller, aber die Brut ist 35 % zäher. +20 % Kopfgeld', rate: 1.25, hp: 1.35, reward: 1.2 },
       { id: 'rob',    icon: '🪙', name: 'Raubzug',       desc: 'Diese Brut will an die Kriegskasse statt an den Kern: Wer durchkommt, kostet kein Leben, sondern raubt 8\u00a0% deines Geldes (Bosse weiter Leben). Wer vorher klug ausgibt, verliert wenig. +20\u00a0% Kopfgeld', rob: { k: 0.08, min: 5 }, reward: 1.2 },
       { id: 'spore',  icon: '💣', name: 'Sporenbeschuss', desc: 'Ein Spürer zieht mit der Brut und lenkt Sporengranaten aus dem Hinterland: Solange er lebt, schlägt alle 6 Sekunden eine Granate bei dem Turm ein, der ihm am nächsten ist, und legt ihn 2,5 Sekunden lahm. Ab Welle 20 sind es zwei Spürer. Erst die Spürer erledigen! +20\u00a0% Kopfgeld', spur: { every: 6, warn: 1.4, jam: 2.5, r: 6, hp: 1.6, rew: 3, n2: 20 }, reward: 1.2 },
+      { id: 'bloom',  icon: '💚', name: 'Wucherblüte',   desc: 'Überall am Weg sprießen Keimnester: Alle 4 Sekunden bricht eines vor der Brut auf, und wer durch das grüne Wuchern läuft, heilt sich jede Sekunde um 5\u00a0%. Explosionen sprengen die Nester weg, brennende Bestien heilen nicht. +20\u00a0% Kopfgeld', bloom: { every: 4, ahead: 2.5, life: 8, r: 1.1, heal: 0.05 }, reward: 1.2 },
       { id: 'focus',  icon: '🔭', name: 'Brennpunkt',    desc: 'Die Kollektoren bündeln das Sonnenlicht auf einen Fleck des Wegs, der alle 8 Sekunden weiterspringt: Bestien im leuchtenden Kreis nehmen 60\u00a0% mehr Schaden. Dafür ist die Brut 20\u00a0% zäher. +10\u00a0% Kopfgeld', focus: { every: 8, r: 1.7, k: 1.6 }, hp: 1.2, reward: 1.1, fixed: true },
     ],
   },
@@ -11670,7 +11672,7 @@ const ACHIEVEMENTS = [
   { id: 'robsafe',   icon: '🔒', name: 'Verriegelte Kasse',    desc: 'Überstehe einen Raubzug ab Welle 15, ohne dass eine Bestie an deine Kasse kommt.', test: (p, g) => !!g && (g.stats.robSafe || 0) >= 1 },
   { id: 'proto',     icon: '🧪', name: 'Feldversuch geglückt', desc: 'Gewinne eine Partie, in der dein Prototyp-Turmtyp den meisten Schaden gemacht hat.', test: (p, g) => { if (!g || !g.victory || !g.proto) return false; const by = {}; for (const t of g.towers) by[t.type] = (by[t.type] || 0) + (t.damageDealt || 0); const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0]; return !!top && top[0] === g.proto && top[1] > 0; } },
   { id: 'spurclean', icon: '💣', name: 'Funkstille', desc: 'Erledige einen Spürer, bevor seine erste Sporengranate einschlägt.', test: (p, g) => !!g && (g.stats.spurClean || 0) >= 1 },
-  { id: 'keimblast', icon: '💚', name: 'Unkraut vergeht doch', desc: 'Sprenge in einem Spiel acht Keimnester des Keimträgers weg.', test: (p, g) => !!g && (g.stats.keimBlast || 0) >= 8 },
+  { id: 'keimblast', icon: '💚', name: 'Unkraut vergeht doch', desc: 'Sprenge in einem Spiel acht Keimnester weg (Keimträger, Wucherblüte).', test: (p, g) => !!g && (g.stats.keimBlast || 0) >= 8 },
   { id: 'zeitclean', icon: '⏳', name: 'Keine Zeit für Spielchen', desc: 'Erlege eine Zeitqualle, bevor sie auch nur einmal zurückspringen kann.', test: (p, g) => !!g && (g.stats.zeitClean || 0) >= 1 },
   { id: 'drops5',    icon: '📦', name: 'Nachschubjäger',       desc: 'Öffne 5 Versorgungskapseln in einem Spiel.', test: (p, g) => !!g && (g.stats.drops || 0) >= 5 },
   { id: 'wreck6',    icon: '⚙', name: 'Schrottsammler',       desc: 'Räume 6 Kriegswracks (über alle Spiele).', prog: p => [p.stats.wrecks || 0, 6] },
@@ -14906,15 +14908,22 @@ class Game {
   /** Wellen-Ereignis „Irrsinn“: alle paar Sekunden dreht eine Bodenbestie mit Nachbarn durch, bleibt stehen und zerfleischt die nächste Bestie neben sich */
   /** Wellen-Ereignis Brennpunkt: ein Leuchtkreis auf dem Weg springt alle paar Sekunden weiter, Bestien darin nehmen mehr Schaden */
   /** Keimträger schleudert ein Keimnest ein paar Felder voraus auf den Weg (offene Karten: neben sich) */
-  keimThrow(e) {
-    const TR = e.bdef.trail, wp = e.wp || this.map.waypoints; let x = e.x, y = e.y;
+  keimThrow(e, TR = e.bdef.trail) {
+    const wp = e.wp || this.map.waypoints; let x = e.x, y = e.y;
     if (!this.map.open && wp && wp.length > 1) { const d = e.traveled + TR.ahead * T * (0.75 + Math.random() * 0.5); let s0 = 0, ok = false;
       for (let i = 0; i < wp.length - 1; i++) { const L = Math.hypot(wp[i + 1].x - wp[i].x, wp[i + 1].y - wp[i].y); if (s0 + L >= d) { const k = (d - s0) / (L || 1); x = wp[i].x + (wp[i + 1].x - wp[i].x) * k; y = wp[i].y + (wp[i + 1].y - wp[i].y) * k; ok = true; break; } s0 += L; }
-      if (!ok) return; }
+      if (!ok) return false; }
     (this.trails || (this.trails = [])).push({ x, y, t: this.time + TR.life, life: TR.life, r: TR.r * T, heal: TR.heal, ph: Math.random() * 6.28 });
-    if (this.selftest) return; const P = this.particles;
+    if (this.selftest) return true; const P = this.particles;
     P.burst(x, y, { count: 14, colors: ['#9aff6a', '#4aca2a', '#2a4a1a'], speed: 120, life: 0.55, size: 2.6, type: 'debris', gravity: 220 }); P.ring(x, y, TR.r * T, '#7aff4a', 0.4); this.sfx('gas', x);
-    Lexicon.hint('keim', '💚', 'Keimnester', 'Der Keimträger schleudert Keimnester voraus auf den Weg. Wer durch das grüne Wuchern läuft, heilt sich. Explosionen sprengen die Nester weg, brennende Bestien heilen nicht.');
+    Lexicon.hint('keim', '💚', 'Keimnester', 'Keimnester brechen auf dem Weg auf (Keimträger, Wucherblüte). Wer durch das grüne Wuchern läuft, heilt sich. Explosionen sprengen die Nester weg, brennende Bestien heilen nicht.'); return true;
+  }
+  /** Wellen-Ereignis Wucherblüte: alle paar Sekunden bricht vor einer zufälligen Bodenbestie ein Keimnest auf */
+  updateBloom(dt) {
+    const w = this.activeWaves.find(v => v.ev && v.ev.bloom && !v.completed); if (!w) { this.blT = 2; return; }
+    if ((this.blT = (this.blT ?? 2) - dt) > 0) return; const B = w.ev.bloom; this.blT = B.every;
+    const L = this.enemies.filter(e => e.alive && !e.flying && !e.boss && !e.decoyOf && !(e.dug > 0)); if (!L.length) { this.blT = 0.5; return; }
+    for (let i = 0; i < 3; i++) if (this.keimThrow(L[Math.floor(Math.random() * L.length)], B)) return;
   }
   /** Boss Keimträger: Bestien auf der Wucherspur heilen sich (brennende nicht); Explosionen sprengen die Spur weg (siehe explosion) */
   updateTrails(dt) {
@@ -15547,7 +15556,7 @@ class Game {
     for (const z of this.zaps) z.life -= dt;
     if (this.zaps.length) this.zaps = this.zaps.filter(z => z.life > 0);
     this.particles.update(dt);
-    this.updateDrops(dt); this.updateStrikes(dt); this.updateMad(dt); this.updateFocus(dt); if (this.spurs) this.updateSpur(dt); if (this.trails) this.updateTrails(dt); this.updateBeacon(dt); this.updateFlares(dt); this.updateSmokes(dt); if (this.ores) this.updateOres(dt); if (this.convoy || this.convoyArm) this.convoyTick(dt); if (this.cellFly && this.cellFly.length) this.updateRaid(dt); if (this.creep) this.creepTick(dt);
+    this.updateDrops(dt); this.updateStrikes(dt); this.updateMad(dt); this.updateFocus(dt); if (this.spurs) this.updateSpur(dt); this.updateBloom(dt); if (this.trails) this.updateTrails(dt); this.updateBeacon(dt); this.updateFlares(dt); this.updateSmokes(dt); if (this.ores) this.updateOres(dt); if (this.convoy || this.convoyArm) this.convoyTick(dt); if (this.cellFly && this.cellFly.length) this.updateRaid(dt); if (this.creep) this.creepTick(dt);
     this.updateMeteors(dt); this.updateAcid(dt); this.updateVents(dt); this.updateSupport(dt); this.updateRockfall(dt); this.updateArches(dt); this.updateQuake(dt); this.updatePods(dt); this.updateIon(dt); this.updateTwister(dt); this.updateRevives(dt); this.goalTick();
     { let WS = null; for (const e of this.enemies) if (e.elite === 'ward' && e.alive && !(e.dug > 0)) (WS || (WS = [])).push(e); this.wards = WS; }   // schirmende Elite-Bestien
     for (const e of this.enemies) if (e.elite === 'rust' && e.alive && !(e.dug > 0)) { const D = CONFIG.elite.kinds.rust, R2 = (D.rr * T) ** 2;   // Zersetzend: Türme ringsum rosten
