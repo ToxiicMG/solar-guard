@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 140, items: [
+  news: { v: 141, items: [
+    { v: 141, icon: '🏅', kind: 'Erfolge', name: 'Zahltag und Zerbrechliche Wucht', text: 'Zwei neue Erfolge: ein Freies Spiel mit der Kriegsregel 🪙 Soldtag gewinnen und eins mit 💎 Glaskanonen.' },
     { v: 140, icon: '🌩', kind: 'Neu', name: 'Kombo Überschlag', text: 'Die Blitzspule lädt Bestien 1,5\u00a0s lang auf. Trifft in der Zeit eine Granate oder Rakete, schlägt der Strom über: Ein Blitzbogen springt auf bis zu drei Bestien in der Nähe. Der Erfolg „Meister der Kombos“ verlangt jetzt alle dreizehn.' },
     { v: 139, icon: '🛰', kind: 'Neu', name: 'Zwei neue Wellen-Ereignisse', text: '🛰 Satellitenfenster: Zu Beginn der Welle sind alle Spezialwaffen geladen und laden dreimal so schnell nach. 📦 Abwurfzone: Während der Welle schlagen vier Versorgungskapseln ein – antippen, bevor sie sich sprengen.' },
     { v: 138, icon: '🔥', kind: 'Freies Spiel', name: 'Zwei neue Kriegsregeln', text: '🪙 Soldtag: Kopfgeld kommt erst nach der gehaltenen Welle, dann 25\u00a0% mehr. 💎 Glaskanonen: Türme machen 35\u00a0% mehr Schaden, aber Bestien im Ziel kosten doppelt Leben.' },
@@ -11683,6 +11684,8 @@ const ACHIEVEMENTS = [
   { id: 'mix8',      icon: '⚖', name: 'Vollsortiment',        desc: 'Gewinne eine Partie mit mindestens acht verschiedenen Turmarten auf dem Feld (Bollwerk und Verstärker zählen nicht).', test: (p, g) => !!(g && g.victory && new Set(g.towers.filter(t => t.type !== 'wall' && t.type !== 'booster').map(t => t.type)).size >= 8) },
   { id: 'mad15',     icon: '🌀', name: 'Bruderzwist',          desc: 'Lass in einer Partie 15 Bestien von tobenden Artgenossen zerfleischen (Wellen-Ereignis Irrsinn).', test: (p, g) => !!g && (g.stats.madKills || 0) >= 15 },
   { id: 'quota',     icon: '⚖', name: 'Gemischte Wacht',      desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Waffenkontingent.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('quota')) },
+  { id: 'payday',    icon: '🪙', name: 'Zahltag',              desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Soldtag.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('payday')) },
+  { id: 'glascan',   icon: '💎', name: 'Zerbrechliche Wucht',  desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Glaskanonen.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('glascan')) },
   { id: 'robsafe',   icon: '🔒', name: 'Verriegelte Kasse',    desc: 'Überstehe einen Raubzug ab Welle 15, ohne dass eine Bestie an deine Kasse kommt.', test: (p, g) => !!g && (g.stats.robSafe || 0) >= 1 },
   { id: 'proto',     icon: '🧪', name: 'Feldversuch geglückt', desc: 'Gewinne eine Partie, in der dein Prototyp-Turmtyp den meisten Schaden gemacht hat.', test: (p, g) => { if (!g || !g.victory || !g.proto) return false; const by = {}; for (const t of g.towers) by[t.type] = (by[t.type] || 0) + (t.damageDealt || 0); const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0]; return !!top && top[0] === g.proto && top[1] > 0; } },
   { id: 'spurclean', icon: '💣', name: 'Funkstille', desc: 'Erledige einen Spürer, bevor seine erste Sporengranate einschlägt.', test: (p, g) => !!g && (g.stats.spurClean || 0) >= 1 },
