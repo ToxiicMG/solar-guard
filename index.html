@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 109, items: [
+  news: { v: 110, items: [
+    { v: 110, icon: '💠', kind: 'Karten', name: 'Kraftknoten wandern', text: 'Die leuchtenden Kraftknoten liegen jetzt in jeder Partie woanders, und welcher Knoten Schaden, Reichweite oder Feuerrate gibt, wird neu ausgelost. Den besten Bauplatz sucht man jedes Mal neu. Tagesmission und Wochenevent bleiben fest.' },
     { v: 109, icon: '🎯', kind: 'Boss', name: 'Boss „Vergelter“', text: 'Neuer Boss: Er merkt sich, welcher Turm ihn am härtesten trifft, und schlägt mit einem Störblitz zurück. Dieser Turm fällt drei Sekunden aus. Verteilt den Schaden auf viele Türme. In der Kampagne ab Level 21, im freien Spiel sofort.' },
     { v: 108, icon: '🧬', kind: 'Bestie', name: 'Wellen je Partie anders', text: 'In welchen Wellen Heilquallen, Wühler, Springer, Hornböcke, Maschinen und die anderen Sonderbestien auftauchen, ist jetzt je Partie anders getaktet. Dieselbe Karte spielt sich so nicht mehr Welle für Welle gleich.' },
     { v: 107, icon: '👹', kind: 'Boss', name: 'Bosse je Partie gemischt', text: 'Welcher Koloss in einer Boss-Welle anrückt, wird jetzt je Partie neu ausgelost. Auf derselben Karte kommen also nicht mehr immer dieselben Bosse. Ein neu freigeschalteter Boss zeigt sich in der Kampagne weiterhin im ersten Bosskampf seines Levels.' },
@@ -9588,9 +9589,10 @@ class GameMap {
     this.barrels = []; this.vents = []; this.arches = []; this.pickNodes(def); this.wrecks = [];
   }
   /** Kraftknoten: drei Baufelder (je eins Schaden, Reichweite, Feuerrate), weit auseinander, nicht auf Fässern; feste Karten: viel Weg im Umkreis von zwei Feldern, offene Karten: nahe der Luftlinie Tor–Kern */
-  pickNodes(def) {
-    this.nodes = [];
-    { const nr = seededRandom(hashStr(def.id) + 131), cand = [], isP = (c, r) => c >= 0 && c < COLS && r >= 0 && r < ROWS && this.cells[r][c] === 'path';
+  pickNodes(def, sd = 0) {
+    this.nodes = []; let x = hashStr(def.id) + 131;
+    if (sd) { x = hashStr(def.id + '|n|' + sd); x ^= x >>> 16; x = Math.imul(x, 0x85ebca6b) >>> 0; x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35) >>> 0; x = (x ^ (x >>> 16)) >>> 0; }   // je Partie andere Knoten (Saat der Partie)
+    { const nr = seededRandom(x), cand = [], isP = (c, r) => c >= 0 && c < COLS && r >= 0 && r < ROWS && this.cells[r][c] === 'path';
       for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { if (this.cells[r][c] !== 'build' || this.barrels.some(b => b.c === c && b.r === r)) continue;
         let n = 0; for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) if (isP(c + dc, r + dr)) n++;
         if (def.open) {   // offene Karte: Felder nahe der Luftlinie vom Tor zum Kern (dort entsteht das Labyrinth)
@@ -9603,7 +9605,7 @@ class GameMap {
       cand.sort((a, b) => b[2] - a[2]);
       const ks = Object.keys(CONFIG.nodes.kinds);
       for (const gap of [5, 4]) for (const [c, r] of cand) { if (this.nodes.length >= ks.length) break; if (this.nodes.every(q => Math.max(Math.abs(q.c - c), Math.abs(q.r - r)) >= gap) && this.barrels.every(b => Math.max(Math.abs(b.c - c), Math.abs(b.r - r)) >= 2))
-        this.nodes.push({ c, r, x: (c + 0.5) * T, y: (r + 0.5) * T, k: ks[(this.nodes.length + (hashStr(def.id) % ks.length)) % ks.length] }); } }
+        this.nodes.push({ c, r, x: (c + 0.5) * T, y: (r + 0.5) * T, k: ks[(this.nodes.length + ((sd ? x : hashStr(def.id)) % ks.length)) % ks.length] }); } }
   }
   /** Kriegswracks: Baufelder mit viel Weg in der Nähe (gute Plätze), weit auseinander, nicht auf/an Fässern und Knoten, nicht an Tor und Kern */
   pickWrecks(def) {
@@ -12024,6 +12026,7 @@ const SaveGame = {
     if (d.va) o.variant = d.va;
     if (d.rl) o.rules = d.rl;   // Kriegsregeln
     if (d.fm) o.mis = d.fm;
+    if (d.es) o.es = d.es;   // gleiche Saat: gleiche Kraftknoten und Wracks wie vor dem Speichern
     if (d.hu) o.hunt = true;   // Bossjagd
     if (d.rn) { const r = Run.load(); if (!r || r.id !== d.rn) { this.clear(); return false; } o.run = r; }   // Gefecht eines Zufalls-Feldzugs
     startGame(d.mapIndex, d.diffKey, d.levelIndex, o, true);
@@ -12230,7 +12233,8 @@ class Game {
     this.diffKey = diffKey; this.diff = CONFIG.difficulties[diffKey];
     const L = this.level || this.runL;
     this.totalWaves = this.endless ? Infinity : L ? L.waves : DY ? DY.waves : CONFIG.waves.total;
-    this.evSeed = DY ? 0 : 1 + Math.floor(Math.random() * 1e9);   // Wellen-Ereignisse und Bonusziele je Partie neu gemischt (Tages- und Wochenmission: fest je Datum)
+    this.evSeed = DY ? 0 : opts.es || 1 + Math.floor(Math.random() * 1e9);   // Wellen-Ereignisse und Bonusziele je Partie neu gemischt (Tages- und Wochenmission: fest je Datum)
+    if (this.evSeed && !opts.demo) { this.map.pickNodes(this.mapDef, this.evSeed); if (!this.map.open) this.map.pickWrecks(this.mapDef); }   // Kraftknoten (und Wracks drumherum) je Partie woanders
     this.levelHpMul = (L ? L.hpMul : 1) * (DY ? DY.hpMul : 1); this.hpN = L && L.hpN ? L.hpN : 1;
     this.speedMul = DY ? DY.speedMul : 1;
     this.rewardMul = (1 + (mods.reward || 0)) * (DY ? DY.rewardMul : 1);
