@@ -7304,7 +7304,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 192, items: [
+  news: { v: 193, items: [
+    { v: 193, icon: '📜', kind: 'Reliquie', name: 'Schlachtplan', text: 'Neue Reliquie: Bonusziele bringen 60\u00a0% mehr Geld, und ein verfehltes Ziel gibt immerhin ein Viertel davon als Trost.' },
     { v: 192, icon: '🔥', kind: 'Elite', name: 'Feuerfest', text: 'Neue Elite-Eigenschaft ab Welle 7: Feuerfeste Bestien fangen kein Feuer, Brandmunition, Ölbrand und Glutläufe verpuffen an ihnen, und Plasma macht nur halben Schaden. Kanone, Railgun, Laser und Blitzspule treffen sie normal.' },
     { v: 191, icon: '⬆', kind: 'Bonusziel', name: 'Katapult', text: 'Neues Bonusziel für einzelne Wellen: Wirf eine bestimmte Zahl Bestien mit dem Katapult zurück. Ein guter Grund, die Falle auch mal auszuprobieren.' },
     { v: 190, icon: '🔥', kind: 'Kombo', name: 'Ausbrennen', text: 'Neue Kombo: Explosionen von Kanone, Raketen, Minen oder Sprengfässern mitten in einer Rostwolke brennen sie weg, die Türme darin feuern sofort wieder normal. Hilft gegen Rostkäfer und den Rostkoloss.' },
@@ -8265,6 +8266,7 @@ const CONFIG = {
       { id: 'elitebane', icon: '⭐', name: 'Elitebann', desc: 'Türme machen 25\u00a0% mehr Schaden gegen Elite-Bestien, und jede erlegte Elite bringt doppeltes Kopfgeld', w: 5, once: true, flag: 'relElite' },
       { id: 'trophy', icon: '🏆', name: 'Trophäenwand', desc: 'Jeder erlegte Boss hängt als Trophäe in der Wacht: +4\u00a0% Schaden für alle Türme je Boss in dieser Partie, bis +32\u00a0%', w: 4, once: true, flag: 'relTrophy' },
       { id: 'rustproof', icon: '🛡', name: 'Rostschutz', desc: 'Gefettete Lager und Schutzlack: Rostwolken, Bleifelder und zersetzende Elite bremsen deine Türme nur noch halb so stark', w: 4, once: true, flag: 'relRust' },
+      { id: 'plan', icon: '📜', name: 'Schlachtplan', desc: 'Bonusziele bringen 60\u00a0% mehr Geld, und ein verfehltes Ziel gibt immerhin ein Viertel davon als Trost', w: 4, once: true, flag: 'relPlan' },
     ],
   },
   // Kraftknoten: leuchtende Bodenplatten auf guten Bauplätzen; der Turm darauf wird stärker (ab Level 5, Endlos und freies Spiel)
@@ -14293,7 +14295,7 @@ class Game {
     const R = seededRandom(hashStr('g' + id)), P = L.map(d => [R(), d]).sort((x, y) => x[0] - y[0]).map(x => x[1]);   // je Karte gemischt, dann reihum: keine Wiederholung
     const d = P[Math.floor((n + h) / C.every) % P.length]; let k = d.n ? Math.min(d.n[2], d.n[0] + Math.floor(n * d.n[1])) : 0;
     if (d.id === 'sky') k = Math.max(1, Math.min(k, comp.filter(q => CONFIG.enemies[q.type].flying).length));   // nie mehr Flieger verlangen, als kommen
-    return { d, n: k, reward: Math.max(10, Math.round((C.base + C.per * n) * d.k * this.diff.rewardMul)) };
+    return { d, n: k, reward: Math.max(10, Math.round((C.base + C.per * n) * d.k * this.diff.rewardMul * (this.relPlan ? 1.6 : 1))) };   // Reliquie Schlachtplan
   }
   /** Verstärken möglich für Welle n: ab Welle 3, nicht bei Boss-, Durchbruch- und Schlusswellen */
   canHard(n) {
@@ -14317,7 +14319,8 @@ class Game {
       this.earn(G.reward); this.addScore(G.reward * 3); this.stats.goals = (this.stats.goals || 0) + 1; this.q('goal');
       this.floatText(W / 2, H / 2 - 40, '🎯 BONUSZIEL ERFÜLLT  ·  +' + G.reward, '#9dffb0', 19); this.sfx('bonus');
       for (let i = 0; i < 6 && this.coins.length < 48; i++) this.coins.push({ x: W / 2 + (Math.random() - 0.5) * T, y: H / 2 - 40, tx: 40, ty: -10, t: i * 0.05 });
-    } else this.floatText(W / 2, H / 2 - 40, '✗ Bonusziel verfehlt', '#ff9a8a', 15);
+    } else if (this.relPlan) { const c = Math.round(G.reward / 4); this.earn(c); this.floatText(W / 2, H / 2 - 40, '✗ Bonusziel verfehlt  ·  Schlachtplan: +' + c, '#ffc08a', 15); }   // Reliquie Schlachtplan: Trostgeld
+    else this.floatText(W / 2, H / 2 - 40, '✗ Bonusziel verfehlt', '#ff9a8a', 15);
   }
   /** Weiche umlegen: die nächsten Bestien laufen über den anderen Ast (Bestien hinter dem Abzweig bleiben auf ihrem) */
   toggleSwitch() {
