@@ -7292,7 +7292,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 108, items: [
+  news: { v: 109, items: [
+    { v: 109, icon: '🎯', kind: 'Boss', name: 'Boss „Vergelter“', text: 'Neuer Boss: Er merkt sich, welcher Turm ihn am härtesten trifft, und schlägt mit einem Störblitz zurück. Dieser Turm fällt drei Sekunden aus. Verteilt den Schaden auf viele Türme. In der Kampagne ab Level 21, im freien Spiel sofort.' },
     { v: 108, icon: '🧬', kind: 'Bestie', name: 'Wellen je Partie anders', text: 'In welchen Wellen Heilquallen, Wühler, Springer, Hornböcke, Maschinen und die anderen Sonderbestien auftauchen, ist jetzt je Partie anders getaktet. Dieselbe Karte spielt sich so nicht mehr Welle für Welle gleich.' },
     { v: 107, icon: '👹', kind: 'Boss', name: 'Bosse je Partie gemischt', text: 'Welcher Koloss in einer Boss-Welle anrückt, wird jetzt je Partie neu ausgelost. Auf derselben Karte kommen also nicht mehr immer dieselben Bosse. Ein neu freigeschalteter Boss zeigt sich in der Kampagne weiterhin im ersten Bosskampf seines Levels.' },
     { v: 106, icon: '⚡', kind: 'Ereignis', name: 'Mehr Wellen-Ereignisse', text: 'Wellen-Ereignisse kommen jetzt schon ab Welle 4 und dann jede vierte Welle statt jede fünfte. Bei über dreißig verschiedenen Ereignissen wird so fast jede Partie anders.' },
@@ -8270,6 +8271,7 @@ const CONFIG = {
     festung:  { name: 'Schwebefestung', art: 'Die', model: 'boss_festung', mech: true, color: '#ff8a3a', unlock: 9, hp: 1.15, armor: 3, speed: 0.8, abil: ['escort', 'shield'], escort: ['apc', 'gleiter'], intro: 'Schwere Schwebe-Artillerie: setzt laufend Maschinen ab, geschützt von einem Schild.' },
     asche:    { name: 'Aschenfürst', art: 'Der', model: 'boss_asche', color: '#c8d4b0', unlock: 11, hp: 0.95, armor: 1, speed: 0.9, abil: ['smog'], smog: { first: 2, every: 3.4, r: 1.45, life: 7, max: 12, reach: 3 }, intro: 'Er bläst dicken Qualm über die Meute um sich herum. Bestien darin sehen die Türme nicht, nur ihn selbst trefft ihr. Leuchtfackeln und Flächenschaden helfen gegen den Rest.' },
     wandel:   { name: 'Wandelkoloss', art: 'Der', model: 'boss_brut', tint: '#1c2c4c', glow: [0.4, 0.9, 1], color: '#9ad8ff', unlock: 18, hp: 0.95, speed: 0.95, abil: ['morph'], morph: { first: 1.2, every: 6, resist: 0.8, groups: [{ n: 'Energie', t: ['laser', 'tesla', 'plasma'], g: [0.4, 0.9, 1], c: '#7ad8ff' }, { n: 'Geschosse', t: ['blaster', 'rail', 'flak'], g: [1, 0.86, 0.5], c: '#ffd88a' }, { n: 'Sprengstoff', t: ['cannon', 'rocket', 'pulse'], g: [1, 0.42, 0.18], c: '#ff8a4a' }] }, intro: 'Seine Haut wandelt sich alle paar Sekunden: mal prallt Energie ab, mal Geschosse, mal Sprengstoff. Sein Leuchten zeigt, was gerade nicht durchgeht. Gemischte Türme siegen.' },
+    vergelt:  { name: 'Vergelter', art: 'Der', model: 'boss_schatten', tint: '#3a0c0c', glow: [1, 0.28, 0.2], color: '#ff6a5a', unlock: 20, hp: 0.95, speed: 0.95, abil: ['retal'], retal: { first: 4, every: 4.5, t: 3, r: 6 }, intro: 'Er merkt sich, welcher Turm ihn am härtesten trifft, und schlägt mit einem Störblitz zurück: Der Turm fällt für drei Sekunden aus. Verteilt den Schaden auf viele Türme.' },
   },
   bossAbil: {
     rage:   { icon: '💢', name: 'Raserei' },
@@ -8290,6 +8292,7 @@ const CONFIG = {
     decoy:  { icon: '🪞', name: 'Trugbilder' },
     tribute: { icon: '💰', name: 'Tribut' },
     morph:   { icon: '🧬', name: 'Wandelhaut' },
+    retal:   { icon: '🎯', name: 'Vergeltung' },
     smog:   { icon: '🌫️', name: 'Aschenqualm' },
   },
   /* Mutierte Bosse: in den Überstunden (nach dem Sieg weiterkämpfen) und im Endlos-Modus ab Welle 30 bekommt jeder Boss eine zweite Fähigkeit
@@ -9892,6 +9895,7 @@ class Enemy {
     if (A.includes('smog')) this.smogT = D.smog.first;
     if (A.includes('tribute')) { this.tribT = 1.5; this.loot = 0; }
     if (A.includes('morph')) { this.shiftT = D.morph.first; this.shiftI = -1; }
+    if (A.includes('retal')) { this.retT = D.retal.first; this.retDmg = new Map(); }
     if (D.fly) this.flying = true;
     if (A.includes('drop')) this.dropT = 3;
   }
@@ -9908,6 +9912,7 @@ class Enemy {
     }
     if (A.includes('tribute') && !game.demo && !game.rev && !game.drill && !(this.dug > 0) && (this.tribT -= dt) <= 0) { this.tribT = D.tribute.every; game.tribSteal(this); }
     if (A.includes('morph') && (this.shiftT -= dt) <= 0) { this.shiftT = D.morph.every; game.morphShift(this); }   // Wandelkoloss: Haut wechselt, wogegen sie hält
+    if (A.includes('retal') && !game.demo && (this.retT -= dt) <= 0) { this.retT = D.retal.every; game.retalStrike(this); }   // Vergelter: Störblitz auf den Turm, der ihn am härtesten trifft
     if (A.includes('anchor') && !this.anchors && (this.anchorT -= dt) <= 0) game.spawnAnchors(this);   // Kettenwächter: Ankerträger an seiner Seite
     if (this.anchors && !game.selftest && (this.chainT = (this.chainT || 0) - dt) <= 0) { this.chainT = 0.1;   // Energieketten zu den lebenden Ankern
       for (const a of this.anchors) if (a.alive && game.zaps && game.zaps.length < 40) game.zaps.push({ kind: 'chain', cy: 1, pts: [{ x: this.x, y: this.y, z: enemyZ(this) }, { x: a.x, y: a.y, z: enemyZ(a) }], life: 0.13, max: 0.13, seed: Math.random() * 1000 }); }
@@ -10273,6 +10278,7 @@ class Enemy {
       if (dmg <= 0) return a;
     }
     dmg = Math.min(dmg, this.hp);
+    if (this.retDmg && source instanceof Tower && dmg > 0) this.retDmg.set(source, (this.retDmg.get(source) || 0) + dmg);   // Vergelter merkt sich die Schützen
     this.hp -= dmg; if (!ignoreArmor && !(this.flashCd > 0)) { this.hitFlash = 0.08; this.flashCd = 0.24; }
     if (this.armor >= 3 && this.hp > 0 && game && !game.demo) { const f = this.hp / this.maxHp, st = f < 0.34 ? 2 : f < 0.67 ? 1 : 0; if (st > (this.shed || 0)) { this.shed = st; this.shedArmor(game, st); } }   // Panzerstücke platzen ab
     if (dmg > 0) this.bleed(dmg, game);
@@ -12613,6 +12619,19 @@ class Game {
     return L.length ? L[Math.floor(Math.random() * L.length)] : null;
   }
   /** Tributeintreiber: zieht jede Sekunde einen Teil deines Geldes ab, erlegt gibt er alles mit Aufschlag zurück */
+  /** Vergelter: der Turm, der ihm seit dem letzten Blitz den meisten Schaden gemacht hat (in r Feldern), fällt t Sekunden aus */
+  retalStrike(e) {
+    const D = e.bdef.retal, R2 = (D.r * T) ** 2; let best = null, bd = 0;
+    for (const [t, d] of e.retDmg) if (d > bd && this.towers.includes(t) && dist2(t.x, t.y, e.x, e.y) < R2) { bd = d; best = t; }
+    e.retDmg.clear(); if (!best) return null;
+    best.jamT = Math.max(best.jamT || 0, D.t); this.stats.retal = (this.stats.retal || 0) + 1;
+    if (this.selftest) return best;
+    if (this.zaps && this.zaps.length < 40) this.zaps.push({ kind: 'chain', cy: 1, pts: [{ x: e.x, y: e.y, z: enemyZ(e) }, { x: best.x, y: best.y, z: T * 0.8 }], life: 0.45, max: 0.45, seed: Math.random() * 1000 });
+    this.particles.ring(best.x, best.y, T * 0.8, '#ff6a5a', 0.45); this.particles.burst(best.x, best.y, { count: 12, colors: ['#ffffff', '#ff8a7a', '#7a1a10'], speed: 180, life: 0.4, size: 2, type: 'spark', z: T * 0.7 });
+    this.floatText(best.x - 40, best.y - 34, '🎯 Vergeltung: ' + best.cfg.name + ' gestört', '#ff9a8a', 13); this.sfx('zap', best.x);
+    Lexicon.hint('retal', '🎯', 'Vergeltung', 'Der Vergelter merkt sich, welcher Turm ihn am härtesten trifft, und schlägt alle paar Sekunden mit einem Störblitz zurück: Dieser Turm feuert drei Sekunden nicht. Wer den Schaden auf viele Türme verteilt, verliert kaum Feuerkraft.');
+    return best;
+  }
   /** Wandelkoloss: die Haut wechselt reihum, welche Waffenart (Energie, Geschosse, Sprengstoff) zum Großteil abprallt; das Leuchten zeigt es */
   morphShift(e) {
     const M = e.bdef.morph; e.shiftI = (e.shiftI + 1) % M.groups.length; const G = M.groups[e.shiftI]; e.shiftGlow = G.g;
