@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 130, items: [
+  news: { v: 131, items: [
+    { v: 131, icon: '🎖', kind: 'Neu', name: 'Funkspruch Scharfschießen', text: 'Neue Lagemeldung: Die Ausbilder bieten eine Schießübung an. Wer zahlt, bringt jeden Turm 12 Abschüsse näher an den nächsten Rang (Veteran, Elite, Legende).' },
     { v: 130, icon: '🎖', kind: 'Neu', name: 'Reliquie Veteranenorden', text: 'Neue Reliquie: Türme steigen schon nach halb so vielen Abschüssen zu Veteran, Elite und Legende auf. Wer sie früh zieht, hat bald eine Reihe Legenden auf dem Feld.' },
     { v: 129, icon: '🎯', kind: 'Neu', name: 'Drei neue Bonusziele', text: 'Die Bonusziele mancher Wellen sind jetzt abwechslungsreicher: ✈️ Flieger vom Himmel holen, ⏱ Blitzstart (Abschüsse in den ersten 25 Sekunden) und 🔥 brennende Bestien erledigen.' },
     { v: 128, icon: '💣', kind: 'Neu', name: 'Fluch Spürbrut', text: 'Neuer Fluch für Mutige: Ab Welle 5 zieht in jeder Welle ohne Boss ein Spürer mit, der Sporengranaten auf deine Türme lenkt (je Fluch einer mehr). Dazu der Erfolg 💣 Funkstille: einen Spürer erledigen, bevor er trifft.' },
@@ -12075,7 +12076,7 @@ const SaveGame = {
     if (!this.quiet(g)) return false;
     const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily && !g.weekly ? Meta.today() : null, weekly: g.weekly ? g.daily.week : null, chal: g.chal || null, rl: !g.chal && g.rules && g.rules.size ? [...g.rules] : undefined, ct: g.chalTypes && g.chalTypes.length ? g.chalTypes : undefined, dr: g.draftPool ? { a: [...g.allowed], p: g.draftPool, d: g.draftDue || (g.intel && g.intel.id === 'draft') ? 1 : 0, n: g.draftN } : undefined, od: g.ordUp ? [g.ordUp, g.ordDn] : undefined, tt: g.titanOn ? (g.titanE && g.titanE.alive ? { hp: Math.round(g.titanE.hp), d: Math.round(g.titanE.traveled), ph: g.titanE.cphase || 0 } : 0) : undefined,
       money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], va: g.variant || undefined, fm: g.freeMis || undefined, fmw: g.freeMoveW || undefined, ore: g.ores ? g.ores.map(o => [o.c, o.r, o.left, o.max, o.single ? 1 : 0]) : undefined, om: g.oreMined || undefined, ol: g.oreLost || undefined, tms: g.tmods && g.tmods.length ? g.tmods : undefined, nm: g.nem || undefined, es: g.evSeed || undefined, pt: g.proto || undefined, pd: g.protoDmg || undefined, pio: g.pioN || undefined, sn: g.strain ? g.strain.id : undefined, hu: g.hunt ? 1 + (g.hunt.kills || 0) : undefined, cu: g.coreLv || undefined, ad: g.adapt && g.adapt.length ? g.adapt.join(',') : undefined, as: g.adSnap || undefined, ag: g.adGone || undefined, fp: g.frontPlan || undefined, fr: g.front ? { k: g.front.k, end: g.front.end } : undefined, ef: g.evForce || undefined, iu: g.intelUsed && g.intelUsed.length ? g.intelUsed : undefined, im: g.intelMods && g.intelMods.length ? g.intelMods : undefined, bi: g.bossIntel || undefined, sw: g.scanW || undefined, ls: g.lastStand ? 1 : 0, wr: (g.wrecks || []).map(w => w.gone ? 1 : 0), ar: (g.arches || []).some(a => a.st) ? g.arches.map(a => a.st ? 1 : 0) : undefined, cont: g.cont || 0,
-      towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined, pd: t.podium ? 1 : undefined, tm: t.tmod || undefined, ru: t.ruin ? 1 : undefined })),
+      towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, vx: t.vetX || undefined, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined, pd: t.podium ? 1 : undefined, tm: t.tmod || undefined, ru: t.ruin ? 1 : undefined })),
       traps: g.traps.map(t => ({ k: t.k, c: t.c, r: t.r, t: Math.round(t.t * 10) / 10, h: t.horiz ? 1 : 0, hp: t.hp ? Math.round(t.hp) : undefined, hm: t.hpMax, o: t.open ? 1 : undefined })),
       hero: g.hero ? { l: g.hero.level, xp: Math.round(g.hero.xp), x: Math.round(g.hero.x), y: Math.round(g.hero.y), k: g.hero.kills, d: Math.round(g.hero.damageDealt), pk: g.hero.perks.join(','), po: g.hero.offers.length } : null,
       ns: g.nestsAll ? g.nests.map(e => e.alive ? Math.max(0.001, Math.round(e.hp / e.maxHp * 1000) / 1000) : 0) : undefined, cr: g.creep ? Array.from(g.creep, v => Math.round(v * 35).toString(36)).join('') : undefined, rn: g.run ? g.run.id : undefined };   // Brutnester: Anteil Leben, 0 = zerstört
@@ -12130,7 +12131,7 @@ const SaveGame = {
       if (!g.tcfg[q.type] || !g.map.canBuild(q.c, q.r) || g.towerAt(q.c, q.r)) continue;
       { const w = (g.wrecks || []).find(w => w.c === q.c && w.r === q.r); if (w) w.gone = true; }
       const t = new Tower(q.type, q.c, q.r); t.g = g;
-      t.builtT = undefined; t.level = Math.min(q.l, t.maxLevel); t.invested = q.inv; t.targetMode = q.m || 'first'; t.damageDealt = q.dmg || 0; t.bonusDealt = q.bd || 0; t.kills = q.k || 0; t.spec = q.sp || null; t.podium = !!q.pd; t.tmod = q.tm && CONFIG.tmods.kinds[q.tm] ? q.tm : null; if (q.ru) { t.ruin = true; t.broken = true; t.dmgI = 0; t.dropAnim = 0; } t.dropAnim = 0; t.vet = CONFIG.vet.kills.filter(k => t.kills >= k).length;
+      t.builtT = undefined; t.level = Math.min(q.l, t.maxLevel); t.invested = q.inv; t.targetMode = q.m || 'first'; t.damageDealt = q.dmg || 0; t.bonusDealt = q.bd || 0; t.kills = q.k || 0; t.spec = q.sp || null; t.podium = !!q.pd; t.tmod = q.tm && CONFIG.tmods.kinds[q.tm] ? q.tm : null; if (q.ru) { t.ruin = true; t.broken = true; t.dmgI = 0; t.dropAnim = 0; } t.dropAnim = 0; t.vetX = q.vx || 0; t.vet = CONFIG.vet.kills.filter(k => t.kills + t.vetX >= Math.round(k * (g.relVet ? 0.5 : 1))).length;
       g.towers.push(t); if (g.map.open) g.map.setBlocked(q.c, q.r, true);
     }
     for (const q of d.traps || []) if (SPC[q.k] && g.trapCellOk(q.c, q.r)) g.traps.push({ k: q.k, c: q.c, r: q.r, x: (q.c + 0.5) * T, y: (q.r + 0.5) * T, t: q.t, max: SPC[q.k].time || 0, horiz: !!q.h, seed: Math.random(), hp: q.hp, hpMax: q.hm, open: !!q.o });
@@ -13134,6 +13135,10 @@ class Game {
         need: () => w >= 4 && !!g.omenPair() && !(g.evForce && g.evForce.n === w + 1),
         a: { label: 'Spiegel ausrichten', sub: '−' + cost(25, 3) + ' 💰 · nächste Welle: 🔭 Brennpunkt, 60\u00a0% mehr Schaden im Leuchtkreis, Brut 20\u00a0% zäher', ...cash(cost(25, 3)), go: () => { pay(cost(25, 3)); g.omenSet('focus'); } },
         b: { label: 'Trupp weiterschicken', sub: '+' + cost(15, 2) + ' 💰', go: () => earn(cost(15, 2)) } },
+      { id: 'drillx', icon: '🎖', title: 'Scharfschießen', text: 'Die Ausbilder wollen die Turmmannschaften in der Pause scharf schießen lassen. Das kostet Munition, bringt die Mannschaften aber im Rang voran.',
+        need: () => w >= 4 && g.towers.filter(t => !t.ruin && t.cfg.kind !== 'buff' && t.cfg.kind !== 'wall' && (t.vet || 0) < CONFIG.vet.kills.length).length >= 3,
+        a: { label: 'Übung ansetzen', sub: '−' + cost(30, 3) + ' 💰 · jeder Turm zählt 12 Abschüsse mehr für seinen Rang', ...cash(cost(30, 3)), go: () => { pay(cost(30, 3)); for (const t of g.towers) if (t.cfg.kind !== 'buff' && t.cfg.kind !== 'wall') { t.vetX = (t.vetX || 0) + 12; g.vetCheck(t); } note('🎖 Übung abgeschlossen'); } },
+        b: { label: 'Munition sparen', sub: '+' + cost(15, 2) + ' 💰', go: () => earn(cost(15, 2)) } },
       { id: 'retool', icon: '🧪', title: 'Werkstatt rüstet um', text: 'Die Werkstatt hat den Prototyp im Einsatz erprobt und könnte ihn auf den Turmtyp umrüsten, den du am meisten gebaut hast.',
         need: () => w >= 3 && !!g.proto && !!g.protoPick(),
         a: { label: 'Umrüsten', sub: '−' + cost(40, 4) + ' 💰 · Prototyp wird ' + (g.protoPick() && TCFG[g.protoPick()] ? TCFG[g.protoPick()].name : '?') + ': +20\u00a0% Schaden, 15\u00a0% billiger', ...cash(cost(40, 4)), go: () => { const k = g.protoPick(); pay(cost(40, 4)); if (k) { g.setProto(k); note('🧪 Prototyp: ' + TCFG[k].name); } } },
@@ -15226,7 +15231,7 @@ class Game {
   }
   /** Veteranen-Rang: nach 25 / 75 / 180 Abschüssen, je Rang +3 % Schaden */
   vetCheck(t) {
-    const V = CONFIG.vet, km = this.relVet ? 0.5 : 1; let v = 0; while (v < V.kills.length && t.kills >= Math.round(V.kills[v] * km)) v++;   // Reliquie Veteranenorden: halbe Abschusszahl
+    const V = CONFIG.vet, km = this.relVet ? 0.5 : 1; let v = 0; while (v < V.kills.length && t.kills + (t.vetX || 0) >= Math.round(V.kills[v] * km)) v++;   // Reliquie Veteranenorden: halbe Abschusszahl
     if (v <= (t.vet || 0)) return;
     t.vet = v;
     this.floatText(t.x, t.y - 30, '★'.repeat(v) + ' ' + V.names[v - 1].toUpperCase(), '#ffd24a', 15);
@@ -26702,7 +26707,7 @@ const UI = {
     const V = CONFIG.vet, v = t.vet || 0, nx = V.kills[v] && Math.round(V.kills[v] * (game && game.relVet ? 0.5 : 1));
     if (t.cfg.kind === 'buff' || t.cfg.kind === 'wall') return '';
     const head = v ? `<b>${'★'.repeat(v)} ${V.names[v - 1]}</b> · +${Math.round(v * (V.dmg + (MODS.vetDmg || 0)) * 100)} % Schaden` : `<b>☆ Rekrut</b>`;
-    return `<div class="note vet">${head}${nx ? ` · nächster Rang bei ${nx} Abschüssen` : ' · höchster Rang'}</div>`;
+    return `<div class="note vet">${head}${nx ? ` · nächster Rang bei ${Math.max(0, nx - (t.vetX || 0))} Abschüssen` : ' · höchster Rang'}</div>`;
   },
   refreshTowerIcons() {
     if (!R3D.ok) return; this._ti = {};
