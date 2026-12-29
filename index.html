@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 120, items: [
+  news: { v: 121, items: [
+    { v: 121, icon: '⏩', kind: 'Neu', name: 'Fluch „Hetzbrut“', text: 'Neuer Fluch: Etwa jede achte Bestie treibt die Brut um sich herum an, Bestien in ihrer Nähe laufen 30\u00a0% schneller, solange sie lebt. Die pulsierenden magentaroten Ringe zeigen, wen man zuerst erlegen sollte.' },
     { v: 120, icon: '🔭', kind: 'Neu', name: 'Funkspruch Spiegeltrupp', text: 'Neuer Funkspruch: Ein Pioniertrupp richtet auf Wunsch die Sonnenspiegel aus, dann kommt in der nächsten Welle der Brennpunkt (60\u00a0% mehr Schaden im springenden Leuchtkreis, Brut 20\u00a0% zäher).' },
     { v: 119, icon: '🔩', kind: 'Neu', name: 'Zwei neue Turm-Module', text: '⚡ Schockkern: Alle 1,5 Sekunden betäubt ein Treffer die Bestie für eine halbe Sekunde. 👑 Kolossjäger: +30\u00a0% Schaden gegen Bosse, Endbosse und Elite-Bestien.' },
     { v: 118, icon: '⏳', kind: 'Boss', name: 'Boss „Zeitqualle“', text: 'Neuer Boss: Fällt sie unter die Hälfte ihres Lebens, dreht sie die Zeit zurück. Sie springt dorthin, wo sie vor sechs Sekunden war, und heilt einen Teil des Schadens. Bei einem Fünftel noch einmal. In der Kampagne ab Level 23, im freien Spiel sofort.' },
@@ -8339,6 +8340,7 @@ const CONFIG = {
     { id: 'rage',   icon: '💢', name: 'Rachedurst',   desc: 'Jede dritte gefallene Bodenbestie stößt einen Todesschrei aus: Bestien in ihrer Nähe rennen kurz schneller (je Fluch öfter). Wer die Meute auf einmal erledigt, weckt keine Rache', p: 0.33, cry: { r: 1.5, time: 1.8, spd: 1.3 } },
     { id: 'husk',   icon: '🧱', name: 'Schalenbrut',  desc: 'Alle Bestien tragen zwei Panzerschalen (je Fluch zwei mehr): Leichte Treffer prallen ab, bis schwere Treffer die Schalen abgesprengt haben', plates: 2 },
     { id: 'ghost',  icon: '👻', name: 'Geisterbrut',  desc: 'Jede fünfte Bodenbestie hat Phasenhaut (je Fluch mehr): Alle paar Sekunden gleitet sie kurz aus der Wirklichkeit, und Turmtreffer gehen durch sie hindurch', p: 0.2 },
+    { id: 'hetzb',  icon: '⏩', name: 'Hetzbrut',     desc: 'Etwa jede achte Bestie treibt die Brut um sich herum an (je Fluch mehr): Bestien in ihrer Nähe laufen 30\u00a0% schneller, solange sie lebt', p: 0.12 },
   ] },   // Endlos-Modus: ab dieser Welle wächst nur noch die Stärke der Bestien, nicht ihre Anzahl
 
   /* ---------------- KAMPAGNE ----------------
@@ -10117,7 +10119,7 @@ class Enemy {
       game.particles.burst(this.x, this.y, { count: 8, colors: ['#ff3a2a', '#ff8a5a', '#7a0a06'], speed: 120, life: 0.4, size: 2.5, type: 'glow', z: enemyZ(this) });
       if (!this.wave.frzT) { this.wave.frzT = 1; game.floatText(this.x, this.y - 26, '💢 Raserei!', '#ff6a4a', 14); }
     }
-    if (this.elite === 'lunge' || this.elite === 'unstop' || this.elite === 'phase' || this.elite === 'herald' || this.phCurse) this.eliteTick(dt, game);
+    if (this.elite === 'lunge' || this.elite === 'unstop' || this.elite === 'phase' || this.elite === 'herald' || this.phCurse || this.hdCurse) this.eliteTick(dt, game);
     let move = this.stunT > 0 ? 0 : this.speed * (1 - this.slow) * dt * (this.dashT > 0 ? 6 : 1) * (this.dug > 0 ? (BU ? BU.spd : 2.4) : 1) * (this.frenzy || 1) * (this.drvT > game.time ? CONFIG.elite.kinds.herald.drive : 1) * (this.cryT > 0 ? this.crySpd : 1) * (game.front ? game.frontSpd(this) : 1) * (game.rev && game.rev.frT > 0 ? CONFIG.rev.calls.frenzy.spd : 1) * (this.elite === 'blood' ? 1 + CONFIG.elite.kinds.blood.fury * (1 - this.hp / this.maxHp) : 1);   // Blutrünstig: verwundet schneller
     if (this.stunT > 0) this.stunT -= dt;
     if (move > 0 && game.traps.length && !this.flying && !(this.dug > 0) && !(this.jump && this.jump.t >= 0) && this.type !== 'egg') {   // Sperrwall: stehen bleiben und durchhacken
@@ -10205,7 +10207,7 @@ class Enemy {
   }
   /** Elite mit eigenem Takt: Unaufhaltsam schüttelt Bremsen und Betäubung ab, Sprunghaft stößt alle paar Sekunden ruckartig vor */
   eliteTick(dt, game) {
-    if (this.elite === 'herald') { const D = CONFIG.elite.kinds.herald;   // Antreiber: Bestien in ihrer Nähe laufen schneller
+    if (this.elite === 'herald' || this.hdCurse) { const D = CONFIG.elite.kinds.herald;   // Antreiber (auch Fluch Hetzbrut): Bestien in ihrer Nähe laufen schneller
       if ((this.hdT = (this.hdT || 0) - dt) <= 0) { this.hdT = 0.25; const R2 = (D.r * T) ** 2; let n = 0;
         for (const o of game.enemies) if (o !== this && o.alive && !o.boss && !o.chief && dist2(o.x, o.y, this.x, this.y) < R2) { o.drvT = game.time + 0.4; n++; }
         if (!game.demo && !game.selftest && (this.hdFx = (this.hdFx || 0) - 0.25) <= 0) { this.hdFx = 0.75; game.particles.ring(this.x, this.y, D.r * T, '#ff4a8a', 0.45); if (n) game.stats.heraldN = Math.max(game.stats.heraldN || 0, n); } }
@@ -14729,6 +14731,7 @@ class Game {
       if (a) e.armor += a; if (sp) e.speed *= 1 + 0.1 * sp; if (rg) e.cregen = 0.01 * rg;
       { const hk = this.curseN('husk'); if (hk && !e.boss) { const n = 2 * hk; e.plates = (e.plates || 0) + n; e.armor += n; } }   // Fluch „Schalenbrut“
       { const gk = this.curseN('ghost'); if (gk && !e.boss && !e.chief && !e.flying && !e.elite && !e.nest && e.type !== 'egg' && Math.random() < 1 - Math.pow(1 - CONFIG.curses.list.find(c => c.id === 'ghost').p, gk)) e.phCurse = true; }   // Fluch „Geisterbrut“: Phasenhaut ohne Elite-Bonus
+      { const hk = this.curseN('hetzb'); if (hk && !e.boss && !e.chief && !e.elite && !e.phCurse && !e.nest && e.type !== 'egg' && e.type !== 'mini' && Math.random() < 1 - Math.pow(1 - CONFIG.curses.list.find(c => c.id === 'hetzb').p, hk)) e.hdCurse = true; }   // Fluch „Hetzbrut“: Antreiber-Aura
       if (sh && !e.maxShield) e.maxShield = e.shield = Math.round(e.maxHp * 0.12 * sh);
       const fe = this.curseN('feast'), lp = this.curseN('leap');
       if (fe && e.type === 'standard') e.dvc = { range: 1.8, hp: 0.3, max: 2 * fe, grow: 0.085, cd: 1 };
