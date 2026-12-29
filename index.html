@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 136, items: [
+  news: { v: 137, items: [
+    { v: 137, icon: '📜', kind: 'Neu', name: 'Drei neue Einsatzbefehle', text: 'Vor dem Gefecht kann das Kommando jetzt auch schicken: ⏩ Sturmbefehl (doppelter Bonus fürs frühe Rufen der Wellen), 🔬 Ingenieurstrupp (erste Spezialisierung gratis und sofort fertig) und 🧰 Feldwerkstatt (Ausbauten dauern nur halb so lange).' },
     { v: 136, icon: '⛈️', kind: 'Neu', name: 'Erfolg Allwetterkommandant', text: 'Neuer Erfolg: jedes Wellen-Ereignis mindestens einmal erleben. Der Kodex zeigt, welche noch fehlen – es sind inzwischen über dreißig.' },
     { v: 135, icon: '💚', kind: 'Neu', name: 'Wellen-Ereignis Wucherblüte', text: 'Neues Wellen-Ereignis: Überall am Weg brechen Keimnester vor der Brut auf, in denen sie sich heilt. Explosionen sprengen sie weg, brennende Bestien heilen nicht. +20\u00a0% Kopfgeld.' },
     { v: 134, icon: '💚', kind: 'Neu', name: 'Neuer Boss: Keimträger', text: 'Ab Level 25 und in der Bossjagd: Der Keimträger schleudert Keimnester voraus auf den Weg: Wer durch das grüne Wuchern läuft, heilt sich. Explosionen sprengen die Nester weg, brennende Bestien heilen nicht. Dazu der Erfolg 💚 Unkraut vergeht doch.' },
@@ -10723,7 +10724,7 @@ class Tower {
   get specDef() { return this.spec && CONFIG.specs[this.type] ? CONFIG.specs[this.type].find(x => x.id === this.spec) : null; }
   /** Meisterweg-Fähigkeit der Spezialisierung (oder null), je Spezialisierung gemerkt */
   get fx() { if (this._fxS !== this.spec) { this._fxS = this.spec; const d = this.specDef; this._fx = d && d.fx || null; } return this._fx || null; }
-  get specCost() { const L = this.cfg.levels; return Math.round(L[L.length - 1].cost * CONFIG.specCost * (1 + (MODS.specCost || 0)) / 5) * 5; }
+  get specCost() { if (this.g && this.g.engN > 0) return 0; const L = this.cfg.levels; return Math.round(L[L.length - 1].cost * CONFIG.specCost * (1 + (MODS.specCost || 0)) / 5) * 5; }
   get canSpec() { return !this.spec && !(this.upT > 0) && this.level === this.maxLevel && !!CONFIG.specs[this.type]; }
   /** Kraftknoten unter dem Turm (fest, einmal nachgeschlagen) */
   get nd() { if (this._nd === undefined) { const g = this.g || game; this._nd = g && g.nodeAt ? g.nodeAt(this.col, this.row) : null; } return this._nd; }
@@ -12089,7 +12090,7 @@ const SaveGame = {
   write(g) {
     if (!this.quiet(g)) return false;
     const d = { v: 1, t: Date.now(), mapIndex: g.mapIndex, diffKey: g.diffKey, levelIndex: g.levelIndex, endless: g.endless, daily: g.daily && !g.weekly ? Meta.today() : null, weekly: g.weekly ? g.daily.week : null, chal: g.chal || null, rl: !g.chal && g.rules && g.rules.size ? [...g.rules] : undefined, ct: g.chalTypes && g.chalTypes.length ? g.chalTypes : undefined, dr: g.draftPool ? { a: [...g.allowed], p: g.draftPool, d: g.draftDue || (g.intel && g.intel.id === 'draft') ? 1 : 0, n: g.draftN } : undefined, od: g.ordUp ? [g.ordUp, g.ordDn] : undefined, tt: g.titanOn ? (g.titanE && g.titanE.alive ? { hp: Math.round(g.titanE.hp), d: Math.round(g.titanE.traveled), ph: g.titanE.cphase || 0 } : 0) : undefined,
-      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], va: g.variant || undefined, fm: g.freeMis || undefined, fmw: g.freeMoveW || undefined, ore: g.ores ? g.ores.map(o => [o.c, o.r, o.left, o.max, o.single ? 1 : 0]) : undefined, om: g.oreMined || undefined, ol: g.oreLost || undefined, tms: g.tmods && g.tmods.length ? g.tmods : undefined, nm: g.nem || undefined, es: g.evSeed || undefined, pt: g.proto || undefined, pd: g.protoDmg || undefined, pio: g.pioN || undefined, kd: g.kaderN || undefined, sn: g.strain ? g.strain.id : undefined, hu: g.hunt ? 1 + (g.hunt.kills || 0) : undefined, cu: g.coreLv || undefined, ad: g.adapt && g.adapt.length ? g.adapt.join(',') : undefined, as: g.adSnap || undefined, ag: g.adGone || undefined, fp: g.frontPlan || undefined, fr: g.front ? { k: g.front.k, end: g.front.end } : undefined, ef: g.evForce || undefined, iu: g.intelUsed && g.intelUsed.length ? g.intelUsed : undefined, im: g.intelMods && g.intelMods.length ? g.intelMods : undefined, bi: g.bossIntel || undefined, sw: g.scanW || undefined, ls: g.lastStand ? 1 : 0, wr: (g.wrecks || []).map(w => w.gone ? 1 : 0), ar: (g.arches || []).some(a => a.st) ? g.arches.map(a => a.st ? 1 : 0) : undefined, cont: g.cont || 0,
+      money: g.money, lives: g.lives, startLives: g.startLives, score: g.score, wave: g.waveNumber, stats: g.stats, best: g.best, relics: g.relics, curses: g.curses || [], va: g.variant || undefined, fm: g.freeMis || undefined, fmw: g.freeMoveW || undefined, ore: g.ores ? g.ores.map(o => [o.c, o.r, o.left, o.max, o.single ? 1 : 0]) : undefined, om: g.oreMined || undefined, ol: g.oreLost || undefined, tms: g.tmods && g.tmods.length ? g.tmods : undefined, nm: g.nem || undefined, es: g.evSeed || undefined, pt: g.proto || undefined, pd: g.protoDmg || undefined, pio: g.pioN || undefined, kd: g.kaderN || undefined, ex: g.earlyX || undefined, en: g.engN || undefined, fw: g.fwk || undefined, sn: g.strain ? g.strain.id : undefined, hu: g.hunt ? 1 + (g.hunt.kills || 0) : undefined, cu: g.coreLv || undefined, ad: g.adapt && g.adapt.length ? g.adapt.join(',') : undefined, as: g.adSnap || undefined, ag: g.adGone || undefined, fp: g.frontPlan || undefined, fr: g.front ? { k: g.front.k, end: g.front.end } : undefined, ef: g.evForce || undefined, iu: g.intelUsed && g.intelUsed.length ? g.intelUsed : undefined, im: g.intelMods && g.intelMods.length ? g.intelMods : undefined, bi: g.bossIntel || undefined, sw: g.scanW || undefined, ls: g.lastStand ? 1 : 0, wr: (g.wrecks || []).map(w => w.gone ? 1 : 0), ar: (g.arches || []).some(a => a.st) ? g.arches.map(a => a.st ? 1 : 0) : undefined, cont: g.cont || 0,
       towers: g.towers.map(t => ({ type: t.type, c: t.col, r: t.row, l: t.upT > 0 && !t.upSpec ? t.upTo : t.level, inv: t.invested, m: t.targetMode, dmg: Math.round(t.damageDealt), bd: Math.round(t.bonusDealt || 0), k: t.kills, vx: t.vetX || undefined, sp: t.spec || (t.upT > 0 && t.upSpec) || undefined, pd: t.podium ? 1 : undefined, tm: t.tmod || undefined, ru: t.ruin ? 1 : undefined })),
       traps: g.traps.map(t => ({ k: t.k, c: t.c, r: t.r, t: Math.round(t.t * 10) / 10, h: t.horiz ? 1 : 0, hp: t.hp ? Math.round(t.hp) : undefined, hm: t.hpMax, o: t.open ? 1 : undefined })),
       hero: g.hero ? { l: g.hero.level, xp: Math.round(g.hero.xp), x: Math.round(g.hero.x), y: Math.round(g.hero.y), k: g.hero.kills, d: Math.round(g.hero.damageDealt), pk: g.hero.perks.join(','), po: g.hero.offers.length } : null,
@@ -12120,7 +12121,7 @@ const SaveGame = {
     if (d.ct && g.rule('tower3')) { g.chalTypes = d.ct.slice(); g.applyChalTypes(); }
     if (g.titanOn && d.wave > 0) { if (d.tt) g.titanSpawn(d.tt); else g.titanDone = true; if (typeof UI !== 'undefined') UI.nestChip(); }
     if (d.pt && d.pt !== g.proto && g.tcfg[d.pt]) g.setProto(d.pt);
-    if (d.pd) g.protoDmg = d.pd; if (d.pio) g.pioN = d.pio; if (d.kd) g.kaderN = d.kd;   // Einsatzbefehle Werkstatt-Vorrang und Baukolonne   // Prototyp, falls die Werkstatt umgerüstet hat
+    if (d.pd) g.protoDmg = d.pd; if (d.pio) g.pioN = d.pio; if (d.kd) g.kaderN = d.kd; if (d.ex) g.earlyX = d.ex; if (d.en) g.engN = d.en; if (d.fw) g.fwk = d.fw;   // Einsatzbefehle Werkstatt-Vorrang und Baukolonne   // Prototyp, falls die Werkstatt umgerüstet hat
     if (d.od && g.rule('orders') && g.tcfg[d.od[0]] && g.tcfg[d.od[1]]) { g.ordUp = d.od[0]; g.ordDn = d.od[1]; if (typeof UI !== 'undefined') UI.chalChip(); }
     if (d.dr && g.rule('draft')) { g.allowed = new Set(d.dr.a.filter(k => g.tcfg[k])); g.draftPool = d.dr.p.filter(k => g.tcfg[k] && !g.allowed.has(k)); g.draftN = d.dr.n || 0; if (d.dr.d) { g.draftN = Math.max(0, g.draftN - 1); g.draftDue = true; } }   // Nachschub
     Object.assign(g.stats, d.stats); Object.assign(g.best, d.best || {});
@@ -12956,6 +12957,9 @@ class Game {
       { id: 'labx', label: '🧪 Werkstatt-Vorrang', sub: 'Prototyp ' + (g.proto && TCFG[g.proto] ? TCFG[g.proto].name : '') + ': +40\u00a0% statt +20\u00a0% Schaden', need: () => !!g.proto && !g.protoDmg, go: () => { g.protoDmg = 1.4; note('🧪 ' + TCFG[g.proto].name + ' +40\u00a0%'); } },
       { id: 'bauk', label: '🔧 Baukolonne', sub: 'Die ersten 4 Türme kosten 25\u00a0% weniger (Bollwerk zählt nicht)', go: () => { g.pioN = 4; note('🔧 Baukolonne bereit'); } },
       { id: 'kader', label: '🎖 Veteranenkader', sub: 'Die ersten drei Türme (ohne Verstärker und Bollwerk) starten im Rang Veteran', go: () => { g.kaderN = 3; note('🎖 Veteranen melden sich'); } },
+      { id: 'sturm', label: '⏩ Sturmbefehl', sub: 'Das ganze Gefecht: doppelter Bonus für vorzeitig gerufene Wellen', go: () => { g.earlyX = 1; note('⏩ Sturmbefehl: Wellen früh rufen lohnt doppelt'); } },
+      { id: 'ingen', label: '🔬 Ingenieurstrupp', sub: 'Die erste Spezialisierung eines Turms ist gratis und sofort fertig', go: () => { g.engN = 1; note('🔬 Ingenieure bereit'); } },
+      { id: 'fwerk', label: '🧰 Feldwerkstatt', sub: 'Das ganze Gefecht: Ausbauten und Spezialisierungen dauern nur halb so lange', go: () => { g.fwk = 1; note('🧰 Feldwerkstatt steht'); } },
       { id: 'scout', label: '🔭 Aufklärung', sub: 'Die ersten 5 Wellen: Bestien 20 % weniger zäh', go: () => { g.intelMods.push({ hp: 0.8, rew: 1, until: 5 }); note('🔭 Aufklärung läuft'); } },
       { id: 'bounty', label: '🎯 Kopfgeldvertrag', sub: 'Das ganze Gefecht: +25 % Kopfgeld, Bestien +10 % zäher', go: () => { g.intelMods.push({ hp: 1.1, rew: 1.25, until: 1e9 }); note('🎯 Vertrag läuft'); } },
       { id: 'vet', label: '🎖 Veteran Volt', sub: 'Volt startet zwei Stufen höher', need: () => g.hero && g.hero.level < X.length - 1, go: () => { const h = g.hero; for (let k = 0; k < 2 && h.level < X.length; k++) { h.level++; h.xp = Math.max(h.xp, X[h.level - 1]); } h._s = null; note('🎖 Volt Stufe ' + h.level); } },
@@ -14180,7 +14184,7 @@ class Game {
   /** Bauzeit in Spielsekunden für Zielstufe lv (Spezialisierung = 4) bei Preis cost, inkl. Forschung */
   upgradeDuration(lv, cost) {
     const U = CONFIG.upgradeTime;
-    return Math.min(U.max, (U.base + U.perLevel * lv) * Math.sqrt(Math.max(1, cost) / U.refCost)) * Math.max(0.2, 1 + (MODS.upTime || 0));
+    return Math.min(U.max, (U.base + U.perLevel * lv) * Math.sqrt(Math.max(1, cost) / U.refCost)) * Math.max(0.2, 1 + (MODS.upTime || 0)) * (this.fwk ? 0.5 : 1);   // Einsatzbefehl Feldwerkstatt
   }
   upgradeTower(t) {
     if (t.broken) { this.sfx('error'); this.floatText(t.x - 30, t.y - 30, 'Erst reparieren', '#ff9a6a', 14); return false; }
@@ -14214,6 +14218,7 @@ class Game {
     const cost = t.specCost;
     if (this.money < cost) { this.sfx('error'); return false; }
     this.money -= cost; t.invested += cost; this.stats.upgrades++; this.q('up');
+    if (this.engN > 0) { this.engN--; if (!this.selftest && !this.demo) this.floatText(t.x - 40, t.y - 40, '🔬 Ingenieurstrupp: sofort fertig', '#c8e6ff', 14); this.applySpec(t, id); return true; }   // Einsatzbefehl Ingenieurstrupp
     const st = this.upgradeDuration(4, cost);
     if (st > 0) { t.upSpec = id; t.upT = t.upMax = st; this.particles.ring(t.x, t.y, T * 0.7, '#d9a8ff', 0.4); this.sfx('build'); return true; }
     this.applySpec(t, id); return true;
@@ -14594,7 +14599,7 @@ class Game {
   }
   earlyBonus() {
     const w = CONFIG.waves, remaining = this.nextWaveTimer !== null ? this.nextWaveTimer : w.breakTime;
-    return Math.round((w.earlyBonusBase + remaining * w.earlyBonusPerSecond) * (1 + (this.mods.early || 0)));
+    return Math.round((w.earlyBonusBase + remaining * w.earlyBonusPerSecond) * (1 + (this.mods.early || 0)) * (this.earlyX ? 2 : 1));   // Einsatzbefehl Sturmbefehl
   }
   callNextWave() {
     if (this.rev) { Rev.launch(this); return; }
@@ -27704,7 +27709,7 @@ const UI = {
       const dm = (t.dmgMul || 1) - 1, rm = (t.rngMul || 1) - 1, s0 = t.stats, isBuff = c.kind === 'buff';
       this._buffT = t; this._buffKey = (t.dmgMul || 1) + ':' + (t.rngMul || 1) + ':' + t.level + ':' + (t.spec || '') + ':' + (t.vet || 0);
       const SP = CONFIG.specs[t.type], spd = t.specDef;
-      const specHTML = t.upT > 0 && t.upSpec ? `<div class="spec-on">⏳ Spezialisierung läuft …</div>` : t.canSpec ? `<div class="muted">★ Spezialisierung wählen (einmalig, ⏱ ${secs(game.upgradeDuration(4, t.specCost))}):</div><div class="specs">${SP.map(sp => `<button data-spec="${sp.id}"${sp.fx ? ' class="mw"' : ''}>${sp.fx ? '<i>★ Meisterweg · neue Fähigkeit</i>' : ''}<b>${sp.icon} ${sp.name}</b><small>${sp.desc}</small><span>💰 ${t.specCost}</span></button>`).join('')}</div>`
+      const specHTML = t.upT > 0 && t.upSpec ? `<div class="spec-on">⏳ Spezialisierung läuft …</div>` : t.canSpec ? `<div class="muted">★ Spezialisierung wählen (einmalig, ${game.engN > 0 ? '🔬 gratis und sofort' : '⏱ ' + secs(game.upgradeDuration(4, t.specCost))}):</div><div class="specs">${SP.map(sp => `<button data-spec="${sp.id}"${sp.fx ? ' class="mw"' : ''}>${sp.fx ? '<i>★ Meisterweg · neue Fähigkeit</i>' : ''}<b>${sp.icon} ${sp.name}</b><small>${sp.desc}</small><span>${t.specCost ? '💰 ' + t.specCost : '🔬 gratis'}</span></button>`).join('')}</div>`
         : spd ? `<div class="spec-on">${spd.icon} ${spd.name}: ${spd.desc}</div>` : '';
       // Verstärker-Bonus grün hinter dem Wert: Schaden +x, Reichweite +x
       const bonus = k => {
