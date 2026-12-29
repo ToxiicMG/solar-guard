@@ -7308,7 +7308,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 202, items: [
+  news: { v: 203, items: [
+    { v: 203, icon: '🔧', kind: 'Volt', name: 'Talent Waffenkunde', text: 'Neues Volt-Talent: Stärkt die gewählte Waffe. Bogenkanone +20\u00a0% Schaden, Sturmrepetierer +25\u00a0% Feuerrate, und die Glutlanze schlägt durch ihr Ziel und trifft die Bestie dahinter mit 60\u00a0%, durch jede Panzerung.' },
     { v: 202, icon: '🗡', kind: 'Erfolg', name: 'Ungreifbar', text: 'Neuer Erfolg: Besiege einen Wachtjäger, während Volt mindestens zwei Fanghaken ausweicht und kein einziger ihn trifft.' },
     { v: 201, icon: '🗡', kind: 'Boss', name: 'Wachtjäger', text: 'Neuer Boss, der Volt jagt: Kommt Volt ihm nahe, markiert er dessen Standort mit einem roten Kreis und schleudert kurz darauf einen Fanghaken hinein. Wer dann noch im Kreis steht, ist drei Sekunden betäubt. Volt antippen und wegschicken, oder ihn auf Abstand halten.' },
     { v: 200, icon: '⚡', kind: 'Ereignis', name: 'Netzspitzen', text: 'Neues Wellen-Ereignis: Alle 6 Sekunden laufen die drei Türme, die Volt am nächsten stehen, 3 Sekunden gratis auf Volllast. Schick Volt dorthin, wo die Brut gerade ist. Die Brut ist dafür 20\u00a0% zäher. Außerdem zeigt Volt seine Waffe: Mündungsfeuer und Bodenschein leuchten in der Farbe der gewählten Bewaffnung.' },
@@ -7886,6 +7887,7 @@ const CONFIG = {
     krausch:  { icon: '💢', name: 'Kampfrausch',    desc: 'Jeder Abschuss durch Volt beschleunigt sein Feuer 4 s lang um 8 %, bis zu fünffach (+40 %)', t: 4, k: 0.08, max: 5 },
     schirm:   { icon: '🛡', name: 'Störschirm',     desc: 'Türme in 2,5 Feldern um Volt schütteln Störungen (EMP, Störpulse) dreimal so schnell ab, und Rostwolken und Bleifelder bremsen sie nur halb so stark', r: 2.5, jam: 3 },
     spender:  { icon: '🔌', name: 'Energiespender', desc: 'Türme in 2,5 Feldern um Volt kühlen nach der Volllast doppelt so schnell ab', r: 2.5, cd: 1 },
+    wkund:    { icon: '🔧', name: 'Waffenkunde',    desc: 'Stärkt Volts gewählte Waffe: Bogenkanone +20\u00a0% Schaden, Sturmrepetierer +25\u00a0% Feuerrate, und die Glutlanze schlägt durch ihr Ziel und trifft die Bestie dahinter mit 60\u00a0%', dmg: 1.2, rate: 1.25, thru: 0.6, r: 1.3 },
     sprung:   { icon: '🚀', name: 'Sprungdüsen',    desc: 'Volt läuft doppelt so schnell. Nach mindestens 3 Feldern Weg landet er mit einer Schockwelle: dreifacher Schaden und kurze Lähmung rundum', speed: 1, min: 3, r: 1.3, mul: 3, stun: 0.5 } } },
   /* Spezialisierung auf der letzten Stufe: zwei Richtungen je Turm (einmalig, nicht umkehrbar außer durch Verkaufen).
      mul = Werte malnehmen, add = dazuzählen, set = festsetzen. Preis = specCost × Kosten der letzten Stufe. */
@@ -11442,6 +11444,7 @@ class Projectile {
       tg.takeDamage(this.damage * (tg.flying ? (this.airBonus || 1) : (this.groundMul || 1)) * (this.hero && this.source && this.source.perks && this.source.pk('jagd') && (tg.elite || tg.boss || tg.chief || tg.champ) ? 1 + CONFIG.heroPerks.list.jagd.mul : 1), !!this.pierce, this.source, game);   // Talent Kopfgeldjäger; pierce: Volts Glutlanze
       if (this.source instanceof Tower && this.source.type === 'blaster' && tg.alive) { if (tg.pzS && tg.pzS !== this.source && game.time - tg.pzT < 1) { tg.takeDamage(this.damage * 0.25, false, this.source, game); game.combo('pincer', tg.x, tg.y); } tg.pzS = this.source; tg.pzT = game.time; }   // Kombo Zangenfeuer: zwei Blaster auf dasselbe Ziel
       if (this.hero && this.source && this.source.perks && this.source.perks.length) this.source.perkHit(tg, this.damage, game);   // Volt-Talente
+      if (this.hero && this.wv === 'lanze' && this.source && this.source.perks && this.source.pk('wkund')) this.source.lanceThrough(tg, this, game);   // Waffenkunde: Glutlanze schlägt durch
       if (this.source && this.source.fx === 'ric' && !this.ric) game.ricochet(this, tg);   // Meisterweg Querschläger
       if (this.source && this.source.fx === 'burst' && tg.flying) game.flakBurst(this, tg);   // Meisterweg Splitterwolke
       if (this.source && this.source.fx === 'net' && tg.flying && tg.alive) { const sl = tg.boss || tg.chief ? 0.08 : 0.3; if (sl >= (tg.slow || 0)) tg.slow = sl; tg.slowTimer = Math.max(tg.slowTimer || 0, 1.5); if (!game.demo && Math.random() < 0.3) game.particles.ring(tg.x, tg.y, T * 0.35, '#ffd27a', 0.25); }   // Meisterweg Fangnetz
@@ -11510,11 +11513,21 @@ class Hero {
     if (this._s && this._s.l === this.level && this._s.w === this.weap) return this._s;
     const HC = CONFIG.hero, n = this.level - 1, P = HC.perLevel, K = CONFIG.heroPerks.list;
     const Wp = CONFIG.heroWeaps.list[this.weap] || CONFIG.heroWeaps.list.bogen, bd = HC.damage * (1 + P.damage * n) * (1 + (this.mods.heroDmg || 0));   // Volt-Bewaffnung: Faktoren auf Schaden, Feuerrate, Reichweite
-    return (this._s = { l: this.level, w: this.weap, base: bd, damage: bd * Wp.dmg, fireRate: HC.fireRate * (1 + P.fireRate * n) * (this.pk('rasend') ? 1 + K.rasend.rate : 1) * Wp.rate, range: (HC.range + P.range * n + (this.pk('weit') ? K.weit.range : 0)) * Wp.range });
+    return (this._s = { l: this.level, w: this.weap, base: bd, damage: bd * Wp.dmg * (this.weap === 'bogen' && this.pk('wkund') ? K.wkund.dmg : 1), fireRate: HC.fireRate * (1 + P.fireRate * n) * (this.pk('rasend') ? 1 + K.rasend.rate : 1) * Wp.rate * (this.weap === 'sturm' && this.pk('wkund') ? K.wkund.rate : 1), range: (HC.range + P.range * n + (this.pk('weit') ? K.weit.range : 0)) * Wp.range });
   }
   get range() { return this.stats.range * T; }
   pk(id) { return this.perks.includes(id); }
   /** Talent-Angebot: drei zufällige, noch nicht gewählte Talente */
+  /** Talent Waffenkunde mit Glutlanze: der Bolzen schlägt durch und trifft die nächste Bestie dahinter (in Flugrichtung), ohne Rücksicht auf Panzerung */
+  lanceThrough(tg, p, game) {
+    const K = CONFIG.heroPerks.list.wkund, dx = tg.x - p.sx, dy = tg.y - p.sy, R2 = (K.r * T) ** 2; let best = null, bd = Infinity;
+    for (const o of game.enemies) { if (o === tg || !o.alive || o.hidden) continue; const ox = o.x - tg.x, oy = o.y - tg.y, d = ox * ox + oy * oy; if (d > R2 || ox * dx + oy * dy <= 0) continue; if (d < bd) { bd = d; best = o; } }
+    if (!best) return null;
+    best.takeDamage(p.damage * K.thru, true, this, game); game.stats.lanceThru = (game.stats.lanceThru || 0) + 1;
+    if (!game.demo && !game.selftest) { const P = game.particles; for (let i = 1; i <= 4; i++) { const f = i / 4; P.burst(tg.x + (best.x - tg.x) * f, tg.y + (best.y - tg.y) * f, { count: 2, colors: ['#fff3b0', '#ffb347'], speed: 40, life: 0.25, size: 1.6, type: 'spark', z: T * 0.55 }); }
+      P.burst(best.x, best.y, { count: 6, colors: ['#ffffff', '#fff3b0', '#ff8a3a'], speed: 130, life: 0.3, size: 1.8, type: 'spark', z: enemyZ(best) }); }
+    return best;
+  }
   /** Volt-Bewaffnung wechseln: kurzes Umrüsten (kein Schuss), die Wahl bleibt fürs nächste Gefecht */
   setWeap(k, game) {
     const HW = CONFIG.heroWeaps, D = HW.list[k]; if (!D || k === this.weap) return false;
