@@ -7304,7 +7304,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 185, items: [
+  news: { v: 186, items: [
+    { v: 186, icon: '🏁', kind: 'Turm-Modul', name: 'Letzte Linie', text: 'Neues Turm-Modul: Der Turm macht 35\u00a0% mehr Schaden gegen Bestien im letzten Drittel ihres Weges. Gehört in den Riegel direkt vor den Sonnenkern. Beute von Bossen und Elite-Bestien wie die anderen Module.' },
     { v: 185, icon: '🔩', kind: 'Fluch', name: 'Nimmersatt', text: 'Neuer Fluch: Etwa jede zehnte Bodenbestie ist gefräßig und frisst eine deiner Fallen auf dem Weg, statt hineinzulaufen. Daran heilt sie sich und wird kurz schneller. Wie jeder Fluch: +20\u00a0% Punkte.' },
     { v: 184, icon: '🧨', kind: 'Wellen-Ereignis', name: 'Blindgänger', text: 'Neues Wellen-Ereignis: Ein altes Bombardement hat fünf Blindgänger auf der zweiten Weghälfte hinterlassen. Halb im Boden steckende Granaten, die hochgehen, sobald eine Bestie drauftritt. Sie zählen nicht zu deinen eigenen Minen. Dafür sind die Bestien in dieser Welle 15\u00a0% zäher.' },
     { v: 183, icon: '🏅', kind: 'Erfolge', name: 'Fallenmeister und Fastenzeit', text: 'Zwei neue Erfolge: Gewinne ein freies Spiel mit der Kriegsregel Fallensteller, und erledige in einer Partie zehn Fallenfresser, ohne dass einer eine deiner Fallen frisst.' },
@@ -8118,7 +8119,8 @@ const CONFIG = {
     mentor: { icon: '🎖', name: 'Ausbilderkern', desc: 'Abschüsse dieses Turms zählen doppelt für seinen Veteranen-Rang', col: '#c8ff6a', rgb: [0.78, 1, 0.42] },
     push:  { icon: '🌀', name: 'Rückstoßkern', desc: 'Treffer stoßen Bodenbestien ein Stück den Weg zurück (je Bestie höchstens alle 2 s, nicht Bosse; auf offenen Feldern taumeln sie kurz)', col: '#9ab8ff', rgb: [0.6, 0.72, 1], d: 0.35, cd: 2 },
     cap:   { icon: '🔋', name: 'Kondensator', desc: 'Volllast hält 3 s länger und der Turm kühlt danach doppelt so schnell ab', col: '#6affea', rgb: [0.42, 1, 0.92], ext: 3 },
-    lock:  { icon: '🔒', name: 'Zielsperre', desc: 'Geschosse dieses Turms lassen sich weder vom Fangfeld ablenken noch ausweichen; +10\u00a0% Schaden gegen Bosse und Elite-Bestien', col: '#ffe9a0', rgb: [1, 0.9, 0.6], mul: 1.1 } } },
+    lock:  { icon: '🔒', name: 'Zielsperre', desc: 'Geschosse dieses Turms lassen sich weder vom Fangfeld ablenken noch ausweichen; +10\u00a0% Schaden gegen Bosse und Elite-Bestien', col: '#ffe9a0', rgb: [1, 0.9, 0.6], mul: 1.1 },
+    last:  { icon: '🏁', name: 'Letzte Linie', desc: '+35\u00a0% Schaden gegen Bestien im letzten Drittel ihres Weges: der Riegel vor dem Sonnenkern (nur auf Karten mit festem Weg)', col: '#d8604a', rgb: [0.85, 0.38, 0.29], from: 0.67, mul: 1.35 } } },
   /* Brutangriff (Rollentausch): rounds Angriffe, core = Lebenspunkte des Sonnenkerns. Brutmasse: start, je Angriff income + grow × (Angriff − 1), je Kerntreffer thru.
      hpN: Lebenspunkte der Brut wachsen je Angriff wie hpN Wellen, hpMul: Grundaufschlag (die Wacht hat Türme, die Brut nur sich selbst). gap: Abstand der Bestien in s. ai: Baubudget der Wacht zu Beginn (start) und je Angriff
      (round + grow × …) plus kill × Kopfgeld der erlegten Brut, höchstens maxT Türme. units: [Art, Preis, ab Angriff] */
@@ -13361,7 +13363,7 @@ class Game {
   planMods() { this.tmods = []; this.modSeen = false; }
   /** Modul als Beute (id zufällig, wenn nicht angegeben); e = erlegte Bestie (oder null) */
   modDrop(e, id) {
-    const K = Object.keys(CONFIG.tmods.kinds); id = id || K[Math.floor(Math.random() * K.length)]; const M = CONFIG.tmods.kinds[id];
+    const K = Object.keys(CONFIG.tmods.kinds).filter(k => !(k === 'last' && this.map.open)); id = id || K[Math.floor(Math.random() * K.length)]; const M = CONFIG.tmods.kinds[id];
     this.tmods.push(id); this.stats.modsFound = (this.stats.modsFound || 0) + 1;
     const x = e ? e.x : W / 2, y = e ? e.y : H * 0.45;
     this.floatText(x - 50, y - 36, '🔩 Modul: ' + M.icon + ' ' + M.name, M.col, 15);
@@ -13395,6 +13397,7 @@ class Game {
     else if (id === 'shock') { const S = CONFIG.tmods.kinds.shock; if (this.time >= (t.shockT || 0) && e.elite !== 'unstop') { t.shockT = this.time + S.cd; e.stunT = Math.max(e.stunT || 0, e.boss || e.chief ? S.boss : S.t); this.stats.modShock = (this.stats.modShock || 0) + 1; if (!this.selftest && !this.demo) this.particles.ring(e.x, e.y, T * 0.5, '#e8f4ff', 0.25); } }   // Schockkern
     else if (id === 'big' && (e.boss || e.chief || e.elite || e.nem || e.champ || e.titanM)) return CONFIG.tmods.kinds.big.mul;   // Kolossjäger
     else if (id === 'lock' && (e.boss || e.chief || e.elite || e.nem || e.champ || e.titanM)) return CONFIG.tmods.kinds.lock.mul;   // Zielsperre
+    else if (id === 'last' && !this.map.open && !(e.digK > 0) && e.traveled > this.pathLenOf(e) * CONFIG.tmods.kinds.last.from) return CONFIG.tmods.kinds.last.mul;   // Letzte Linie
     else if (id === 'push' && !e.flying && !e.boss && !e.chief && !e.titanM && !e.nem && !e.champ && e.elite !== 'unstop' && !(e.dug > 0) && !(e.pushCd > this.time)) {   // Rückstoßkern
       const P2 = CONFIG.tmods.kinds.push; e.pushCd = this.time + P2.cd;
       if (this.map.open) e.applySlow(0.6, 0.35); else this.pushBack(e, T * P2.d);
