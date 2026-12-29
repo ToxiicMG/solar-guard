@@ -7304,7 +7304,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 182, items: [
+  news: { v: 183, items: [
+    { v: 183, icon: '🏅', kind: 'Erfolge', name: 'Fallenmeister und Fastenzeit', text: 'Zwei neue Erfolge: Gewinne ein freies Spiel mit der Kriegsregel Fallensteller, und erledige in einer Partie zehn Fallenfresser, ohne dass einer eine deiner Fallen frisst.' },
     { v: 182, icon: '🔩', kind: 'Bestie', name: 'Fallenfresser', text: 'Neue Bestienart ab Welle 15 bis 18: Der Fallenfresser frisst bis zu zwei Fallen auf dem Weg, statt hineinzulaufen, und wird davon kurz heiler und flinker. Leg Fallen hinter deine Türme, dann ist er tot, bevor er sie erreicht.' },
     { v: 181, icon: '💣', kind: 'Kriegsregel', name: 'Fallensteller', text: 'Neue Kriegsregel fürs freie Spiel: Alle Fallen kosten 40\u00a0% weniger, laden doppelt so schnell nach, und von jeder darfst du eine mehr legen. Dafür werden Türme und Ausbauten 20\u00a0% teurer. Minen, Zäune und Katapulte statt Türme.' },
     { v: 180, icon: '🛡', kind: 'Reliquie', name: 'Rostschutz', text: 'Neue Reliquie: Rostwolken des Rostkäfers, Bleifelder des Bleikolosses und zersetzende Elite bremsen deine Türme nur noch halb so stark.' },
@@ -11898,6 +11899,8 @@ const ACHIEVEMENTS = [
   { id: 'fangbreak', icon: '📡', name: 'Fangfeldbrecher', desc: 'Erlege einen Fangkoloss, bevor sein Fangfeld 15 Geschosse abgelenkt hat.', test: (p, g) => !!g && (g.stats.fangClean || 0) >= 1 },
   { id: 'wager2', icon: '🪙', name: 'Hoher Einsatz', desc: 'Gewinne in einer Partie zwei Wetten der Wachmannschaft.', test: (p, g) => !!g && (g.stats.wagerWon || 0) >= 2 },
   { id: 'kata30', icon: '⬆', name: 'Abschussrampe', desc: 'Wirf in einer Partie 30 Bestien mit dem Katapult zurück.', test: (p, g) => !!g && (g.stats.kata || 0) >= 30 },
+  { id: 'trapwin', icon: '💣', name: 'Fallenmeister', desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Fallensteller.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('trapper')) },
+  { id: 'fasten', icon: '🔩', name: 'Fastenzeit', desc: 'Erledige in einer Partie 10 Fallenfresser, ohne dass einer eine Falle frisst, und lege dabei mindestens 6 Fallen.', test: (p, g) => !!g && (g.stats.fresK || 0) >= 10 && !g.stats.eaten && (g.stats.traps || 0) >= 6 },
   { id: 'rustfree', icon: '🛡', name: 'Rostfrei', desc: 'Erledige in einer Partie 12 Rostkäfer, ohne dass eine Rostwolke je einen deiner Türme erreicht.', test: (p, g) => !!g && (g.stats.rustK || 0) >= 12 && !g.stats.rustHit },
   { id: 'wandel3', icon: '🌀', name: 'Wandelbar', desc: 'Erledige in einer Partie einen Wechselbalg in jeder seiner drei Gestalten: als Läufer, als Panzerkäfer und als Qualle.', test: (p, g) => !!g && !!g.stats.formK && ['fast', 'tank', 'healer'].every(k => g.stats.formK[k]) },
   { id: 'trophy8', icon: '🏆', name: 'Volle Trophäenwand', desc: 'Bring die Trophäenwand auf +32\u00a0%: acht Bosse in einer Partie mit dieser Reliquie.', test: (p, g) => !!g && !!g.relTrophy && (g.stats.bosses || 0) >= 8 },
@@ -15560,6 +15563,7 @@ class Game {
     if (e.titanM) this.titanEnd(e, true);
     if (e.anchorOf) this.anchorBreak(e);
     if ((e.cfg.rust || e.rustC) && !this.demo) this.rustCloud(e);   // Rostkäfer, Fluch „Rostbrut“
+    if (e.cfg.eat && !this.demo) this.stats.fresK = (this.stats.fresK || 0) + 1;   // Fallenfresser (Erfolg „Fastenzeit“)
     if (e.formP && !this.demo) { const FK = this.stats.formK || (this.stats.formK = {}); if (!FK[e.form]) { FK[e.form] = 1; if (this.meta) Meta.check(this); } }   // Wechselbalg: in welcher Gestalt erledigt (Erfolg „Wandelbar“)
     if (e.vowP || e.vowT > 0) this.vowFall(e);   // Schwurpaar
     if (e.bk === 'stumm' && !e.decoyOf && !this.demo && !this.selftest && !this.enemies.some(o => o !== e && o.alive && o.bk === 'stumm' && !o.decoyOf)) { this.hushOn = 0; this.floatText(W / 2, H / 2 - 100, '📡 Funkverbindung steht wieder', '#a8e4ff', 16); }
