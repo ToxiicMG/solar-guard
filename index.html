@@ -7077,6 +7077,8 @@ const CONFIG = {
       if (n >= pw && (n - pw + s) % 3 === 1) g.push({ type: 'prism', count: Math.round((1 + Math.floor((c - pw) / 6)) * (o.prismMul || 1)), interval: 1.8 });
       const hb = o.horn || 17;   // Hornbock: härtet unter Dauerfeuer, verlangt Laser, Railgun oder den Stampfer
       if (n >= hb && (n - hb + s) % 3 === 0) g.push({ type: 'horn', count: Math.round((1 + Math.floor((c - hb) / 6)) * (o.hornMul || 1)), interval: 2.1 / Math.sqrt(o.hornMul || 1) });
+      const fw = o.wechsel || 18;   // Wechselbalg: wechselt die Gestalt, verlangt gemischte Abwehr
+      if (n >= fw && (n - fw + s) % 4 === 2) g.push({ type: 'wechsel', count: 1 + Math.floor((c - fw) / 7), interval: 2.0 });
       const gb = o.bloat || 9;   // Glutbauch: platzt im Tod und reißt die Meute mit, zündet sich an Türmen selbst
       if (n >= gb && (n - gb + s) % 3 === 1) g.push({ type: 'bloat', count: Math.round((2 + Math.floor((c - gb) / 5)) * (o.bloatMul || 1)), interval: 1.4 / Math.sqrt(o.bloatMul || 1) });
       const cw = o.carrier || 16;   // Schwarmträger: fliegt und wirft Brütlinge auf den Weg
@@ -7292,9 +7294,12 @@ const CONFIG = {
                 jam: { range: 2.6, time: 2.2, every: 6.5, charge: 0.9, first: 2.5, max: 1, shell: true } },   // Kanonenschuss: der nächste Turm im Umkreis feuert time s nicht
     apc:      { name: 'Brutschlepper', desc: 'Maschine: lädt beim Abschuss 4 Kriecher ab', hp: 160, speed: 1.15, reward: 14, armor: 3, lives: 1, radius: 0.4, color: '#6a7a4a', shape: 'tank', mech: true, splits: 4, splitType: 'standard' },
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
+    wechsel:  { name: 'Wechselbalg', desc: 'Wechselt alle paar Sekunden die Gestalt: flinker Läufer, gepanzerter Käfer oder sich heilende Qualle', hp: 115, speed: 1.05, reward: 15, armor: 1, lives: 1, radius: 0.34, color: '#a07ab8', shape: 'tank',
+      forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 170, items: [
+  news: { v: 171, items: [
+    { v: 171, icon: '🌀', kind: 'Neu', name: 'Neue Bestie: Wechselbalg', text: 'Wechselt alle drei Sekunden die Gestalt: als Läufer fast doppelt so schnell, als Panzerkäfer dick gepanzert, als Qualle heilt er sich. Ab Welle 18. Gemischte Abwehr schlägt ihn.' },
     { v: 170, icon: '⭐', kind: 'Ereignis', name: 'Elitekommando', text: 'Neues Wellen-Ereignis: Die Brut schickt ihre Besten. Mindestens vier Elite-Bestien ziehen mit, später mehr, jede mit dreifachem Kopfgeld. Dazu +15\u00a0% Kopfgeld für die ganze Welle.' },
     { v: 169, icon: '🔇', kind: 'Boss', name: 'Schweigefürst', text: 'Neuer Boss: Sein Störfeld legt die Funkverbindung lahm. Solange er lebt, laden Spezialwaffen und Fallen nicht nach. Setz sie vorher ein oder bring ihn schnell zu Fall. In der Kampagne ab Level 24, im freien Spiel sofort.' },
     { v: 168, icon: '🎆', kind: 'Kombo', name: 'Feuerverbund', text: 'Neue Turm-Kombo: Treffen drei verschiedene Turmarten dieselbe Bestie binnen einer Sekunde, nimmt sie 2\u00a0s lang 15\u00a0% mehr Schaden von allen Türmen. Ein goldener Funkenring zeigt es an. Gemischte Verteidigung zahlt sich aus.' },
@@ -7536,6 +7541,7 @@ const CONFIG = {
     bloat:    { good: 'Läuft er an einem Turm vorbei, zündet er sich selbst: Türme im Umkreis feuern 3,5 s nicht.', bad: 'Wenig Leben, keine Panzerung. Fällt er mitten in der Meute, reißt die Explosion die Bestien ringsum mit und entzündet Öl und Gas.', tip: 'Hol ihn mit Raketenwerfer, Railgun oder Kanone vom Weg, bevor er die erste Turmreihe erreicht. Am besten, wenn die Meute dicht um ihn läuft. Bollwerke zünden ihn nicht.' },
     horn:     { good: 'Jeder Treffer, den die Panzerung abfängt, härtet seine Hornhaut weiter: bis zu 18 Panzerung. Blaster-Dauerfeuer und Blitzketten prallen dann fast nur noch ab.', bad: 'Die Härte baut sich schnell wieder ab. Der Laser brennt durch jede Panzerung, ein Stoß des Stampfers sprengt die Kruste ganz.', tip: 'Laser oder Railgun auf ihn, einen Stampfer an seinen Weg. Viele kleine Türme gleichzeitig machen ihn nur härter.' },
     prism:    { good: 'Sein Spiegelpanzer lenkt die Hälfte von Laser-, Tesla- und Plasmaschaden ab. Ein Teil davon prallt als Querschläger in andere Bestien.', bad: 'Gegen Kugeln, Granaten und Raketen hilft der Spiegel nicht. Ein Stoß des Stampfers lässt ihn kurz springen.', tip: 'Blaster, Kanone, Railgun oder Raketen an seinen Weg. Steht ein Stampfer daneben, treffen auch Laser und Tesla wieder voll.' },
+    wechsel:  { good: 'Wechselt alle drei Sekunden die Gestalt: als Läufer fast doppelt so schnell, als Panzerkäfer dick gepanzert, als Qualle heilt er sich selbst.', bad: 'Jede Gestalt hat ihre Schwäche: der Läufer ist ungepanzert, der Panzerkäfer kriecht, die Qualle ist langsam und weich.', tip: 'Gemischte Abwehr schlägt ihn: Frostfeld gegen den Läufer, Laser oder Railgun gegen den Panzer, Feuer halbiert seine Heilung.' },
     scav:     { good: 'Frisst gefallene Bestien in seiner Nähe: jedes Mal mehr Leben, nach der dritten und sechsten Mahlzeit Panzerung, und er wird sichtbar größer.', bad: 'Allein ist er schwach. Je mehr er frisst, desto träger wird er.', tip: 'Erledige ihn zuerst, bevor die Meute um ihn herum stirbt: Railgun oder Laser auf ihn, oder ihn mit dem Frostfeld von der Gruppe trennen.' },
     leaper:   { good: 'Springt an engen Kurven quer über die Wegschleife und spart sich so ein ganzes Stück Weg (höchstens zweimal).', bad: 'Duckt sich vor dem Sprung: ein leuchtender Bogen zeigt, wohin. Wenig Leben, keine Panzerung.', tip: 'Türme an die Landestellen hinter den Kurven stellen. In der Luft treffen ihn nur Türme, die auch Flieger treffen.' },
     broodmother: { good: 'Zäh und gepanzert; legt alle paar Sekunden ein Brutei auf den Weg.', bad: 'Langsam. Die Eier bewegen sich nicht und sind schwach.', tip: 'Eier zerschießen, bevor sie schlüpfen: Flächenschaden (Kanone, Raketen, Plasma) erwischt sie im Vorbeigehen. Die Mutter selbst mit Railgun oder Laser.' },
@@ -9986,10 +9992,11 @@ class Enemy {
     // (auch große Bestien weichen etwas zur Seite aus – sonst schoben sie sich als durchgehende Raupe ineinander)
     this.lane = (Math.random() * 2 - 1) * Math.min(0.24, Math.max(0.1, 0.52 - cfg.radius)) * T;
     this.jamCd = cfg.jam ? cfg.jam.first + Math.random() * 1.5 : 0; this.jamCharge = 0; this.jamFx = 0;
+    if (cfg.forms) { this.setForm(cfg.forms.list[Math.floor(Math.random() * cfg.forms.list.length)], null); this.formT = 0.8 + Math.random() * cfg.forms.every; }   // Wechselbalg: Startgestalt
   }
   /** Tarnpanzer: nur anvisierbar, wenn aufgedeckt (Endboss mit Tarnfeld: nur während er getarnt ist) */
   /** Modell-Schlüssel (Bosse haben je Art ein eigenes Modell) */
-  get mkey() { return this.bdef ? this.bdef.model : this.type; }
+  get mkey() { return this.bdef ? this.bdef.model : this.form || this.type; }
   get hidden() { return this.dug > 0 || !!this.inSmoke || ((!!this.cfg.stealth || !!this.cloaked) && !(this.revealT > 0)); }
   /** Zum Endboss machen (letzte Welle eines Kapitels) */
   /** Goldträger: zäher, schneller, glänzt golden */
@@ -10194,6 +10201,7 @@ class Enemy {
     if (this.flashCd > 0) this.flashCd -= dt;
     if (this.pingCd > 0) this.pingCd -= dt;
     if (this.bloodCd > 0) this.bloodCd -= dt;
+    if (this.formP && this.alive) this.formTick(dt, game);   // Wechselbalg
     if (this.cregen && this.alive && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * this.cregen * dt);   // Fluch „Zähe Brut“
     if (this.elite === 'regen' && this.hp < this.maxHp && (this.regT = (this.regT || 0) + dt) > 1.2) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * CONFIG.elite.kinds.regen.regen * dt);   // Zählebig: heilt, wenn eine Weile kein Treffer kommt
     if (this.maxShield) { this.shieldT += dt; if (this.shieldT > 2 && this.shield < this.maxShield) this.shield = Math.min(this.maxShield, this.shield + this.maxShield * 0.3 * dt); }
@@ -10246,6 +10254,7 @@ class Enemy {
     }
     if (this.elite === 'lunge' || this.elite === 'unstop' || this.elite === 'phase' || this.elite === 'herald' || this.phCurse || this.hdCurse) this.eliteTick(dt, game);
     let move = this.stunT > 0 ? 0 : this.speed * (1 - this.slow) * dt * (this.bondTo && this.bondTo.alive && this.traveled > this.bondTo.traveled && dist2(this.x, this.y, this.bondTo.x, this.bondTo.y) > 4 * T * T ? this.bondTo.bdef.bond.lag : 1) * (this.dashT > 0 ? 6 : 1) * (this.dug > 0 ? (BU ? BU.spd : 2.4) : 1) * (this.frenzy || 1) * (this.wave && this.wave.ev && this.wave.ev.drum && !this.boss && !this.chief ? (this.wave.drumOn ? this.wave.ev.drum.fast : this.wave.ev.drum.slow) : 1) * (this.drvT > game.time ? CONFIG.elite.kinds.herald.drive : 1) * (this.cryT > 0 ? this.crySpd : 1) * (game.front ? game.frontSpd(this) : 1) * (game.rev && game.rev.frT > 0 ? CONFIG.rev.calls.frenzy.spd : 1) * (this.elite === 'blood' ? 1 + CONFIG.elite.kinds.blood.fury * (1 - this.hp / this.maxHp) : 1);   // Blutrünstig: verwundet schneller
+    if (this.formP) move *= this.formP.spd;   // Wechselbalg: die Gestalt bestimmt das Tempo
     if (this.stunT > 0) this.stunT -= dt;
     if (move > 0 && game.traps.length && !this.flying && !(this.dug > 0) && !(this.jump && this.jump.t >= 0) && this.type !== 'egg') {   // Sperrwall: stehen bleiben und durchhacken
       const B = game.barrierFor(this);
@@ -10352,6 +10361,25 @@ class Enemy {
     this.lgT = D.lunge[0] + Math.random() * (D.lunge[1] - D.lunge[0]); this.dashT = D.dash;
     P.ring(this.x, this.y, T * 0.8, '#ffd23a', 0.3); P.burst(this.x, this.y, { count: 7, colors: ['#fff2a0', '#ffd23a', '#8a6a10'], speed: 90, life: 0.35, size: 2.5, type: 'glow', z: enemyZ(this) });
   }
+  /** Wechselbalg: alle paar Sekunden eine andere Gestalt (Läufer, Panzerkäfer, Qualle); gelähmt oder unter der Erde bleibt er, wie er ist */
+  formTick(dt, game) {
+    const FD = this.cfg.forms;
+    if (this.morphT > 0) this.morphT -= dt;
+    if (this.form === 'healer' && this.hp < this.maxHp) { this.hp = Math.min(this.maxHp, this.hp + this.maxHp * FD.heal * (this.burnT > 0 ? 0.5 : 1) * dt);
+      if (!game.demo && Math.random() < dt * 4) game.particles.burst(this.x, this.y, { count: 1, colors: ['#7dff9a', '#c8ffd4'], speed: 25, life: 0.6, size: 2.2, type: 'glow', z: enemyZ(this) }); }
+    if (this.stunT > 0 || this.dug > 0 || game.demo) return;
+    if ((this.formT -= dt) > 0) return;
+    this.setForm(FD.list[(FD.list.indexOf(this.form) + 1) % FD.list.length], game);
+  }
+  setForm(f, game) {
+    const FD = this.cfg.forms, first = !this.form;
+    this.form = f; this.formP = FD.p[f]; this.formT = FD.every * (0.85 + Math.random() * 0.3); this.reskin = true;
+    if (first || !game) return;
+    this.morphT = 0.4; game.stats.morphs = (game.stats.morphs || 0) + 1;
+    game.particles.burst(this.x, this.y, { count: 10, colors: ['#c08aff', '#7a3aca', '#f0e0ff'], speed: 110, life: 0.45, size: 2.4, type: 'glow', z: enemyZ(this) });
+    game.particles.ring(this.x, this.y, this.radius * 1.6, '#b07aff', 0.3);
+    if (!game.selftest && game.time - (game.formFT ?? -99) > 12) { game.formFT = game.time; game.floatText(this.x, this.y - 26, this.formP.txt, '#d8b8ff', 13); }
+  }
   applySlow(amount, duration) {
     if (this.flying) return;
     if (amount >= this.slow) this.slow = amount;
@@ -10436,6 +10464,7 @@ class Enemy {
       if (L.length) { const sh = amount * this.bdef.bond.dr, dh = game.dotHit; amount -= sh; game.dotHit = true; for (const b of L) b.takeDamage(sh / L.length, true, source, game); game.dotHit = dh;
         if (!game.selftest && !(this.bondFx > game.time)) { this.bondFx = game.time + 0.15; for (const b of L) if (b.alive) game.particles.burst(b.x, b.y, { count: 2, colors: ['#ff7ac8', '#ffd0ea'], speed: 70, life: 0.25, size: 1.6, type: 'glow', z: enemyZ(b) }); } } }
     let dmg = amount, arm = crk ? Math.max(0, this.armor - 3) : this.armor;
+    if (this.formP) arm = Math.max(0, arm + this.formP.arm);   // Wechselbalg: Panzergestalt dick, Läufer nackt
     if (source instanceof Tower && source.tmod === 'ap') arm = Math.floor(arm / 2);   // Turm-Modul Panzerbrecher
     const hd = this.cfg.harden;   // Hornbock: abgefangene Treffer härten die Haut (Panzerbruch des Stampfers setzt aus)
     if (hd && !crk && !ignoreArmor) { arm += Math.floor(this.hard || 0) * hd.per; if (source instanceof Tower && !game.dotHit && amount > 0) { this.hard = Math.min(hd.max, (this.hard || 0) + 1);
@@ -17603,6 +17632,7 @@ if ( uCut0.z > 0.0 ) {
     apc:      { glb: 'legion_apc',          size: 0.98, yaw: -Math.PI / 2, y: 0,   glow: 0, mech: true, tint: ['#3a2e22', 0.22] },
     gleiter:  { glb: 'legion_bomber',       size: 0.92, yaw: -Math.PI / 2, y: 0.95, glow: 0, mech: true, tint: ['#3a2e22', 0.22] },
     // eigener Konvoi (Missionsart): Panzerspähwagen der Wacht, dunkler Stahl statt Tarnlack
+    wechsel:  { glb: 'sg_monster_stealth',  size: 1.0,  yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 9,  amp: 0.26, glow: 2.2, tint: ['#5a2a7a', 0.5], rim: '#d08aff' },
     convoy:   { glb: 'spaeher',             size: 0.72, yaw: Math.PI / 2, y: 0,    glow: 0, mech: true, tint: ['#2c3034', 0.62], rim: '#ffd27a' },
     // Bosse der Boss-Wellen (CONFIG.bosses): eigene Modelle oder groß gezogene Bestien mit eigener Tönung; rim = Leuchtkante
     boss_brut:     { glb: 'sg_monster_splitter', size: 1.75, yaw: 0,           y: 0,    mon: 'walk',  gait: 4,  amp: 0.2,  glow: 2.2, tint: ['#1c2a0c', 0.25], rim: '#9dff5a' },
@@ -25125,12 +25155,14 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     const nE = game.enemies.length, crowd = this._crowd = this._crowd ? nE > 40 : nE > 55;   // mit Abstand zwischen An und Aus, damit es nicht hin und her springt
     for (const e of game.enemies) {
       if (!game.demo && !this.objects.has(e) && e.traveled < T * 1.2 && !e.parent && !e.tun) this.portalKick = Math.min(1.6, (this.portalKick || 0) * 0.6 + (e.boss ? 1.6 : 1));   // Bestie tritt aus dem Tor: Tor flackert auf
+      if (e.reskin) { e.reskin = false; const o0 = this.objects.get(e); if (o0) { this.scene.remove(o0.obj); this.freeObj(o0); this.objects.delete(e); } }   // Wechselbalg: neue Gestalt, neues Modell
       const o = this.track(e, () => {
         const m = this.enemyModel(e.mkey), obj = new THREE.Group(); obj.add(m);
         const s = (e.radius / T) / (e.boss ? 0.5 : e.type === 'tank' ? 0.34 : 0.3);
         if (e.nem) { const cc = new THREE.Color('#3a0806'); for (const mt of m.userData.mats || []) if (mt.color) mt.color.lerp(cc, 0.4); }   // Erzfeind: dunkel, blutrot getönt
         if (e.giant) m.scale.multiplyScalar(e.giant);   // Riesenwuchs
         if (e.champ) { m.scale.multiplyScalar(CONFIG.duel.size); const cc = new THREE.Color('#5a0c08'); for (const mt of m.userData.mats || []) if (mt.color) mt.color.lerp(cc, 0.3); }   // Champion: größer, blutrot getönt
+        if (e.cfg.forms) { const cc = new THREE.Color('#40125e'); for (const mt of m.userData.mats || []) if (mt.color) mt.color.lerp(cc, 0.5); }   // Wechselbalg: jede Gestalt violett getönt (Schimmer unten bei den Leuchtfarben)
         if (e.bdef && e.bdef.tint) { const cc = new THREE.Color(e.bdef.tint); for (const mt of m.userData.mats || []) if (mt.color) mt.color.lerp(cc, 0.6); }   // eigene Bossart auf fremdem Modell: getönt (das Glimmen kommt unten mit glow)
         if (e.half) m.scale.multiplyScalar(e.bdef.split.size);   // Hälfte des Spaltkolosses
         if (e.chief) { m.scale.multiplyScalar(e.chief.scale); const cc = new THREE.Color(e.chief.color); for (const mt of m.userData.mats || []) if (mt.color) mt.color.lerp(cc, 0.35); }
@@ -25190,6 +25222,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         if (e.hitFlash > 0 && !e.boss && !e.chief) { const hk = Math.min(1, e.hitFlash / 0.08) * (e.type === 'tank' ? 0.5 : 1); rz += 0.16 * hk; y += 0.015 * hk; }
         if (e.bonds && e.bonds.length) this.drawBonds(e);   // Seelenbinder: Seelenfäden
         if (e.fvOn > game.time && e.alive && !(e.dug > 0)) { const q = 0.6 + 0.4 * Math.sin(this.time * 9 + e.phase), x = this.X(e.x), z = this.Z(e.y), R = 0.35 + e.radius / T * 0.9; for (let i = 0; i < 10; i++) { const a = i * TAU / 10 + this.time * 2; this.addGlow(x + Math.cos(a) * R, 0.12, z + Math.sin(a) * R, 0.09, 1, 0.82, 0.4, 0.55 * q); } }   // Kombo Feuerverbund: goldener Funkenring
+        if (e.formP && e.alive && !(e.dug > 0)) { const mk = e.morphT > 0 ? e.morphT / 0.4 : 0, R = 0.2 + e.radius / T * 0.8, fl = 0.5 + 0.5 * Math.sin(this.time * 5 + e.phase);   // Wechselbalg: violetter Schimmer, beim Gestaltwechsel ein Blitz
+          this.addGlow(this.X(e.x), 0.12, this.Z(e.y), R * (1.3 + mk * 1.6), 0.6, 0.25, 1, 0.3 + 0.15 * fl + 0.7 * mk); }
         if (e.wave && e.wave.drumOn && e.alive && !e.boss && !(e.dug > 0)) { const a = e.angle || 0, rk = e.radius / T, ca = Math.cos(a), sa = Math.sin(a), fl = 0.8 + 0.2 * Math.sin(this.time * 20 + e.phase);
           for (let k = 0; k < 4; k++) { const d = e.radius * (0.9 + k * 0.75); this.addGlow(this.X(e.x - ca * d), 0.12 + k * 0.03, this.Z(e.y - sa * d), (0.42 - k * 0.07) * (0.6 + rk), 1, 0.32 - k * 0.05, 0.06, (0.62 - k * 0.13) * fl); } }   // Kriegstrommeln: Sturmlauf glüht
         if (e.bdef && e.bdef.abil.includes('hush') && e.alive && !e.decoyOf) {   // Schweigefürst: flackernder Störring, wie Rauschen
@@ -25382,6 +25416,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
             if (mt.emissiveMap) { mt.emissive.setRGB(c[0], c[1], c[2]); mt.emissiveIntensity = (1.4 + 0.3 * Math.sin(this.time * 4 + e.phase)) * fk; } else { mt.emissive.setRGB(c[0], c[1], c[2]); mt.emissiveIntensity = (0.05 + 0.03 * Math.sin(this.time * 4 + e.phase)) * fk; } }
           else if (e.elite) { const c = CONFIG.elite.kinds[e.elite].color;   // Elite: Leuchtteile (Augen, Adern) glühen in ihrer Farbe, die Haut nur ein Hauch (0.22 machte sie pastellbunt wie Gummibärchen; Aura, Kopflicht und Funken zeigen sie ohnehin)
             if (mt.emissiveMap) { mt.emissive.setRGB(0.35 + c[0] * 0.65, 0.35 + c[1] * 0.65, 0.35 + c[2] * 0.65); mt.emissiveIntensity = 1.25; } else { mt.emissive.setRGB(c[0], c[1], c[2]); mt.emissiveIntensity = 0.05 + 0.025 * Math.sin(this.time * 5 + e.phase); } }   // Elite: Haut glimmt in ihrer Farbe
+          else if (e.formP) { const f = 0.8 + 0.2 * Math.sin(this.time * 6 + e.phase) + (e.morphT > 0 ? e.morphT * 4 : 0);   // Wechselbalg: violetter Schimmer, beim Gestaltwechsel hell
+            if (mt.emissiveMap) { mt.emissive.setRGB(0.75, 0.4, 1); mt.emissiveIntensity = 1.6 * f; } else { mt.emissive.setRGB(0.55, 0.15, 1); mt.emissiveIntensity = 0.05 * f; } }
           else if (mt.emissiveIntensity !== 0 && !mt.emissiveMap) mt.emissiveIntensity = 0;
           else if (mt.emissiveMap) { mt.emissive.setRGB(1, 1, 1); mt.emissiveIntensity = 1; }
         }
@@ -28951,7 +28987,7 @@ const Rev = {
     const h = $('shopSec').querySelector('h2'); if (h) h.textContent = on ? 'Brutkammer' : 'Arsenal';
   },
   role(k) { return { standard: 'Billig, kommt in Massen', fast: 'Sehr schnell, zerbrechlich', flyer: 'Fliegt über Bodentürme', leaper: 'Springt Wegstücke ab', splitter: 'Platzt in Brütlinge', shield: 'Schild schluckt Treffer',
-    tank: 'Dick gepanzert, langsam', stealth: 'Erst spät zu sehen', healer: 'Heilt Bestien in der Nähe', crier: 'Treibt die Meute an', smoke: 'Hüllt die Meute in Qualm', broodmother: 'Legt Eier unterwegs', panzer: 'Schwer, zählt 2 am Kern', boss: 'Koloss, zählt 5 am Kern' }[k] || ''; },
+    tank: 'Dick gepanzert, langsam', wechsel: 'Wechselt die Gestalt', stealth: 'Erst spät zu sehen', healer: 'Heilt Bestien in der Nähe', crier: 'Treibt die Meute an', smoke: 'Hüllt die Meute in Qualm', broodmother: 'Legt Eier unterwegs', panzer: 'Schwer, zählt 2 am Kern', boss: 'Koloss, zählt 5 am Kern' }[k] || ''; },
   icon(k) { if (!R3D.ok) return null; R3D.enemyIcons = R3D.enemyIcons || {}; let cv = R3D.enemyIcons[k]; if (!cv) { cv = document.createElement('canvas'); cv.width = cv.height = 136; R3D.enemyIcon(k, cv); R3D.enemyIcons[k] = cv; } return cv; },
   /** Brutkammer: Karten der Bestien und Brutrufe (im Shop-Raster, die Türme sind im Brutangriff ausgeblendet) */
   shop(g) {
