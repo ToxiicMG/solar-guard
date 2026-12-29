@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 146, items: [
+  news: { v: 147, items: [
+    { v: 147, icon: '🎯', kind: 'Neu', name: 'Zwei neue Bonusziele', text: '🔗 Kombo-Feuer: eine Anzahl Turm-Kombos in einer Welle auslösen. 🤖 Volt hält: Volt die ganze Welle nicht bewegen.' },
     { v: 146, icon: '🩸', kind: 'Neu', name: 'Zwei neue Flüche', text: '💚 Keimbrut: Manche gefallene Bodenbestie hinterlässt ein Keimnest, in dem sich die Brut heilt. ⚡ Funkenbrut: Manche gefallene Bestie entlädt sich und legt Türme direkt daneben kurz lahm. Beide auch freiwillig im freien Spiel wählbar.' },
     { v: 145, icon: '🔩', kind: 'Neu', name: 'Zwei neue Turm-Module', text: '🌀 Rückstoßkern: Treffer stoßen Bodenbestien ein Stück den Weg zurück (je Bestie höchstens alle 2 s, nicht Bosse). 🔋 Kondensator: Volllast hält 3 s länger und der Turm kühlt danach doppelt so schnell ab.' },
     { v: 144, icon: '🤖', kind: 'Volt', name: 'Zwei neue Talente', text: '🔌 Energiespender: Türme in Volts Nähe kühlen nach der Volllast doppelt so schnell ab. 🚀 Sprungdüsen: Volt läuft doppelt so schnell und landet nach langem Weg mit einer Schockwelle, die Bestien rundum trifft und kurz lähmt.' },
@@ -8202,6 +8203,8 @@ const CONFIG = {
     { id: 'oresafe', icon: '💎', text: 'Lass kein geraubtes Erz entkommen',               short: 'Erz sichern',  k: 1.0, ban: true, need: 'ore' },
     { id: 'vorfeld', icon: '🎯', text: 'Erledige {n} Bestien im ersten Drittel ihres Weges', short: '{n}× Vorfeld', k: 1.15, need: 'path', n: [4, 0.2, 14] },
     { id: 'noover',  icon: '⏳', text: 'Setze keine Volllast ein, bis die Welle fällt',   short: 'Ohne Volllast', k: 0.7, ban: true },
+    { id: 'combo',   icon: '🔗', text: 'Löse {n} Turm-Kombos aus',     short: '{n}× Kombo',  k: 1.0, n: [10, 0.3, 30], tw: ['frost', 'pulse', 'tesla', 'laser', 'booster'] },
+    { id: 'still',   icon: '🤖', text: 'Lass Volt auf seinem Posten, bis die Welle fällt',  short: 'Volt hält',   k: 0.9, ban: true, need: 'hero' },
     { id: 'sky',     icon: '✈️', text: 'Hol {n} Flieger vom Himmel',                       short: '{n}× Flieger',  k: 0.9, need: 'air', n: [3, 0.15, 12] },
     { id: 'blitz',   icon: '⏱', text: 'Erledige {n} Bestien in den ersten 25 Sekunden der Welle', short: '{n}× Blitzstart', k: 1.1, n: [5, 0.3, 20] },
     { id: 'burn',    icon: '🔥', text: 'Erledige {n} brennende Bestien (Plasma, Ölbrand)',  short: '{n}× Brand',    k: 1.0, n: [4, 0.2, 15], tw: ['plasma'] },
@@ -15123,6 +15126,7 @@ class Game {
   combo(id, x, y) {
     if (this.demo || this.selftest) return; const D = COMBOS[id], S = this.stats.cmb || (this.stats.cmb = {}), C = this._cmb || (this._cmb = {});
     if (!S[id]) { S[id] = 1; Lexicon.mark('combo:' + id); if (!D[4]) Lexicon.hint('combo_' + id, D[0], 'Kombo: ' + D[1], D[2]); if (Object.keys(S).length >= 4) Meta.check(this); }
+    if (!D[4]) this.goalHit('combo');   // Bonusziel Kombos
     if (!D[4] && this.time - (C[id] ?? -9) > 6) { C[id] = this.time; this.floatText(x, y - 18, D[1] + '!', D[3], 13); }
   }
   /** Ölbrand: Ölfleck fängt Feuer, brennt ein paar Sekunden und ist danach aufgezehrt */
@@ -28477,7 +28481,7 @@ function handleTap(e) {
     if (heroHit(e)) { const on = !game.heroSel; game.selectedTower = null; game.heroSel = on; game.sfx('click'); UI.renderInfo(); return; }
     if (game.heroSel) {
       const w = eventToWorld(e);
-      if (w && w.x > 0 && w.x < W && w.y > 0 && w.y < H) { game.hero.moveTo(w.x, w.y); game.sfx('click'); }
+      if (w && w.x > 0 && w.x < W && w.y > 0 && w.y < H) { game.hero.moveTo(w.x, w.y); game.goalHit('still'); game.sfx('click'); }
       return;
     }
   }
