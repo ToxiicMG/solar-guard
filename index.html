@@ -7317,7 +7317,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 240, items: [
+  news: { v: 241, items: [
+    { v: 241, icon: '⛓', kind: 'Volt', name: 'Talent Fangschuss', text: 'Neues Volt-Talent: Alle 5 Sekunden schießt Volt mit einem Treffer ein Fangnetz mit. Der getroffene Flieger stürzt 2 Sekunden zu Boden, wo auch Frostfeld, Kanone, Plasma und Stampfer ihn erreichen.' },
     { v: 240, icon: '⚠', kind: 'Erfolg', name: 'Vorgewarnt', text: 'Neuer Erfolg: Erlege in einer Partie vier Vorboten, die Bestien aus späteren Wellen, die in den Wellen 3 bis 11 manchmal vorbeischauen.' },
     { v: 239, icon: '⛓', kind: 'Lagemeldung', name: 'Die Falkner der Wacht', text: 'Neue Lagemeldung: Die Falkner bieten zwei Netzwerfer an. Aufgestellt stehen sie kostenlos am Weg und holen Flieger vom Himmel, oder du verkaufst sie an die Gilde.' },
     { v: 238, icon: '⚠', kind: 'Wellen', name: 'Vorboten', text: 'In den Wellen 3 bis 11 schaut manchmal ein Vorbote vorbei: eine einzelne Bestie, die sonst erst viel später kommt, etwa ein Hornbock, eine Klammerbrut oder ein Bannträger. Blassvioletter Schimmer, doppeltes Kopfgeld, und jede Art höchstens einmal je Partie.' },
@@ -7944,6 +7945,7 @@ const CONFIG = {
     wkund:    { icon: '🔧', name: 'Waffenkunde',    desc: 'Stärkt Volts gewählte Waffe: Bogenkanone +20\u00a0% Schaden, Sturmrepetierer +25\u00a0% Feuerrate, die Glutlanze schlägt durch ihr Ziel und trifft die Bestie dahinter mit 60\u00a0%, und der Streuwerfer feuert zwei Splitter mehr', dmg: 1.2, rate: 1.25, thru: 0.6, r: 1.3, more: 2 },
     befrei:   { icon: '🔨', name: 'Befreier',       desc: 'Volt jagt alles, was deine Türme angreift: Klammerbrut und Stoßflügler im Sturzflug nehmen doppelten Schaden von ihm, und jeder Treffer reißt eine Klammerbrut sofort vom Turm', mul: 2 },
     verschanz: { icon: '🧱', name: 'Verschanzen',   desc: 'Steht Volt 3\u00a0s still, gräbt er sich ein: +30\u00a0% Schaden und +0,6 Felder Reichweite, bis er wieder losläuft', t: 3, dmg: 1.3, r: 0.6 },
+    fangs:    { icon: '⛓', name: 'Fangschuss',     desc: 'Alle 5 Sekunden schießt Volt mit einem Treffer ein Fangnetz mit: Der getroffene Flieger stürzt 2 Sekunden zu Boden, wo Frostfeld, Kanone, Plasma und Stampfer ihn erreichen (keine Bosse)', cd: 5, t: 2 },
     sprung:   { icon: '🚀', name: 'Sprungdüsen',    desc: 'Volt läuft doppelt so schnell. Nach mindestens 3 Feldern Weg landet er mit einer Schockwelle: dreifacher Schaden und kurze Lähmung rundum', speed: 1, min: 3, r: 1.3, mul: 3, stun: 0.5 } } },
   /* Spezialisierung auf der letzten Stufe: zwei Richtungen je Turm (einmalig, nicht umkehrbar außer durch Verkaufen).
      mul = Werte malnehmen, add = dazuzählen, set = festsetzen. Preis = specCost × Kosten der letzten Stufe. */
@@ -11672,6 +11674,9 @@ class Hero {
     if (this.pk('schock') && e.alive && (this.sk = (this.sk || 0) + 1) % K.schock.every === 0 && e.elite !== 'unstop') { const st = e.boss || e.chief || e.champ || e.titanM || e.nem ? K.schock.boss : K.schock.t;   // Schockgeschosse
       e.stunT = Math.max(e.stunT || 0, st); game.stats.heroStun = (game.stats.heroStun || 0) + 1;
       if (!game.demo) { P.burst(e.x, e.y, { count: 6, colors: ['#ffffff', '#9ff0ff', '#3aa8ff'], speed: 130, life: 0.3, size: 1.8, type: 'spark', z: enemyZ(e) }); P.ring(e.x, e.y, T * 0.45, '#9ff0ff', 0.22); } }
+    if (this.pk('fangs') && e.alive && e.flying && !e.boss && !e.chief && !e.bdef && !e.sdive && !e.jump && !(e.netT > 0) && game.time >= (this.fgT || 0)) { const Fg = K.fangs; this.fgT = game.time + Fg.cd;   // Talent Fangschuss: Flieger kurz zu Boden
+      e.netT = e.netD = Fg.t; e.netF = true; e.flying = false; e.stunT = 0; game.stats.fangs = (game.stats.fangs || 0) + 1;
+      if (!game.demo) { P.burst(e.x, e.y, { count: 10, colors: ['#d8c8a0', '#8a7a60', '#7ff6ff'], speed: 110, life: 0.4, size: 1.8, type: 'spark', z: enemyZ(e) }); P.ring(e.x, e.y, T * 0.6, '#d8c8a0', 0.35); if (!game.selftest) game.floatText(e.x, e.y - 30, '⛓ Fangschuss', '#e8dcc0', 13); } }
     if (this.pk('glut') && e.alive) { e.burn = Math.max(e.burn || 0, dmg * K.glut.burn); e.burnT = Math.max(e.burnT || 0, K.glut.t); e.burnSrc = this;
       P.burst(e.x, e.y, { count: 3, colors: ['#ffb347', '#ff6a2a'], speed: 60, life: 0.35, size: 1.8, type: 'spark', z: enemyZ(e) }); }
     if (this.pk('mal') && e.alive) { if (!(e.woundT > 0)) P.burst(e.x, e.y, { count: 5, colors: ['#ff3a4a', '#7a0a10'], speed: 90, life: 0.35, size: 1.8, type: 'spark', z: enemyZ(e) }); e.woundT = Math.max(e.woundT || 0, K.mal.t); }   // Wundmale: Türme treffen härter
