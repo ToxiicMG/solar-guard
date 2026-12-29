@@ -7317,7 +7317,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 236, items: [
+  news: { v: 237, items: [
+    { v: 237, icon: '🔰', kind: 'Kriegsregel', name: 'Unbeugsame Brut', text: 'Neue Kriegsregel im freien Spiel: Keine Bestie lässt sich bremsen oder betäuben, nur Schaden hält die Brut auf. +20\u00a0% Punkte. Dazu der Erfolg „Ohne Bremse“ für einen Sieg mit dieser Regel.' },
     { v: 236, icon: '⛓', kind: 'Forschung', name: 'Netzwerfer-Forschung', text: 'Zwei neue Forschungen für den Netzwerfer: „Stahlgeflecht“ hält Flieger 1,5\u00a0s länger am Boden und gibt ein Netz mehr, „Doppelmörser“ lädt doppelt so schnell nach und erlaubt einen Netzwerfer mehr.' },
     { v: 235, icon: '⛓', kind: 'Erfolge', name: 'Netzfischer und Rauschzeit', text: 'Zwei neue Erfolge: 15 Flieger in einer Partie mit dem Netzwerfer herunterholen, und Türme mit dem Modul Blutrausch zehnmal auf den vollen Rausch bringen.' },
     { v: 234, icon: '⛓', kind: 'Falle', name: 'Netzwerfer', text: 'Neue Falle (Taste Y): Der Netzwerfer schießt ein Stahlnetz auf den nächsten Flieger über sich und reißt ihn 3,5\u00a0s zu Boden. Frostfeld, Kanone, Plasma und Stampfer erreichen ihn dann, die Flak nicht. Drei Netze, jeder Flieger geht nur einmal ins Netz, Bosse sind zu schwer.' },
@@ -8457,7 +8458,7 @@ const CONFIG = {
   challenge: {
     // score: Punkte-Aufschlag, wenn die Regel im freien Spiel freiwillig gewählt wird (Kriegsregeln)
     reward: 1, order: ['onelife', 'nosell', 'tower3', 'noup', 'night', 'elite', 'calm', 'swift', 'rush'],
-    free: ['draft', 'garrison', 'orders', 'bossrush', 'front', 'giants', 'quota', 'payday', 'glascan', 'trapper', 'zornall', 'heldz'],   // nur als Kriegsregel im freien Spiel, nicht in der Kampagnen-Reihe
+    free: ['draft', 'garrison', 'orders', 'bossrush', 'front', 'giants', 'quota', 'payday', 'glascan', 'trapper', 'zornall', 'heldz', 'unbeug'],   // nur als Kriegsregel im freien Spiel, nicht in der Kampagnen-Reihe
     rules: {
       onelife: { icon: '❤️', name: 'Ein Leben',       desc: 'Nur 1 Leben: eine einzige Bestie im Ziel beendet das Spiel', score: 0.6 },
       nosell:  { icon: '🔒', name: 'Ohne Rückzieher', desc: 'Kein Verkaufen und keine Spezialwaffen', score: 0.15 },
@@ -8479,6 +8480,7 @@ const CONFIG = {
       trapper: { icon: '💣', name: 'Fallensteller', desc: 'Alle Fallen kosten 40\u00a0% weniger, laden doppelt so schnell nach und du darfst von jeder eine mehr legen. Dafür kosten Türme und Ausbauten 20\u00a0% mehr', trap: 0.6, cd: 0.5, tower: 1.2, score: 0.15 },
       zornall: { icon: '💢', name: 'Rasende Brut', desc: 'Jede Bestie (außer Bossen) wird schneller, je mehr Leben sie verliert: angeschlagen bis zu 50\u00a0% flinker. Halb erledigte Bestien rennen dir davon', k: 0.5, score: 0.15 },
       heldz:   { icon: '🤖', name: 'Volts Stunde',    desc: 'Volt macht doppelten Schaden und sammelt doppelt so schnell Erfahrung, dafür machen alle Türme 25\u00a0% weniger Schaden. Spiel um deinen Kampfläufer herum', hero: 1, xp: 1, dmg: 0.75, score: 0.1 },
+      unbeug:  { icon: '🔰', name: 'Unbeugsame Brut', desc: 'Keine Bestie lässt sich bremsen oder betäuben: Frostfeld, Ölfleck, Kryo-Kammer, Schock und Lähmung verpuffen. Nur Schaden hält die Brut auf, der Netzwerfer holt Flieger trotzdem herunter', score: 0.2 },
       rush:    { icon: '⏩', name: 'Ohne Atempause',  desc: 'Ab Welle 3 keine Pausen mehr: Sobald eine Welle ganz auf dem Feld ist, rollt 6\u00a0s später die nächste an. Dafür 30\u00a0% mehr Startgeld', gap: 6, from: 3, money: 1.3, score: 0.3 },
     },
   },
@@ -10326,7 +10328,7 @@ class Enemy {
     if (this.cfg.cling && !this.klDone && !game.demo && this.traveled > this.cfg.cling.arm * T && !(this.stunT > 0) && (this.klC = (this.klC || 0) - dt) <= 0) { this.klC = 0.15; if (game.clingLook(this)) return; }
     if (this.cfg.dive && !game.demo && this.traveled > this.cfg.dive.arm * T && (this.sdvC = (this.sdvC || 0) - dt) <= 0) { this.sdvC = 0.2; game.diveLook(this); }
     if (this.cfg.bann && !game.demo && (this.bnC = (this.bnC || 0) - dt) <= 0) { this.bnC = 0.25; game.bannPulse(this); }   // Bannträger: Resonanzkern pulst
-    if (this.bnT > game.time && (this.stunT > 0 || this.slow > 0)) { this.stunT = 0; this.slow = 0; this.slowTimer = 0; if (!game.demo && Math.random() < dt * 5) game.particles.burst(this.x, this.y, { count: 1, colors: ['#ffe6a8', '#fff4d8'], speed: 40, life: 0.4, size: 2.5, type: 'spark', z: enemyZ(this) }); }   // im Bann: Frost und Betäubung perlen ab
+    if ((this.bnT > game.time || game.bannAll) && (this.stunT > 0 || this.slow > 0)) { this.stunT = 0; this.slow = 0; this.slowTimer = 0; if (!game.demo && Math.random() < dt * 5) game.particles.burst(this.x, this.y, { count: 1, colors: ['#ffe6a8', '#fff4d8'], speed: 40, life: 0.4, size: 2.5, type: 'spark', z: enemyZ(this) }); }   // im Bann: Frost und Betäubung perlen ab
     if (this.tossT > 0) { this.tossT -= dt; this.angle += dt * 9; }   // von der Windhose hochgerissen: dreht sich in der Luft
     if (this.gulpT > 0) this.gulpT -= dt; if (this.eatT > 0) this.eatT -= dt; if (this.crackT > 0) this.crackT -= dt; if (this.mirT > 0) this.mirT -= dt; if (this.plateT > 0) this.plateT -= dt; if (this.hard > 0) this.hard = Math.max(0, this.hard - dt * this.cfg.harden.decay);
     if (this.boss && !this.decoyOf && !game.demo && !game.selftest) {   // Schwachstelle: Bosse zeigen ab und zu einen leuchtenden Schwachpunkt (Antippen = harter Treffer)
@@ -10562,7 +10564,7 @@ class Enemy {
     if (!game.selftest && game.time - (game.formFT ?? -99) > 12) { game.formFT = game.time; game.floatText(this.x, this.y - 26, this.formP.txt, '#d8b8ff', 13); }
   }
   applySlow(amount, duration) {
-    if (this.flying || this.bnT > game.time) return;   // im Bann des Bannträgers: Frost perlt ab
+    if (this.flying || this.bnT > game.time || game.bannAll) return;   // im Bann des Bannträgers: Frost perlt ab
     if (amount >= this.slow) this.slow = amount;
     this.slowTimer = Math.max(this.slowTimer, duration);
   }
@@ -12074,6 +12076,7 @@ const ACHIEVEMENTS = [
   { id: 'mad15',     icon: '🌀', name: 'Bruderzwist',          desc: 'Lass in einer Partie 15 Bestien von tobenden Artgenossen zerfleischen (Wellen-Ereignis Irrsinn).', test: (p, g) => !!g && (g.stats.madKills || 0) >= 15 },
   { id: 'quota',     icon: '⚖', name: 'Gemischte Wacht',      desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Waffenkontingent.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('quota')) },
   { id: 'payday',    icon: '🪙', name: 'Zahltag',              desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Soldtag.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('payday')) },
+  { id: 'unbeug',    icon: '🔰', name: 'Ohne Bremse', desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Unbeugsame Brut.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('unbeug')) },
   { id: 'heldz',     icon: '🤖', name: 'Läuferherz',  desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Volts Stunde.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('heldz')) },
   { id: 'glascan',   icon: '💎', name: 'Zerbrechliche Wucht',  desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Glaskanonen.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('glascan')) },
   { id: 'fourway',   icon: '🏅', name: 'Vier Wege',            desc: 'Spezialisiere in einer Partie vier Türme derselben Art auf alle vier Meisterwege.', test: (p, g) => !!g && !!g.stats.fourway },
@@ -12774,6 +12777,7 @@ class Game {
     this.garMul = this.rule('garrison') ? CONFIG.challenge.rules.garrison.dmg : 1;   // Kleine Garnison
     this.zornAll = this.rule('zornall') ? CONFIG.challenge.rules.zornall.k : 0;   // Kriegsregel „Rasende Brut“
     this.glassK = this.rule('glascan') ? CONFIG.challenge.rules.glascan.dmg : 1; this.soldBank = 0;   // Glaskanonen, Soldtag
+    this.bannAll = this.rule('unbeug');   // Kriegsregel „Unbeugsame Brut“
     this.heldK = 1; if (this.rule('heldz')) { const HZ = CONFIG.challenge.rules.heldz; this.heldK = HZ.dmg; this.mods.heroDmg = (this.mods.heroDmg || 0) + HZ.hero; this.mods.heroXp = (this.mods.heroXp || 0) + HZ.xp; if (this.hero) { this.hero.mods = this.mods; this.hero._s = null; } }   // Kriegsregel „Volts Stunde“
     if (this.rule('bossrush')) this.waveOpts = Object.assign({}, this.waveOpts || {}, { bossEvery: CONFIG.challenge.rules.bossrush.every });   // Kolosssturm
     this.ordUp = null; this.ordDn = null; if (this.rule('orders')) this.ordPick(true);   // Wechselnde Befehle: der erste gilt ab Welle 1
