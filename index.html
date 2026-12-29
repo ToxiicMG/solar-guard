@@ -7298,7 +7298,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 172, items: [
+  news: { v: 173, items: [
+    { v: 173, icon: '💎', kind: 'Karten', name: 'Zwei neue Kraftknoten', text: 'Schürfader (grün): +30\u00a0% Kopfgeld für die Abschüsse des Turms darauf. Bohrkern (violett): seine Treffer durchschlagen 3 Panzerung. Jede Karte hat weiter drei Knoten, ausgelost aus jetzt fünf Arten.' },
     { v: 172, icon: '🌀', kind: 'Ereignis', name: 'Wandelbrut', text: 'Neues Wellen-Ereignis: Wechselbälge statt Kriechern, Hetzern und Panzerkäfern. Dazu der Erfolg „Wandelbar“: Erledige einen Wechselbalg in jeder seiner drei Gestalten.' },
     { v: 171, icon: '🌀', kind: 'Neu', name: 'Neue Bestie: Wechselbalg', text: 'Wechselt alle drei Sekunden die Gestalt: als Läufer fast doppelt so schnell, als Panzerkäfer dick gepanzert, als Qualle heilt er sich. Ab Welle 18. Gemischte Abwehr schlägt ihn.' },
     { v: 170, icon: '⭐', kind: 'Ereignis', name: 'Elitekommando', text: 'Neues Wellen-Ereignis: Die Brut schickt ihre Besten. Mindestens vier Elite-Bestien ziehen mit, später mehr, jede mit dreifachem Kopfgeld. Dazu +15\u00a0% Kopfgeld für die ganze Welle.' },
@@ -8230,6 +8231,8 @@ const CONFIG = {
     dmg:  { icon: '🔥', name: 'Glutader',   desc: '+25 % Schaden',    color: '#ff4a1a', dmg: 0.25 },
     rng:  { icon: '🔭', name: 'Hochwarte',  desc: '+20 % Reichweite', color: '#2a90ff', rng: 0.2 },
     rate: { icon: '⚙️', name: 'Taktknoten', desc: '+20 % Feuerrate',  color: '#ffd23a', rate: 0.2 },
+    gold: { icon: '💎', name: 'Schürfader', desc: '+30 % Kopfgeld für seine Abschüsse', color: '#3aff9a', gold: 0.3 },
+    ap:   { icon: '🔩', name: 'Bohrkern',   desc: 'Treffer durchschlagen 3 Panzerung', color: '#c06aff', ap: 3 },
   } },
   // Verstärkte Welle: vor einer Welle freiwillig wählbar (Chip in der Wellenvorschau) – zähere Bestien, mehr Kopfgeld
   hard: { from: 3, hp: 1.5, armor: 1, reward: 1.75, score: 1.5 },
@@ -9585,7 +9588,7 @@ function levelNews(i, def) {
   { const L = CONFIG.campaign[i]; if (L && L.siege) n.push('🔨 ' + (CONFIG.campaign.findIndex(l => l.siege) === i ? 'Neu: ' : '') + 'Mission Belagerung: Rot markierte Brecher bleiben neben Türmen stehen und hämmern auf sie ein. Ein zerschlagener Turm schießt nicht mehr, bis du ihn reparierst (antippen) oder die Welle vorbei ist.'); }
   { const L = CONFIG.campaign[i]; if (L && L.raid && !def.open) n.push('🔋 ' + (CONFIG.campaign.findIndex(l => l.raid) === i ? 'Neu: ' : '') + 'Mission Sonnenzellen: ' + L.raid + ' Zellen lagern am Kern. Grün markierte Plünderer schnappen sich dort eine und fliehen zurück zum Tor. Erledige sie, dann fliegt die Zelle heim. Entkommt einer, kostet das ' + CONFIG.raid.lost + ' Leben.'); }
   { const L = CONFIG.campaign[i]; if (L && L.nests && !def.open) n.push('🪺 ' + (CONFIG.campaign.findIndex(l => l.nests) === i ? 'Neu: ' : '') + 'Mission Brutnester: ' + L.nests + ' Nester neben dem Weg speien in jeder Welle Brut aus, bis du sie zerstörst. Antippen: Türme in Reichweite feuern darauf.'); }
-  if (i === CONFIG.nodes.from) n.push('◆ Neu: Kraftknoten. Leuchtende Felder geben dem Turm darauf mehr Schaden, Reichweite oder Feuerrate.');
+  if (i === CONFIG.nodes.from) n.push('◆ Neu: Kraftknoten. Leuchtende Felder geben dem Turm darauf mehr Schaden, Reichweite, Feuerrate, Kopfgeld oder Durchschlag.');
   if (i > 0) for (const b of Object.values(CONFIG.bosses)) if (b.unlock === i) n.push(CONFIG.bossAbil[b.abil[0]].icon + ' Neuer Boss: ' + b.name + ' (' + b.abil.map(a => CONFIG.bossAbil[a].name).join(', ') + ') in der ersten Boss-Welle.');   // Bosse, die hier zum ersten Mal auftauchen
   // Gefahren der Kartenart: beim ersten Kampagnenlevel, in dem sie vorkommen
   if (typeof R3D !== 'undefined' && R3D.sceneOf && !def.open) {
@@ -9748,7 +9751,7 @@ class GameMap {
         if (n >= 5 && !this.goals.some(g => Math.abs(g.x / T - 0.5 - c) + Math.abs(g.y / T - 0.5 - r) < 3)) cand.push([c, r, nr() + n * 0.04]); }
       cand.sort((a, b) => b[2] - a[2]);
       const ks = Object.keys(CONFIG.nodes.kinds);
-      for (const gap of [5, 4]) for (const [c, r] of cand) { if (this.nodes.length >= ks.length) break; if (this.nodes.every(q => Math.max(Math.abs(q.c - c), Math.abs(q.r - r)) >= gap) && this.barrels.every(b => Math.max(Math.abs(b.c - c), Math.abs(b.r - r)) >= 2))
+      for (const gap of [5, 4]) for (const [c, r] of cand) { if (this.nodes.length >= Math.min(3, ks.length)) break; if (this.nodes.every(q => Math.max(Math.abs(q.c - c), Math.abs(q.r - r)) >= gap) && this.barrels.every(b => Math.max(Math.abs(b.c - c), Math.abs(b.r - r)) >= 2))
         this.nodes.push({ c, r, x: (c + 0.5) * T, y: (r + 0.5) * T, k: ks[(this.nodes.length + ((sd ? x : hashStr(def.id)) % ks.length)) % ks.length] }); } }
   }
   /** Kriegswracks: Baufelder mit viel Weg in der Nähe (gute Plätze), weit auseinander, nicht auf/an Fässern und Knoten, nicht an Tor und Kern */
@@ -10468,6 +10471,7 @@ class Enemy {
     let dmg = amount, arm = crk ? Math.max(0, this.armor - 3) : this.armor;
     if (this.formP) arm = Math.max(0, arm + this.formP.arm);   // Wechselbalg: Panzergestalt dick, Läufer nackt
     if (source instanceof Tower && source.tmod === 'ap') arm = Math.floor(arm / 2);   // Turm-Modul Panzerbrecher
+    if (source instanceof Tower && source.nd && source.nd.ap) arm = Math.max(0, arm - source.nd.ap);   // Kraftknoten „Bohrkern“
     const hd = this.cfg.harden;   // Hornbock: abgefangene Treffer härten die Haut (Panzerbruch des Stampfers setzt aus)
     if (hd && !crk && !ignoreArmor) { arm += Math.floor(this.hard || 0) * hd.per; if (source instanceof Tower && !game.dotHit && amount > 0) { this.hard = Math.min(hd.max, (this.hard || 0) + 1);
       if (this.hard >= hd.max * 0.5 && !game.selftest && !game.demo) Lexicon.hint('horn', '🦏', 'Hornbock', 'Jeder Treffer härtet seine Haut. Blaster-Dauerfeuer prallt bald nur noch ab. Der Laser brennt durch, die Railgun schlägt durch, und ein Stoß des Stampfers sprengt die Kruste.'); } }
@@ -14429,7 +14433,7 @@ class Game {
     if (newType && this.chalTypes.length >= 3) { this.floatText((c + 0.5) * T, (r + 0.5) * T, 'Herausforderung: nur 3 Turmtypen', '#ff9a6a', 12); this.sfx('error'); return false; }
     this.money -= cost; this.goalHit('nobuild');
     if (pio) { this.pioN--; if (!this.selftest && !this.demo) this.floatText((c + 0.5) * T - 30, (r + 0.5) * T - 30, '🔧 Baukolonne: ' + (this.pioN ? 'noch ' + this.pioN + ' günstiger' : 'fertig'), '#ffd27a', 12); }
-    if (this.nodes.length && !this.demo && !this.selftest) Lexicon.hint('node', '◆', 'Kraftknoten', 'Die leuchtenden Sechseck-Platten verstärken den Turm, der darauf steht: Glutader (rot) +25 % Schaden, Hochwarte (blau) +20 % Reichweite, Taktknoten (gelb) +20 % Feuerrate.');
+    if (this.nodes.length && !this.demo && !this.selftest) Lexicon.hint('node', '◆', 'Kraftknoten', 'Die leuchtenden Sechseck-Platten verstärken den Turm, der darauf steht: Glutader (rot) +25 % Schaden, Hochwarte (blau) +20 % Reichweite, Taktknoten (gelb) +20 % Feuerrate, Schürfader (grün) +30 % Kopfgeld, Bohrkern (violett) durchschlägt 3 Panzerung. Jede Karte hat drei davon, jede Partie andere.');
     const t = new Tower(type, c, r); t.g = this; t.angle = t.pathAngle(this);   // landet schon mit Blick auf den Weg
     t.builtT = this.time; t.builtW = this.waveNumber; t.builtLive = this.activeWaves.length > 0 || this.foes() > 0;   // für den Fehlkauf (volle Erstattung)
     this.towers.push(t); this.stats.built++;
@@ -15508,7 +15512,8 @@ class Game {
     if (this.relEmber && e.burnT > 0 && !e.flying && !this.demo) this.emberJump(e);   // Reliquie Glutkern
     if (source instanceof Tower && source.fx === 'heat' && source.heat >= source.cfg.maxHeat * 0.95 && !this.demo) this.heatPop(e, source);   // Meisterweg Hitzestau
     if (this.hero && this.hero.perks.includes('schrott') && dist2(e.x, e.y, this.hero.x, this.hero.y) <= (CONFIG.heroPerks.list.schrott.r * T) ** 2) { const xb = Math.round(e.reward * CONFIG.heroPerks.list.schrott.bonus); if (xb > 0) this.earn(xb); }   // Volt-Talent Schrottsammler
-    this.payK(e.reward); if (this.relElite && e.elite) this.payK(e.reward);   // Reliquie „Elitebann“: doppeltes Kopfgeld
+    this.payK(e.reward); if (this.relElite && e.elite) this.payK(e.reward);
+    if (source instanceof Tower && source.nd && source.nd.gold) { const xb = Math.round(e.reward * source.nd.gold); if (xb > 0) this.payK(xb); }   // Kraftknoten „Schürfader“   // Reliquie „Elitebann“: doppeltes Kopfgeld
     this.addScore(e.reward * CONFIG.score.killMul);
     if (!this.demo && !e.boss && !e.chief && e.type !== 'egg' && !e.cfg.devour && !e.dvc) this.devour(e);
     if (e.cfg.drop && !this.demo && !this.map.open && e.seg < (e.wp || this.map.waypoints).length - 1) { this.dropBrood(e, e.cfg.drop.death); this.floatText(e.x, e.y - 22, 'Brut fällt!', '#d07bff', 13); }
