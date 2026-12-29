@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 117, items: [
+  news: { v: 118, items: [
+    { v: 118, icon: '⏳', kind: 'Boss', name: 'Boss „Zeitqualle“', text: 'Neuer Boss: Fällt sie unter die Hälfte ihres Lebens, dreht sie die Zeit zurück. Sie springt dorthin, wo sie vor sechs Sekunden war, und heilt einen Teil des Schadens. Bei einem Fünftel noch einmal. In der Kampagne ab Level 23, im freien Spiel sofort.' },
     { v: 117, icon: '🧪', kind: 'Neu', name: 'Werkstatt rüstet um', text: 'Neuer Funkspruch: Die Werkstatt bietet an, den Prototyp der Partie auf den Turmtyp umzurüsten, den du am meisten gebaut hast. So wird aus deiner Lieblingsaufstellung der Prototyp.' },
     { v: 116, icon: '🧪', kind: 'Neu', name: 'Prototyp der Partie', text: 'Jede Partie bekommt die Werkstatt einen Prototyp: Ein zufälliger Turmtyp macht 20\u00a0% mehr Schaden und kostet 15\u00a0% weniger. Im Arsenal steht PROTOTYP daran. So lohnt sich jedes Mal eine andere Aufstellung.' },
     { v: 115, icon: '🌞', kind: 'Neu', name: 'Reliquie Brennglas', text: 'Neue Reliquie: In jeder Welle springt ein kleiner goldener Brennpunkt über den Weg, Bestien darin nehmen 35\u00a0% mehr Schaden. Wer Türme mit großer Reichweite hat, trifft ihn am häufigsten.' },
@@ -8288,6 +8289,7 @@ const CONFIG = {
     asche:    { name: 'Aschenfürst', art: 'Der', model: 'boss_asche', color: '#c8d4b0', unlock: 11, hp: 0.95, armor: 1, speed: 0.9, abil: ['smog'], smog: { first: 2, every: 3.4, r: 1.45, life: 7, max: 12, reach: 3 }, intro: 'Er bläst dicken Qualm über die Meute um sich herum. Bestien darin sehen die Türme nicht, nur ihn selbst trefft ihr. Leuchtfackeln und Flächenschaden helfen gegen den Rest.' },
     wandel:   { name: 'Wandelkoloss', art: 'Der', model: 'boss_brut', tint: '#1c2c4c', glow: [0.4, 0.9, 1], color: '#9ad8ff', unlock: 18, hp: 0.95, speed: 0.95, abil: ['morph'], morph: { first: 1.2, every: 6, resist: 0.8, groups: [{ n: 'Energie', t: ['laser', 'tesla', 'plasma'], g: [0.4, 0.9, 1], c: '#7ad8ff' }, { n: 'Geschosse', t: ['blaster', 'rail', 'flak'], g: [1, 0.86, 0.5], c: '#ffd88a' }, { n: 'Sprengstoff', t: ['cannon', 'rocket', 'pulse'], g: [1, 0.42, 0.18], c: '#ff8a4a' }] }, intro: 'Seine Haut wandelt sich alle paar Sekunden: mal prallt Energie ab, mal Geschosse, mal Sprengstoff. Sein Leuchten zeigt, was gerade nicht durchgeht. Gemischte Türme siegen.' },
     vergelt:  { name: 'Vergelter', art: 'Der', model: 'boss_schatten', tint: '#3a0c0c', glow: [1, 0.28, 0.2], color: '#ff6a5a', unlock: 20, hp: 0.95, speed: 0.95, abil: ['retal'], retal: { first: 4, every: 4.5, t: 3, r: 6 }, intro: 'Er merkt sich, welcher Turm ihn am härtesten trifft, und schlägt mit einem Störblitz zurück: Der Turm fällt für drei Sekunden aus. Verteilt den Schaden auf viele Türme.' },
+    zeit:     { name: 'Zeitqualle', art: 'Die', model: 'boss_qualle', tint: '#14243a', glow: [0.5, 0.85, 1], color: '#8fd8ff', unlock: 22, hp: 0.85, speed: 0.95, abil: ['rewind'], rewind: { back: 6, at: [0.5, 0.2], heal: 0.6 }, intro: 'Fällt sie unter die Hälfte ihres Lebens, dreht sie die Zeit zurück: Sie springt dorthin, wo sie vor sechs Sekunden war, und holt sich einen Teil des verlorenen Lebens wieder. Bei einem Fünftel noch einmal. Halte Feuerkraft auch am Anfang des Wegs bereit.' },
   },
   bossAbil: {
     rage:   { icon: '💢', name: 'Raserei' },
@@ -8309,6 +8311,7 @@ const CONFIG = {
     tribute: { icon: '💰', name: 'Tribut' },
     morph:   { icon: '🧬', name: 'Wandelhaut' },
     retal:   { icon: '🎯', name: 'Vergeltung' },
+    rewind:  { icon: '⏳', name: 'Zeitsprung' },
     smog:   { icon: '🌫️', name: 'Aschenqualm' },
   },
   /* Mutierte Bosse: in den Überstunden (nach dem Sieg weiterkämpfen) und im Endlos-Modus ab Welle 30 bekommt jeder Boss eine zweite Fähigkeit
@@ -9917,6 +9920,7 @@ class Enemy {
     if (A.includes('tribute')) { this.tribT = 1.5; this.loot = 0; }
     if (A.includes('morph')) { this.shiftT = D.morph.first; this.shiftI = -1; }
     if (A.includes('retal')) { this.retT = D.retal.first; this.retDmg = new Map(); }
+    if (A.includes('rewind')) { this.rwH = []; this.rwT = 0; this.rwN = 0; }
     if (D.fly) this.flying = true;
     if (A.includes('drop')) this.dropT = 3;
   }
@@ -9925,6 +9929,10 @@ class Enemy {
     if (this.decoyOf) return;   // Trugbild: nur Hülle, keine Fähigkeiten
     const D = this.bdef, A = D.abil, P = game.particles;
     if (A.includes('decoy') && !game.demo && (this.decoyT -= dt) <= 0) { this.decoyT = D.decoy.every; game.trugCast(this); }
+    if (A.includes('rewind') && !game.demo && this.rwH) {   // Zeitqualle: merkt sich alle halbe Sekunde, wo sie war; unter at[n] springt sie zurück
+      if ((this.rwT -= dt) <= 0) { this.rwT = 0.5; this.rwH.push({ x: this.x, y: this.y, seg: this.seg, tr: this.traveled, wp: this.wp, tgt: this.tgt ? { c: this.tgt.c, r: this.tgt.r } : null, hp: this.hp, a: this.angle }); if (this.rwH.length > D.rewind.back * 2 + 1) this.rwH.shift(); }
+      if (this.rwN < D.rewind.at.length && this.hp > 0 && this.hp < this.maxHp * D.rewind.at[this.rwN] && this.rwH.length >= 2) game.rewindBoss(this);
+    }
     if (A.includes('smog') && !game.demo && !(this.dug > 0)) {   // Aschenfürst: bläst Qualm über die Meute um sich herum
       if ((this.smogT -= dt) <= 0) { this.smogT = D.smog.every; let tg = this, bd = ((D.smog.reach || 3) * T) ** 2;   // die nächste Bestie ohne Qualm in Reichweite bekommt die Wolke, sonst er selbst
         for (const o of game.enemies) if (o.alive && o !== this && !o.boss && !o.flying && !(o.dug > 0) && !o.inSmoke) { const d = dist2(o.x, o.y, this.x, this.y); if (d < bd) { bd = d; tg = o; } }
@@ -12657,6 +12665,20 @@ class Game {
     return L.length ? L[Math.floor(Math.random() * L.length)] : null;
   }
   /** Tributeintreiber: zieht jede Sekunde einen Teil deines Geldes ab, erlegt gibt er alles mit Aufschlag zurück */
+  /** Zeitqualle: springt an die Stelle von vor rewind.back Sekunden und holt sich heal × den seitdem verlorenen Schaden zurück */
+  rewindBoss(e) {
+    const D = e.bdef.rewind, S = e.rwH[0], P = this.particles, fx = !this.selftest && !this.demo, x0 = e.x, y0 = e.y;
+    e.rwN++; e.rwH = []; e.rwT = 0.5;
+    if (S.hp > e.hp) e.hp = Math.min(e.maxHp, e.hp + (S.hp - e.hp) * D.heal);
+    e.x = S.x; e.y = S.y; e.seg = S.seg; e.traveled = S.tr; if (S.wp) e.wp = S.wp; e.tgt = S.tgt; e.angle = S.a; e.stunT = Math.max(e.stunT || 0, 0.4);
+    this.stats.rewinds = (this.stats.rewinds || 0) + 1;
+    if (!fx) return S;
+    P.ring(x0, y0, T * 1.4, '#8fd8ff', 0.5); P.flash(x0, y0, T * 0.8, '#bfeaff', 0.3);
+    P.ring(e.x, e.y, T * 1.8, '#8fd8ff', 0.6); P.ring(e.x, e.y, T * 1.1, '#ffffff', 0.4); P.burst(e.x, e.y, { count: 18, colors: ['#ffffff', '#8fd8ff', '#2a5a8a'], speed: 160, life: 0.5, size: 2, type: 'spark', z: enemyZ(e) });
+    this.floatText(e.x - 40, e.y - 40, '⏳ Zeitsprung!', '#a8e4ff', 17); this.sfx('stasis', e.x); this.shakeIt(2);
+    Lexicon.hint('rewind', '⏳', 'Zeitsprung', 'Die Zeitqualle dreht bei halbem Leben die Zeit zurück: Sie steht plötzlich wieder dort, wo sie vor sechs Sekunden war, und hat einen Teil des Schadens geheilt. Bei einem Fünftel macht sie es noch einmal. Danach ist Schluss.');
+    return S;
+  }
   /** Vergelter: der Turm, der ihm seit dem letzten Blitz den meisten Schaden gemacht hat (in r Feldern), fällt t Sekunden aus */
   retalStrike(e) {
     const D = e.bdef.retal, R2 = (D.r * T) ** 2; let best = null, bd = 0;
