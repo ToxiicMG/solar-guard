@@ -7298,7 +7298,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 174, items: [
+  news: { v: 175, items: [
+    { v: 175, icon: '🔬', kind: 'Forschung', name: 'Katapult erforschen', text: 'Zwei neue Forschungen für die Falle Katapult: Stahlfeder (1 Feld weiter, 2 Würfe mehr) und Schnellspanner (lädt doppelt so schnell, eins mehr gleichzeitig).' },
     { v: 174, icon: '⬆', kind: 'Neu', name: 'Neue Falle: Katapult', text: 'Sechste Falle (Taste T): Eine gespannte Stahlplatte wirft die nächste Bodenbestie 2,5 Felder den Weg zurück. Lädt 1,6 s nach, hält vier Würfe. Bosse und Maschinen sind zu schwer.' },
     { v: 173, icon: '💎', kind: 'Karten', name: 'Zwei neue Kraftknoten', text: 'Schürfader (grün): +30\u00a0% Kopfgeld für die Abschüsse des Turms darauf. Bohrkern (violett): seine Treffer durchschlagen 3 Panzerung. Jede Karte hat weiter drei Knoten, ausgelost aus jetzt fünf Arten.' },
     { v: 172, icon: '🌀', kind: 'Ereignis', name: 'Wandelbrut', text: 'Neues Wellen-Ereignis: Wechselbälge statt Kriechern, Hetzern und Panzerkäfern. Dazu der Erfolg „Wandelbar“: Erledige einen Wechselbalg in jeder seiner drei Gestalten.' },
@@ -7728,6 +7729,8 @@ const CONFIG = {
     { id: 'tr3', group: 'trap', name: 'Schweröl',         desc: 'Ölfleck: hält 20 s länger',          cost: 2, eff: { special: 'oil', add: { time: 20 } } },
     { id: 'tr5', group: 'trap', name: 'Nervengift',       desc: 'Gasfalle: +30\u00a0% Giftschaden, Wolke hält 2\u00a0s länger', cost: 2, eff: { special: 'gas', mul: { damage: 0.3 }, add: { time: 2 } } },
     { id: 'tr6', group: 'trap', name: 'Druckkessel',      desc: 'Gasfalle: +40\u00a0% Verpuffung, größere Wolke', cost: 3, req: 'tr5', eff: { special: 'gas', mul: { boom: 0.4, radius: 0.15 } } },
+    { id: 'tr7', group: 'trap', name: 'Stahlfeder',       desc: 'Katapult: wirft 1 Feld weiter und hält 2 Würfe mehr', cost: 2, eff: { special: 'kata', add: { back: 1, uses: 2 } } },
+    { id: 'tr8', group: 'trap', name: 'Schnellspanner',   desc: 'Katapult: lädt doppelt so schnell nach, 1 mehr gleichzeitig legbar', cost: 3, req: 'tr7', eff: { special: 'kata', mul: { rearm: -0.5 }, add: { max: 1 } } },
     { id: 'tr4', group: 'trap', name: 'Starkstrom',       desc: 'Elektrozaun: +40 % Schaden, hält 10 s länger', cost: 3, eff: { special: 'fence', mul: { damage: 0.4 }, add: { time: 10 } } },
     { id: 'nu3', group: 'special', name: 'Schnellstart-Silo', desc: 'Atombombe lädt 25 % schneller', cost: 4, req: 'nu2', eff: { special: 'nuke', mul: { cooldown: -0.25 } } },
     { id: 'em2', group: 'special', name: 'Kettenpuls',    desc: 'EMP: +20 % Radius, lädt 20 % schneller', cost: 3, req: 'em1', eff: { special: 'emp', mul: { radius: 0.2, cooldown: -0.2 } } },
