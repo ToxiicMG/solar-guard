@@ -11652,6 +11652,7 @@ const ACHIEVEMENTS = [
   { id: 'quota',     icon: '⚖', name: 'Gemischte Wacht',      desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Waffenkontingent.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('quota')) },
   { id: 'robsafe',   icon: '🔒', name: 'Verriegelte Kasse',    desc: 'Überstehe einen Raubzug ab Welle 15, ohne dass eine Bestie an deine Kasse kommt.', test: (p, g) => !!g && (g.stats.robSafe || 0) >= 1 },
   { id: 'proto',     icon: '🧪', name: 'Feldversuch geglückt', desc: 'Gewinne eine Partie, in der dein Prototyp-Turmtyp den meisten Schaden gemacht hat.', test: (p, g) => { if (!g || !g.victory || !g.proto) return false; const by = {}; for (const t of g.towers) by[t.type] = (by[t.type] || 0) + (t.damageDealt || 0); const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0]; return !!top && top[0] === g.proto && top[1] > 0; } },
+  { id: 'spurclean', icon: '💣', name: 'Funkstille', desc: 'Erledige einen Spürer, bevor seine erste Sporengranate einschlägt.', test: (p, g) => !!g && (g.stats.spurClean || 0) >= 1 },
   { id: 'zeitclean', icon: '⏳', name: 'Keine Zeit für Spielchen', desc: 'Erlege eine Zeitqualle, bevor sie auch nur einmal zurückspringen kann.', test: (p, g) => !!g && (g.stats.zeitClean || 0) >= 1 },
   { id: 'drops5',    icon: '📦', name: 'Nachschubjäger',       desc: 'Öffne 5 Versorgungskapseln in einem Spiel.', test: (p, g) => !!g && (g.stats.drops || 0) >= 5 },
   { id: 'wreck6',    icon: '⚙', name: 'Schrottsammler',       desc: 'Räume 6 Kriegswracks (über alle Spiele).', prog: p => [p.stats.wrecks || 0, 6] },
@@ -14878,14 +14879,14 @@ class Game {
   /** Wellen-Ereignis Brennpunkt: ein Leuchtkreis auf dem Weg springt alle paar Sekunden weiter, Bestien darin nehmen mehr Schaden */
   /** Wellen-Ereignis Sporenbeschuss: Spürer lenken Granaten auf den Turm, der ihnen am nächsten ist (Vorwarnung mit Zielkreis) */
   updateSpur(dt) {
-    for (const e of this.spurs) if (!e.alive && !e._spurEnd) { e._spurEnd = true; e.spurTg = null; if (e.hp <= 0 && !this.selftest) { this.stats.spurK = (this.stats.spurK || 0) + 1; this.floatText(e.x - 50, e.y - 36, '💣 Spürer erledigt: Beschuss endet', '#ffd27a', 13); } }
+    for (const e of this.spurs) if (!e.alive && !e._spurEnd) { e._spurEnd = true; e.spurTg = null; if (e.hp <= 0 && !this.selftest) { this.stats.spurK = (this.stats.spurK || 0) + 1; this.floatText(e.x - 50, e.y - 36, '💣 Spürer erledigt: Beschuss endet', '#ffd27a', 13); if (!e.spurN && !this.demo) { this.stats.spurClean = (this.stats.spurClean || 0) + 1; if (this.meta) Meta.check(this); } } }
     this.spurs = this.spurs.filter(e => e.alive); if (!this.spurs.length) { this.spurs = null; return; }
     for (const e of this.spurs) {
       const S = e.spur; if (e.dug > 0) continue; e.spurT -= dt;
       if (!e.spurTg && e.spurT <= S.warn) { let best = null, bd = (S.r * T) ** 2; for (const t of this.towers) { if (t.type === 'wall') continue; const d = dist2(t.x, t.y, e.x, e.y); if (d < bd) { bd = d; best = t; } }
         if (!best) { e.spurT = S.warn + 0.6; continue; } e.spurTg = best; if (!this.selftest) this.sfx('flare', best.x); }
       if (e.spurT <= 0 && e.spurTg) { const t = e.spurTg; e.spurTg = null; e.spurT = S.every; if (!this.towers.includes(t)) continue;
-        t.jamT = Math.max(t.jamT || 0, S.jam); this.stats.spurHit = (this.stats.spurHit || 0) + 1; if (this.selftest) continue;
+        e.spurN = (e.spurN || 0) + 1; t.jamT = Math.max(t.jamT || 0, S.jam); this.stats.spurHit = (this.stats.spurHit || 0) + 1; if (this.selftest) continue;
         this.explosion(t.x, t.y, T * 0.65, false); this.particles.burst(t.x, t.y, { count: 14, colors: ['#c8d870', '#7a8a3a', '#3a3a2a', '#ffd27a'], speed: 150, life: 0.6, size: 2.6, type: 'debris', gravity: 220 });
         for (let i = 0; i < 3; i++) this.particles.smoke(t.x + (Math.random() - 0.5) * T * 0.5, t.y, 5); this.sfx('explode', t.x); this.shakeIt(3);
         this.floatText(t.x - 40, t.y - 34, '💣 ' + t.cfg.name + ' getroffen', '#ffb08a', 12); }
