@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 169, items: [
+  news: { v: 170, items: [
+    { v: 170, icon: '⭐', kind: 'Ereignis', name: 'Elitekommando', text: 'Neues Wellen-Ereignis: Die Brut schickt ihre Besten. Mindestens vier Elite-Bestien ziehen mit, später mehr, jede mit dreifachem Kopfgeld. Dazu +15\u00a0% Kopfgeld für die ganze Welle.' },
     { v: 169, icon: '🔇', kind: 'Boss', name: 'Schweigefürst', text: 'Neuer Boss: Sein Störfeld legt die Funkverbindung lahm. Solange er lebt, laden Spezialwaffen und Fallen nicht nach. Setz sie vorher ein oder bring ihn schnell zu Fall. In der Kampagne ab Level 24, im freien Spiel sofort.' },
     { v: 168, icon: '🎆', kind: 'Kombo', name: 'Feuerverbund', text: 'Neue Turm-Kombo: Treffen drei verschiedene Turmarten dieselbe Bestie binnen einer Sekunde, nimmt sie 2\u00a0s lang 15\u00a0% mehr Schaden von allen Türmen. Ein goldener Funkenring zeigt es an. Gemischte Verteidigung zahlt sich aus.' },
     { v: 167, icon: '🏅', kind: 'Erfolge', name: 'Vier neue Erfolge', text: '🎵 Im Takt (Kriegstrommeln-Welle ohne Durchbruch), 📡 Fangfeldbrecher (Fangkoloss erlegen, bevor er 15 Geschosse abgelenkt hat), 🪙 Hoher Einsatz (zwei gewonnene Wetten in einer Partie) und 🏆 Volle Trophäenwand (acht Bosse mit der Trophäenwand).' },
@@ -8019,6 +8020,7 @@ const CONFIG = {
       { id: 'focus',  icon: '🔭', name: 'Brennpunkt',    desc: 'Die Kollektoren bündeln das Sonnenlicht auf einen Fleck des Wegs, der alle 8 Sekunden weiterspringt: Bestien im leuchtenden Kreis nehmen 60\u00a0% mehr Schaden. Dafür ist die Brut 20\u00a0% zäher. +10\u00a0% Kopfgeld', focus: { every: 8, r: 1.7, k: 1.6 }, hp: 1.2, reward: 1.1, fixed: true },
       { id: 'wuehl',  icon: '🌀', name: 'Wühlschwarm',   desc: 'Ein Drittel der Bodenbestien taucht immer wieder unter den Weg ab: dann unverwundbar, für Türme unsichtbar und schneller. Minen, Stampfer und Flächenschaden beim Auftauchen helfen. +35 % Kopfgeld', dig: 0.33, burrow: { first: 1.2, every: 4.8, dur: 1.6, spd: 1.8 }, reward: 1.35, fixed: true },
       { id: 'drums',  icon: '🎵', name: 'Kriegstrommeln', desc: 'Hinter dem Tor schlagen Trommeln den Takt: Alle 5 Sekunden stürmt die Brut knapp 2 Sekunden lang fast doppelt so schnell los, dazwischen kriecht sie. Frostfeld, Stampfer und Minen im richtigen Moment lohnen sich. +30\u00a0% Kopfgeld', drum: { every: 5, dur: 1.8, fast: 1.9, slow: 0.75 }, reward: 1.3 },
+      { id: 'elitek', icon: '⭐', name: 'Elitekommando', desc: 'Die Brut schickt ihre Besten: Mindestens vier Elite-Bestien ziehen mit (später mehr), jede mit ihrer eigenen Eigenschaft und dreifachem Kopfgeld. +15\u00a0% Kopfgeld', eliteN: 4, reward: 1.15 },
     ],
   },
   quests: {
@@ -14946,8 +14948,9 @@ class Game {
       cand.forEach((q, i) => { if (i % k === 2) q.gold = true; }); }
     const eC = this.curseN('elite');
     const chE = this.rule('elite');   // Herausforderung „Elitejagd“: ab Welle 3 immer, und mehr davon
-    if (!this.demo && !this.selftest && this.waveNumber >= (chE ? 3 : CONFIG.elite.from) && (chE || Math.random() < CONFIG.elite.chance + eC * 0.3)) {   // Elite-Bestien
-      const cand = w.queue.filter(q => !CONFIG.enemies[q.type].boss && q.type !== 'mini' && !q.chief && !q.gold), n = Math.min(cand.length, chE ? 2 + Math.floor(this.waveNumber / 5) : 1 + eC + (this.waveNumber >= 12 && Math.random() < 0.35 ? 1 : 0));
+    const evE = w.ev && w.ev.eliteN;   // Ereignis „Elitekommando“
+    if (!this.demo && !this.selftest && this.waveNumber >= (chE ? 3 : evE ? 2 : CONFIG.elite.from) && (chE || evE || Math.random() < CONFIG.elite.chance + eC * 0.3)) {   // Elite-Bestien
+      const cand = w.queue.filter(q => !CONFIG.enemies[q.type].boss && q.type !== 'mini' && !q.chief && !q.gold), n = Math.min(cand.length, (chE ? 2 + Math.floor(this.waveNumber / 5) : 1 + eC + (this.waveNumber >= 12 && Math.random() < 0.35 ? 1 : 0)) + (evE ? evE - 1 + Math.floor(this.waveNumber / 8) : 0));
       const ks = Object.keys(CONFIG.elite.kinds).filter(k => this.waveNumber >= (CONFIG.elite.kinds[k].from || 0));
       for (let i = 0; i < n; i++) { const q = cand.splice(Math.floor(cand.length * (0.2 + Math.random() * 0.7)), 1)[0]; if (!q) continue; const kk = ks.filter(k => !(CONFIG.elite.kinds[k].ground && CONFIG.enemies[q.type].flying) && !(CONFIG.elite.kinds[k].beast && CONFIG.enemies[q.type].mech) && !(CONFIG.elite.kinds[k].fixed && this.map.open) && !(k === 'digger' && (CONFIG.enemies[q.type].burrow || CONFIG.enemies[q.type].hatch || q.type === 'egg' || q.type === 'nest'))); q.elite = kk[Math.floor(Math.random() * kk.length)]; }
     }
