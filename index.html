@@ -7308,7 +7308,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 200, items: [
+  news: { v: 201, items: [
+    { v: 201, icon: '🗡', kind: 'Boss', name: 'Wachtjäger', text: 'Neuer Boss, der Volt jagt: Kommt Volt ihm nahe, markiert er dessen Standort mit einem roten Kreis und schleudert kurz darauf einen Fanghaken hinein. Wer dann noch im Kreis steht, ist drei Sekunden betäubt. Volt antippen und wegschicken, oder ihn auf Abstand halten.' },
     { v: 200, icon: '⚡', kind: 'Ereignis', name: 'Netzspitzen', text: 'Neues Wellen-Ereignis: Alle 6 Sekunden laufen die drei Türme, die Volt am nächsten stehen, 3 Sekunden gratis auf Volllast. Schick Volt dorthin, wo die Brut gerade ist. Die Brut ist dafür 20\u00a0% zäher. Außerdem zeigt Volt seine Waffe: Mündungsfeuer und Bodenschein leuchten in der Farbe der gewählten Bewaffnung.' },
     { v: 199, icon: '💢', kind: 'Brut', name: 'Zwei neue Brutstämme', text: 'Zornstamm (mehr Zornkäfer und Wechselbälge) und Hungerstamm (mehr Fallenfresser und Rostkäfer) können jetzt eine Partie prägen. Welcher Stamm kommt, steht oben links. Elf Stämme insgesamt.' },
     { v: 198, icon: '🔱', kind: 'Erfolge', name: 'Bolzenhagel und Durchbohrt', text: 'Zwei neue Erfolge zur Volt-Bewaffnung: 150 Abschüsse mit dem Sturmrepetierer in einer Partie, und 20 schwer gepanzerte Bestien mit der Glutlanze. Neu am Computer: Taste Z wechselt Volts Waffe.' },
@@ -8469,6 +8470,7 @@ const CONFIG = {
     blei:     { name: 'Bleikoloss', art: 'Der', model: 'boss_festung', mech: true, tint: '#2a2a3a', glow: [0.65, 0.6, 1], color: '#a8a0ff', unlock: 2, hp: 1.0, armor: 2, speed: 0.85, abil: ['lead'], lead: { r: 2.4, rate: 0.5 }, intro: 'Ein Bleifeld umgibt ihn: Türme darin laden nur halb so schnell nach, und der Laser heizt langsamer auf. Türme mit großer Reichweite wie Railgun und Raketenwerfer treffen ihn, bevor er nah ist. Stell sie weiter vom Weg weg.' },
     schwur:   { name: 'Schwurpaar', art: 'Das', model: 'boss_spring', tint: '#5a0c12', glow: [1, 0.3, 0.25], color: '#ff6a5a', unlock: 19, hp: 0.62, speed: 1.0, abil: ['vow'], vow: { t: 7, hp: 0.5, gap: 2.2, first: 1 }, intro: 'Zwei Kolosse, durch einen Blutschwur aneinander gebunden. Fällt einer, steht er 7 Sekunden später an der Seite des anderen wieder auf, mit halben Lebenspunkten. Bring beide kurz nacheinander zu Fall.' },
     fang:     { name: 'Fangkoloss', art: 'Der', model: 'boss_funken', mech: true, tint: '#14283a', glow: [0.4, 0.85, 1], color: '#7ad0ff', unlock: 21, hp: 0.95, armor: 3, speed: 0.9, abil: ['pull'], pull: { r: 2.6, dmg: 0.4 }, intro: 'Sein Fangfeld reißt Granaten, Raketen und Geschosse in der Nähe auf ihn und schwächt sie auf 40 %: So schützt er die Meute um sich. Strahlwaffen wie Laser, Railgun und Blitzspule lässt das Feld kalt, Volt auch.' },
+    wjag:     { name: 'Wachtjäger', art: 'Der', model: 'boss', tint: '#2c2a26', glow: [0.95, 0.92, 0.8], color: '#e8e0c8', unlock: 22, hp: 0.95, armor: 2, speed: 0.95, abil: ['pounce'], pounce: { first: 4, every: 7, r: 4, warn: 1.3, hit: 0.95, daze: 3 }, intro: 'Er jagt Volt: Kommt Volt ihm auf vier Felder nahe, markiert er dessen Standort mit einem roten Kreis und schleudert kurz darauf einen Fanghaken hinein. Steht Volt dann noch im Kreis, ist er drei Sekunden lang betäubt. Halte Volt in Bewegung oder auf Abstand.' },
     oxid:     { name: 'Rostkoloss', art: 'Der', model: 'boss_eisen', mech: true, tint: '#4a2410', glow: [1, 0.5, 0.2], color: '#e08a4a', unlock: 25, hp: 1.0, armor: 3, speed: 0.85, abil: ['breath'], breath: { first: 3, every: 5, r: 3.4, cr: 1.3, dur: 6, slow: 0.45 }, intro: 'Er speit alle paar Sekunden eine Rostwolke auf die dichteste Stelle deiner Stellung: Türme darin feuern sechs Sekunden lang fast nur halb so schnell. Verteil deine Türme, Rostschutz und Volts Störschirm halbieren die Wirkung.' },
     stumm:    { name: 'Schweigefürst', art: 'Der', model: 'boss_ruf', tint: '#22262c', glow: [0.75, 0.82, 1], color: '#b8c4d8', unlock: 23, hp: 1.05, speed: 0.95, abil: ['hush'], intro: 'Sein Störfeld legt die Funkverbindung lahm: Solange er lebt, laden Spezialwaffen und Fallen nicht nach. Setz sie ein, bevor er kommt, oder bring ihn schnell zu Fall.' },
   },
@@ -8500,6 +8502,7 @@ const CONFIG = {
     lead:   { icon: '🌑', name: 'Bleifeld' },
     pull:   { icon: '📡', name: 'Fangfeld' },
     breath: { icon: '☢', name: 'Rostatem' },
+    pounce: { icon: '🗡', name: 'Heldenhatz' },
     hush:   { icon: '🔇', name: 'Sendesperre' },
     vow:    { icon: '🩸', name: 'Blutschwur' },
   },
@@ -10124,6 +10127,7 @@ class Enemy {
     if (A.includes('rewind')) { this.rwH = []; this.rwT = 0; this.rwN = 0; }
     if (A.includes('trail')) this.trT = D.trail.first;
     if (A.includes('breath')) this.brT = D.breath.first;
+    if (A.includes('pounce')) this.pnT = D.pounce.first;
     if (D.fly) this.flying = true;
     if (A.includes('drop')) this.dropT = 3;
   }
@@ -10145,6 +10149,7 @@ class Enemy {
     if (A.includes('tribute') && !game.demo && !game.rev && !game.drill && !(this.dug > 0) && (this.tribT -= dt) <= 0) { this.tribT = D.tribute.every; game.tribSteal(this); }
     if (A.includes('morph') && (this.shiftT -= dt) <= 0) { this.shiftT = D.morph.every; game.morphShift(this); }   // Wandelkoloss: Haut wechselt, wogegen sie hält
     if (A.includes('breath') && !game.demo && !this.decoyOf && (this.brT -= dt) <= 0) { this.brT = D.breath.every; game.rustBreath(this); }   // Rostkoloss: Rostwolke auf die dichteste Turmgruppe
+    if (A.includes('pounce') && !game.demo && !this.decoyOf) game.pounceTick(this, dt);   // Wachtjäger: Fanghaken auf Volts Standort
     if (A.includes('trail') && !game.demo && !this.flying && !(this.dug > 0) && (this.trT -= dt) <= 0) { this.trT = D.trail.every; game.keimThrow(this); }   // Keimträger: Keimnest vor sich auf den Weg
     if (A.includes('retal') && !game.demo && (this.retT -= dt) <= 0) { this.retT = D.retal.every; game.retalStrike(this); }   // Vergelter: Störblitz auf den Turm, der ihn am härtesten trifft
     if (A.includes('anchor') && !this.anchors && (this.anchorT -= dt) <= 0) game.spawnAnchors(this);   // Kettenwächter: Ankerträger an seiner Seite
@@ -11579,6 +11584,7 @@ class Hero {
   update(dt, game) {
     const HC = CONFIG.hero;
     this.cd -= dt; if (this.abCd > 0) this.abCd = Math.max(0, this.abCd - dt); if (this.abCd2 > 0) this.abCd2 = Math.max(0, this.abCd2 - dt);
+    if (this.dazeT > 0) { this.dazeT -= dt; this.target = null; this.moving = false; if (!game.demo && Math.random() < dt * 6) game.particles.burst(this.x, this.y, { count: 2, colors: ['#ffd25a', '#ffffff', '#ff7a5a'], speed: 60, life: 0.4, size: 1.6, type: 'spark', z: T * 0.9 }); return; }   // vom Fanghaken des Wachtjägers betäubt: kein Schritt, kein Schuss
     if ((this.auT = (this.auT || 0) - dt) <= 0) { this.auT = 0.25;   // Kommandoaura: Türme in der Nähe feuern schneller
       const AU = HC.aura, on = this.level >= AU.level, R2 = (AU.radius * T) ** 2; let n = 0;
       const K = CONFIG.heroPerks.list, fk = this.pk('funk'), F2 = (K.funk.r * T) ** 2;   // Talent Feldfunk: Schaden für Türme rundum
@@ -13033,6 +13039,26 @@ class Game {
   }
   /** Vergelter: der Turm, der ihm seit dem letzten Blitz den meisten Schaden gemacht hat (in r Feldern), fällt t Sekunden aus */
   /** Rostkoloss: speit eine Rostwolke auf die dichteste Turmgruppe in Reichweite (gleiche Wolke wie beim Rostkäfer) */
+  /** Wachtjäger: Volt in Reichweite → roter Kreis auf seinem Standort, nach warn s schlägt der Fanghaken ein; wer noch drinsteht, ist betäubt */
+  pounceTick(e, dt) {
+    const D = e.bdef.pounce, h = this.hero; if (!h) return;
+    if (e.pnM) {
+      const M = e.pnM; M.t -= dt;
+      if (!this.selftest && (M.fx = (M.fx || 0) - dt) <= 0) { M.fx = 0.22; this.particles.ring(M.x, M.y, D.hit * T, '#ff3a2a', 0.22); }
+      if (M.t > 0) return;
+      e.pnM = null; this.stats.pounce = (this.stats.pounce || 0) + 1;
+      const hit = dist2(h.x, h.y, M.x, M.y) <= (D.hit * T) ** 2;
+      if (!this.selftest) { for (let i = 1; i <= 6; i++) { const f = i / 6; this.particles.burst(e.x + (M.x - e.x) * f, e.y + (M.y - e.y) * f, { count: 2, colors: ['#5a2a1a', '#ff5a3a'], speed: 40, life: 0.3, size: 1.6, type: 'spark', z: T * 0.6 }); }   // Hakenkette von der Bestie zum Kreis
+        this.particles.burst(M.x, M.y, { count: 14, colors: ['#ff5a3a', '#8a7a68', '#ffd25a'], speed: 150, life: 0.5, size: 2.2, type: 'debris', gravity: 200, drag: 1.4 }); this.sfx('rockhit', M.x); }
+      if (hit) { h.dazeT = Math.max(h.dazeT || 0, D.daze); this.stats.dazed = (this.stats.dazed || 0) + 1; if (!this.selftest) { this.floatText(h.x, h.y - 34, '🗡 Volt betäubt!', '#ff7a5a', 15); this.shakeIt(3); } }
+      else { this.stats.dodged = (this.stats.dodged || 0) + 1; if (!this.selftest) this.floatText(h.x, h.y - 34, 'Ausgewichen!', '#9ff0ff', 14); }
+      return;
+    }
+    if ((e.pnT -= dt) > 0) return;
+    if (h.dazeT > 0 || dist2(h.x, h.y, e.x, e.y) > (D.r * T) ** 2) { e.pnT = 0.5; return; }   // Volt außer Reichweite: lauern
+    e.pnT = D.every; e.pnM = { x: h.x, y: h.y, t: D.warn };
+    if (!this.selftest) { this.particles.ring(h.x, h.y, D.hit * T, '#ff3a2a', 0.35); this.sfx('roar', e.x); if (!e.pnSaid) { e.pnSaid = true; this.followText(e, '🗡 Heldenhatz: Volt aus dem roten Kreis bringen!', '#ff9a7a', 14, 2); } }
+  }
   rustBreath(e) {
     const D = e.bdef.breath, R2 = (D.r * T) ** 2, C2 = (D.cr * T) ** 2, tw = this.towers.filter(t => t.type !== 'wall'); let best = null, bn = 0;
     for (const t of tw) { if (dist2(t.x, t.y, e.x, e.y) > R2) continue; let n = 0; for (const o of tw) if (dist2(o.x, o.y, t.x, t.y) < C2) n++; if (n > bn) { bn = n; best = t; } }
