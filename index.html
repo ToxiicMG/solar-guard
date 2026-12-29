@@ -7311,7 +7311,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 207, items: [
+  news: { v: 208, items: [
+    { v: 208, icon: '🛩', kind: 'Erfolg', name: 'Abfangjäger', text: 'Neuer Erfolg: Hol in einer Partie 25 Stoßflügler vom Himmel, ohne dass ein einziger in einen Turm einschlägt.' },
     { v: 207, icon: '🛩', kind: 'Bestie', name: 'Stoßflügler', text: 'Neue fliegende Bestie ab Welle 9 bis 12: Sie fliegt den Weg entlang und stürzt sich auf den nächsten Turm. Beim Einschlag fällt der Turm 4 s aus, der Flügler vergeht dabei (kostet kein Leben). Flak, Blitzspule und Raketen vorn am Weg holen sie vorher vom Himmel.' },
     { v: 206, icon: '🎨', kind: 'Grafik', name: 'Jedes Ereignis mit eigenem Licht', text: 'Die letzten zwölf Wellen-Ereignisse haben jetzt auch ihre Stimmung, damit hat jedes der 46 Ereignisse sein eigenes Licht: Kristallblau beim Schildwall, Silber beim Spiegelschwarm, Sturmgrau bei der Sturmflut, Staubbraun bei der Hornherde, gleißendes Gold beim Brennpunkt und mehr.' },
     { v: 205, icon: '🎨', kind: 'Grafik', name: 'Stimmung je Ereignis', text: 'Achtzehn weitere Wellen-Ereignisse tauchen das Schlachtfeld in ihr eigenes Licht, ohne es abzudunkeln: rostiges Braun bei der Rostflut, kaltes Blau bei Netzspitzen und Wandelbrut, Goldglanz beim Goldrausch, fahles Grün bei den Wiedergängern, Qualmgrau, Staub, Glut und mehr.' },
@@ -11996,6 +11997,7 @@ const ACHIEVEMENTS = [
   { id: 'sturm150', icon: '⏩', name: 'Bolzenhagel', desc: 'Volt erlegt in einer Partie 150 Bestien, während er den Sturmrepetierer trägt.', test: (p, g) => !!g && (g.stats.sturmK || 0) >= 150 },
   { id: 'lanze20', icon: '🔱', name: 'Durchbohrt', desc: 'Volt erlegt in einer Partie 20 schwer gepanzerte Bestien (Panzerung 3 oder mehr) mit der Glutlanze.', test: (p, g) => !!g && (g.stats.lanzeK || 0) >= 20 },
   { id: 'wjag0', icon: '🗡', name: 'Ungreifbar', desc: 'Besiege einen Wachtjäger, während Volt mindestens zwei Fanghaken ausweicht und kein einziger ihn trifft.', test: (p, g) => !!g && (g.stats.wjagClean || 0) >= 1 },
+  { id: 'stoss25', icon: '🛩', name: 'Abfangjäger', desc: 'Hol in einer Partie 25 Stoßflügler vom Himmel, ohne dass ein einziger in einen Turm einschlägt.', test: (p, g) => !!g && (g.stats.stossK || 0) >= 25 && !g.stats.dives },
   { id: 'bond3', icon: '🏦', name: 'Anleger', desc: 'Lass dir in einer Partie drei Kriegsanleihen in voller Höhe auszahlen.', test: (p, g) => !!g && (g.stats.bondFull || 0) >= 3 },
   { id: 'trapwin', icon: '💣', name: 'Fallenmeister', desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Fallensteller.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('trapper')) },
   { id: 'fasten', icon: '🔩', name: 'Fastenzeit', desc: 'Erledige in einer Partie 10 Fallenfresser, ohne dass einer eine Falle frisst, und lege dabei mindestens 6 Fallen.', test: (p, g) => !!g && (g.stats.fresK || 0) >= 10 && !g.stats.eaten && (g.stats.traps || 0) >= 6 },
@@ -15825,6 +15827,7 @@ class Game {
     if (this.relToll && !this.demo && (this.tollN = (this.tollN || 0) + 1) >= 40) { this.tollN = 0;
       if (this.lives < this.startLives) { this.lives++; this.floatText(e.x - 20, e.y - 40, '🩸 Blutzoll +1 ❤', '#ff6a6a', 16); } else { this.earn(30); this.floatText(e.x - 20, e.y - 40, '🩸 Blutzoll +30', '#ffd84a', 15); }
       this.particles.ring(e.x, e.y, T * 0.9, '#c0182a', 0.5); }
+    if (e.cfg.dive && (this.stats.stossK = (this.stats.stossK || 0) + 1) === 25 && !this.stats.dives && this.meta) Meta.check(this);   // Erfolg „Abfangjäger“
     if (e.bk === 'wjag' && !e.dzN && (e.dgN || 0) >= 2) { this.stats.wjagClean = (this.stats.wjagClean || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Ungreifbar“
     this.stats.kills++; this.q('kill'); if (e.type === 'egg') this.stats.eggs = (this.stats.eggs || 0) + 1; if (source && source === this.hero) { this.q('heroKill'); this.goalHit('hero'); const hw = this.hero.weap, st = this.stats;   // Volt-Bewaffnung: Abschüsse je Waffe (Erfolge)
       if (hw === 'sturm' && (st.sturmK = (st.sturmK || 0) + 1) === 150 && this.meta) Meta.check(this); else if (hw === 'lanze' && (e.armor || 0) >= 3 && (st.lanzeK = (st.lanzeK || 0) + 1) === 20 && this.meta) Meta.check(this); } if (this.dmgSrc === 'barrel') this.goalHit('barrel'); else if (this.dmgSrc && this.dmgSrc.startsWith('tr:')) this.goalHit('trap');
