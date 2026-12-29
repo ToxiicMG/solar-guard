@@ -7304,7 +7304,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 190, items: [
+  news: { v: 191, items: [
+    { v: 191, icon: '⬆', kind: 'Bonusziel', name: 'Katapult', text: 'Neues Bonusziel für einzelne Wellen: Wirf eine bestimmte Zahl Bestien mit dem Katapult zurück. Ein guter Grund, die Falle auch mal auszuprobieren.' },
     { v: 190, icon: '🔥', kind: 'Kombo', name: 'Ausbrennen', text: 'Neue Kombo: Explosionen von Kanone, Raketen, Minen oder Sprengfässern mitten in einer Rostwolke brennen sie weg, die Türme darin feuern sofort wieder normal. Hilft gegen Rostkäfer und den Rostkoloss.' },
     { v: 189, icon: '☢', kind: 'Boss', name: 'Rostkoloss', text: 'Neuer Boss: Er speit alle paar Sekunden eine Rostwolke auf die dichteste Stelle deiner Stellung, Türme darin feuern sechs Sekunden lang fast nur halb so schnell. Verteilte Türme, die Reliquie Rostschutz und Volts Störschirm helfen. In der Kampagne ab Level 26, im freien Spiel sofort.' },
     { v: 188, icon: '🏦', kind: 'Lagemeldung', name: 'Kriegsanleihe', text: 'Neue Lagemeldung: Die Händlergilde will Geld für neue Geschütze und zahlt es drei Wellen später mit 80\u00a0% Zins zurück. Bricht bis dahin eine Bestie durch, gibt es nur die Hälfte. Jetzt weniger bauen, später mehr.' },
@@ -8299,6 +8300,7 @@ const CONFIG = {
     { id: 'sky',     icon: '✈️', text: 'Hol {n} Flieger vom Himmel',                       short: '{n}× Flieger',  k: 0.9, need: 'air', n: [3, 0.15, 12] },
     { id: 'kinds',   icon: '⚖', text: 'Lass {n} verschiedene Turmarten Bestien erledigen', short: '{n} Turmarten', k: 1.0, n: [3, 0.04, 5] },
     { id: 'blitz',   icon: '⏱', text: 'Erledige {n} Bestien in den ersten 25 Sekunden der Welle', short: '{n}× Blitzstart', k: 1.1, n: [5, 0.3, 20] },
+    { id: 'toss',    icon: '⬆', text: 'Wirf {n} Bestien mit dem Katapult zurück',         short: '{n}× Katapult', k: 1.1, n: [2, 0.1, 8] },
     { id: 'burn',    icon: '🔥', text: 'Erledige {n} brennende Bestien (Plasma, Ölbrand)',  short: '{n}× Brand',    k: 1.0, n: [4, 0.2, 15], tw: ['plasma'] },
   ] },
   streaks: { window: 1.5, tiers: [[5, 'GEMETZEL', 2, '#ffc350'], [10, 'BLUTBAD', 4, '#ff8a3a'], [16, 'VERNICHTUNG', 8, '#ff4a3a'], [25, 'APOKALYPSE', 15, '#d05cff']] },
@@ -14069,7 +14071,7 @@ class Game {
     const e = this.enemies.find(q => q.alive && !q.flying && !q.boss && !q.chief && !q.bdef && !q.cfg.mech && !q.nest && q.type !== 'egg' && !(q.dug > 0) && !q.jump && !(q.tossT > 0) && dist2(q.x, q.y, tr.x, tr.y) < (T * 0.42 + q.radius * 0.4) ** 2);
     if (!e) return;
     e.takeDamage(this.specialDamage(S.damage), false, null, this);
-    tr.cd = S.rearm; tr.uses--; tr.kick = 1; this.stats.kata = (this.stats.kata || 0) + 1;
+    tr.cd = S.rearm; tr.uses--; tr.kick = 1; this.stats.kata = (this.stats.kata || 0) + 1; this.goalHit('toss');
     this.particles.burst(tr.x, tr.y, { count: 10, colors: ['#8a7a66', '#5a4e40', '#ffb36a'], speed: 150, life: 0.5, size: 2.4, type: 'debris', gravity: 260, drag: 1.2 });
     this.sfx('plate', tr.x); this.shakeIt(1.5);
     if (e.alive) { const open = this.map.open;
@@ -14282,7 +14284,7 @@ class Game {
     if ((this.map.entries || []).some(e => e.late === n) || this.waveEvent(n)) return null;
     const id = this.map.def.id + (this.evSeed ? '#' + this.evSeed : ''), h = hashStr(id) % CONFIG.waveEvents.every + 1; if ((n + h) % C.every) return null;   // versetzt zu den Ereignis-Wellen
     const comp = CONFIG.waves.composition(n, this.waveOpts || {});
-    const L = C.list.filter(d => (d.need !== 'barrels' || (this.barrels && this.barrels.length)) && (!d.tw || d.tw.some(k => !this.allowed || this.allowed.has(k))) && (d.need !== 'hero' || this.hero) && (d.need !== 'ore' || this.ores) && !((d.id === 'nospc' || d.id === 'trap') && this.noSpecials) && !(d.id === 'kinds' && this.allowed && this.allowed.size < 5)
+    const L = C.list.filter(d => (d.need !== 'barrels' || (this.barrels && this.barrels.length)) && (!d.tw || d.tw.some(k => !this.allowed || this.allowed.has(k))) && (d.need !== 'hero' || this.hero) && (d.need !== 'ore' || this.ores) && !((d.id === 'nospc' || d.id === 'trap' || d.id === 'toss') && this.noSpecials) && !(d.id === 'kinds' && this.allowed && this.allowed.size < 5)
       && (d.need !== 'path' || !this.map.open) && (d.need !== 'air' || comp.some(q => CONFIG.enemies[q.type].flying)) && !(d.id === 'half' && comp.some(q => CONFIG.enemies[q.type].boss)));
     const R = seededRandom(hashStr('g' + id)), P = L.map(d => [R(), d]).sort((x, y) => x[0] - y[0]).map(x => x[1]);   // je Karte gemischt, dann reihum: keine Wiederholung
     const d = P[Math.floor((n + h) / C.every) % P.length]; let k = d.n ? Math.min(d.n[2], d.n[0] + Math.floor(n * d.n[1])) : 0;
