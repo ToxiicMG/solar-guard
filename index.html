@@ -7301,7 +7301,7 @@ const CONFIG = {
     { v: 118, icon: '⏳', kind: 'Boss', name: 'Boss „Zeitqualle“', text: 'Neuer Boss: Fällt sie unter die Hälfte ihres Lebens, dreht sie die Zeit zurück. Sie springt dorthin, wo sie vor sechs Sekunden war, und heilt einen Teil des Schadens. Bei einem Fünftel noch einmal. In der Kampagne ab Level 23, im freien Spiel sofort.' },
     { v: 117, icon: '🧪', kind: 'Neu', name: 'Werkstatt rüstet um', text: 'Neuer Funkspruch: Die Werkstatt bietet an, den Prototyp der Partie auf den Turmtyp umzurüsten, den du am meisten gebaut hast. So wird aus deiner Lieblingsaufstellung der Prototyp.' },
     { v: 116, icon: '🧪', kind: 'Neu', name: 'Prototyp der Partie', text: 'Jede Partie bekommt die Werkstatt einen Prototyp: Ein zufälliger Turmtyp macht 20\u00a0% mehr Schaden und kostet 15\u00a0% weniger. Im Arsenal steht PROTOTYP daran. So lohnt sich jedes Mal eine andere Aufstellung.' },
-    { v: 115, icon: '🌞', kind: 'Neu', name: 'Reliquie Brennglas', text: 'Neue Reliquie: In jeder Welle springt ein kleiner goldener Brennpunkt über den Weg, Bestien darin nehmen 35\u00a0% mehr Schaden. Wer Türme mit großer Reichweite hat, trifft ihn am häufigsten.' },
+    { v: 115, icon: '🌞', kind: 'Neu', name: 'Reliquie Sonnenlinse', text: 'Neue Reliquie: In jeder Welle springt ein kleiner goldener Brennpunkt über den Weg, Bestien darin nehmen 35\u00a0% mehr Schaden. Wer Türme mit großer Reichweite hat, trifft ihn am häufigsten.' },
     { v: 114, icon: '⏩', kind: 'Bestie', name: 'Elite „Antreiber“', text: 'Neue Elite-Bestie ab Welle 8: Sie pulsiert magentarot und treibt die Brut um sich herum an, alle Bestien in ihrer Nähe laufen 30\u00a0% schneller. Erledige sie zuerst, dann fällt das Rudel zurück.' },
     { v: 113, icon: '🔭', kind: 'Wellen-Ereignis', name: 'Brennpunkt', text: 'Neues Wellen-Ereignis: Die Kollektoren bündeln das Sonnenlicht auf einen Fleck des Wegs, der alle 8 Sekunden weiterspringt. Bestien im leuchtenden Kreis nehmen 60\u00a0% mehr Schaden, dafür ist die Brut 20\u00a0% zäher.' },
     { v: 112, icon: '🛢', kind: 'Karten', name: 'Sprengfässer wandern', text: 'Auch die roten Sprengfässer am Weg stehen jetzt in jeder Partie woanders. Zusammen mit den wandernden Kraftknoten sieht jede Karte bei jedem Start ein bisschen anders aus. Tagesmission und Wochenevent bleiben fest.' },
@@ -8132,7 +8132,7 @@ const CONFIG = {
       { id: 'wrath',  icon: '🌋', name: 'Zorn der Wacht',     desc: 'Bricht eine Bestie durch, feuern alle Türme 5 s mit Volllast (höchstens alle 25 s)', w: 3, once: true, flag: 'relWrath' },
       { id: 'mark',   icon: '🗡️', name: 'Todesmarke',         desc: 'Jeder Turmtreffer hat 10 % Chance auf dreifachen Schaden', w: 3, once: true, flag: 'relCrit' },
       { id: 'mix',    icon: '⚖️', name: 'Gemischtes Arsenal', desc: 'Jede weitere Turmart auf dem Feld gibt allen Türmen +4 % Schaden (bis +28 %). Bollwerk und Verstärker zählen nicht', w: 5, once: true, flag: 'relMix', mix: { per: 0.04, cap: 7 } },
-      { id: 'lens',   icon: '🌞', name: 'Brennglas', desc: 'In jeder Welle springt ein kleiner Brennpunkt über den Weg: Bestien im goldenen Kreis nehmen 35\u00a0% mehr Schaden', w: 7, once: true, flag: 'relLens', lens: { every: 7, r: 1.3, k: 1.35 } },
+      { id: 'slens',  icon: '🌞', name: 'Sonnenlinse', desc: 'In jeder Welle springt ein kleiner Brennpunkt über den Weg: Bestien im goldenen Kreis nehmen 35\u00a0% mehr Schaden', w: 7, once: true, flag: 'relLens', lens: { every: 7, r: 1.3, k: 1.35 } },
     ],
   },
   // Kraftknoten: leuchtende Bodenplatten auf guten Bauplätzen; der Turm darauf wird stärker (ab Level 5, Endlos und freies Spiel)
@@ -13788,8 +13788,10 @@ class Game {
     if (this.evForce && this.evForce.n === n) { const F = C.list.find(e => e.id === this.evForce.id); if (F) return F; }   // Lagemeldung „Zeichen am Himmel“
     { const WE = this.daily && this.daily.event;   // Wochenregel mit festem Wellen-Ereignis (Bebenwoche): ab evFrom jede evEvery-te Welle
       if (WE && WE.evId && n >= (WE.evFrom || C.from) && (n - (WE.evFrom || C.from)) % (WE.evEvery || 3) === 0) { const E = C.list.find(e => e.id === WE.evId); if (E) return E; } }
-    if (this.rule('front') && n >= CONFIG.challenge.rules.front.from && n % 2 === 0 && (n + h) % C.every) {   // Kriegsregel „Unruhige Front“: jede zweite Welle ein Ereignis, nie zweimal dasselbe hintereinander
-      const P = this.evPerm('front', C.list.filter(e => !e.duel && !(e.fixed && this.map.open))); return P[Math.floor(n / 2) % P.length]; }
+    { const Ff = CONFIG.challenge.rules.front.from, reg = !((n + h) % C.every);
+      if (this.rule('front') && n >= Ff && ((n % 2 === 0 && !reg) || reg)) {   // Kriegsregel „Unruhige Front“: jede zweite Welle ein Ereignis; Front- und reguläre Ereignisse aus einer Reihe, keines doppelt, bis alle dran waren
+        let k = 0; for (let m = Math.min(Ff, C.from); m < n; m++) if ((m >= Ff && m % 2 === 0) || (m >= C.from && !((m + h) % C.every))) k++;
+        const P = this.evPerm('front', C.list.filter(e => !e.duel && !(e.fixed && this.map.open))); return P[k % P.length]; } }
     if ((n + h) % C.every) {   // Zweikampf: einmal früh je Karte, dann alle every Wellen (die erste freie Welle im Fenster, keine Ereignis-, Boss- oder Durchbruchwelle)
       if (n < dw) return null; const b0 = n - (n - dw) % CONFIG.duel.every, wo = this.waveOpts || {};
       for (let m = b0; m < b0 + 3; m++) { if (!((m + h) % C.every) || (this.map.entries || []).some(e => e.late === m) || CONFIG.waves.composition(m, wo).some(q => CONFIG.enemies[q.type].boss)) continue; return m === n ? C.list.find(e => e.id === 'duel') : null; }
@@ -14849,7 +14851,7 @@ class Game {
   /** Wellen-Ereignis „Irrsinn“: alle paar Sekunden dreht eine Bodenbestie mit Nachbarn durch, bleibt stehen und zerfleischt die nächste Bestie neben sich */
   /** Wellen-Ereignis Brennpunkt: ein Leuchtkreis auf dem Weg springt alle paar Sekunden weiter, Bestien darin nehmen mehr Schaden */
   updateFocus(dt) {
-    const w = this.activeWaves.find(v => v.ev && v.ev.focus && !v.completed), S = w ? w.ev.focus : this.relLens && this.activeWaves.some(v => !v.completed) ? CONFIG.relics.list.find(r => r.id === 'lens').lens : null;   // Wellen-Ereignis oder Reliquie Brennglas
+    const w = this.activeWaves.find(v => v.ev && v.ev.focus && !v.completed), S = w ? w.ev.focus : this.relLens && this.activeWaves.some(v => !v.completed) ? CONFIG.relics.list.find(r => r.id === 'slens').lens : null;   // Wellen-Ereignis oder Reliquie Brennglas
     if (!S) { this.focusP = null; return; }
     const P = this.focusP, fx = !this.selftest && !this.demo; if (P && P.k !== S.k) P.t = 0;
     if (!P || (P.t -= dt) <= 0) {
