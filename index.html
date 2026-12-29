@@ -7308,7 +7308,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 197, items: [
+  news: { v: 198, items: [
+    { v: 198, icon: '🔱', kind: 'Erfolge', name: 'Bolzenhagel und Durchbohrt', text: 'Zwei neue Erfolge zur Volt-Bewaffnung: 150 Abschüsse mit dem Sturmrepetierer in einer Partie, und 20 schwer gepanzerte Bestien mit der Glutlanze. Neu am Computer: Taste Z wechselt Volts Waffe.' },
     { v: 197, icon: '🔱', kind: 'Volt', name: 'Bewaffnung wählen', text: 'Volt hat jetzt drei Waffen zur Wahl, jederzeit im Volt-Fenster umrüstbar: ⚡ Bogenkanone (ausgewogen), ⏩ Sturmrepetierer (mehr als doppelt so schnell, halb so stark, gegen Schwärme) und 🔱 Glutlanze (langsam, weit und schwer, durchschlägt Panzerung, gegen Panzerkäfer und Bosse). Umrüsten dauert 1,5 s, die Wahl bleibt fürs nächste Gefecht.' },
     { v: 196, icon: '💢', kind: 'Kriegsregel', name: 'Rasende Brut', text: 'Neue Kriegsregel fürs freie Spiel: Jede Bestie außer Bossen wird schneller, je mehr Leben sie verliert, angeschlagen bis zu 50\u00a0% flinker. Wer nur ankratzt, hat verloren, schwere Treffer zählen. +15\u00a0% Punkte.' },
     { v: 195, icon: '💢', kind: 'Bestie', name: 'Zornkäfer', text: 'Neue Bestienart ab Welle 11 bis 14: Der Zornkäfer rennt umso schneller, je mehr Leben er verliert, und glüht dabei immer heißer. Angeschlagen ist er fast doppelt so flink. Schwere Einzeltreffer von Railgun und Kanone lassen ihm keine Zeit zum Rasen.' },
@@ -9237,7 +9238,7 @@ const Settings = {
 /** Tastenbelegung: Standard aus CONFIG bzw. fest, eigene Belegung in Settings.keys */
 const Keys = {
   capturing: null,
-  FIXED: { next: ['N', 'Nächste Welle'], pause: [' ', 'Pause'], hero: ['H', 'Held auswählen'], heroAb: ['Q', 'Held-Fähigkeit · bei gewähltem Turm: Volllast'], heroAb2: ['R', 'Held: Raketensalve (ab Stufe 4)'], upgrade: ['U', 'Verbessern'], sell: ['Delete', 'Verkaufen'], mute: ['M', 'Ton an/aus'], view: ['0', 'Kamera zurücksetzen'], rotL: [',', 'Kamera nach links drehen'], rotR: ['.', 'Kamera nach rechts drehen'], photo: ['C', 'Fotomodus'] },
+  FIXED: { next: ['N', 'Nächste Welle'], pause: [' ', 'Pause'], hero: ['H', 'Held auswählen'], heroAb: ['Q', 'Held-Fähigkeit · bei gewähltem Turm: Volllast'], heroAb2: ['R', 'Held: Raketensalve (ab Stufe 4)'], heroWeap: ['Z', 'Held: Bewaffnung wechseln'], upgrade: ['U', 'Verbessern'], sell: ['Delete', 'Verkaufen'], mute: ['M', 'Ton an/aus'], view: ['0', 'Kamera zurücksetzen'], rotL: [',', 'Kamera nach links drehen'], rotR: ['.', 'Kamera nach rechts drehen'], photo: ['C', 'Fotomodus'] },
   def(id) {
     if (id.startsWith('t:')) { const c = CONFIG.towers[id.slice(2)]; return c ? (c.key0 || c.key) : ''; }
     if (id.startsWith('s:')) { const c = CONFIG.specials[id.slice(2)]; return c ? (c.key0 || c.key) : ''; }
@@ -11955,6 +11956,8 @@ const ACHIEVEMENTS = [
   { id: 'wager2', icon: '🪙', name: 'Hoher Einsatz', desc: 'Gewinne in einer Partie zwei Wetten der Wachmannschaft.', test: (p, g) => !!g && (g.stats.wagerWon || 0) >= 2 },
   { id: 'kata30', icon: '⬆', name: 'Abschussrampe', desc: 'Wirf in einer Partie 30 Bestien mit dem Katapult zurück.', test: (p, g) => !!g && (g.stats.kata || 0) >= 30 },
   { id: 'burn8', icon: '🔥', name: 'Ausgeglüht', desc: 'Brenne in einer Partie 8 Rostwolken mit Explosionen weg (Kombo Ausbrennen).', test: (p, g) => !!g && (g.stats.burnoff || 0) >= 8 },
+  { id: 'sturm150', icon: '⏩', name: 'Bolzenhagel', desc: 'Volt erlegt in einer Partie 150 Bestien, während er den Sturmrepetierer trägt.', test: (p, g) => !!g && (g.stats.sturmK || 0) >= 150 },
+  { id: 'lanze20', icon: '🔱', name: 'Durchbohrt', desc: 'Volt erlegt in einer Partie 20 schwer gepanzerte Bestien (Panzerung 3 oder mehr) mit der Glutlanze.', test: (p, g) => !!g && (g.stats.lanzeK || 0) >= 20 },
   { id: 'bond3', icon: '🏦', name: 'Anleger', desc: 'Lass dir in einer Partie drei Kriegsanleihen in voller Höhe auszahlen.', test: (p, g) => !!g && (g.stats.bondFull || 0) >= 3 },
   { id: 'trapwin', icon: '💣', name: 'Fallenmeister', desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Fallensteller.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('trapper')) },
   { id: 'fasten', icon: '🔩', name: 'Fastenzeit', desc: 'Erledige in einer Partie 10 Fallenfresser, ohne dass einer eine Falle frisst, und lege dabei mindestens 6 Fallen.', test: (p, g) => !!g && (g.stats.fresK || 0) >= 10 && !g.stats.eaten && (g.stats.traps || 0) >= 6 },
@@ -15730,7 +15733,8 @@ class Game {
     if (this.relToll && !this.demo && (this.tollN = (this.tollN || 0) + 1) >= 40) { this.tollN = 0;
       if (this.lives < this.startLives) { this.lives++; this.floatText(e.x - 20, e.y - 40, '🩸 Blutzoll +1 ❤', '#ff6a6a', 16); } else { this.earn(30); this.floatText(e.x - 20, e.y - 40, '🩸 Blutzoll +30', '#ffd84a', 15); }
       this.particles.ring(e.x, e.y, T * 0.9, '#c0182a', 0.5); }
-    this.stats.kills++; this.q('kill'); if (e.type === 'egg') this.stats.eggs = (this.stats.eggs || 0) + 1; if (source && source === this.hero) { this.q('heroKill'); this.goalHit('hero'); } if (this.dmgSrc === 'barrel') this.goalHit('barrel'); else if (this.dmgSrc && this.dmgSrc.startsWith('tr:')) this.goalHit('trap');
+    this.stats.kills++; this.q('kill'); if (e.type === 'egg') this.stats.eggs = (this.stats.eggs || 0) + 1; if (source && source === this.hero) { this.q('heroKill'); this.goalHit('hero'); const hw = this.hero.weap, st = this.stats;   // Volt-Bewaffnung: Abschüsse je Waffe (Erfolge)
+      if (hw === 'sturm' && (st.sturmK = (st.sturmK || 0) + 1) === 150 && this.meta) Meta.check(this); else if (hw === 'lanze' && (e.armor || 0) >= 3 && (st.lanzeK = (st.lanzeK || 0) + 1) === 20 && this.meta) Meta.check(this); } if (this.dmgSrc === 'barrel') this.goalHit('barrel'); else if (this.dmgSrc && this.dmgSrc.startsWith('tr:')) this.goalHit('trap');
     if (source instanceof Tower) { const GK = this.goalW && this.goalW.gl; if (GK && GK.d.id === 'kinds' && !GK.st) { const ks = Array.isArray(GK.ks) ? GK.ks : (GK.ks = []); if (!ks.includes(source.type)) { ks.push(source.type); this.goalHit('kinds', ks.length, true); } } }   // Bonusziel Turmarten
     if (source instanceof Tower) { const ty = source.type; if (ty === 'cannon' || ty === 'rocket' || ty === 'plasma') this.goalHit('splash'); else if (ty === 'laser' || ty === 'rail' || ty === 'tesla') this.goalHit('energy'); }   // Bonusziele nach Waffengattung
     if (e.slow > 0) this.goalHit('chill');
@@ -28227,6 +28231,11 @@ const UI = {
   },
   toggleNuke() { this.toggleSpecial('nuke'); },
   /** Volt-Talente im Info-Panel: offenes Angebot (drei Knöpfe) und gewählte Talente */
+  heroWeapNext() {   // Taste: Volts nächste Waffe
+    if (!game || game.state !== 'playing' || game.demo || !game.hero) return;
+    const L = Object.keys(CONFIG.heroWeaps.list), h = game.hero;
+    if (h.setWeap(L[(L.indexOf(h.weap) + 1) % L.length], game)) { SFX.play('click'); if (game.heroSel) this.renderInfo(); }
+  },
   weapHtml(h) {   // Volt-Bewaffnung: drei Knöpfe, die aktive leuchtet
     const L = CONFIG.heroWeaps.list, D = L[h.weap] || L.bogen;
     return `<div class="hw-h">Bewaffnung</div><div class="hw-row">${Object.keys(L).map(k => `<button data-action="heroWeap" data-k="${k}" class="hw${k === h.weap ? ' on' : ''}" title="${L[k].desc}">${L[k].icon} ${L[k].name}</button>`).join('')}</div><div class="hw-desc">${D.icon} ${D.desc}</div>`;
@@ -29681,6 +29690,7 @@ window.addEventListener('keydown', e => {
   if (Keys.is(e, 'next')) game.callNextWave();
   if (Keys.is(e, 'hero')) UI.selectHero();
   if (Keys.is(e, 'heroAb2')) { UI.heroAbility2(); return; }
+  if (Keys.is(e, 'heroWeap')) { UI.heroWeapNext(); return; }
   if (Keys.is(e, 'heroAb')) { if (game && game.selectedTower && !game.heroSel) { game.overdrive(game.selectedTower); UI.refreshInfo(); } else UI.heroAbility(); }
   for (const k of Object.keys(CONFIG.specials)) if (Keys.is(e, 's:' + k)) UI.toggleSpecial(k);
   if (e.key === 'Home' || Keys.is(e, 'view')) R3D.resetView();
