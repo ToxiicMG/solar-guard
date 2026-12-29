@@ -7304,7 +7304,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 186, items: [
+  news: { v: 187, items: [
+    { v: 187, icon: '🛡', kind: 'Volt-Talent', name: 'Störschirm', text: 'Neues Talent für Volt: Türme in 2,5 Feldern um ihn schütteln Störungen durch EMP und Störpulse dreimal so schnell ab, und Rostwolken und Bleifelder bremsen sie nur halb so stark. Stell ihn dahin, wo Störer und Rostkäfer zuschlagen.' },
     { v: 186, icon: '🏁', kind: 'Turm-Modul', name: 'Letzte Linie', text: 'Neues Turm-Modul: Der Turm macht 35\u00a0% mehr Schaden gegen Bestien im letzten Drittel ihres Weges. Gehört in den Riegel direkt vor den Sonnenkern. Beute von Bossen und Elite-Bestien wie die anderen Module.' },
     { v: 185, icon: '🔩', kind: 'Fluch', name: 'Nimmersatt', text: 'Neuer Fluch: Etwa jede zehnte Bodenbestie ist gefräßig und frisst eine deiner Fallen auf dem Weg, statt hineinzulaufen. Daran heilt sie sich und wird kurz schneller. Wie jeder Fluch: +20\u00a0% Punkte.' },
     { v: 184, icon: '🧨', kind: 'Wellen-Ereignis', name: 'Blindgänger', text: 'Neues Wellen-Ereignis: Ein altes Bombardement hat fünf Blindgänger auf der zweiten Weghälfte hinterlassen. Halb im Boden steckende Granaten, die hochgehen, sobald eine Bestie drauftritt. Sie zählen nicht zu deinen eigenen Minen. Dafür sind die Bestien in dieser Welle 15\u00a0% zäher.' },
@@ -7857,6 +7858,7 @@ const CONFIG = {
     gnade:    { icon: '🔱', name: 'Gnadenschuss',   desc: 'Volts Treffer erledigen angeschlagene Bestien unter 20 % Leben sofort (nicht Bosse, Champions und Erzfeinde)', low: 0.2 },
     schock:   { icon: '⚡', name: 'Schockgeschosse', desc: 'Jeder vierte Treffer von Volt lähmt die Bestie kurz (0,6 s, Bosse und Champions 0,15 s)', every: 4, t: 0.6, boss: 0.15 },
     krausch:  { icon: '💢', name: 'Kampfrausch',    desc: 'Jeder Abschuss durch Volt beschleunigt sein Feuer 4 s lang um 8 %, bis zu fünffach (+40 %)', t: 4, k: 0.08, max: 5 },
+    schirm:   { icon: '🛡', name: 'Störschirm',     desc: 'Türme in 2,5 Feldern um Volt schütteln Störungen (EMP, Störpulse) dreimal so schnell ab, und Rostwolken und Bleifelder bremsen sie nur halb so stark', r: 2.5, jam: 3 },
     spender:  { icon: '🔌', name: 'Energiespender', desc: 'Türme in 2,5 Feldern um Volt kühlen nach der Volllast doppelt so schnell ab', r: 2.5, cd: 1 },
     sprung:   { icon: '🚀', name: 'Sprungdüsen',    desc: 'Volt läuft doppelt so schnell. Nach mindestens 3 Feldern Weg landet er mit einer Schockwelle: dreifacher Schaden und kurze Lähmung rundum', speed: 1, min: 3, r: 1.3, mul: 3, stun: 0.5 } } },
   /* Spezialisierung auf der letzten Stufe: zwei Richtungen je Turm (einmalig, nicht umkehrbar außer durch Verkaufen).
@@ -10975,7 +10977,7 @@ class Tower {
   }
   update(dt, game) {
     const s = this.stats;
-    this.cooldown -= dt * (this.creepK > 0 ? 1 - CONFIG.creep.slow * this.creepK : 1) * (this.tmod === 'rate' ? 1.2 : 1) * (this.lkF ? 1 + this.lkF : 1) * (game && game.evRate || 1) * (this.ovT > 0 ? CONFIG.over.rate : 1) * (this.nd && this.nd.rate ? 1 + this.nd.rate : 1) * (this.cmd ? 1 + CONFIG.hero.aura.rate : 1) * (this.rtMul || 1) * (game && this.leadT > game.time ? (game.relRust ? 0.5 + (this.leadK || 0.5) / 2 : this.leadK || 0.5) : 1);   // Bleifeld des Bleikolosses
+    this.cooldown -= dt * (this.creepK > 0 ? 1 - CONFIG.creep.slow * this.creepK : 1) * (this.tmod === 'rate' ? 1.2 : 1) * (this.lkF ? 1 + this.lkF : 1) * (game && game.evRate || 1) * (this.ovT > 0 ? CONFIG.over.rate : 1) * (this.nd && this.nd.rate ? 1 + this.nd.rate : 1) * (this.cmd ? 1 + CONFIG.hero.aura.rate : 1) * (this.rtMul || 1) * (game && this.leadT > game.time ? ((game.relRust || this.vsh) ? 0.5 + (this.leadK || 0.5) / 2 : this.leadK || 0.5) : 1);   // Bleifeld des Bleikolosses
     if (this.ovCd > 0) this.ovCd -= dt * (this.vsp ? 1 + CONFIG.heroPerks.list.spender.cd : 1) * (this.tmod === 'cap' ? 2 : 1) * (this.ovNet ? 1.5 : 1);   // Volt-Talent Energiespender, Modul Kondensator, Überlastnetz
     if (this.ovT > 0) { this.ovT -= dt; if (this.ovT <= 0) { this.ovT = 0; this.hotT = this.ovFree ? 0 : CONFIG.over.heat * (this.g && this.g.relCool ? 0.5 : 1); this.ovFree = false; } }
     if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - dt * (this.type === 'rail' ? 1.6 : this.type === 'cannon' ? 3.5 : 6));
@@ -10990,7 +10992,7 @@ class Tower {
     if (this.rustT > 0) { this.rustT -= dt; if (game && !game.demo && Math.random() < dt * 4) game.particles.burst(this.x + (Math.random() - 0.5) * T * 0.5, this.y + (Math.random() - 0.5) * T * 0.5, { count: 2, colors: ['#a8c040', '#6a7a2a', '#d0e070'], speed: 25, life: 0.9, size: 2.6, type: 'glow', z: T * 0.55, gravity: -30 }); }   // Zersetzend: Rost
     if (this.broken) { this.active = false; this.target = null; return; }   // von Brechern zerschlagen: schießt nicht, bis repariert
     if (this.jamT > 0) {   // durch EMP gestört: schießt kurz nicht
-      this.jamT -= dt; this.active = false; this.target = null;
+      this.jamT -= dt * (this.vsh ? CONFIG.heroPerks.list.schirm.jam : 1); this.active = false; this.target = null;
       if (this.cfg.kind === 'buff') this.pulse = (this.pulse + dt / 1.8) % 1;
       return;
     }
@@ -11098,7 +11100,7 @@ class Tower {
         if (t !== this.target) { this.target = t; this.heat = 1 + (this.heat - 1) * (this.fx === 'heat' ? 1 : 0.6); if (t) game.sfx('zap', this.x); }   // Meisterweg Hitzestau: Hitze bleibt
         if (!t && this.heat > 1) this.heat = Math.max(1, this.heat - dt * (this.fx === 'heat' ? 0.25 : 1));
         if (t) {
-          const icy = t.slow > 0 && !t.flying && this.heat < this.cfg.maxHeat; this.heat = Math.min(this.cfg.maxHeat, this.heat + s.ramp * dt * (icy ? 2 : 1) * (this.leadT > game.time ? (game.relRust ? 0.5 + (this.leadK || 0.5) / 2 : this.leadK || 0.5) : 1)); if (icy) game.combo('icecrack', t.x, t.y);   // Kombo Spannungsriss
+          const icy = t.slow > 0 && !t.flying && this.heat < this.cfg.maxHeat; this.heat = Math.min(this.cfg.maxHeat, this.heat + s.ramp * dt * (icy ? 2 : 1) * (this.leadT > game.time ? ((game.relRust || this.vsh) ? 0.5 + (this.leadK || 0.5) / 2 : this.leadK || 0.5) : 1)); if (icy) game.combo('icecrack', t.x, t.y);   // Kombo Spannungsriss
           this.flash = (this.heat - 1) / (this.cfg.maxHeat - 1) * 0.5 + 0.5;
           this.aimAt(t, dt, true);
           const lens = t.burnT > 0 ? 1.4 : 1, bd = s.damage * this.dm * this.heat * dt * lens;   // Kombo Brennglas: brennende Bestien
@@ -11531,10 +11533,12 @@ class Hero {
       const AU = HC.aura, on = this.level >= AU.level, R2 = (AU.radius * T) ** 2; let n = 0;
       const K = CONFIG.heroPerks.list, fk = this.pk('funk'), F2 = (K.funk.r * T) ** 2;   // Talent Feldfunk: Schaden für Türme rundum
       const spd = this.pk('spender'), S2 = (K.spender.r * T) ** 2;   // Talent Energiespender: Türme rundum kühlen schneller ab
-      for (const t of game.towers) { t.cmd = on && t.cfg.kind !== 'wall' && t.cfg.kind !== 'buff' && dist2(t.x, t.y, this.x, this.y) <= R2; if (t.cmd) n++; t.vfk = fk && t.cfg.kind !== 'wall' && dist2(t.x, t.y, this.x, this.y) <= F2; t.vsp = spd && t.cfg.kind !== 'wall' && t.cfg.kind !== 'buff' && dist2(t.x, t.y, this.x, this.y) <= S2; }
+      const shd = this.pk('schirm'), SH2 = (K.schirm.r * T) ** 2;   // Talent Störschirm: Türme rundum gegen Störung, Rost und Blei
+      for (const t of game.towers) { t.vsh = shd && t.cfg.kind !== 'wall' && dist2(t.x, t.y, this.x, this.y) <= SH2; t.cmd = on && t.cfg.kind !== 'wall' && t.cfg.kind !== 'buff' && dist2(t.x, t.y, this.x, this.y) <= R2; if (t.cmd) n++; t.vfk = fk && t.cfg.kind !== 'wall' && dist2(t.x, t.y, this.x, this.y) <= F2; t.vsp = spd && t.cfg.kind !== 'wall' && t.cfg.kind !== 'buff' && dist2(t.x, t.y, this.x, this.y) <= S2; }
       this.auN = n;
       if (this.pk('frost')) { const S = K.frost, Q2 = (S.r * T) ** 2; for (const e of game.enemies) if (e.alive && !e.flying && dist2(e.x, e.y, this.x, this.y) <= Q2) e.applySlow(S.slow, 0.4);   // Talent Kälteschleier
         const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * S.r * T; game.particles.burst(this.x + Math.cos(a) * r, this.y + Math.sin(a) * r, { count: 2, colors: ['#e8f6ff', '#bfe4ff'], speed: 18, life: 1.1, size: 1.6, type: 'glow', z: T * (0.3 + Math.random() * 0.8) }); }
+      if (shd && (this.shT = (this.shT || 0) - 0.25) <= 0) { this.shT = 3; game.particles.ring(this.x, this.y, K.schirm.r * T, 'rgba(255,190,110,0.45)', 0.8); }
       if (fk && (this.fkT = (this.fkT || 0) - 0.25) <= 0) { this.fkT = 2.5; game.particles.ring(this.x, this.y, K.funk.r * T, 'rgba(110,190,255,0.5)', 0.8); } }
     if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - dt * (this.type === 'rail' ? 1.6 : this.type === 'cannon' ? 3.5 : 6));
     if (this.lvlFx > 0) this.lvlFx = Math.max(0, this.lvlFx - dt);
