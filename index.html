@@ -7311,7 +7311,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 211, items: [
+  news: { v: 212, items: [
+    { v: 212, icon: '🤖', kind: 'Kriegsregel', name: 'Volts Stunde', text: 'Neue Kriegsregel im freien Spiel: Volt macht doppelten Schaden und sammelt doppelt so schnell Erfahrung, dafür machen alle Türme 25\u00a0% weniger Schaden. Dazu der Erfolg 🤖 Läuferherz für einen Sieg damit.' },
     { v: 211, icon: '☄', kind: 'Volt', name: 'Vierte Waffe: Streuwerfer', text: 'Volt kann jetzt auch den Streuwerfer tragen: kurze Reichweite, jede Garbe sind fünf glühende Splitter, zwei aufs Ziel und der Rest auf die Bestien daneben. Stark gegen dichte Rudel, schwach gegen Panzer. Mit Waffenkunde zwei Splitter mehr. Umrüsten im Volt-Fenster oder mit Z.' },
     { v: 210, icon: '🔩', kind: 'Reliquie', name: 'Schnellwechsel', text: 'Neue Reliquie: Volt wechselt die Waffe ohne Ladepause, und nach jedem Wechsel feuert er 4\u00a0s lang 60\u00a0% schneller. Lohnt sich, wenn du mit Z zwischen Glutlanze und Sturmrepetierer springst.' },
     { v: 209, icon: '🛩', kind: 'Ereignis', name: 'Sturzangriff', text: 'Neues Wellen-Ereignis: Stoßflügler statt Hetzern und Aasflüglern. Jeder stürzt sich auf den nächsten Turm und legt ihn 4 Sekunden lahm. Flugabwehr vorn am Weg fängt sie ab. +30\u00a0% Kopfgeld. 47 Ereignisse, jedes mit eigener Lichtstimmung.' },
@@ -8407,7 +8408,7 @@ const CONFIG = {
   challenge: {
     // score: Punkte-Aufschlag, wenn die Regel im freien Spiel freiwillig gewählt wird (Kriegsregeln)
     reward: 1, order: ['onelife', 'nosell', 'tower3', 'noup', 'night', 'elite', 'calm', 'swift', 'rush'],
-    free: ['draft', 'garrison', 'orders', 'bossrush', 'front', 'giants', 'quota', 'payday', 'glascan', 'trapper', 'zornall'],   // nur als Kriegsregel im freien Spiel, nicht in der Kampagnen-Reihe
+    free: ['draft', 'garrison', 'orders', 'bossrush', 'front', 'giants', 'quota', 'payday', 'glascan', 'trapper', 'zornall', 'heldz'],   // nur als Kriegsregel im freien Spiel, nicht in der Kampagnen-Reihe
     rules: {
       onelife: { icon: '❤️', name: 'Ein Leben',       desc: 'Nur 1 Leben: eine einzige Bestie im Ziel beendet das Spiel', score: 0.6 },
       nosell:  { icon: '🔒', name: 'Ohne Rückzieher', desc: 'Kein Verkaufen und keine Spezialwaffen', score: 0.15 },
@@ -8428,6 +8429,7 @@ const CONFIG = {
       glascan: { icon: '💎', name: 'Glaskanonen',    desc: 'Alle Türme machen 35\u00a0% mehr Schaden, aber jede Bestie im Ziel kostet doppelt so viele Leben', dmg: 1.35, lives: 2, score: 0.15 },
       trapper: { icon: '💣', name: 'Fallensteller', desc: 'Alle Fallen kosten 40\u00a0% weniger, laden doppelt so schnell nach und du darfst von jeder eine mehr legen. Dafür kosten Türme und Ausbauten 20\u00a0% mehr', trap: 0.6, cd: 0.5, tower: 1.2, score: 0.15 },
       zornall: { icon: '💢', name: 'Rasende Brut', desc: 'Jede Bestie (außer Bossen) wird schneller, je mehr Leben sie verliert: angeschlagen bis zu 50\u00a0% flinker. Halb erledigte Bestien rennen dir davon', k: 0.5, score: 0.15 },
+      heldz:   { icon: '🤖', name: 'Volts Stunde',    desc: 'Volt macht doppelten Schaden und sammelt doppelt so schnell Erfahrung, dafür machen alle Türme 25\u00a0% weniger Schaden. Spiel um deinen Kampfläufer herum', hero: 1, xp: 1, dmg: 0.75, score: 0.1 },
       rush:    { icon: '⏩', name: 'Ohne Atempause',  desc: 'Ab Welle 3 keine Pausen mehr: Sobald eine Welle ganz auf dem Feld ist, rollt 6\u00a0s später die nächste an. Dafür 30\u00a0% mehr Startgeld', gap: 6, from: 3, money: 1.3, score: 0.3 },
     },
   },
@@ -10980,7 +10982,7 @@ class Tower {
   get liftPx() { return this.podium ? CONFIG.podium.h * T : 0; }
   get canPodium() { return !this.podium && !['wall', 'buff', 'aura', 'pulse'].includes(this.cfg.kind); }
   /** Schadensfaktor durch Verstärker in der Nähe */
-  get dm() { return (this.g && this.g.relMix ? this.g.mixK || 1 : 1) * (this.g && this.g.proto === this.type ? this.g.protoDmg || CONFIG.proto.dmg : 1) * (this.g && this.g.ordUp ? (this.type === this.g.ordUp ? CONFIG.challenge.rules.orders.up : this.type === this.g.ordDn ? CONFIG.challenge.rules.orders.dn : 1) : 1) * (this.g && this.g.garMul || 1) * (this.g && this.g.glassK || 1) * (this.rustT > 0 ? 1 - CONFIG.elite.kinds.rust.rust * (this.g && this.g.relRust ? 0.5 : 1) : 1) * (this.creepK > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1 - CONFIG.creep.slow * this.creepK : 1) * (this.tmod === 'rate' && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1.2 : 1) * (this.nd && this.nd.dmg ? 1 + this.nd.dmg : 1) * (this.ovT > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? CONFIG.over.dmg : 1) * (this.dmgMul || 1) * (this.lkD ? 1 + this.lkD : 1) * (game && game.front ? game.frontMul(this.type, 'damage') : 1) * (1 + (this.vet || 0) * (CONFIG.vet.dmg + (MODS.vetDmg || 0)) + (MST[this.type] || 0) * CONFIG.mastery.dmg) * (this.podium && MODS.podDmg ? 1 + MODS.podDmg : 1) * (this.vfk ? 1 + CONFIG.heroPerks.list.funk.dmg : 1) * (game && game.adF && game.adF[CONFIG.adapt.fam[this.type]] ? CONFIG.adapt.mul : 1); }
+  get dm() { return (this.g && this.g.relMix ? this.g.mixK || 1 : 1) * (this.g && this.g.proto === this.type ? this.g.protoDmg || CONFIG.proto.dmg : 1) * (this.g && this.g.ordUp ? (this.type === this.g.ordUp ? CONFIG.challenge.rules.orders.up : this.type === this.g.ordDn ? CONFIG.challenge.rules.orders.dn : 1) : 1) * (this.g && this.g.garMul || 1) * (this.g && this.g.glassK || 1) * (this.g && this.g.heldK || 1) * (this.rustT > 0 ? 1 - CONFIG.elite.kinds.rust.rust * (this.g && this.g.relRust ? 0.5 : 1) : 1) * (this.creepK > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1 - CONFIG.creep.slow * this.creepK : 1) * (this.tmod === 'rate' && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? 1.2 : 1) * (this.nd && this.nd.dmg ? 1 + this.nd.dmg : 1) * (this.ovT > 0 && (this.cfg.kind === 'beam' || this.cfg.kind === 'aura') ? CONFIG.over.dmg : 1) * (this.dmgMul || 1) * (this.lkD ? 1 + this.lkD : 1) * (game && game.front ? game.frontMul(this.type, 'damage') : 1) * (1 + (this.vet || 0) * (CONFIG.vet.dmg + (MODS.vetDmg || 0)) + (MST[this.type] || 0) * CONFIG.mastery.dmg) * (this.podium && MODS.podDmg ? 1 + MODS.podDmg : 1) * (this.vfk ? 1 + CONFIG.heroPerks.list.funk.dmg : 1) * (game && game.adF && game.adF[CONFIG.adapt.fam[this.type]] ? CONFIG.adapt.mul : 1); }
   /** Schaden verbuchen; der Anteil durch einen Verstärker zählt extra (beim Turm und beim Verstärker) */
   addDealt(x) {
     this.damageDealt += x;
@@ -11994,6 +11996,7 @@ const ACHIEVEMENTS = [
   { id: 'mad15',     icon: '🌀', name: 'Bruderzwist',          desc: 'Lass in einer Partie 15 Bestien von tobenden Artgenossen zerfleischen (Wellen-Ereignis Irrsinn).', test: (p, g) => !!g && (g.stats.madKills || 0) >= 15 },
   { id: 'quota',     icon: '⚖', name: 'Gemischte Wacht',      desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Waffenkontingent.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('quota')) },
   { id: 'payday',    icon: '🪙', name: 'Zahltag',              desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Soldtag.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('payday')) },
+  { id: 'heldz',     icon: '🤖', name: 'Läuferherz',  desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Volts Stunde.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('heldz')) },
   { id: 'glascan',   icon: '💎', name: 'Zerbrechliche Wucht',  desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Glaskanonen.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('glascan')) },
   { id: 'fourway',   icon: '🏅', name: 'Vier Wege',            desc: 'Spezialisiere in einer Partie vier Türme derselben Art auf alle vier Meisterwege.', test: (p, g) => !!g && !!g.stats.fourway },
   { id: 'robsafe',   icon: '🔒', name: 'Verriegelte Kasse',    desc: 'Überstehe einen Raubzug ab Welle 15, ohne dass eine Bestie an deine Kasse kommt.', test: (p, g) => !!g && (g.stats.robSafe || 0) >= 1 },
@@ -12684,6 +12687,7 @@ class Game {
     this.garMul = this.rule('garrison') ? CONFIG.challenge.rules.garrison.dmg : 1;   // Kleine Garnison
     this.zornAll = this.rule('zornall') ? CONFIG.challenge.rules.zornall.k : 0;   // Kriegsregel „Rasende Brut“
     this.glassK = this.rule('glascan') ? CONFIG.challenge.rules.glascan.dmg : 1; this.soldBank = 0;   // Glaskanonen, Soldtag
+    this.heldK = 1; if (this.rule('heldz')) { const HZ = CONFIG.challenge.rules.heldz; this.heldK = HZ.dmg; this.mods.heroDmg = (this.mods.heroDmg || 0) + HZ.hero; this.mods.heroXp = (this.mods.heroXp || 0) + HZ.xp; if (this.hero) { this.hero.mods = this.mods; this.hero._s = null; } }   // Kriegsregel „Volts Stunde“
     if (this.rule('bossrush')) this.waveOpts = Object.assign({}, this.waveOpts || {}, { bossEvery: CONFIG.challenge.rules.bossrush.every });   // Kolosssturm
     this.ordUp = null; this.ordDn = null; if (this.rule('orders')) this.ordPick(true);   // Wechselnde Befehle: der erste gilt ab Welle 1
     this.chalTypes = [];   // „Drei Türme“: die gewählten Typen (Reihenfolge der ersten Bauten)
