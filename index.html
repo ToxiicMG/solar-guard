@@ -7308,7 +7308,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 203, items: [
+  news: { v: 204, items: [
+    { v: 204, icon: '🛰', kind: 'Modul', name: 'Himmelsauge', text: 'Neues Turm-Modul für Kanone und Plasmawerfer: Ein Zielrechner führt das Rohr nach oben, der Turm trifft dann auch Flieger, mit 60\u00a0% Schaden. Fällt nur, wenn du eine Kanone oder einen Plasmawerfer stehen hast.' },
     { v: 203, icon: '🔧', kind: 'Volt', name: 'Talent Waffenkunde', text: 'Neues Volt-Talent: Stärkt die gewählte Waffe. Bogenkanone +20\u00a0% Schaden, Sturmrepetierer +25\u00a0% Feuerrate, und die Glutlanze schlägt durch ihr Ziel und trifft die Bestie dahinter mit 60\u00a0%, durch jede Panzerung.' },
     { v: 202, icon: '🗡', kind: 'Erfolg', name: 'Ungreifbar', text: 'Neuer Erfolg: Besiege einen Wachtjäger, während Volt mindestens zwei Fanghaken ausweicht und kein einziger ihn trifft.' },
     { v: 201, icon: '🗡', kind: 'Boss', name: 'Wachtjäger', text: 'Neuer Boss, der Volt jagt: Kommt Volt ihm nahe, markiert er dessen Standort mit einem roten Kreis und schleudert kurz darauf einen Fanghaken hinein. Wer dann noch im Kreis steht, ist drei Sekunden betäubt. Volt antippen und wegschicken, oder ihn auf Abstand halten.' },
@@ -8154,6 +8155,7 @@ const CONFIG = {
     push:  { icon: '🌀', name: 'Rückstoßkern', desc: 'Treffer stoßen Bodenbestien ein Stück den Weg zurück (je Bestie höchstens alle 2 s, nicht Bosse; auf offenen Feldern taumeln sie kurz)', col: '#9ab8ff', rgb: [0.6, 0.72, 1], d: 0.35, cd: 2 },
     cap:   { icon: '🔋', name: 'Kondensator', desc: 'Volllast hält 3 s länger und der Turm kühlt danach doppelt so schnell ab', col: '#6affea', rgb: [0.42, 1, 0.92], ext: 3 },
     lock:  { icon: '🔒', name: 'Zielsperre', desc: 'Geschosse dieses Turms lassen sich weder vom Fangfeld ablenken noch ausweichen; +10\u00a0% Schaden gegen Bosse und Elite-Bestien', col: '#ffe9a0', rgb: [1, 0.9, 0.6], mul: 1.1 },
+    aero:  { icon: '🛰', name: 'Himmelsauge', desc: 'Nur für Kanone und Plasmawerfer: Ein Zielrechner führt das Rohr nach oben, der Turm trifft auch Flieger (mit 60\u00a0% Schaden)', col: '#9ad0ff', rgb: [0.6, 0.82, 1], air: 0.6, only: ['cannon', 'plasma'] },
     last:  { icon: '🏁', name: 'Letzte Linie', desc: '+35\u00a0% Schaden gegen Bestien im letzten Drittel ihres Weges: der Riegel vor dem Sonnenkern (nur auf Karten mit festem Weg)', col: '#d8604a', rgb: [0.85, 0.38, 0.29], from: 0.67, mul: 1.35 } } },
   /* Brutangriff (Rollentausch): rounds Angriffe, core = Lebenspunkte des Sonnenkerns. Brutmasse: start, je Angriff income + grow × (Angriff − 1), je Kerntreffer thru.
      hpN: Lebenspunkte der Brut wachsen je Angriff wie hpN Wellen, hpMul: Grundaufschlag (die Wacht hat Türme, die Brut nur sich selbst). gap: Abstand der Bestien in s. ai: Baubudget der Wacht zu Beginn (start) und je Angriff
@@ -10978,7 +10980,7 @@ class Tower {
   findTarget(enemies) {
     const range = this.range, G0 = this.g || game; let best = null, bestVal = -Infinity, blk = false;
     for (const e of enemies) {
-      if (!e.alive || (e.flying && !this.cfg.canHitFlying) || (this.cfg.airOnly && !e.flying) || e.hidden) continue;
+      if (!e.alive || (e.flying && !this.cfg.canHitFlying && this.tmod !== 'aero') || (this.cfg.airOnly && !e.flying) || e.hidden) continue;   // Modul Himmelsauge: auch Flieger
       const d2 = dist2(this.x, this.y, e.x, e.y), rr2 = (range + e.radius * 0.5) ** 2;
       if (d2 > rr2) continue;
       let v;
@@ -11377,6 +11379,7 @@ class Tower {
 class Projectile {
   constructor(x, y, target, o) {
     Object.assign(this, o);
+    if (o.source && o.source.tmod === 'aero' && !this.canHitFlying) { this.canHitFlying = true; this.airBonus = CONFIG.tmods.kinds.aero.air; }   // Modul Himmelsauge
     this.x = x; this.y = y; this.target = target; this.sx = x; this.sy = y;
     this.tx = target.x; this.ty = target.y; this.alive = true; this.angle = 0; this.age = 0;
     this.dist0 = Math.hypot(this.tx - x, this.ty - y) || 1;
@@ -13478,7 +13481,7 @@ class Game {
   planMods() { this.tmods = []; this.modSeen = false; }
   /** Modul als Beute (id zufällig, wenn nicht angegeben); e = erlegte Bestie (oder null) */
   modDrop(e, id) {
-    const K = Object.keys(CONFIG.tmods.kinds).filter(k => !(k === 'last' && this.map.open)); id = id || K[Math.floor(Math.random() * K.length)]; const M = CONFIG.tmods.kinds[id];
+    const K = Object.keys(CONFIG.tmods.kinds).filter(k => !(k === 'last' && this.map.open) && !(k === 'aero' && !this.towers.some(t => t.type === 'cannon' || t.type === 'plasma'))); id = id || K[Math.floor(Math.random() * K.length)]; const M = CONFIG.tmods.kinds[id];
     this.tmods.push(id); this.stats.modsFound = (this.stats.modsFound || 0) + 1;
     const x = e ? e.x : W / 2, y = e ? e.y : H * 0.45;
     this.floatText(x - 50, y - 36, '🔩 Modul: ' + M.icon + ' ' + M.name, M.col, 15);
@@ -13487,7 +13490,7 @@ class Game {
     if (typeof UI !== 'undefined') { if (UI.modChip) UI.modChip(true); if (this.selectedTower) UI.renderInfo(); }
   }
   installMod(t, id) {
-    const i = this.tmods.indexOf(id); if (i < 0 || t.tmod || t.cfg.kind === 'buff' || t.cfg.kind === 'wall') return false;
+    const i = this.tmods.indexOf(id), MO = CONFIG.tmods.kinds[id] && CONFIG.tmods.kinds[id].only; if (i < 0 || t.tmod || t.cfg.kind === 'buff' || t.cfg.kind === 'wall' || (MO && !MO.includes(t.type))) return false;
     this.tmods.splice(i, 1); t.tmod = id; const M = CONFIG.tmods.kinds[id]; this.stats.modsUsed = (this.stats.modsUsed || 0) + 1; if (!this.demo && !this.selftest) Lexicon.mark('tmod:' + id);
     this.particles.ring(t.x, t.y, T * 0.9, M.col, 0.45); this.particles.burst(t.x, t.y, { count: 12, colors: [M.col, '#ffffff'], speed: 110, life: 0.45, size: 2.2, type: 'spark', z: T * 0.6 });
     this.floatText(t.x - 44, t.y - 34, M.icon + ' ' + M.name + ' eingebaut', M.col, 14); this.sfx('upgrade', t.x);
@@ -28476,7 +28479,7 @@ const UI = {
         ${t.lk ? `<div class="note" style="color:${t.lk.L.col}">🔋 Verbund ${t.lk.L.icon} ${t.lk.L.name} mit ${t.lk.with.cfg.name}: ${linkFxTxt(t.lk.L, t.type)}; Volllast reißt den Partner mit</div>` : ''}
         ${game.nem && !game.nem.done && game.nem.scars.includes(t.type) ? `<div class="note" style="color:#ff8a6a">👹 Erzfeind ${game.nem.name.split(',')[0]} hat eine Narbe gegen diesen Turmtyp: nur halber Schaden</div>` : ''}
         ${t.tmod ? `<div class="note" style="color:${CONFIG.tmods.kinds[t.tmod].col}">🔩 ${CONFIG.tmods.kinds[t.tmod].icon} ${CONFIG.tmods.kinds[t.tmod].name}: ${CONFIG.tmods.kinds[t.tmod].desc}</div>`
-          : game.tmods && game.tmods.length && c.kind !== 'buff' && c.kind !== 'wall' ? `<div class="actions modrow">${[...new Set(game.tmods)].map(id => { const M = CONFIG.tmods.kinds[id], n = game.tmods.filter(x => x === id).length; return `<button data-action="mod" data-m="${id}" class="modb" title="${M.desc}">${M.icon} ${M.name}${n > 1 ? ' ×' + n : ''}<small>einbauen</small></button>`; }).join('')}</div>` : ''}
+          : game.tmods && game.tmods.length && c.kind !== 'buff' && c.kind !== 'wall' ? `<div class="actions modrow">${[...new Set(game.tmods)].map(id => { const M = CONFIG.tmods.kinds[id], n = game.tmods.filter(x => x === id).length; return `<button data-action="mod" data-m="${id}" class="modb"${M.only && !M.only.includes(t.type) ? ' disabled' : ''} title="${M.desc}">${M.icon} ${M.name}${n > 1 ? ' ×' + n : ''}<small>einbauen</small></button>`; }).join('')}</div>` : ''}
         ${t.nd ? `<div class="note" style="color:${t.nd.color}">◆ Steht auf einem Kraftknoten (${t.nd.name}): ${t.nd.desc}</div>` : ''}
         ${t.podium ? `<div class="note pod">🏛 Steht auf einem Podium: schießt über andere Türme hinweg, +${game.podiumPct} % Reichweite${MODS.podDmg ? ', +' + Math.round(MODS.podDmg * 100) + ' % Schaden' : ''}</div>`
           : t.canPodium ? `<div class="actions" style="grid-template-columns:1fr;margin-top:6px"><button data-action="podium" id="podBtn" class="pod" title="Hochpodest aus Stein: der Turm schießt über andere Türme hinweg und reicht ${game.podiumPct} % weiter">🏛 Auf Podium stellen 💰${game.podiumCost}</button></div>` : ''}`;
