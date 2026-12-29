@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 164, items: [
+  news: { v: 165, items: [
+    { v: 165, icon: '🔒', kind: 'Modul', name: 'Zielsperre', text: 'Neues Turm-Modul: Geschosse des Turms lassen sich weder vom Fangfeld des Fangkolosses ablenken noch von ausweichenden Bestien vermeiden. Dazu +10\u00a0% Schaden gegen Bosse und Elite-Bestien. Module gibt es als Beute von Bossen und Elite-Bestien.' },
     { v: 164, icon: '💨', kind: 'Fluch', name: 'Hakenbrut', text: 'Neuer Fluch: Etwa jede sechste Bodenbestie schlägt Haken und weicht gut einem Drittel der Blaster-Schüsse aus. Frost, Stampfer, Strahlen und Flächenschaden helfen.' },
     { v: 163, icon: '🏆', kind: 'Reliquien', name: 'Elitebann und Trophäenwand', text: 'Zwei neue Reliquien: ⭐ Elitebann (+25\u00a0% Schaden gegen Elite-Bestien, doppeltes Kopfgeld für jede Elite) und 🏆 Trophäenwand (jeder erlegte Boss gibt allen Türmen +4\u00a0% Schaden, bis +32\u00a0%).' },
     { v: 162, icon: '🪙', kind: 'Lagemeldung', name: 'Wette der Wachmannschaft', text: 'Neue Lagemeldung: Die Mannschaft wettet, dass die nächste Welle durchbricht. Wettest du dagegen und lässt keine Bestie durch, bekommst du deinen Einsatz dreifach zurück. Die Wellen-Vorschau zeigt die laufende Wette.' },
@@ -8075,7 +8076,8 @@ const CONFIG = {
     big:   { icon: '👑', name: 'Kolossjäger', desc: '+30 % Schaden gegen Bosse, Endbosse und Elite-Bestien', col: '#4a7aff', rgb: [0.3, 0.48, 1], mul: 1.3 },
     mentor: { icon: '🎖', name: 'Ausbilderkern', desc: 'Abschüsse dieses Turms zählen doppelt für seinen Veteranen-Rang', col: '#c8ff6a', rgb: [0.78, 1, 0.42] },
     push:  { icon: '🌀', name: 'Rückstoßkern', desc: 'Treffer stoßen Bodenbestien ein Stück den Weg zurück (je Bestie höchstens alle 2 s, nicht Bosse; auf offenen Feldern taumeln sie kurz)', col: '#9ab8ff', rgb: [0.6, 0.72, 1], d: 0.35, cd: 2 },
-    cap:   { icon: '🔋', name: 'Kondensator', desc: 'Volllast hält 3 s länger und der Turm kühlt danach doppelt so schnell ab', col: '#6affea', rgb: [0.42, 1, 0.92], ext: 3 } } },
+    cap:   { icon: '🔋', name: 'Kondensator', desc: 'Volllast hält 3 s länger und der Turm kühlt danach doppelt so schnell ab', col: '#6affea', rgb: [0.42, 1, 0.92], ext: 3 },
+    lock:  { icon: '🔒', name: 'Zielsperre', desc: 'Geschosse dieses Turms lassen sich weder vom Fangfeld ablenken noch ausweichen; +10\u00a0% Schaden gegen Bosse und Elite-Bestien', col: '#ffe9a0', rgb: [1, 0.9, 0.6], mul: 1.1 } } },
   /* Brutangriff (Rollentausch): rounds Angriffe, core = Lebenspunkte des Sonnenkerns. Brutmasse: start, je Angriff income + grow × (Angriff − 1), je Kerntreffer thru.
      hpN: Lebenspunkte der Brut wachsen je Angriff wie hpN Wellen, hpMul: Grundaufschlag (die Wacht hat Türme, die Brut nur sich selbst). gap: Abstand der Bestien in s. ai: Baubudget der Wacht zu Beginn (start) und je Angriff
      (round + grow × …) plus kill × Kopfgeld der erlegten Brut, höchstens maxT Türme. units: [Art, Preis, ab Angriff] */
@@ -11254,7 +11256,7 @@ class Projectile {
       for (const e of game.enemies) { if (!e.alive) continue; const d = dist2(this.x, this.y, e.x, e.y); if (d < bd) { bd = d; best = e; } }
       if (best) this.target = best;
     }
-    if (game.pullOn && game.pullBs && !this.pulled && !this.hero && this.target && this.target.alive && !this.target.flying && !this.target.pullR) for (const b of game.pullBs) if (b.alive && dist2(this.x, this.y, b.x, b.y) < b.pullR) {   // Fangkoloss: das Fangfeld reißt das Geschoss auf ihn und schwächt es
+    if (game.pullOn && game.pullBs && !this.pulled && !this.hero && !(this.source && this.source.tmod === 'lock') && this.target && this.target.alive && !this.target.flying && !this.target.pullR) for (const b of game.pullBs) if (b.alive && dist2(this.x, this.y, b.x, b.y) < b.pullR) {   // Fangkoloss: das Fangfeld reißt das Geschoss auf ihn und schwächt es
       this.target = b; this.pulled = true; this.damage *= b.pullK; b.pullN = (b.pullN || 0) + 1;
       if (!game.selftest) { game.particles.burst(this.x, this.y, { count: 4, colors: ['#e0f8ff', '#5ac8ff'], speed: 90, life: 0.3, size: 1.8, type: 'spark', z: this.z || T * 0.6 }); if (!b.pullSaid) { b.pullSaid = true; game.followText(b, '📡 Fangfeld: Geschosse werden abgelenkt', '#a8e4ff', 14, 1.8); } }
       break; }
@@ -11304,7 +11306,7 @@ class Projectile {
       if (this.plasma && this.source && this.source.fx === 'pool') { (game.pools || (game.pools = [])).push({ x: this.x, y: this.y, r: this.splash * 0.9, t: 2.5, tk: 0, d: this.damage * 0.3, src: this.source }); if (!game.demo) game.addScorch(this.x, this.y, this.splash * 0.7, 0.4, 6); }   // Meisterweg Glutsee
     } else if (this.target && this.target.alive) {
       const tg = this.target;
-      if ((tg.elite === 'dodge' || tg.dgCurse) && !this.hero && !this.pulled && !(tg.stunT > 0) && !((tg.slow || 0) >= 0.3) && Math.random() < CONFIG.elite.kinds.dodge.dodge) { game.dodgeFx(tg); return; }   // Elite „Ausweichend“: Haken geschlagen, der Schuss geht daneben
+      if ((tg.elite === 'dodge' || tg.dgCurse) && !this.hero && !this.pulled && !(this.source && this.source.tmod === 'lock') && !(tg.stunT > 0) && !((tg.slow || 0) >= 0.3) && Math.random() < CONFIG.elite.kinds.dodge.dodge) { game.dodgeFx(tg); return; }   // Elite „Ausweichend“: Haken geschlagen, der Schuss geht daneben
       tg.takeDamage(this.damage * (tg.flying ? (this.airBonus || 1) : (this.groundMul || 1)) * (this.hero && this.source && this.source.perks && this.source.pk('jagd') && (tg.elite || tg.boss || tg.chief || tg.champ) ? 1 + CONFIG.heroPerks.list.jagd.mul : 1), false, this.source, game);   // Talent Kopfgeldjäger
       if (this.source instanceof Tower && this.source.type === 'blaster' && tg.alive) { if (tg.pzS && tg.pzS !== this.source && game.time - tg.pzT < 1) { tg.takeDamage(this.damage * 0.25, false, this.source, game); game.combo('pincer', tg.x, tg.y); } tg.pzS = this.source; tg.pzT = game.time; }   // Kombo Zangenfeuer: zwei Blaster auf dasselbe Ziel
       if (this.hero && this.source && this.source.perks && this.source.perks.length) this.source.perkHit(tg, this.damage, game);   // Volt-Talente
@@ -13291,6 +13293,7 @@ class Game {
       return 40; }
     else if (id === 'shock') { const S = CONFIG.tmods.kinds.shock; if (this.time >= (t.shockT || 0) && e.elite !== 'unstop') { t.shockT = this.time + S.cd; e.stunT = Math.max(e.stunT || 0, e.boss || e.chief ? S.boss : S.t); this.stats.modShock = (this.stats.modShock || 0) + 1; if (!this.selftest && !this.demo) this.particles.ring(e.x, e.y, T * 0.5, '#e8f4ff', 0.25); } }   // Schockkern
     else if (id === 'big' && (e.boss || e.chief || e.elite || e.nem || e.champ || e.titanM)) return CONFIG.tmods.kinds.big.mul;   // Kolossjäger
+    else if (id === 'lock' && (e.boss || e.chief || e.elite || e.nem || e.champ || e.titanM)) return CONFIG.tmods.kinds.lock.mul;   // Zielsperre
     else if (id === 'push' && !e.flying && !e.boss && !e.chief && !e.titanM && !e.nem && !e.champ && e.elite !== 'unstop' && !(e.dug > 0) && !(e.pushCd > this.time)) {   // Rückstoßkern
       const P2 = CONFIG.tmods.kinds.push; e.pushCd = this.time + P2.cd;
       if (this.map.open) e.applySlow(0.6, 0.35); else this.pushBack(e, T * P2.d);
