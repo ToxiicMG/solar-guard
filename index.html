@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 152, items: [
+  news: { v: 153, items: [
+    { v: 153, icon: '🏅', kind: 'Erfolg', name: 'Vier Wege', text: 'Neuer Erfolg: Spezialisiere in einer Partie vier Türme derselben Art auf alle vier Meisterwege.' },
     { v: 152, icon: '⭐', kind: 'Neu', name: 'Alle Türme mit vier Spezialisierungen', text: 'Laser, Verstärker, Flak und Plasmawerfer bekommen ihre vierte Wahl. 💥 Hitzestau: der Laser bleibt heiß, volle Hitze lässt Bestien verpuffen. 🔌 Überlastnetz: Volllast im Umkreis hält länger. ⛓ Fangnetz: Flak bremst Flieger. 🌋 Glutsee: Plasma hinterlässt brodelnde Lachen.' },
     { v: 151, icon: '⭐', kind: 'Neu', name: 'Mehr Spezialisierungen', text: 'Kanone, Blitzspule, Railgun und Stampfer haben jetzt auch eine vierte Wahl. 🧨 Schwere Ladung: jede dritte Granate 2,5-fach. 🔋 Ladungsspeicher: lädt ohne Ziel bis zu drei Blitze auf. ☄️ Glutbahn: der Schuss brennt eine Spur in den Boden. 💢 Nachbeben: ein zweiter, halber Stoß.' },
     { v: 150, icon: '⭐', kind: 'Neu', name: 'Vierte Spezialisierung', text: 'Blaster, Frostfeld und Raketenwerfer haben eine vierte Spezialisierung zur Wahl. 🗡 Zwillingslauf: zwei Ziele zugleich. 🌪 Schneesturm: das Frostfeld bremst auch Flieger. 🔥 Brandsätze: Raketen setzen Bestien in Brand.' },
@@ -11764,6 +11765,7 @@ const ACHIEVEMENTS = [
   { id: 'quota',     icon: '⚖', name: 'Gemischte Wacht',      desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Waffenkontingent.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('quota')) },
   { id: 'payday',    icon: '🪙', name: 'Zahltag',              desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Soldtag.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('payday')) },
   { id: 'glascan',   icon: '💎', name: 'Zerbrechliche Wucht',  desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Glaskanonen.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('glascan')) },
+  { id: 'fourway',   icon: '🏅', name: 'Vier Wege',            desc: 'Spezialisiere in einer Partie vier Türme derselben Art auf alle vier Meisterwege.', test: (p, g) => !!g && !!g.stats.fourway },
   { id: 'robsafe',   icon: '🔒', name: 'Verriegelte Kasse',    desc: 'Überstehe einen Raubzug ab Welle 15, ohne dass eine Bestie an deine Kasse kommt.', test: (p, g) => !!g && (g.stats.robSafe || 0) >= 1 },
   { id: 'proto',     icon: '🧪', name: 'Feldversuch geglückt', desc: 'Gewinne eine Partie, in der dein Prototyp-Turmtyp den meisten Schaden gemacht hat.', test: (p, g) => { if (!g || !g.victory || !g.proto) return false; const by = {}; for (const t of g.towers) by[t.type] = (by[t.type] || 0) + (t.damageDealt || 0); const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0]; return !!top && top[0] === g.proto && top[1] > 0; } },
   { id: 'spurclean', icon: '💣', name: 'Funkstille', desc: 'Erledige einen Spürer, bevor seine erste Sporengranate einschlägt.', test: (p, g) => !!g && (g.stats.spurClean || 0) >= 1 },
@@ -14387,6 +14389,7 @@ class Game {
     this.particles.ring(t.x, t.y, T * 1.1, '#d9a8ff', 0.5); this.particles.flash(t.x, t.y, T, '#d9a8ff', 0.3);
     this.floatText(t.x, t.y - 22, sp.icon + ' ' + sp.name.toUpperCase() + '!', '#e6c8ff', 14);
     this.sfx('upgrade');
+    if (!this.stats.fourway && new Set(this.towers.filter(o => o.type === t.type && o.spec).map(o => o.spec)).size >= 4) { this.stats.fourway = 1; if (!this.demo && !this.selftest) Meta.check(this); }   // Erfolg Vier Wege
     return true;
   }
   get podiumCost() { return Math.round(CONFIG.podium.cost * (1 + (MODS.podCost || 0)) / 5) * 5; }
