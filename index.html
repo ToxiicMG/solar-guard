@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 167, items: [
+  news: { v: 168, items: [
+    { v: 168, icon: '🎆', kind: 'Kombo', name: 'Feuerverbund', text: 'Neue Turm-Kombo: Treffen drei verschiedene Turmarten dieselbe Bestie binnen einer Sekunde, nimmt sie 2\u00a0s lang 15\u00a0% mehr Schaden von allen Türmen. Ein goldener Funkenring zeigt es an. Gemischte Verteidigung zahlt sich aus.' },
     { v: 167, icon: '🏅', kind: 'Erfolge', name: 'Vier neue Erfolge', text: '🎵 Im Takt (Kriegstrommeln-Welle ohne Durchbruch), 📡 Fangfeldbrecher (Fangkoloss erlegen, bevor er 15 Geschosse abgelenkt hat), 🪙 Hoher Einsatz (zwei gewonnene Wetten in einer Partie) und 🏆 Volle Trophäenwand (acht Bosse mit der Trophäenwand).' },
     { v: 166, icon: '⚖', kind: 'Bonusziel', name: 'Turmarten', text: 'Neues Bonusziel: Lass drei (später bis zu fünf) verschiedene Turmarten Bestien erledigen. Wer nur auf eine Waffe setzt, geht leer aus.' },
     { v: 165, icon: '🔒', kind: 'Modul', name: 'Zielsperre', text: 'Neues Turm-Modul: Geschosse des Turms lassen sich weder vom Fangfeld des Fangkolosses ablenken noch von ausweichenden Bestien vermeiden. Dazu +10\u00a0% Schaden gegen Bosse und Elite-Bestien. Module gibt es als Beute von Bossen und Elite-Bestien.' },
@@ -10391,6 +10392,9 @@ class Enemy {
     if (MODS.bossDmg && source && (this.boss || this.chief)) amount *= 1 + MODS.bossDmg;
     if (game && game.relBoss && source instanceof Tower && (this.boss || this.chief)) amount *= 1.3;
     if (game && game.relElite && source instanceof Tower && this.elite) amount *= 1.25;   // Reliquie „Elitebann“
+    if (game && source instanceof Tower) { const fv = this.fvT || (this.fvT = {}); fv[source.type] = game.time;   // Kombo Feuerverbund: drei Turmarten binnen einer Sekunde
+      if (!(this.fvOn > game.time)) { let k = 0; for (const ty in fv) if (game.time - fv[ty] < 1) k++; if (k >= 3) { this.fvOn = game.time + 2; game.combo('fverb', this.x, this.y); } }
+      if (this.fvOn > game.time) amount *= 1.15; }
     if (game && game.relTrophy && source instanceof Tower && game.stats.bosses) amount *= 1 + Math.min(0.32, game.stats.bosses * 0.04);   // Reliquie „Trophäenwand“   // Reliquie „Kolossbrecher“   // Forschung „Bossjäger“
     if (MODS.hazDmg && game && (game.dmgSrc === 'shell' || game.dmgSrc === 'rock' || game.dmgSrc === 'arch' || game.dmgSrc === 'vent')) amount *= 1 + MODS.hazDmg;   // Forschung „Sprengmeister“
     if (this.lit && source) amount *= CONFIG.eclipse.dmg;   // im Licht einer Leuchtfackel
@@ -11700,6 +11704,7 @@ const COMBOS = {
   frostb: ['💠', 'Frostsprengung', 'Kanonen-Granaten, die neben einer gebremsten Bestie einschlagen (Frostfeld, Stampfer), sprengen 35\u00a0% weiter.', '#bfe8ff'],
   arcov:  ['🌩', 'Überschlag', 'Kanonen- und Raketentreffer auf Bestien, die die Blitzspule gerade geladen hat (1,5\u00a0s), schlagen über: Ein Blitzbogen springt auf bis zu drei Bestien in der Nähe (je 40\u00a0% des Treffers).', '#b8a8ff'],
   supra:  ['⚡', 'Supraleiter', 'Der Blitz der Blitzspule schwächt sich auf gebremsten Bestien nicht ab.', '#b583ff', true],
+  fverb:  ['🎆', 'Feuerverbund', 'Treffen drei verschiedene Turmarten dieselbe Bestie binnen einer Sekunde, nimmt sie 2\u00a0s lang 15\u00a0% mehr Schaden von allen Türmen.', '#ffd27a'],
   icecrack: ['💎', 'Spannungsriss', 'Der Laser heizt auf gebremsten Bestien (Frostfeld, Stampfer) doppelt so schnell auf: Kälte und Hitze sprengen den Panzer.', '#ffc8f0'],
 };
 function eliteName(k) {
@@ -11862,7 +11867,7 @@ const ACHIEVEMENTS = [
   { id: 'duel1',     icon: '🗡️', name: 'Champion gefällt',     desc: 'Lass Volt einen Champion im Zweikampf erlegen.', test: (p, g) => !!g && (g.stats.duelWin || 0) >= 1 },
   { id: 'hornbrk',   icon: '🦏', name: 'Krustenbrecher',       desc: 'Sprenge mit dem Stampfer die fast voll gehärtete Haut eines Hornbocks.', test: (p, g) => !!g && !!g.stats.hornBreak },
   { id: 'ward5',     icon: '🔰', name: 'Schirmbrecher',        desc: 'Erlege in einem Spiel fünf schirmende Elite-Bestien.', test: (p, g) => !!g && (g.stats.wardKills || 0) >= 5 },
-  { id: 'combo8',    icon: '🔗', name: 'Meister der Kombos',   desc: 'Löse in einem Spiel alle vierzehn Turm-Kombos aus.', stars: 2, test: (p, g) => !!g && Object.keys(g.stats.cmb || {}).length >= Object.keys(COMBOS).length },
+  { id: 'combo8',    icon: '🔗', name: 'Meister der Kombos',   desc: 'Löse in einem Spiel alle fünfzehn Turm-Kombos aus.', stars: 2, test: (p, g) => !!g && Object.keys(g.stats.cmb || {}).length >= Object.keys(COMBOS).length },
   { id: 'barjam',    icon: '🧱', name: 'Stau vor dem Wall',    desc: 'Halte mit einem Sperrwall zehn Bestien gleichzeitig auf.', test: (p, g) => !!g && !!g.stats.barJam },
   { id: 'flare15',   icon: '🔥', name: 'Leuchtfeuer',          desc: 'Erlege in einem Spiel 15 Bestien im Licht deiner Leuchtfackeln.', test: (p, g) => !!g && (g.stats.litKills || 0) >= 15 },
   { id: 'shatter',   icon: '🪞', name: 'Scherbenhaufen',       desc: 'Erlege in einem Spiel drei Spiegelkäfer, während ihr Spiegel nach einem Stampfer-Stoß gesprungen ist.', test: (p, g) => !!g && (g.stats.shatter || 0) >= 3 },
@@ -25176,6 +25181,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         // Trefferwirkung: kurz zurückzucken (Kopf hoch, Körper nach hinten), schwere Tiere weniger
         if (e.hitFlash > 0 && !e.boss && !e.chief) { const hk = Math.min(1, e.hitFlash / 0.08) * (e.type === 'tank' ? 0.5 : 1); rz += 0.16 * hk; y += 0.015 * hk; }
         if (e.bonds && e.bonds.length) this.drawBonds(e);   // Seelenbinder: Seelenfäden
+        if (e.fvOn > game.time && e.alive && !(e.dug > 0)) { const q = 0.6 + 0.4 * Math.sin(this.time * 9 + e.phase), x = this.X(e.x), z = this.Z(e.y), R = 0.35 + e.radius / T * 0.9; for (let i = 0; i < 10; i++) { const a = i * TAU / 10 + this.time * 2; this.addGlow(x + Math.cos(a) * R, 0.12, z + Math.sin(a) * R, 0.09, 1, 0.82, 0.4, 0.55 * q); } }   // Kombo Feuerverbund: goldener Funkenring
         if (e.wave && e.wave.drumOn && e.alive && !e.boss && !(e.dug > 0)) { const a = e.angle || 0, rk = e.radius / T, ca = Math.cos(a), sa = Math.sin(a), fl = 0.8 + 0.2 * Math.sin(this.time * 20 + e.phase);
           for (let k = 0; k < 4; k++) { const d = e.radius * (0.9 + k * 0.75); this.addGlow(this.X(e.x - ca * d), 0.12 + k * 0.03, this.Z(e.y - sa * d), (0.42 - k * 0.07) * (0.6 + rk), 1, 0.32 - k * 0.05, 0.06, (0.62 - k * 0.13) * fl); } }   // Kriegstrommeln: Sturmlauf glüht
         if (e.pullR && e.alive && !(e.dug > 0)) {   // Fangkoloss: Feldringe ziehen sich nach innen zusammen
