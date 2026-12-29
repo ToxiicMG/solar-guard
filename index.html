@@ -7317,7 +7317,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 231, items: [
+  news: { v: 232, items: [
+    { v: 232, icon: '🔰', kind: 'Brutstamm', name: 'Bannstamm', text: 'Neuer Brutstamm: Mehr Bannträger und Hornböcke, diese Brut lässt sich kaum bremsen. Dazu der Erfolg „Zwischen den Stößen“: Erlege einen Bannhüter, bevor er seinen dritten Bannstoß auslöst.' },
     { v: 231, icon: '🔰', kind: 'Boss', name: 'Bannhüter', text: 'Neuer Boss: Der Bannhüter lässt sich weder bremsen noch betäuben, und Bodenbestien in gut drei Feldern um ihn auch nicht. Alle zehn Sekunden jagt er einen Bannstoß über die ganze Karte: drei Sekunden lang wirken Frost und Betäubung nirgends. Setz sie zwischen den Stößen ein.' },
     { v: 230, icon: '🔰', kind: 'Bonusziel', name: 'Bann brechen', text: 'Neues Bonusziel in Wellen mit Bannträgern: Lass keinen von ihnen durch.' },
     { v: 229, icon: '🔰', kind: 'Ereignis', name: 'Bannzug', text: 'Neues Wellen-Ereignis: Bannträger statt Kriechern. Ihre Goldkreise überlappen, und die ganze Meute schüttelt Frost und Betäubung ab. +35\u00a0% Kopfgeld. Dazu der Erfolg „Bannbrecher“: 20 Bannträger in einer Partie.' },
@@ -8177,6 +8178,7 @@ const CONFIG = {
     { id: 'zornst', icon: '💢', name: 'Zornstamm',      desc: 'Mehr Zornkäfer und Wechselbälge: Angeschlagen rasen die einen davon, die anderen wechseln ständig die Gestalt. Schwere Einzeltreffer, Railgun und ein Frostfeld kurz vor dem Kern lohnen sich.', swap: { standard: ['zorn', 'wechsel'], fast: ['wechsel'] } },
     { id: 'hungst', icon: '🩸', name: 'Hungerstamm',    desc: 'Mehr Fallenfresser und Rostkäfer: Die einen fressen deine Fallen, die anderen platzen im Tod zu Rostwolken über deinen Türmen. Türme mit Abstand zum Weg, Flächenschaden und Brandmunition lohnen sich.', swap: { standard: ['fresser', 'rostk'], fast: ['fresser'] } },
     { id: 'kletst', icon: '🔗', name: 'Kletterstamm',   desc: 'Mehr Klammerbrut und Stoßflügler: Diese Brut greift deine Türme selbst an. Türme in zweiter Reihe, die ihre Nachbarn decken, Flugabwehr vorn am Weg und der Stachelpanzer lohnen sich.', swap: { standard: ['klammer'], fast: ['stoss'] } },
+    { id: 'bannst', icon: '🔰', name: 'Bannstamm',   desc: 'Mehr Bannträger und Hornböcke: Diese Brut lässt sich kaum bremsen. Frostfeld und Betäubung verlieren an Wert, Wucht und Laser gewinnen.', swap: { standard: ['bann'], tank: ['horn'] } },
     { id: 'jam',    icon: '📶', name: 'Störstamm',      desc: 'Mehr Kristallstörer und Rammschilde, dazu Schwarmträger in der Luft: Türme fallen kurz aus, Treffer von vorn prallen ab. Railgun, Raketen und Flak lohnen sich.', swap: { standard: ['jammer', 'ram'], fast: ['carrier'] } },
   ] },
   // Erzfeind: ein benannter Anführer (Anteil chance der Partien, nicht in den ersten drei Leveln). Er kommt dreimal: die ersten beiden Male flieht er
@@ -12066,6 +12068,7 @@ const ACHIEVEMENTS = [
   { id: 'proto',     icon: '🧪', name: 'Feldversuch geglückt', desc: 'Gewinne eine Partie, in der dein Prototyp-Turmtyp den meisten Schaden gemacht hat.', test: (p, g) => { if (!g || !g.victory || !g.proto) return false; const by = {}; for (const t of g.towers) by[t.type] = (by[t.type] || 0) + (t.damageDealt || 0); const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0]; return !!top && top[0] === g.proto && top[1] > 0; } },
   { id: 'spurclean', icon: '💣', name: 'Funkstille', desc: 'Erledige einen Spürer, bevor seine erste Sporengranate einschlägt.', test: (p, g) => !!g && (g.stats.spurClean || 0) >= 1 },
   { id: 'keimblast', icon: '💚', name: 'Unkraut vergeht doch', desc: 'Sprenge in einem Spiel acht Keimnester weg (Keimträger, Wucherblüte).', test: (p, g) => !!g && (g.stats.keimBlast || 0) >= 8 },
+  { id: 'bannhut2', icon: '🔰', name: 'Zwischen den Stößen', desc: 'Erlege einen Bannhüter, bevor er seinen dritten Bannstoß auslöst.', test: (p, g) => !!g && (g.stats.bannFast || 0) >= 1 },
   { id: 'krall2', icon: '🔗', name: 'Gestutzte Krallen', desc: 'Erlege eine Krallenmutter, bevor sie zum zweiten Mal Brut schleudert.', test: (p, g) => !!g && (g.stats.krallFast || 0) >= 1 },
   { id: 'outclean', icon: '🔌', name: 'Notbeleuchtung', desc: 'Halte eine Welle mit Netzausfall, ohne dass eine Bestie durchkommt.', test: (p, g) => !!g && (g.stats.outClean || 0) >= 1 },
   { id: 'drumclean', icon: '🎵', name: 'Im Takt', desc: 'Halte eine Welle mit Kriegstrommeln, ohne dass eine Bestie durchkommt.', test: (p, g) => !!g && (g.stats.drumClean || 0) >= 1 },
@@ -15993,6 +15996,7 @@ class Game {
       this.particles.ring(e.x, e.y, T * 0.9, '#c0182a', 0.5); }
     if (e.kl && e.kl.ph >= 1 && ((this.stats.clingKill = (this.stats.clingKill || 0) + 1) + (this.stats.clingOff || 0)) === 15 && this.meta) Meta.check(this);   // Erfolg „Befreiungsschlag“
     if (e.cfg.dive && (this.stats.stossK = (this.stats.stossK || 0) + 1) === 25 && !this.stats.dives && this.meta) Meta.check(this);   // Erfolg „Abfangjäger“
+    if (e.bk === 'bannhut' && !e.decoyOf && (e.bwN || 0) < 3) { this.stats.bannFast = (this.stats.bannFast || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Zwischen den Stößen“
     if (e.bk === 'krall' && !e.decoyOf && (e.slN || 0) < 2) { this.stats.krallFast = (this.stats.krallFast || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Gestutzte Krallen“
     if (e.bk === 'wjag' && !e.dzN && (e.dgN || 0) >= 2) { this.stats.wjagClean = (this.stats.wjagClean || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Ungreifbar“
     this.stats.kills++; this.q('kill'); if (e.type === 'egg') this.stats.eggs = (this.stats.eggs || 0) + 1; if (source && source === this.hero) { this.q('heroKill'); this.goalHit('hero'); const hw = this.hero.weap, st = this.stats;   // Volt-Bewaffnung: Abschüsse je Waffe (Erfolge)
