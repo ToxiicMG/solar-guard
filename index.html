@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 119, items: [
+  news: { v: 120, items: [
+    { v: 120, icon: '🔭', kind: 'Neu', name: 'Funkspruch Spiegeltrupp', text: 'Neuer Funkspruch: Ein Pioniertrupp richtet auf Wunsch die Sonnenspiegel aus, dann kommt in der nächsten Welle der Brennpunkt (60\u00a0% mehr Schaden im springenden Leuchtkreis, Brut 20\u00a0% zäher).' },
     { v: 119, icon: '🔩', kind: 'Neu', name: 'Zwei neue Turm-Module', text: '⚡ Schockkern: Alle 1,5 Sekunden betäubt ein Treffer die Bestie für eine halbe Sekunde. 👑 Kolossjäger: +30\u00a0% Schaden gegen Bosse, Endbosse und Elite-Bestien.' },
     { v: 118, icon: '⏳', kind: 'Boss', name: 'Boss „Zeitqualle“', text: 'Neuer Boss: Fällt sie unter die Hälfte ihres Lebens, dreht sie die Zeit zurück. Sie springt dorthin, wo sie vor sechs Sekunden war, und heilt einen Teil des Schadens. Bei einem Fünftel noch einmal. In der Kampagne ab Level 23, im freien Spiel sofort.' },
     { v: 117, icon: '🧪', kind: 'Neu', name: 'Werkstatt rüstet um', text: 'Neuer Funkspruch: Die Werkstatt bietet an, den Prototyp der Partie auf den Turmtyp umzurüsten, den du am meisten gebaut hast. So wird aus deiner Lieblingsaufstellung der Prototyp.' },
@@ -13099,6 +13100,10 @@ class Game {
         need: () => w >= 4 && !!g.omenPair() && !(g.evForce && g.evForce.n === w + 1),
         a: { label: 'Bombenteppich anfordern', sub: '−' + cost(30, 3) + ' 💰 · nächste Welle: ✈ Bombenteppich, dreimal ins dichteste Rudel', ...cash(cost(30, 3)), go: () => { pay(cost(30, 3)); g.omenSet('strike'); } },
         b: { label: 'Ladung abkaufen lassen', sub: '+' + cost(20, 2) + ' 💰', go: () => earn(cost(20, 2)) } },
+      { id: 'mirrors', icon: '🔭', title: 'Spiegeltrupp', text: 'Ein Pioniertrupp kann die Sonnenspiegel am Weg ausrichten. Dann bündeln sie in der nächsten Welle das Licht auf einen springenden Fleck des Wegs.',
+        need: () => w >= 4 && !!g.omenPair() && !(g.evForce && g.evForce.n === w + 1),
+        a: { label: 'Spiegel ausrichten', sub: '−' + cost(25, 3) + ' 💰 · nächste Welle: 🔭 Brennpunkt, 60\u00a0% mehr Schaden im Leuchtkreis, Brut 20\u00a0% zäher', ...cash(cost(25, 3)), go: () => { pay(cost(25, 3)); g.omenSet('focus'); } },
+        b: { label: 'Trupp weiterschicken', sub: '+' + cost(15, 2) + ' 💰', go: () => earn(cost(15, 2)) } },
       { id: 'retool', icon: '🧪', title: 'Werkstatt rüstet um', text: 'Die Werkstatt hat den Prototyp im Einsatz erprobt und könnte ihn auf den Turmtyp umrüsten, den du am meisten gebaut hast.',
         need: () => w >= 3 && !!g.proto && !!g.protoPick(),
         a: { label: 'Umrüsten', sub: '−' + cost(40, 4) + ' 💰 · Prototyp wird ' + (g.protoPick() && TCFG[g.protoPick()] ? TCFG[g.protoPick()].name : '?') + ': +20\u00a0% Schaden, 15\u00a0% billiger', ...cash(cost(40, 4)), go: () => { const k = g.protoPick(); pay(cost(40, 4)); if (k) { g.setProto(k); note('🧪 Prototyp: ' + TCFG[k].name); } } },
