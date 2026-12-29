@@ -7301,7 +7301,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 176, items: [
+  news: { v: 177, items: [
+    { v: 177, icon: '🏆', kind: 'Erfolge', name: 'Zwei neue Erfolge', text: 'Abschussrampe: Wirf in einer Partie 30 Bestien mit dem Katapult zurück. Rostfrei: Erledige 12 Rostkäfer, ohne dass eine Rostwolke je einen Turm erreicht.' },
     { v: 176, icon: '🌫', kind: 'Neu', name: 'Neue Bestie: Rostkäfer', text: 'Platzt im Tod zu einer Rostwolke: Türme darin feuern 5 s lang 40\u00a0% langsamer. Ab Welle 13. Am besten erledigst du ihn, bevor er deine Stellung erreicht.' },
     { v: 175, icon: '🔬', kind: 'Forschung', name: 'Katapult erforschen', text: 'Zwei neue Forschungen für die Falle Katapult: Stahlfeder (1 Feld weiter, 2 Würfe mehr) und Schnellspanner (lädt doppelt so schnell, eins mehr gleichzeitig).' },
     { v: 174, icon: '⬆', kind: 'Neu', name: 'Neue Falle: Katapult', text: 'Sechste Falle (Taste T): Eine gespannte Stahlplatte wirft die nächste Bodenbestie 2,5 Felder den Weg zurück. Lädt 1,6 s nach, hält vier Würfe. Bosse und Maschinen sind zu schwer.' },
@@ -11877,6 +11878,8 @@ const ACHIEVEMENTS = [
   { id: 'drumclean', icon: '🎵', name: 'Im Takt', desc: 'Halte eine Welle mit Kriegstrommeln, ohne dass eine Bestie durchkommt.', test: (p, g) => !!g && (g.stats.drumClean || 0) >= 1 },
   { id: 'fangbreak', icon: '📡', name: 'Fangfeldbrecher', desc: 'Erlege einen Fangkoloss, bevor sein Fangfeld 15 Geschosse abgelenkt hat.', test: (p, g) => !!g && (g.stats.fangClean || 0) >= 1 },
   { id: 'wager2', icon: '🪙', name: 'Hoher Einsatz', desc: 'Gewinne in einer Partie zwei Wetten der Wachmannschaft.', test: (p, g) => !!g && (g.stats.wagerWon || 0) >= 2 },
+  { id: 'kata30', icon: '⬆', name: 'Abschussrampe', desc: 'Wirf in einer Partie 30 Bestien mit dem Katapult zurück.', test: (p, g) => !!g && (g.stats.kata || 0) >= 30 },
+  { id: 'rustfree', icon: '🛡', name: 'Rostfrei', desc: 'Erledige in einer Partie 12 Rostkäfer, ohne dass eine Rostwolke je einen deiner Türme erreicht.', test: (p, g) => !!g && (g.stats.rustK || 0) >= 12 && !g.stats.rustHit },
   { id: 'wandel3', icon: '🌀', name: 'Wandelbar', desc: 'Erledige in einer Partie einen Wechselbalg in jeder seiner drei Gestalten: als Läufer, als Panzerkäfer und als Qualle.', test: (p, g) => !!g && !!g.stats.formK && ['fast', 'tank', 'healer'].every(k => g.stats.formK[k]) },
   { id: 'trophy8', icon: '🏆', name: 'Volle Trophäenwand', desc: 'Bring die Trophäenwand auf +32\u00a0%: acht Bosse in einer Partie mit dieser Reliquie.', test: (p, g) => !!g && !!g.relTrophy && (g.stats.bosses || 0) >= 8 },
   { id: 'oath', icon: '🩸', name: 'Eidbrecher', desc: 'Brich den Blutschwur: Erlege beide Kolosse des Schwurpaars, bevor der erste zurückkehrt.', test: (p, g) => !!g && (g.stats.vowBreak || 0) >= 1 },
@@ -14015,14 +14018,14 @@ class Game {
   }
   /** Rostkäfer platzt: Rostwolke, in der Türme langsamer feuern (nutzt das Bleifeld der Türme) */
   rustCloud(e) {
-    const R = e.cfg.rust; (this.rusts || (this.rusts = [])).push({ x: e.x, y: e.y, t: R.dur, max: R.dur, r: R.r * T, k: 1 - R.slow, seed: Math.random() });
+    const R = e.cfg.rust; this.stats.rustK = (this.stats.rustK || 0) + 1; (this.rusts || (this.rusts = [])).push({ x: e.x, y: e.y, t: R.dur, max: R.dur, r: R.r * T, k: 1 - R.slow, seed: Math.random() });
     this.particles.burst(e.x, e.y, { count: 16, colors: ['#a0582a', '#6a3a1a', '#d8823a'], speed: 140, life: 0.7, size: 2.8, type: 'debris', gravity: 160, drag: 1.4 });
     this.particles.smoke(e.x, e.y, 10, 0.6, 3, '#7a4422'); this.sfx('gas', e.x);
     if (!this.selftest && this.towers.some(t => t.type !== 'wall' && dist2(t.x, t.y, e.x, e.y) < (R.r * T) ** 2)) Lexicon.hint('rostk', '🌫', 'Rostwolke', 'Der Rostkäfer ist in deiner Stellung geplatzt: Türme in der Wolke feuern 5 s lang 40 % langsamer. Erledige Rostkäfer früher, mit Railgun oder Raketen.');
   }
   rustTick(dt) {
     for (const c of this.rusts) { c.t -= dt; if (c.t <= 0) continue;
-      for (const t of this.towers) if (t.type !== 'wall' && dist2(t.x, t.y, c.x, c.y) < c.r * c.r) { t.leadT = Math.max(t.leadT || 0, this.time + 0.3); t.leadK = c.k;
+      for (const t of this.towers) if (t.type !== 'wall' && dist2(t.x, t.y, c.x, c.y) < c.r * c.r) { t.leadT = Math.max(t.leadT || 0, this.time + 0.3); t.leadK = c.k; this.stats.rustHit = 1;
         if (!this.selftest && Math.random() < dt * 3) this.particles.burst(t.x, t.y - 10, { count: 1, colors: ['#a0582a', '#d8823a'], speed: 25, life: 0.8, size: 2, type: 'debris', gravity: 60 }); } }
     this.rusts = this.rusts.filter(c => c.t > 0);
   }
