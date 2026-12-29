@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 145, items: [
+  news: { v: 146, items: [
+    { v: 146, icon: '🩸', kind: 'Neu', name: 'Zwei neue Flüche', text: '💚 Keimbrut: Manche gefallene Bodenbestie hinterlässt ein Keimnest, in dem sich die Brut heilt. ⚡ Funkenbrut: Manche gefallene Bestie entlädt sich und legt Türme direkt daneben kurz lahm. Beide auch freiwillig im freien Spiel wählbar.' },
     { v: 145, icon: '🔩', kind: 'Neu', name: 'Zwei neue Turm-Module', text: '🌀 Rückstoßkern: Treffer stoßen Bodenbestien ein Stück den Weg zurück (je Bestie höchstens alle 2 s, nicht Bosse). 🔋 Kondensator: Volllast hält 3 s länger und der Turm kühlt danach doppelt so schnell ab.' },
     { v: 144, icon: '🤖', kind: 'Volt', name: 'Zwei neue Talente', text: '🔌 Energiespender: Türme in Volts Nähe kühlen nach der Volllast doppelt so schnell ab. 🚀 Sprungdüsen: Volt läuft doppelt so schnell und landet nach langem Weg mit einer Schockwelle, die Bestien rundum trifft und kurz lähmt.' },
     { v: 143, icon: '📡', kind: 'Neu', name: 'Zwei neue Funksprüche', text: 'Zwischen den Wellen kann es jetzt auch heißen: 🧰 Schnellbautrupp (die nächsten 3 Ausbauten sind sofort fertig) oder 🔋 Netzüberschuss (die nächste Welle beginnt mit Volllast für alle Kampftürme – oder du verkaufst den Strom).' },
@@ -8387,6 +8388,8 @@ const CONFIG = {
     { id: 'ghost',  icon: '👻', name: 'Geisterbrut',  desc: 'Jede fünfte Bodenbestie hat Phasenhaut (je Fluch mehr): Alle paar Sekunden gleitet sie kurz aus der Wirklichkeit, und Turmtreffer gehen durch sie hindurch', p: 0.2 },
     { id: 'hetzb',  icon: '⏩', name: 'Hetzbrut',     desc: 'Etwa jede achte Bestie treibt die Brut um sich herum an (je Fluch mehr): Bestien in ihrer Nähe laufen 30\u00a0% schneller, solange sie lebt', p: 0.12 },
     { id: 'spurb',  icon: '💣', name: 'Spürbrut',     desc: 'Ab Welle 5 zieht in jeder Welle ohne Boss ein Spürer mit (je Fluch einer mehr): Solange er lebt, lenkt er Sporengranaten auf den Turm, der ihm am nächsten ist' },
+    { id: 'keimb',  icon: '💚', name: 'Keimbrut',     desc: 'Jede achte gefallene Bodenbestie hinterlässt ein Keimnest auf dem Weg (je Fluch öfter): Bestien, die hindurchlaufen, heilen sich. Explosionen sprengen es weg', p: 0.125, nest: { ahead: 0, life: 7, r: 1.0, heal: 0.05 } },
+    { id: 'funkb',  icon: '⚡', name: 'Funkenbrut',   desc: 'Jede zehnte gefallene Bestie entlädt sich (je Fluch öfter): Türme im Umkreis von einem Feld feuern 1,5 s nicht. Wer auf Abstand tötet, bleibt verschont', p: 0.1, emp: { r: 1.0, t: 1.5 } },
   ] },   // Endlos-Modus: ab dieser Welle wächst nur noch die Stärke der Bestien, nicht ihre Anzahl
 
   /* ---------------- KAMPAGNE ----------------
@@ -14950,13 +14953,14 @@ class Game {
       if (e.elite === 'husk') Lexicon.hint('elite_husk', '🧱', 'Schalenpanzer-Elite', 'Ihre Panzerschalen schlucken leichte Treffer fast ganz. Schwere Treffer von Railgun, Kanone oder Raketen sprengen Schale um Schale ab, danach ist sie weich und Schnellfeuer räumt auf.'); }
   }
   /** Entladende Elite: im Tod ein EMP-Stoß, Türme in der Nähe fallen kurz aus */
-  sparkBurst(e) {
-    const D = CONFIG.elite.kinds.spark.emp, R = D.r * T, P = this.particles; let n = 0;
+  sparkBurst(e, D = CONFIG.elite.kinds.spark.emp) {
+    const R = D.r * T, P = this.particles; let n = 0;
     for (const t of this.towers) if (t.type !== 'wall' && dist2(t.x, t.y, e.x, e.y) < R * R) { t.jamT = Math.max(t.jamT || 0, D.t); n++; }
     P.ring(e.x, e.y, R, '#5affe6', 0.45); P.ring(e.x, e.y, R * 0.55, '#ffffff', 0.3);
     P.burst(e.x, e.y, { count: 14, colors: ['#ffffff', '#5affe6', '#1a6a6a'], speed: 220, life: 0.4, size: 2, type: 'spark', z: enemyZ(e) });
     if (this.selftest) return n;
     this.sfx('emp', e.x); if (n && this.time - (this.sparkFT || -9) > 4) { this.sparkFT = this.time; this.floatText(e.x, e.y - 30, '⚡ Entladung: ' + n + (n === 1 ? ' Turm' : ' Türme') + ' gestört', '#9ffff0', 13); }
+    if (D !== CONFIG.elite.kinds.spark.emp) { Lexicon.hint('funkb', '⚡', 'Funkenbrut', 'Unter dem Fluch Funkenbrut entlädt sich manche fallende Bestie: Türme direkt daneben feuern kurz nicht. Wer auf Abstand tötet, etwa mit Railgun oder Raketen, bleibt verschont.'); return n; }
     Lexicon.hint('elite_spark', '⚡', 'Entladende Elite', 'Stirbt sie, entlädt sie sich: Türme in ihrer Nähe feuern ein paar Sekunden nicht. Erledige sie mit Türmen auf Abstand, etwa Railgun oder Raketen, oder bevor sie an deine Stellung herankommt.');
     return n;
   }
@@ -15266,6 +15270,9 @@ class Game {
       const n = this.curseN('smog'), CS = n && CONFIG.curses.list.find(c => c.id === 'smog'); if (n && Math.random() < 1 - Math.pow(1 - CS.p, n)) this.smokePuff(e, CS.smoke); }
     if (!e.boss && !e.chief && !e.flying && !(e.dug > 0) && e.type !== 'egg' && !this.demo && this.curses && this.curses.length) {   // Fluch „Rachedurst“: Todesschrei treibt die Nachbarn an
       const n = this.curseN('rage'), CR = n && CONFIG.curses.list.find(c => c.id === 'rage'); if (n && Math.random() < 1 - Math.pow(1 - CR.p, n)) this.deathCry(e, CR.cry); }
+    if (!e.boss && !e.chief && e.type !== 'egg' && !this.demo && this.curses && this.curses.length) {   // Flüche „Keimbrut“ (Keimnest am Boden) und „Funkenbrut“ (Entladung)
+      const nk = !e.flying && !(e.dug > 0) ? this.curseN('keimb') : 0, CK = nk && CONFIG.curses.list.find(c => c.id === 'keimb'); if (nk && Math.random() < 1 - Math.pow(1 - CK.p, nk)) this.keimThrow(e, CK.nest);
+      const nf = e.elite !== 'spark' ? this.curseN('funkb') : 0, CF = nf && CONFIG.curses.list.find(c => c.id === 'funkb'); if (nf && Math.random() < 1 - Math.pow(1 - CF.p, nf)) this.sparkBurst(e, CF.emp); }
     if (e.elite === 'spark' && !this.demo) this.sparkBurst(e);   // Entladend: EMP-Stoß im Tod
     if (e.elite === 'ward' && !this.demo) {   // Schirm bricht: rosa Ring läuft aus
       this.particles.ring(e.x, e.y, CONFIG.elite.kinds.ward.wr * T, '#ff8fc0', 0.5); this.particles.ring(e.x, e.y, T * 0.8, '#ffffff', 0.3);
