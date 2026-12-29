@@ -7304,7 +7304,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 187, items: [
+  news: { v: 188, items: [
+    { v: 188, icon: '🏦', kind: 'Lagemeldung', name: 'Kriegsanleihe', text: 'Neue Lagemeldung: Die Händlergilde will Geld für neue Geschütze und zahlt es drei Wellen später mit 80\u00a0% Zins zurück. Bricht bis dahin eine Bestie durch, gibt es nur die Hälfte. Jetzt weniger bauen, später mehr.' },
     { v: 187, icon: '🛡', kind: 'Volt-Talent', name: 'Störschirm', text: 'Neues Talent für Volt: Türme in 2,5 Feldern um ihn schütteln Störungen durch EMP und Störpulse dreimal so schnell ab, und Rostwolken und Bleifelder bremsen sie nur halb so stark. Stell ihn dahin, wo Störer und Rostkäfer zuschlagen.' },
     { v: 186, icon: '🏁', kind: 'Turm-Modul', name: 'Letzte Linie', text: 'Neues Turm-Modul: Der Turm macht 35\u00a0% mehr Schaden gegen Bestien im letzten Drittel ihres Weges. Gehört in den Riegel direkt vor den Sonnenkern. Beute von Bossen und Elite-Bestien wie die anderen Module.' },
     { v: 185, icon: '🔩', kind: 'Fluch', name: 'Nimmersatt', text: 'Neuer Fluch: Etwa jede zehnte Bodenbestie ist gefräßig und frisst eine deiner Fallen auf dem Weg, statt hineinzulaufen. Daran heilt sie sich und wird kurz schneller. Wie jeder Fluch: +20\u00a0% Punkte.' },
@@ -13522,6 +13523,10 @@ class Game {
         need: () => w >= 3 && !g.wager && g.lives > 3,
         a: { label: 'Dagegen wetten', sub: '−' + cost(30, 3) + ' 💰 · kommt in Welle ' + (w + 1) + ' keine Bestie durch, gibt es ' + cost(30, 3) * 3 + ' 💰 zurück', ...cash(cost(30, 3)), go: () => { pay(cost(30, 3)); g.wager = { w: w + 1, pay: cost(30, 3) * 3 }; note('🪙 Wette steht: Welle ' + (w + 1) + ' ohne Durchbruch'); } },
         b: { label: 'Die Einsätze verwahren', sub: '+' + cost(12, 1) + ' 💰 Verwahrgebühr', go: () => earn(cost(12, 1)) } },
+      { id: 'anleihe', icon: '🏦', title: 'Kriegsanleihe', text: 'Die Händlergilde sammelt Geld für neue Geschütze und verspricht, es in drei Wellen mit Zins zurückzuzahlen. Ob sie dann noch zahlt, hängt an deiner Front.',
+        need: () => w >= 2 && !g.bond && w + 3 <= g.totalWaves,
+        a: { label: 'Anleihe zeichnen', sub: '−' + cost(60, 6) + ' 💰 · nach Welle ' + (w + 3) + ' gibt es ' + Math.round(cost(60, 6) * 1.8) + ' 💰 zurück, bei einem Durchbruch bis dahin nur die Hälfte', ...cash(cost(60, 6)), go: () => { pay(cost(60, 6)); g.bond = { w: w + 3, pay: Math.round(cost(60, 6) * 1.8), cut: false }; note('🏦 Anleihe gezeichnet: Rückzahlung nach Welle ' + (w + 3)); } },
+        b: { label: 'Für die Gilde werben', sub: '+' + cost(15, 1) + ' 💰 Werbegeld', go: () => earn(cost(15, 1)) } },
     ];
   }
   /** Lagemeldung Minenfeld: freie Wegfelder in der ersten Hälfte des Weges, in Laufrichtung */
@@ -15935,6 +15940,8 @@ class Game {
     if (w.hard) { this.waveRec(w.number).hard = 1; this.q('hard'); this.stats.hardWaves = (this.stats.hardWaves || 0) + 1; this.addScore(CONFIG.score.perWave * w.number * (CONFIG.hard.score - 1)); }
     if (w.gl && !w.gl.st) this.goalEnd(w, !!w.gl.d.ban && !(w.gl.d.id === 'clean' && this.waveRec(w.number).leaked));
     if (w.ev && w.ev.drum && !this.waveRec(w.number).leaked && !this.demo) { this.stats.drumClean = (this.stats.drumClean || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Im Takt“
+    if (this.bond) { const B = this.bond; if (w.number <= B.w && this.waveRec(w.number).leaked) B.cut = true;   // Lagemeldung „Kriegsanleihe“: Rückzahlung nach Welle B.w, bei Durchbruch halbiert
+      if (w.number >= B.w) { this.bond = null; const pb = B.cut ? Math.round(B.pay / 2) : B.pay; this.earn(pb); this.stats.bonds = (this.stats.bonds || 0) + 1; this.floatText(W / 2, H / 2 - 95, '🏦 ANLEIHE ZURÜCK  ·  +' + pb + (B.cut ? ' (halbiert)' : ''), B.cut ? '#ffc08a' : '#ffe27a', 17); this.sfx('bonus'); } }
     if (this.wager && this.wager.w === w.number) { const Wg = this.wager; this.wager = null;   // Lagemeldung „Wette der Wachmannschaft“
       if (!this.waveRec(w.number).leaked) { this.earn(Wg.pay); this.stats.wagerWon = (this.stats.wagerWon || 0) + 1; if (this.meta) Meta.check(this); this.floatText(W / 2, H / 2 - 70, '🪙 WETTE GEWONNEN  ·  +' + Wg.pay, '#ffe27a', 19); this.sfx('bonus'); for (let i = 0; i < 6 && this.coins.length < 48; i++) this.coins.push({ x: W / 2 + (Math.random() - 0.5) * T, y: H / 2 - 70, tx: 40, ty: -10, t: i * 0.05 }); }
       else this.floatText(W / 2, H / 2 - 70, '🪙 Wette verloren', '#ff9a8a', 15); }
@@ -28125,6 +28132,7 @@ const UI = {
           + (g.nestN ? `<span class="gt nest" title="${g.nestN} ${g.nestN === 1 ? 'Brutnest speit' : 'Brutnester speien'} während der Welle Brütlinge aus. Ein Nest antippen: Türme in Reichweite feuern darauf.">🪺 Brut ×${g.nestN}</span>` : '')
           + (GL ? `<span class="gt goal" title="Bonusziel: ${g.goalText(GL)} (+${GL.reward})">🎯 ${g.goalText(GL, true)}</span>` : '')
           + (g.wager && g.wager.w === n ? `<span class="gt goal" title="Wette der Wachmannschaft: Kommt in dieser Welle keine Bestie durch, gibt es ${g.wager.pay} 💰.">🪙 Wette: ${g.wager.pay}</span>` : '')
+          + (g.bond && g.bond.w === n ? `<span class="gt goal" title="Kriegsanleihe: Nach dieser Welle zahlt die Gilde ${g.bond.cut ? Math.round(g.bond.pay / 2) + ' 💰 (halbiert, es gab einen Durchbruch)' : g.bond.pay + ' 💰 zurück, bei einem Durchbruch bis dahin nur die Hälfte'}.">🏦 Anleihe: ${g.bond.cut ? Math.round(g.bond.pay / 2) : g.bond.pay}</span>` : '')
           + (g.scanW >= n ? `<span class="gt goal" title="Spähdrohne mit Wärmesicht: Schleicher und Getarnte sind aufgedeckt, im Qualm versteckt sich niemand">🔭 Wärmesicht</span>` : '')
           + (g.canHard(n) ? `<span class="gt hard${g.hardNext ? ' on' : ''}" title="Antippen: Welle ${n} verstärken – Bestien +${Math.round((CONFIG.hard.hp - 1) * 100)} % Leben und gepanzert, dafür Kopfgeld ×${String(CONFIG.hard.reward).replace('.', ',')}">👹 ${g.hardNext ? 'Verstärkt ×' + String(CONFIG.hard.reward).replace('.', ',') : 'Verstärken?'}</span>` : '');
         return evs + (() => {
