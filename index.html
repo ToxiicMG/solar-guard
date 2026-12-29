@@ -7314,7 +7314,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 219, items: [
+  news: { v: 220, items: [
+    { v: 220, icon: '🔌', kind: 'Reliquie', name: 'Notstromkreis', text: 'Neue Reliquie: Gestörte Türme kommen schneller wieder ans Netz. EMP-Stöße, Störer, Netzausfall und Stoßflügler legen sie nur noch knapp zwei Drittel so lange lahm. Dazu der Erfolg 🔌 Notbeleuchtung: eine Netzausfall-Welle ohne Durchbruch halten.' },
     { v: 219, icon: '🔌', kind: 'Ereignis', name: 'Netzausfall', text: 'Neues Wellen-Ereignis: Das Stromnetz flackert. Reihum fällt alle 5\u00a0s ein Drittel der Karte (links, Mitte, rechts) für 3\u00a0s aus, rote Funken warnen vorher. Wer seine Türme über die ganze Karte verteilt, kommt gut durch. +40\u00a0% Kopfgeld. 49 Ereignisse.' },
     { v: 218, icon: '🔗', kind: 'Boss', name: 'Krallenmutter', text: 'Neuer Boss: Die Krallenmutter schleudert alle acht Sekunden zwei Klammerbruten im hohen Bogen auf die nächsten Türme. Nachbartürme, Volt und der Stachelpanzer holen sie herunter. 28 Bosse.' },
     { v: 217, icon: '☄', kind: 'Erfolg', name: 'Schrothagel', text: 'Neuer Erfolg: Volt erlegt in einer Partie 120 Bestien mit dem Streuwerfer.' },
@@ -8321,6 +8322,7 @@ const CONFIG = {
       { id: 'elitebane', icon: '⭐', name: 'Elitebann', desc: 'Türme machen 25\u00a0% mehr Schaden gegen Elite-Bestien, und jede erlegte Elite bringt doppeltes Kopfgeld', w: 5, once: true, flag: 'relElite' },
       { id: 'trophy', icon: '🏆', name: 'Trophäenwand', desc: 'Jeder erlegte Boss hängt als Trophäe in der Wacht: +4\u00a0% Schaden für alle Türme je Boss in dieser Partie, bis +32\u00a0%', w: 4, once: true, flag: 'relTrophy' },
       { id: 'rustproof', icon: '🛡', name: 'Rostschutz', desc: 'Gefettete Lager und Schutzlack: Rostwolken, Bleifelder und zersetzende Elite bremsen deine Türme nur noch halb so stark', w: 4, once: true, flag: 'relRust' },
+      { id: 'notstrom', icon: '🔌', name: 'Notstromkreis', desc: 'Gestörte Türme kommen schneller wieder ans Netz: EMP-Stöße, Störer, Netzausfall und Stoßflügler legen sie nur noch knapp zwei Drittel so lange lahm', w: 5, once: true, flag: 'relNot' },
       { id: 'wmag', icon: '🔩', name: 'Schnellwechsel', desc: 'Volt wechselt die Waffe ohne Ladepause, und nach jedem Wechsel feuert er 4\u00a0s lang 60\u00a0% schneller', w: 4, once: true, flag: 'relWmag' },
       { id: 'plan', icon: '📜', name: 'Schlachtplan', desc: 'Bonusziele bringen 60\u00a0% mehr Geld, und ein verfehltes Ziel gibt immerhin ein Viertel davon als Trost', w: 4, once: true, flag: 'relPlan' },
     ],
@@ -11081,7 +11083,7 @@ class Tower {
     if (this.rustT > 0) { this.rustT -= dt; if (game && !game.demo && Math.random() < dt * 4) game.particles.burst(this.x + (Math.random() - 0.5) * T * 0.5, this.y + (Math.random() - 0.5) * T * 0.5, { count: 2, colors: ['#a8c040', '#6a7a2a', '#d0e070'], speed: 25, life: 0.9, size: 2.6, type: 'glow', z: T * 0.55, gravity: -30 }); }   // Zersetzend: Rost
     if (this.broken) { this.active = false; this.target = null; return; }   // von Brechern zerschlagen: schießt nicht, bis repariert
     if (this.jamT > 0) {   // durch EMP gestört: schießt kurz nicht
-      this.jamT -= dt * (this.vsh ? CONFIG.heroPerks.list.schirm.jam : 1); this.active = false; this.target = null;
+      this.jamT -= dt * (this.vsh ? CONFIG.heroPerks.list.schirm.jam : 1) * (game && game.relNot ? 1.6 : 1); this.active = false; this.target = null;   // Reliquie Notstromkreis
       if (this.cfg.kind === 'buff') this.pulse = (this.pulse + dt / 1.8) % 1;
       return;
     }
@@ -12026,6 +12028,7 @@ const ACHIEVEMENTS = [
   { id: 'proto',     icon: '🧪', name: 'Feldversuch geglückt', desc: 'Gewinne eine Partie, in der dein Prototyp-Turmtyp den meisten Schaden gemacht hat.', test: (p, g) => { if (!g || !g.victory || !g.proto) return false; const by = {}; for (const t of g.towers) by[t.type] = (by[t.type] || 0) + (t.damageDealt || 0); const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0]; return !!top && top[0] === g.proto && top[1] > 0; } },
   { id: 'spurclean', icon: '💣', name: 'Funkstille', desc: 'Erledige einen Spürer, bevor seine erste Sporengranate einschlägt.', test: (p, g) => !!g && (g.stats.spurClean || 0) >= 1 },
   { id: 'keimblast', icon: '💚', name: 'Unkraut vergeht doch', desc: 'Sprenge in einem Spiel acht Keimnester weg (Keimträger, Wucherblüte).', test: (p, g) => !!g && (g.stats.keimBlast || 0) >= 8 },
+  { id: 'outclean', icon: '🔌', name: 'Notbeleuchtung', desc: 'Halte eine Welle mit Netzausfall, ohne dass eine Bestie durchkommt.', test: (p, g) => !!g && (g.stats.outClean || 0) >= 1 },
   { id: 'drumclean', icon: '🎵', name: 'Im Takt', desc: 'Halte eine Welle mit Kriegstrommeln, ohne dass eine Bestie durchkommt.', test: (p, g) => !!g && (g.stats.drumClean || 0) >= 1 },
   { id: 'fangbreak', icon: '📡', name: 'Fangfeldbrecher', desc: 'Erlege einen Fangkoloss, bevor sein Fangfeld 15 Geschosse abgelenkt hat.', test: (p, g) => !!g && (g.stats.fangClean || 0) >= 1 },
   { id: 'wager2', icon: '🪙', name: 'Hoher Einsatz', desc: 'Gewinne in einer Partie zwei Wetten der Wachmannschaft.', test: (p, g) => !!g && (g.stats.wagerWon || 0) >= 2 },
@@ -16205,6 +16208,7 @@ class Game {
     this.stats.wavesCleared++; this.q('wave');
     if (w.hard) { this.waveRec(w.number).hard = 1; this.q('hard'); this.stats.hardWaves = (this.stats.hardWaves || 0) + 1; this.addScore(CONFIG.score.perWave * w.number * (CONFIG.hard.score - 1)); }
     if (w.gl && !w.gl.st) this.goalEnd(w, !!w.gl.d.ban && !(w.gl.d.id === 'clean' && this.waveRec(w.number).leaked));
+    if (w.ev && w.ev.outage && !this.waveRec(w.number).leaked && !this.demo) { this.stats.outClean = (this.stats.outClean || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Notbeleuchtung“
     if (w.ev && w.ev.drum && !this.waveRec(w.number).leaked && !this.demo) { this.stats.drumClean = (this.stats.drumClean || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Im Takt“
     if (this.bond) { const B = this.bond; if (w.number <= B.w && this.waveRec(w.number).leaked) B.cut = true;   // Lagemeldung „Kriegsanleihe“: Rückzahlung nach Welle B.w, bei Durchbruch halbiert
       if (w.number >= B.w) { this.bond = null; const pb = B.cut ? Math.round(B.pay / 2) : B.pay; this.earn(pb); this.stats.bonds = (this.stats.bonds || 0) + 1; if (!B.cut) { this.stats.bondFull = (this.stats.bondFull || 0) + 1; if (this.meta) Meta.check(this); } this.floatText(W / 2, H / 2 - 95, '🏦 ANLEIHE ZURÜCK  ·  +' + pb + (B.cut ? ' (halbiert)' : ''), B.cut ? '#ffc08a' : '#ffe27a', 17); this.sfx('bonus'); } }
