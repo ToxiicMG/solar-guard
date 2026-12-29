@@ -7314,7 +7314,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 222, items: [
+  news: { v: 223, items: [
+    { v: 223, icon: '🔨', kind: 'Volt', name: 'Talent Befreier', text: 'Neues Volt-Talent: Klammerbrut und Stoßflügler im Sturzflug nehmen doppelten Schaden von Volt, und jeder seiner Treffer reißt eine Klammerbrut sofort vom Turm. 21 Talente.' },
     { v: 222, icon: '🔗', kind: 'Brutstamm', name: 'Kletterstamm', text: 'Neuer Brutstamm: Mehr Klammerbrut und Stoßflügler. Diese Brut greift deine Türme selbst an. Türme in zweiter Reihe, Flugabwehr vorn am Weg und der Stachelpanzer lohnen sich. 12 Brutstämme.' },
     { v: 221, icon: '🔗', kind: 'Erfolg', name: 'Gestutzte Krallen', text: 'Neuer Erfolg: Erlege eine Krallenmutter, bevor sie zum zweiten Mal Brut schleudert.' },
     { v: 220, icon: '🔌', kind: 'Reliquie', name: 'Notstromkreis', text: 'Neue Reliquie: Gestörte Türme kommen schneller wieder ans Netz. EMP-Stöße, Störer, Netzausfall und Stoßflügler legen sie nur noch knapp zwei Drittel so lange lahm. Dazu der Erfolg 🔌 Notbeleuchtung: eine Netzausfall-Welle ohne Durchbruch halten.' },
@@ -7916,6 +7917,7 @@ const CONFIG = {
     schirm:   { icon: '🛡', name: 'Störschirm',     desc: 'Türme in 2,5 Feldern um Volt schütteln Störungen (EMP, Störpulse) dreimal so schnell ab, und Rostwolken und Bleifelder bremsen sie nur halb so stark', r: 2.5, jam: 3 },
     spender:  { icon: '🔌', name: 'Energiespender', desc: 'Türme in 2,5 Feldern um Volt kühlen nach der Volllast doppelt so schnell ab', r: 2.5, cd: 1 },
     wkund:    { icon: '🔧', name: 'Waffenkunde',    desc: 'Stärkt Volts gewählte Waffe: Bogenkanone +20\u00a0% Schaden, Sturmrepetierer +25\u00a0% Feuerrate, die Glutlanze schlägt durch ihr Ziel und trifft die Bestie dahinter mit 60\u00a0%, und der Streuwerfer feuert zwei Splitter mehr', dmg: 1.2, rate: 1.25, thru: 0.6, r: 1.3, more: 2 },
+    befrei:   { icon: '🔨', name: 'Befreier',       desc: 'Volt jagt alles, was deine Türme angreift: Klammerbrut und Stoßflügler im Sturzflug nehmen doppelten Schaden von ihm, und jeder Treffer reißt eine Klammerbrut sofort vom Turm', mul: 2 },
     sprung:   { icon: '🚀', name: 'Sprungdüsen',    desc: 'Volt läuft doppelt so schnell. Nach mindestens 3 Feldern Weg landet er mit einer Schockwelle: dreifacher Schaden und kurze Lähmung rundum', speed: 1, min: 3, r: 1.3, mul: 3, stun: 0.5 } } },
   /* Spezialisierung auf der letzten Stufe: zwei Richtungen je Turm (einmalig, nicht umkehrbar außer durch Verkaufen).
      mul = Werte malnehmen, add = dazuzählen, set = festsetzen. Preis = specCost × Kosten der letzten Stufe. */
@@ -11490,7 +11492,8 @@ class Projectile {
     } else if (this.target && this.target.alive) {
       const tg = this.target;
       if ((tg.elite === 'dodge' || tg.dgCurse) && !this.hero && !this.pulled && !(this.source && this.source.tmod === 'lock') && !(tg.stunT > 0) && !((tg.slow || 0) >= 0.3) && Math.random() < CONFIG.elite.kinds.dodge.dodge) { game.dodgeFx(tg); return; }   // Elite „Ausweichend“: Haken geschlagen, der Schuss geht daneben
-      tg.takeDamage(this.damage * (tg.flying ? (this.airBonus || 1) : (this.groundMul || 1)) * (this.hero && this.source && this.source.perks && this.source.pk('jagd') && (tg.elite || tg.boss || tg.chief || tg.champ) ? 1 + CONFIG.heroPerks.list.jagd.mul : 1), !!this.pierce, this.source, game);   // Talent Kopfgeldjäger; pierce: Volts Glutlanze
+      tg.takeDamage(this.damage * (tg.flying ? (this.airBonus || 1) : (this.groundMul || 1)) * (this.hero && this.source && this.source.perks && this.source.pk('jagd') && (tg.elite || tg.boss || tg.chief || tg.champ) ? 1 + CONFIG.heroPerks.list.jagd.mul : 1) * (this.hero && this.source && this.source.perks && this.source.pk('befrei') && (tg.kl || tg.sdive) ? CONFIG.heroPerks.list.befrei.mul : 1), !!this.pierce, this.source, game);   // Talent Kopfgeldjäger; pierce: Volts Glutlanze; Talent Befreier
+      if (this.hero && tg.alive && tg.kl && this.source && this.source.perks && this.source.pk('befrei')) game.clingEnd(tg, true);   // Talent Befreier: Volt reißt Klammerbrut vom Turm
       if (this.source instanceof Tower && this.source.type === 'blaster' && tg.alive) { if (tg.pzS && tg.pzS !== this.source && game.time - tg.pzT < 1) { tg.takeDamage(this.damage * 0.25, false, this.source, game); game.combo('pincer', tg.x, tg.y); } tg.pzS = this.source; tg.pzT = game.time; }   // Kombo Zangenfeuer: zwei Blaster auf dasselbe Ziel
       if (this.hero && this.source && this.source.perks && this.source.perks.length) this.source.perkHit(tg, this.damage, game);   // Volt-Talente
       if (this.hero && this.wv === 'lanze' && this.source && this.source.perks && this.source.pk('wkund')) this.source.lanceThrough(tg, this, game);   // Waffenkunde: Glutlanze schlägt durch
