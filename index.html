@@ -7307,7 +7307,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 195, items: [
+  news: { v: 196, items: [
+    { v: 196, icon: '💢', kind: 'Kriegsregel', name: 'Rasende Brut', text: 'Neue Kriegsregel fürs freie Spiel: Jede Bestie außer Bossen wird schneller, je mehr Leben sie verliert, angeschlagen bis zu 50\u00a0% flinker. Wer nur ankratzt, hat verloren, schwere Treffer zählen. +15\u00a0% Punkte.' },
     { v: 195, icon: '💢', kind: 'Bestie', name: 'Zornkäfer', text: 'Neue Bestienart ab Welle 11 bis 14: Der Zornkäfer rennt umso schneller, je mehr Leben er verliert, und glüht dabei immer heißer. Angeschlagen ist er fast doppelt so flink. Schwere Einzeltreffer von Railgun und Kanone lassen ihm keine Zeit zum Rasen.' },
     { v: 194, icon: '🏅', kind: 'Erfolge', name: 'Ausgeglüht und Anleger', text: 'Zwei neue Erfolge: Brenne in einer Partie acht Rostwolken mit Explosionen weg, und lass dir in einer Partie drei Kriegsanleihen in voller Höhe auszahlen.' },
     { v: 193, icon: '📜', kind: 'Reliquie', name: 'Schlachtplan', text: 'Neue Reliquie: Bonusziele bringen 60\u00a0% mehr Geld, und ein verfehltes Ziel gibt immerhin ein Viertel davon als Trost.' },
@@ -8372,7 +8373,7 @@ const CONFIG = {
   challenge: {
     // score: Punkte-Aufschlag, wenn die Regel im freien Spiel freiwillig gewählt wird (Kriegsregeln)
     reward: 1, order: ['onelife', 'nosell', 'tower3', 'noup', 'night', 'elite', 'calm', 'swift', 'rush'],
-    free: ['draft', 'garrison', 'orders', 'bossrush', 'front', 'giants', 'quota', 'payday', 'glascan', 'trapper'],   // nur als Kriegsregel im freien Spiel, nicht in der Kampagnen-Reihe
+    free: ['draft', 'garrison', 'orders', 'bossrush', 'front', 'giants', 'quota', 'payday', 'glascan', 'trapper', 'zornall'],   // nur als Kriegsregel im freien Spiel, nicht in der Kampagnen-Reihe
     rules: {
       onelife: { icon: '❤️', name: 'Ein Leben',       desc: 'Nur 1 Leben: eine einzige Bestie im Ziel beendet das Spiel', score: 0.6 },
       nosell:  { icon: '🔒', name: 'Ohne Rückzieher', desc: 'Kein Verkaufen und keine Spezialwaffen', score: 0.15 },
@@ -8392,6 +8393,7 @@ const CONFIG = {
       payday:  { icon: '🪙', name: 'Soldtag',        desc: 'Kopfgeld gibt es erst, wenn die Welle gehalten ist, dann aber 25\u00a0% mehr. Mitten im Gefecht baust du nur mit dem, was du schon hast', mul: 1.25, score: 0.1 },
       glascan: { icon: '💎', name: 'Glaskanonen',    desc: 'Alle Türme machen 35\u00a0% mehr Schaden, aber jede Bestie im Ziel kostet doppelt so viele Leben', dmg: 1.35, lives: 2, score: 0.15 },
       trapper: { icon: '💣', name: 'Fallensteller', desc: 'Alle Fallen kosten 40\u00a0% weniger, laden doppelt so schnell nach und du darfst von jeder eine mehr legen. Dafür kosten Türme und Ausbauten 20\u00a0% mehr', trap: 0.6, cd: 0.5, tower: 1.2, score: 0.15 },
+      zornall: { icon: '💢', name: 'Rasende Brut', desc: 'Jede Bestie (außer Bossen) wird schneller, je mehr Leben sie verliert: angeschlagen bis zu 50\u00a0% flinker. Halb erledigte Bestien rennen dir davon', k: 0.5, score: 0.15 },
       rush:    { icon: '⏩', name: 'Ohne Atempause',  desc: 'Ab Welle 3 keine Pausen mehr: Sobald eine Welle ganz auf dem Feld ist, rollt 6\u00a0s später die nächste an. Dafür 30\u00a0% mehr Startgeld', gap: 6, from: 3, money: 1.3, score: 0.3 },
     },
   },
@@ -10319,7 +10321,7 @@ class Enemy {
     if (this.elite === 'lunge' || this.elite === 'unstop' || this.elite === 'phase' || this.elite === 'herald' || this.phCurse || this.hdCurse) this.eliteTick(dt, game);
     let move = this.stunT > 0 ? 0 : this.speed * (1 - this.slow) * dt * (this.bondTo && this.bondTo.alive && this.traveled > this.bondTo.traveled && dist2(this.x, this.y, this.bondTo.x, this.bondTo.y) > 4 * T * T ? this.bondTo.bdef.bond.lag : 1) * (this.dashT > 0 ? 6 : 1) * (this.dug > 0 ? (BU ? BU.spd : 2.4) : 1) * (this.frenzy || 1) * (this.wave && this.wave.ev && this.wave.ev.drum && !this.boss && !this.chief ? (this.wave.drumOn ? this.wave.ev.drum.fast : this.wave.ev.drum.slow) : 1) * (this.drvT > game.time ? CONFIG.elite.kinds.herald.drive : 1) * (this.cryT > 0 ? this.crySpd : 1) * (game.front ? game.frontSpd(this) : 1) * (game.rev && game.rev.frT > 0 ? CONFIG.rev.calls.frenzy.spd : 1) * (this.elite === 'blood' ? 1 + CONFIG.elite.kinds.blood.fury * (1 - this.hp / this.maxHp) : 1);   // Blutrünstig: verwundet schneller
     if (this.formP) move *= this.formP.spd;   // Wechselbalg: die Gestalt bestimmt das Tempo
-    if (this.cfg.zorn) move *= 1 + this.cfg.zorn * (1 - Math.max(0, this.hp) / this.maxHp);   // Zornkäfer: je angeschlagener, desto schneller
+    { const zk = this.cfg.zorn || (game.zornAll && !this.boss && !this.chief ? game.zornAll : 0); if (zk) move *= 1 + zk * (1 - Math.max(0, this.hp) / this.maxHp); }   // Zornkäfer (und Kriegsregel Rasende Brut): je angeschlagener, desto schneller
     if (this.munchT > 0) { this.munchT -= dt; move *= (this.cfg.eat || this.eatC).spd; if (Math.random() < dt * 10) game.particles.burst(this.x, this.y, { count: 1, colors: ['#8a8a8a', '#ffb36a'], speed: 40, life: 0.4, size: 2, type: 'debris', gravity: 120 }); }   // Fallenfresser: satt und flink
     if (this.stunT > 0) this.stunT -= dt;
     if (move > 0 && game.traps.length && !this.flying && !(this.dug > 0) && !(this.jump && this.jump.t >= 0) && this.type !== 'egg') {   // Sperrwall: stehen bleiben und durchhacken
@@ -12606,6 +12608,7 @@ class Game {
     if (this.rule('onelife')) { this.lives = 1; this.startLives = 1; }
     this.draftPool = null; this.draftDue = false; this.draftN = 0; if (this.rule('draft')) this.draftInit();
     this.garMul = this.rule('garrison') ? CONFIG.challenge.rules.garrison.dmg : 1;   // Kleine Garnison
+    this.zornAll = this.rule('zornall') ? CONFIG.challenge.rules.zornall.k : 0;   // Kriegsregel „Rasende Brut“
     this.glassK = this.rule('glascan') ? CONFIG.challenge.rules.glascan.dmg : 1; this.soldBank = 0;   // Glaskanonen, Soldtag
     if (this.rule('bossrush')) this.waveOpts = Object.assign({}, this.waveOpts || {}, { bossEvery: CONFIG.challenge.rules.bossrush.every });   // Kolosssturm
     this.ordUp = null; this.ordDn = null; if (this.rule('orders')) this.ordPick(true);   // Wechselnde Befehle: der erste gilt ab Welle 1
