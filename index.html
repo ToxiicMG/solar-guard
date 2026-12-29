@@ -7317,7 +7317,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 237, items: [
+  news: { v: 238, items: [
+    { v: 238, icon: '⚠', kind: 'Wellen', name: 'Vorboten', text: 'In den Wellen 3 bis 11 schaut manchmal ein Vorbote vorbei: eine einzelne Bestie, die sonst erst viel später kommt, etwa ein Hornbock, eine Klammerbrut oder ein Bannträger. Blassvioletter Schimmer, doppeltes Kopfgeld, und jede Art höchstens einmal je Partie.' },
     { v: 237, icon: '🔰', kind: 'Kriegsregel', name: 'Unbeugsame Brut', text: 'Neue Kriegsregel im freien Spiel: Keine Bestie lässt sich bremsen oder betäuben, nur Schaden hält die Brut auf. +20\u00a0% Punkte. Dazu der Erfolg „Ohne Bremse“ für einen Sieg mit dieser Regel.' },
     { v: 236, icon: '⛓', kind: 'Forschung', name: 'Netzwerfer-Forschung', text: 'Zwei neue Forschungen für den Netzwerfer: „Stahlgeflecht“ hält Flieger 1,5\u00a0s länger am Boden und gibt ein Netz mehr, „Doppelmörser“ lädt doppelt so schnell nach und erlaubt einen Netzwerfer mehr.' },
     { v: 235, icon: '⛓', kind: 'Erfolge', name: 'Netzfischer und Rauschzeit', text: 'Zwei neue Erfolge: 15 Flieger in einer Partie mit dem Netzwerfer herunterholen, und Türme mit dem Modul Blutrausch zehnmal auf den vollen Rausch bringen.' },
@@ -8012,6 +8013,8 @@ const CONFIG = {
   /* Zweikampf (Wellen-Ereignis): hp = Leben der Bestie × hp + Volts Schaden/s × sec; Türme und Spezialwaffen machen nur (1 − resist);
      erlegt Volt ihn: Kopfgeld × mul (mindestens min) und Erfahrung × xp; im Ziel kostet er lives Leben */
   duel: { hp: 0.6, sec: 8, resist: 0.9, every: 15, spd: 0.8, mul: 10, min: 120, xp: 6, lives: 3, size: 1.3 },
+  // Vorbote: in frühen Wellen ersetzt manchmal eine einzelne Bestie aus späteren Wellen einen Kriecher (Kopfgeld × rew), je Partie jede Art höchstens einmal; pool: [Art, sonst ab Welle]
+  vorbote: { from: 3, to: 11, p: 0.45, rew: 2, pool: [['zorn', 11], ['rostk', 13], ['klammer', 12], ['bann', 14], ['wechsel', 18], ['horn', 17], ['prism', 14], ['ram', 12], ['fresser', 15], ['smoke', 19], ['crier', 16]] },
   goldCarrier: { from: 3, hp: 2.0, speed: 1.12, mul: 3, min: 10 },
   // Zufalls-Feldzug: ab Level unlock (geschafft), battles Gefechte, Wellen = waves[0] + waves[1] × Gefecht, Bestien je Gefecht + hp zäher,
   // reward ★ für einen gewonnenen Feldzug (einmal am Tag), abort = Leben für ein abgebrochenes Gefecht, maxLives = Obergrenze durch Belohnungen
@@ -15463,6 +15466,10 @@ class Game {
     if (w.ev && w.ev.gold && !this.demo) {   // Wellen-Ereignis Goldrausch: jede fünfte Bestie trägt Gold
       const cand = w.queue.filter(q => !CONFIG.enemies[q.type].boss && q.type !== 'mini' && q.type !== 'bloat' && q.type !== 'egg' && !q.chief && !q.gold), k = Math.max(2, Math.round(1 / w.ev.gold));
       cand.forEach((q, i) => { if (i % k === 2) q.gold = true; }); }
+    { const V = CONFIG.vorbote, n = this.waveNumber;   // Vorbote: eine Bestie aus späteren Wellen schaut früh vorbei
+      if (!this.demo && !this.selftest && !this.daily && !this.hunt && !this.drill && !this.rev && n >= V.from && n <= V.to && !w.ev && !w.queue.some(q => CONFIG.enemies[q.type].boss) && Math.random() < V.p) {
+        const seen = this.vorbSeen || (this.vorbSeen = []), pool = V.pool.filter(([k, f]) => f > n + 1 && CONFIG.enemies[k] && !seen.includes(k)), cand = w.queue.filter(q => q.type === 'standard' && !q.gold && !q.elite && !q.chief && !q.duel);
+        if (pool.length && cand.length) { const k = pool[Math.floor(Math.random() * pool.length)][0], q = cand[Math.floor(cand.length * (0.3 + Math.random() * 0.5))]; q.type = k; q.vorb = true; seen.push(k); } } }
     const eC = this.curseN('elite');
     const chE = this.rule('elite');   // Herausforderung „Elitejagd“: ab Welle 3 immer, und mehr davon
     const evE = w.ev && w.ev.eliteN;   // Ereignis „Elitekommando“
@@ -15559,6 +15566,8 @@ class Game {
       if (!this.selftest) Lexicon.hint('raid', '🔋', 'Plünderer', 'Grün markierte Bestien sind Plünderer: flink und zäh. Am Kern kosten sie keine Leben, sondern schnappen sich eine Sonnenzelle und fliehen den Weg zurück zum Tor. Erledige sie unterwegs, dann fliegt die Zelle heim und es gibt einen Bonus. Entkommt einer, ist die Zelle verloren: ' + R.lost + ' Leben.'); }
     if (q && q.spur) { const S = CONFIG.waveEvents.list.find(v => v.id === 'spore').spur; e.spur = S; e.spurT = S.every * 0.6; e.maxHp = Math.round(e.maxHp * S.hp); e.hp = e.hpShown = e.maxHp; e.reward = Math.round(e.reward * S.rew); (this.spurs || (this.spurs = [])).push(e); this.followText(e, '💣 Spürer!', '#ff7a5a', 15, 1.5);
       if (!this.selftest) Lexicon.hint('spur', '💣', 'Spürer', 'Der Spürer wittert deine Türme und lenkt Sporengranaten aus dem Hinterland: Ein roter Zielkreis zeigt, wo die nächste einschlägt, der getroffene Turm fällt kurz aus. Solange der Spürer lebt, geht das weiter: Erst ihn erledigen.'); }
+    if (q && q.vorb && !q.chief && !e.boss) { e.vorb = true; e.reward = Math.round(e.reward * CONFIG.vorbote.rew); this.followText(e, '⚠ Vorbote: ' + e.cfg.name, '#e0d4ff', 15, 1.8);   // Vorbote aus späteren Wellen
+      if (!this.selftest) Lexicon.hint('vorbote', '⚠', 'Vorbote', 'Ein Vorbote ist eine einzelne Bestie, die sonst erst in späteren Wellen kommt: ein Vorgeschmack auf das, was dich erwartet. Er bringt doppeltes Kopfgeld. Im Kodex steht, was er kann.'); }
     if (q && q.gold && !q.chief) { e.makeGold(); this.followText(e, '💰 Goldträger!', '#ffd84a', 15, 1.5); this.sfx('bonus'); if (!this.selftest) Lexicon.hint('gold', '💰', 'Goldträger', 'Golden leuchtende Bestie: zäher und schneller. Erlege sie für Extra-Beute!'); }
     if (q && q.elite && !q.chief && !e.boss) {
       e.makeElite(q.elite); const D = CONFIG.elite.kinds[q.elite]; if (!this.demo && !this.selftest) Lexicon.mark('elite:' + q.elite);
@@ -25921,6 +25930,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         if (e.cfg.drop) { const q = 0.5 + 0.5 * Math.sin(this.time * 3 + e.phase); this.addGlow(this.X(e.x), y - 0.15, this.Z(e.y), 0.45, 0.85, 0.35, 1, 0.25 + 0.2 * q); }   // pulsierender Brutsack unter dem Träger
         if (e.crackT > 0 && !e.flying) { const q = Math.min(1, e.crackT / 0.6); this.addGlow(this.X(e.x), 0.04, this.Z(e.y), 0.5 + e.radius / T, 1, 0.5, 0.15, 0.14 * q);
           if (!game.paused && Math.random() < dt * 5 * q) game.particles.burst(e.x + (Math.random() - 0.5) * e.radius, e.y + (Math.random() - 0.5) * e.radius, { count: 1, colors: ['#ffb070', '#ff7a2a'], speed: 30, life: 0.35, size: 1.6, type: 'spark', z: enemyZ(e) * 0.6 }); }   // Panzerbruch: glühende Risse
+        if (e.vorb) { const q = 0.6 + 0.4 * Math.sin(this.time * 2.2 + e.phase); this.addGlow(this.X(e.x), 0.06, this.Z(e.y), 0.5 + e.radius / T, 0.78, 0.7, 1, 0.2 * q); }   // Vorbote: blassvioletter Schimmer am Boden
         if (e.frenzy) { const q = 0.6 + 0.4 * Math.sin(this.time * 14 + e.phase); this.addGlow(this.X(e.x), 0.08, this.Z(e.y), 0.55 + e.radius / T, 1, 0.12, 0.05, 0.22 * q); this.addGlow(this.X(e.x) + Math.cos(e.angle) * 0.18, enemyZ(e) / T + 0.1, this.Z(e.y) + Math.sin(e.angle) * 0.18, 0.22, 1, 0.15, 0.05, 0.6 * q); }   // Raserei: rot pulsierender Schein, glühende Augen
         if (e.jump) {   // Springer: ducken (leuchtender Bogen zeigt das Ziel), dann im Bogen durch die Luft
           const J = e.jump, LP = J.LP || e.cfg.leap;
