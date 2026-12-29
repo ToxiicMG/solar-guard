@@ -7294,7 +7294,8 @@ const CONFIG = {
     gleiter:  { name: 'Sturzgleiter', desc: 'Gepanzerte Flugmaschine', hp: 75, speed: 1.6, reward: 12, armor: 3, lives: 1, radius: 0.34, color: '#8a7a5a', shape: 'flyer', flying: true, mech: true },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 125, items: [
+  news: { v: 126, items: [
+    { v: 126, icon: '💢', kind: 'Neu', name: 'Volt-Talent Kampfrausch', text: 'Neues Talent für Volt: Jeder Abschuss durch Volt beschleunigt sein Feuer 4 s lang um 8\u00a0%, bis zu fünffach. Wer Volt mitten ins Getümmel stellt, sieht ihn heißlaufen.' },
     { v: 125, icon: '🔱', kind: 'Neu', name: 'Kombo Zangenfeuer', text: 'Nehmen zwei Blaster dasselbe Ziel unter Beschuss, macht jeder Treffer 25\u00a0% mehr Schaden. Zwei Blaster auf beiden Seiten des Wegs lohnen sich jetzt auch spät noch.' },
     { v: 124, icon: '💥', kind: 'Neu', name: 'Kombo Absturz', text: 'Flieger, die die Flak abschießt, stürzen brennend ab: Bodenbestien darunter nehmen 30\u00a0% der Lebenspunkte des Fliegers als Schaden. Damit gibt es elf Turm-Kombos.' },
     { v: 123, icon: '💠', kind: 'Neu', name: 'Kombo Frostsprengung', text: 'Kanonen-Granaten, die neben einer gebremsten Bestie einschlagen (Frostfeld oder Stampfer), sprengen 35\u00a0% weiter, mit Eissplittern. Damit gibt es zehn Turm-Kombos.' },
@@ -7777,7 +7778,8 @@ const CONFIG = {
     rauch:    { icon: '🌫️', name: 'Rauchsicht',     desc: 'Bestien in 2,5 Feldern um Volt sehen alle Türme, auch im Qualm und getarnt', r: 2.5 },
     mal:      { icon: '🩸', name: 'Wundmale',       desc: 'Volts Treffer reißen Wundmale: 3 s lang nehmen getroffene Bestien 15 % mehr Schaden von allen Türmen', t: 3 },
     gnade:    { icon: '🔱', name: 'Gnadenschuss',   desc: 'Volts Treffer erledigen angeschlagene Bestien unter 20 % Leben sofort (nicht Bosse, Champions und Erzfeinde)', low: 0.2 },
-    schock:   { icon: '⚡', name: 'Schockgeschosse', desc: 'Jeder vierte Treffer von Volt lähmt die Bestie kurz (0,6 s, Bosse und Champions 0,15 s)', every: 4, t: 0.6, boss: 0.15 } } },
+    schock:   { icon: '⚡', name: 'Schockgeschosse', desc: 'Jeder vierte Treffer von Volt lähmt die Bestie kurz (0,6 s, Bosse und Champions 0,15 s)', every: 4, t: 0.6, boss: 0.15 },
+    krausch:  { icon: '💢', name: 'Kampfrausch',    desc: 'Jeder Abschuss durch Volt beschleunigt sein Feuer 4 s lang um 8 %, bis zu fünffach (+40 %)', t: 4, k: 0.08, max: 5 } } },
   /* Spezialisierung auf der letzten Stufe: zwei Richtungen je Turm (einmalig, nicht umkehrbar außer durch Verkaufen).
      mul = Werte malnehmen, add = dazuzählen, set = festsetzen. Preis = specCost × Kosten der letzten Stufe. */
   specCost: 0.9,
@@ -11303,7 +11305,7 @@ class Hero {
     const want = this.target ? Math.atan2(this.target.y - this.y, this.target.x - this.x) : this.moving ? this.moveAng : this.angle;
     const diff = ((want - this.angle + Math.PI) % TAU + TAU) % TAU - Math.PI;
     this.angle += clamp(diff, -10 * dt, 10 * dt);
-    if (this.target && this.cd <= 0 && Math.abs(diff) < 0.6) { this.fire(game); this.cd = 1 / this.stats.fireRate; }
+    if (this.target && this.cd <= 0 && Math.abs(diff) < 0.6) { this.fire(game); this.cd = 1 / this.stats.fireRate / (this.rsT > game.time ? 1 + CONFIG.heroPerks.list.krausch.k * this.rsN : 1); }
   }
   fire(game) {
     const s = this.stats, a = this.angle, WK = R3D.ok && R3D.glb.held_walker ? R3D.HERO_WALKER : null; this.side = R3D.ok && R3D.glb.held_volt && !WK ? 1 : -this.side;
@@ -11375,6 +11377,7 @@ class Hero {
   abilityDamage(game) { return game.specialDamage(CONFIG.hero.ability.damage) * (1 + 0.12 * (this.level - 1)) * (1 + (this.mods.heroDmg || 0)); }
   onKill(e, source, game) {
     const HC = CONFIG.hero;
+    if (source === this && this.pk('krausch')) { const Kr = CONFIG.heroPerks.list.krausch; this.rsN = this.rsT > game.time ? Math.min(Kr.max, this.rsN + 1) : 1; this.rsT = game.time + Kr.t; if (this.rsN === Kr.max) game.particles.ring(this.x, this.y, T * 0.7, '#ff4a3a', 0.3); }   // Talent Kampfrausch
     if (this.level >= HC.xp.length) return;
     const near = source === this || dist2(this.x, this.y, e.x, e.y) <= (HC.near * T) ** 2;
     const wn = e.wave ? e.wave.number : Math.max(1, game.waveNumber);
