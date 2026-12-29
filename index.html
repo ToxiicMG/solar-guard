@@ -7301,7 +7301,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 180, items: [
+  news: { v: 181, items: [
+    { v: 181, icon: '💣', kind: 'Kriegsregel', name: 'Fallensteller', text: 'Neue Kriegsregel fürs freie Spiel: Alle Fallen kosten 40\u00a0% weniger, laden doppelt so schnell nach, und von jeder darfst du eine mehr legen. Dafür werden Türme und Ausbauten 20\u00a0% teurer. Minen, Zäune und Katapulte statt Türme.' },
     { v: 180, icon: '🛡', kind: 'Reliquie', name: 'Rostschutz', text: 'Neue Reliquie: Rostwolken des Rostkäfers, Bleifelder des Bleikolosses und zersetzende Elite bremsen deine Türme nur noch halb so stark.' },
     { v: 179, icon: '🌫', kind: 'Ereignis', name: 'Rostflut und Rostbrut', text: 'Neues Wellen-Ereignis Rostflut: Rostkäfer statt Kriechern und Panzerkäfern. Dazu der Fluch Rostbrut: Etwa jede achte Bodenbestie hinterlässt im Tod eine kleine Rostwolke.' },
     { v: 178, icon: '🔋', kind: 'Türme', name: 'Vier neue Turm-Verbünde', text: 'Ionenbrand (Blitzspule + Plasmawerfer), Luftsperre (Flak + Raketenwerfer), Kältebrecher (Frostfeld + Railgun) und Sturmriegel (Blaster + Stampfer). Jeder Turm hat weiter höchstens einen Partner, aber jetzt mehr Möglichkeiten.' },
@@ -8343,7 +8344,7 @@ const CONFIG = {
   challenge: {
     // score: Punkte-Aufschlag, wenn die Regel im freien Spiel freiwillig gewählt wird (Kriegsregeln)
     reward: 1, order: ['onelife', 'nosell', 'tower3', 'noup', 'night', 'elite', 'calm', 'swift', 'rush'],
-    free: ['draft', 'garrison', 'orders', 'bossrush', 'front', 'giants', 'quota', 'payday', 'glascan'],   // nur als Kriegsregel im freien Spiel, nicht in der Kampagnen-Reihe
+    free: ['draft', 'garrison', 'orders', 'bossrush', 'front', 'giants', 'quota', 'payday', 'glascan', 'trapper'],   // nur als Kriegsregel im freien Spiel, nicht in der Kampagnen-Reihe
     rules: {
       onelife: { icon: '❤️', name: 'Ein Leben',       desc: 'Nur 1 Leben: eine einzige Bestie im Ziel beendet das Spiel', score: 0.6 },
       nosell:  { icon: '🔒', name: 'Ohne Rückzieher', desc: 'Kein Verkaufen und keine Spezialwaffen', score: 0.15 },
@@ -8362,6 +8363,7 @@ const CONFIG = {
       bossrush: { icon: '👑', name: 'Kolosssturm', desc: 'Alle 5 Wellen eine Boss-Welle statt alle 10, dafür haben die Bosse 30\u00a0% weniger Leben', every: 5, hp: 0.7, score: 0.1 },
       payday:  { icon: '🪙', name: 'Soldtag',        desc: 'Kopfgeld gibt es erst, wenn die Welle gehalten ist, dann aber 25\u00a0% mehr. Mitten im Gefecht baust du nur mit dem, was du schon hast', mul: 1.25, score: 0.1 },
       glascan: { icon: '💎', name: 'Glaskanonen',    desc: 'Alle Türme machen 35\u00a0% mehr Schaden, aber jede Bestie im Ziel kostet doppelt so viele Leben', dmg: 1.35, lives: 2, score: 0.15 },
+      trapper: { icon: '💣', name: 'Fallensteller', desc: 'Alle Fallen kosten 40\u00a0% weniger, laden doppelt so schnell nach und du darfst von jeder eine mehr legen. Dafür kosten Türme und Ausbauten 20\u00a0% mehr', trap: 0.6, cd: 0.5, tower: 1.2, score: 0.15 },
       rush:    { icon: '⏩', name: 'Ohne Atempause',  desc: 'Ab Welle 3 keine Pausen mehr: Sobald eine Welle ganz auf dem Feld ist, rollt 6\u00a0s später die nächste an. Dafür 30\u00a0% mehr Startgeld', gap: 6, from: 3, money: 1.3, score: 0.3 },
     },
   },
@@ -12568,6 +12570,13 @@ class Game {
     if (this.rule('rush')) this.money = Math.round(this.money * CONFIG.challenge.rules.rush.money);
     this.noUp = this.rule('noup');   // Herausforderung „Rohbau“: kein Ausbau, dafür billigere Türme (Bollwerke bleiben gleich)
     if (this.noUp) { const k = CONFIG.challenge.rules.noup.cost, o = {}; for (const [id, c] of Object.entries(TCFG)) o[id] = c.kind === 'wall' ? c : Object.assign({}, c, { levels: c.levels.map((lv, i) => i ? lv : Object.assign({}, lv, { cost: Math.round(lv.cost * k / 5) * 5 })) }); TCFG = this.tcfg = o; }
+    if (this.rule('trapper')) {   // Kriegsregel „Fallensteller“: billige, schnelle Fallen, teurere Türme
+      const R = CONFIG.challenge.rules.trapper, o = {}, t = {};
+      for (const [id, S] of Object.entries(SPC)) o[id] = !S.trap ? S : Object.assign({}, S, { cost: Math.max(5, Math.round(S.cost * R.trap / 5) * 5), cooldown: Math.max(1, Math.round(S.cooldown * R.cd * 2) / 2), max: (S.max || 1) + 1 });
+      SPC = this.spc = o;
+      for (const [id, c] of Object.entries(TCFG)) t[id] = c.kind === 'wall' ? c : Object.assign({}, c, { levels: c.levels.map(lv => Object.assign({}, lv, { cost: Math.max(5, Math.round(lv.cost * R.tower / 5) * 5) })) });
+      TCFG = this.tcfg = t;
+    }
     this.waveNumber = 0; this.activeWaves = []; this.nextWaveTimer = CONFIG.waves.firstDelay;
     this.enemies = []; this.towers = []; this.projectiles = []; this.particles = new ParticleSystem(); this.texts = [];
     this.selectedTower = null; this.placingType = null; this.hoverCell = null; this.pendingCell = null; this.hoverTower = null;
