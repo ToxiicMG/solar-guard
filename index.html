@@ -7308,7 +7308,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 198, items: [
+  news: { v: 199, items: [
+    { v: 199, icon: '💢', kind: 'Brut', name: 'Zwei neue Brutstämme', text: 'Zornstamm (mehr Zornkäfer und Wechselbälge) und Hungerstamm (mehr Fallenfresser und Rostkäfer) können jetzt eine Partie prägen. Welcher Stamm kommt, steht oben links. Elf Stämme insgesamt.' },
     { v: 198, icon: '🔱', kind: 'Erfolge', name: 'Bolzenhagel und Durchbohrt', text: 'Zwei neue Erfolge zur Volt-Bewaffnung: 150 Abschüsse mit dem Sturmrepetierer in einer Partie, und 20 schwer gepanzerte Bestien mit der Glutlanze. Neu am Computer: Taste Z wechselt Volts Waffe.' },
     { v: 197, icon: '🔱', kind: 'Volt', name: 'Bewaffnung wählen', text: 'Volt hat jetzt drei Waffen zur Wahl, jederzeit im Volt-Fenster umrüstbar: ⚡ Bogenkanone (ausgewogen), ⏩ Sturmrepetierer (mehr als doppelt so schnell, halb so stark, gegen Schwärme) und 🔱 Glutlanze (langsam, weit und schwer, durchschlägt Panzerung, gegen Panzerkäfer und Bosse). Umrüsten dauert 1,5 s, die Wahl bleibt fürs nächste Gefecht.' },
     { v: 196, icon: '💢', kind: 'Kriegsregel', name: 'Rasende Brut', text: 'Neue Kriegsregel fürs freie Spiel: Jede Bestie außer Bossen wird schneller, je mehr Leben sie verliert, angeschlagen bis zu 50\u00a0% flinker. Wer nur ankratzt, hat verloren, schwere Treffer zählen. +15\u00a0% Punkte.' },
@@ -8120,6 +8121,8 @@ const CONFIG = {
     { id: 'smog',   icon: '🌫️', name: 'Qualmstamm',     desc: 'Mehr Qualmspeier, Heulschlunde und Glutbäuche: Die Meute kommt im Qualm und mit Gebrüll. Flächenschaden und das Frostfeld lohnen sich.', swap: { standard: ['smoke', 'crier'], fast: ['bloat'] } },
     { id: 'glass',  icon: '🪞', name: 'Spiegelstamm',   desc: 'Mehr Spiegelkäfer und Schildbestien: Laser, Blitzspule und Plasma prallen ab. Kanone, Railgun und Raketen lohnen sich.', swap: { standard: ['prism', 'shield'], fast: ['prism'] } },
     { id: 'pack',   icon: '🐺', name: 'Rudelstamm',     desc: 'Mehr Aasschlinger und Springer: Die einen fressen Gefallene und wachsen, die anderen springen über die Kurven. Früh ausdünnen, Frostfeld und Türme an den Kurven lohnen sich.', swap: { standard: ['scav', 'leaper'], fast: ['leaper'] } },
+    { id: 'zornst', icon: '💢', name: 'Zornstamm',      desc: 'Mehr Zornkäfer und Wechselbälge: Angeschlagen rasen die einen davon, die anderen wechseln ständig die Gestalt. Schwere Einzeltreffer, Railgun und ein Frostfeld kurz vor dem Kern lohnen sich.', swap: { standard: ['zorn', 'wechsel'], fast: ['wechsel'] } },
+    { id: 'hungst', icon: '🩸', name: 'Hungerstamm',    desc: 'Mehr Fallenfresser und Rostkäfer: Die einen fressen deine Fallen, die anderen platzen im Tod zu Rostwolken über deinen Türmen. Türme mit Abstand zum Weg, Flächenschaden und Brandmunition lohnen sich.', swap: { standard: ['fresser', 'rostk'], fast: ['fresser'] } },
     { id: 'jam',    icon: '📶', name: 'Störstamm',      desc: 'Mehr Kristallstörer und Rammschilde, dazu Schwarmträger in der Luft: Türme fallen kurz aus, Treffer von vorn prallen ab. Railgun, Raketen und Flak lohnen sich.', swap: { standard: ['jammer', 'ram'], fast: ['carrier'] } },
   ] },
   // Erzfeind: ein benannter Anführer (Anteil chance der Partien, nicht in den ersten drei Leveln). Er kommt dreimal: die ersten beiden Male flieht er
