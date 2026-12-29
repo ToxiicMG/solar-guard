@@ -7314,7 +7314,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 216, items: [
+  news: { v: 217, items: [
+    { v: 217, icon: '☄', kind: 'Erfolg', name: 'Schrothagel', text: 'Neuer Erfolg: Volt erlegt in einer Partie 120 Bestien mit dem Streuwerfer.' },
     { v: 216, icon: '🔗', kind: 'Ereignis', name: 'Klammerflut', text: 'Neues Wellen-Ereignis: Klammerbrut statt Kriechern. Jede springt auf den nächsten Turm am Weg und legt ihn lahm, bis Nachbarn oder Volt sie herunterholen. Türme in zweiter Reihe und der Stachelpanzer helfen. +30\u00a0% Kopfgeld. 48 Ereignisse.' },
     { v: 215, icon: '🛡', kind: 'Modul', name: 'Stachelpanzer', text: 'Neues Turm-Modul: Stacheln am Turmrumpf. Eine Klammerbrut hält sich höchstens 1\u00a0s und verliert dabei die Hälfte ihres Lebens, und ein Stoßflügler legt den Turm nur halb so lange lahm. Dazu der Erfolg 🔗 Befreiungsschlag: 15 Klammerbruten in einer Partie von den Türmen holen.' },
     { v: 214, icon: '🔗', kind: 'Bestie', name: 'Klammerbrut', text: 'Neue Bestie ab Welle 12: Die Klammerbrut springt vom Weg auf den nächsten Turm und krallt sich fest. Solange sie dranhängt, schweigt der Turm. Nachbartürme und Volt können sie herunterschießen, ein Betäubungstreffer schüttelt sie ab. Nach 7\u00a0s lässt sie los und läuft weiter.' },
@@ -12024,6 +12025,7 @@ const ACHIEVEMENTS = [
   { id: 'kata30', icon: '⬆', name: 'Abschussrampe', desc: 'Wirf in einer Partie 30 Bestien mit dem Katapult zurück.', test: (p, g) => !!g && (g.stats.kata || 0) >= 30 },
   { id: 'burn8', icon: '🔥', name: 'Ausgeglüht', desc: 'Brenne in einer Partie 8 Rostwolken mit Explosionen weg (Kombo Ausbrennen).', test: (p, g) => !!g && (g.stats.burnoff || 0) >= 8 },
   { id: 'sturm150', icon: '⏩', name: 'Bolzenhagel', desc: 'Volt erlegt in einer Partie 150 Bestien, während er den Sturmrepetierer trägt.', test: (p, g) => !!g && (g.stats.sturmK || 0) >= 150 },
+  { id: 'streu120', icon: '☄', name: 'Schrothagel', desc: 'Volt erlegt in einer Partie 120 Bestien mit dem Streuwerfer.', test: (p, g) => !!g && (g.stats.streuK || 0) >= 120 },
   { id: 'lanze20', icon: '🔱', name: 'Durchbohrt', desc: 'Volt erlegt in einer Partie 20 schwer gepanzerte Bestien (Panzerung 3 oder mehr) mit der Glutlanze.', test: (p, g) => !!g && (g.stats.lanzeK || 0) >= 20 },
   { id: 'wjag0', icon: '🗡', name: 'Ungreifbar', desc: 'Besiege einen Wachtjäger, während Volt mindestens zwei Fanghaken ausweicht und kein einziger ihn trifft.', test: (p, g) => !!g && (g.stats.wjagClean || 0) >= 1 },
   { id: 'kl15', icon: '🔗', name: 'Befreiungsschlag', desc: 'Hol in einer Partie 15 Klammerbruten von deinen Türmen herunter (erlegt oder abgeschüttelt).', test: (p, g) => !!g && ((g.stats.clingKill || 0) + (g.stats.clingOff || 0)) >= 15 },
@@ -15892,7 +15894,7 @@ class Game {
     if (e.cfg.dive && (this.stats.stossK = (this.stats.stossK || 0) + 1) === 25 && !this.stats.dives && this.meta) Meta.check(this);   // Erfolg „Abfangjäger“
     if (e.bk === 'wjag' && !e.dzN && (e.dgN || 0) >= 2) { this.stats.wjagClean = (this.stats.wjagClean || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Ungreifbar“
     this.stats.kills++; this.q('kill'); if (e.type === 'egg') this.stats.eggs = (this.stats.eggs || 0) + 1; if (source && source === this.hero) { this.q('heroKill'); this.goalHit('hero'); const hw = this.hero.weap, st = this.stats;   // Volt-Bewaffnung: Abschüsse je Waffe (Erfolge)
-      if (hw === 'sturm' && (st.sturmK = (st.sturmK || 0) + 1) === 150 && this.meta) Meta.check(this); else if (hw === 'lanze' && (e.armor || 0) >= 3 && (st.lanzeK = (st.lanzeK || 0) + 1) === 20 && this.meta) Meta.check(this); } if (this.dmgSrc === 'barrel') this.goalHit('barrel'); else if (this.dmgSrc && this.dmgSrc.startsWith('tr:')) this.goalHit('trap');
+      if (hw === 'sturm' && (st.sturmK = (st.sturmK || 0) + 1) === 150 && this.meta) Meta.check(this); else if (hw === 'lanze' && (e.armor || 0) >= 3 && (st.lanzeK = (st.lanzeK || 0) + 1) === 20 && this.meta) Meta.check(this); else if (hw === 'streu' && (st.streuK = (st.streuK || 0) + 1) === 120 && this.meta) Meta.check(this); } if (this.dmgSrc === 'barrel') this.goalHit('barrel'); else if (this.dmgSrc && this.dmgSrc.startsWith('tr:')) this.goalHit('trap');
     if (source instanceof Tower) { const GK = this.goalW && this.goalW.gl; if (GK && GK.d.id === 'kinds' && !GK.st) { const ks = Array.isArray(GK.ks) ? GK.ks : (GK.ks = []); if (!ks.includes(source.type)) { ks.push(source.type); this.goalHit('kinds', ks.length, true); } } }   // Bonusziel Turmarten
     if (source instanceof Tower) { const ty = source.type; if (ty === 'cannon' || ty === 'rocket' || ty === 'plasma') this.goalHit('splash'); else if (ty === 'laser' || ty === 'rail' || ty === 'tesla') this.goalHit('energy'); }   // Bonusziele nach Waffengattung
     if (e.slow > 0) this.goalHit('chill');
