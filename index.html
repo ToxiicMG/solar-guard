@@ -7329,7 +7329,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 279, items: [
+  news: { v: 280, items: [
+    { v: 280, icon: '🎯', kind: 'Kriegsregel', name: 'Quellbrut', text: 'Neue Kriegsregel im freien Spiel (Karten mit festem Weg): Jede Bodenbestie außer den Bossen schwillt auf ihrem Weg an wie der Schwellkäfer, nur schwächer: kurz vor dem Kern 2,3-faches Leben, +2 Panzer und etwas langsamer. Wer vorn am Tor baut, gewinnt. Dazu der Erfolg „Wehret den Anfängen“.' },
     { v: 279, icon: '🎯', kind: 'Bestie', name: 'Schwellkäfer', text: 'Neue Bestienart ab Welle 12: Der Schwellkäfer schwillt auf seinem Weg immer weiter an. Am Tor ist er klein und flink, kurz vor dem Kern ein riesiger, gepanzerter Brocken mit dem 3,6-fachen Leben, der 2 Leben kostet. Türme vorn am Tor nehmen ihn, solange er klein ist. Dazu der Erfolg „Im Keim erstickt“.' },
     { v: 278, icon: '🗡', kind: 'Lagemeldung', name: 'Die Sehnenschneider', text: 'Neue Lagemeldung ab Welle 14: Ein Trupp Schlächter zeigt deinen Schützen gegen Bezahlung, wo man die Sehnen der Gliederbrut kappt (Kettenköpfe ohne Panzerplatte, kein Losrasen nach dem Riss, der Schweif des Sehnenfürsten trägt nur halb so viel). Oder er kauft dir jedes erlegte Glied für 4 Gold ab.' },
     { v: 277, icon: '🩸', kind: 'Wellen-Ereignis', name: 'Sehnenmarsch', text: 'Neues Wellen-Ereignis auf Karten mit festem Weg: Die Kriecher marschieren in Ketten zu fünft, von Sehnen zusammengehalten. Der vorderste ist gepanzert, die anderen stauen sich hinter ihm. Fällt einer in der Mitte, reißt die Kette, und der dahinter rast los. +20\u00a0% Kopfgeld.' },
@@ -8545,7 +8546,7 @@ const CONFIG = {
   challenge: {
     // score: Punkte-Aufschlag, wenn die Regel im freien Spiel freiwillig gewählt wird (Kriegsregeln)
     reward: 1, order: ['onelife', 'nosell', 'tower3', 'noup', 'night', 'elite', 'calm', 'swift', 'rush'],
-    free: ['draft', 'garrison', 'orders', 'bossrush', 'front', 'giants', 'quota', 'payday', 'glascan', 'trapper', 'zornall', 'heldz', 'unbeug', 'kugelb', 'solo'],   // nur als Kriegsregel im freien Spiel, nicht in der Kampagnen-Reihe
+    free: ['draft', 'garrison', 'orders', 'bossrush', 'front', 'giants', 'quota', 'payday', 'glascan', 'trapper', 'zornall', 'heldz', 'unbeug', 'kugelb', 'solo', 'quellb'],   // nur als Kriegsregel im freien Spiel, nicht in der Kampagnen-Reihe
     rules: {
       onelife: { icon: '❤️', name: 'Ein Leben',       desc: 'Nur 1 Leben: eine einzige Bestie im Ziel beendet das Spiel', score: 0.6 },
       nosell:  { icon: '🔒', name: 'Ohne Rückzieher', desc: 'Kein Verkaufen und keine Spezialwaffen', score: 0.15 },
@@ -8569,6 +8570,7 @@ const CONFIG = {
       heldz:   { icon: '🤖', name: 'Volts Stunde',    desc: 'Volt macht doppelten Schaden und sammelt doppelt so schnell Erfahrung, dafür machen alle Türme 25\u00a0% weniger Schaden. Spiel um deinen Kampfläufer herum', hero: 1, xp: 1, dmg: 0.75, score: 0.1 },
       unbeug:  { icon: '🔰', name: 'Unbeugsame Brut', desc: 'Keine Bestie lässt sich bremsen oder betäuben: Frostfeld, Ölfleck, Kryo-Kammer, Schock und Lähmung verpuffen. Nur Schaden hält die Brut auf, der Netzwerfer holt Flieger trotzdem herunter', score: 0.2 },
       kugelb:  { icon: '🛡', name: 'Kugelbrut',       desc: 'Jede Bodenbestie (außer Bossen) rollt sich bei einem schweren Treffer wie die Kugelassel zur Panzerkugel ein: Dann prallen drei Viertel des Schadens ab, und sie kullert schneller. Dauerfeuer und der Stampfer sind gefragt', score: 0.15 },
+      quellb:  { icon: '🎯', name: 'Quellbrut',       desc: 'Jede Bodenbestie (außer Bossen) schwillt auf ihrem Weg an wie der Schwellkäfer, nur schwächer: kurz vor dem Kern 2,3-faches Leben, +2 Panzer, größer und etwas langsamer. Türme vorn am Tor sind Gold wert (nur Karten mit festem Weg)', swell: { hp: 1.3, arm: 2, spd: 0.25, size: 0.4, rew: 0.5 }, score: 0.15 },
       solo:    { icon: '🏛', name: 'Einsame Wacht',   desc: 'Volt bleibt im Hauptquartier: In dieser Partie gibt es keinen Helden. Dafür machen alle Türme 15\u00a0% mehr Schaden, und du beginnst mit 30\u00a0% mehr Geld', dmg: 1.15, money: 1.3, score: 0.1 },
       rush:    { icon: '⏩', name: 'Ohne Atempause',  desc: 'Ab Welle 3 keine Pausen mehr: Sobald eine Welle ganz auf dem Feld ist, rollt 6\u00a0s später die nächste an. Dafür 30\u00a0% mehr Startgeld', gap: 6, from: 3, money: 1.3, score: 0.3 },
     },
@@ -10273,11 +10275,11 @@ class Enemy {
   }
   /** Boss einer Boss-Welle mit eigener Art (CONFIG.bosses): Werte anpassen, Fähigkeiten vorbereiten */
   /** Schwellkäfer: schwillt mit dem zurückgelegten Weg an (Leben, Panzer, Größe, Kopfgeld) und wird dabei langsamer; schrumpft nie zurück */
-  swellUpd(game) {
-    const S = this.cfg.swell, L = game.pathLenOf(this); if (!(L > 0)) return;
+  swellUpd(game, S) {
+    const L = game.pathLenOf(this); if (!(L > 0)) return;
     const k = clamp(this.traveled / L, 0, 1), k0 = this.swK || 0; if (k < k0 + 0.01) return;
-    const B = this.swB || (this.swB = { rew: this.reward, rad: this.radius }), f = (1 + S.hp * k) / (1 + S.hp * k0);
-    this.maxHp = Math.max(1, Math.round(this.maxHp * f)); this.hp *= f; this.hpShown = Math.min(this.maxHp, (this.hpShown || this.hp) * f);
+    const B = this.swB || (this.swB = { rew: this.reward, rad: this.radius, hp: this.maxHp }), m1 = Math.max(1, Math.round(B.hp * (1 + S.hp * k))), f = m1 / this.maxHp;
+    this.maxHp = m1; this.hp *= f; this.hpShown = Math.min(this.maxHp, (this.hpShown || this.hp) * f);
     this.armor += Math.floor(S.arm * k) - Math.floor(S.arm * k0); this.speed *= (1 - S.spd * k) / (1 - S.spd * k0);
     this.radius = B.rad * (1 + S.size * k); this.reward = Math.max(1, Math.round(B.rew * (1 + S.rew * k))); this.swK = k;
   }
@@ -10542,7 +10544,8 @@ class Enemy {
       if (!this.wave.frzT) { this.wave.frzT = 1; game.floatText(this.x, this.y - 26, '💢 Raserei!', '#ff6a4a', 14); }
     }
     if (this.elite === 'lunge' || this.elite === 'unstop' || this.elite === 'phase' || this.elite === 'herald' || this.phCurse || this.hdCurse) this.eliteTick(dt, game);
-    if (this.cfg.swell && !this.map.open) this.swellUpd(game);   // Schwellkäfer: wächst mit dem Weg
+    { const S = this.cfg.swell || (game.swellAll && !this.boss && !this.chief && !this.flying && !this.cfg.nest && !this.cfg.devour && !this.dvc && this.type !== 'egg' && this.type !== 'glied' && !this.decoyOf ? game.swellAll : null);   // Schwellkäfer (und Kriegsregel Quellbrut): wächst mit dem Weg
+      if (S && !this.map.open) this.swellUpd(game, S); }
     let move = this.stunT > 0 ? 0 : this.speed * (1 - this.slow) * dt * (this.bondTo && this.bondTo.alive && this.traveled > this.bondTo.traveled && dist2(this.x, this.y, this.bondTo.x, this.bondTo.y) > 4 * T * T ? this.bondTo.bdef.bond.lag : 1) * (this.dashT > 0 ? 6 : 1) * (this.dug > 0 ? (BU ? BU.spd : 2.4) : 1) * (this.frenzy || 1) * (this.wave && this.wave.ev && this.wave.ev.drum && !this.boss && !this.chief ? (this.wave.drumOn ? this.wave.ev.drum.fast : this.wave.ev.drum.slow) : 1) * (this.drvT > game.time ? CONFIG.elite.kinds.herald.drive : 1) * (this.cryT > 0 ? this.crySpd : 1) * (game.front ? game.frontSpd(this) : 1) * (game.rev && game.rev.frT > 0 ? CONFIG.rev.calls.frenzy.spd : 1) * (this.elite === 'blood' ? 1 + CONFIG.elite.kinds.blood.fury * (1 - this.hp / this.maxHp) : 1);   // Blutrünstig: verwundet schneller
     if (this.formP) move *= this.formP.spd;
     if (this.cocT > 0) move = 0;   // Häutling im Kokon   // Wechselbalg: die Gestalt bestimmt das Tempo
@@ -12213,6 +12216,7 @@ const ACHIEVEMENTS = [
   { id: 'payday',    icon: '🪙', name: 'Zahltag',              desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Soldtag.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('payday')) },
   { id: 'unbeug',    icon: '🔰', name: 'Ohne Bremse', desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Unbeugsame Brut.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('unbeug')) },
   { id: 'kugelb',    icon: '🛡', name: 'Kugelfang', desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Kugelbrut.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('kugelb')) },
+  { id: 'quellb',    icon: '🎯', name: 'Wehret den Anfängen', desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Quellbrut.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('quellb')) },
   { id: 'solo',      icon: '🏛', name: 'Allein auf Posten', desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Einsame Wacht.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('solo')) },
   { id: 'heldz',     icon: '🤖', name: 'Läuferherz',  desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Volts Stunde.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('heldz')) },
   { id: 'glascan',   icon: '💎', name: 'Zerbrechliche Wucht',  desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Glaskanonen.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('glascan')) },
@@ -12930,6 +12934,7 @@ class Game {
     this.zornAll = this.rule('zornall') ? CONFIG.challenge.rules.zornall.k : 0;   // Kriegsregel „Rasende Brut“
     this.glassK = this.rule('glascan') ? CONFIG.challenge.rules.glascan.dmg : 1; this.soldBank = 0;   // Glaskanonen, Soldtag
     this.rollAll = this.rule('kugelb');   // Kriegsregel „Kugelbrut“
+    this.swellAll = this.rule('quellb') && !this.map.open ? CONFIG.challenge.rules.quellb.swell : null;   // Kriegsregel „Quellbrut“
     this.bannAll = this.rule('unbeug');   // Kriegsregel „Unbeugsame Brut“
     this.heldK = 1; if (this.rule('heldz')) { const HZ = CONFIG.challenge.rules.heldz; this.heldK = HZ.dmg; this.mods.heroDmg = (this.mods.heroDmg || 0) + HZ.hero; this.mods.heroXp = (this.mods.heroXp || 0) + HZ.xp; if (this.hero) { this.hero.mods = this.mods; this.hero._s = null; } }   // Kriegsregel „Volts Stunde“
     if (this.rule('solo')) { const SO = CONFIG.challenge.rules.solo; this.heldK *= SO.dmg; this.money = Math.round(this.money * SO.money); }   // Kriegsregel „Einsame Wacht“: ohne Volt
@@ -26470,7 +26475,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
             o.shell.rotation.set(0, 0, -(o.rollA || 0)); if (k > 0 || o.rollS) { o.body.scale.setScalar(Math.max(0.05, 1 - k)); o.rollS = k > 0; } y -= 0.1 * k;
             if (k > 0.6 && e.rollT > 0 && !game.paused && Math.random() < dt * 7) game.particles.burst(e.x - Math.cos(e.angle) * e.radius * 0.7, e.y - Math.sin(e.angle) * e.radius * 0.7, { count: 1, colors: ['#6b5a48', '#8a7a62'], speed: 35, life: 0.4, size: 2.2, type: 'debris', gravity: 220 }); }
         }
-        if (e.cfg.swell) o.obj.scale.setScalar(e.swB ? e.radius / e.swB.rad : 1);   // Schwellkäfer: wächst sichtbar mit
+        if (e.swB) o.obj.scale.setScalar(e.radius / e.swB.rad);   // Schwellkäfer (und Quellbrut): wächst sichtbar mit
         if (e.type === 'glied' || e.wPrev || o.sehne) {   // Gliederwurm (und Sehnenmarsch): der Kopf trägt sich größer, eine Sehne spannt sich vom Glied nach vorn zum Vorderglied
           if (e.type === 'glied') { const hs = e.wPrev ? 0.94 : 1.16; o.wsc = o.wsc ? o.wsc + (hs - o.wsc) * Math.min(1, dt * 6) : hs; o.obj.scale.setScalar(o.wsc); } else o.wsc = 1;
           const p = e.wPrev;
@@ -28598,7 +28603,7 @@ const UI = {
   renderRuleRow() {
     const sel = menuSelection, rr = $('ruleRow'), rs = sel.rules || (sel.rules = []); if (!rr) return;
     const R = CONFIG.challenge.rules, m = CONFIG.maps[sel.map] || {}, ok = id => !(id === 'night' && m.open) && !(id === 'rush' && rs.includes('calm')) && !(id === 'calm' && rs.includes('rush'))
-      && !(id === 'draft' && rs.includes('tower3')) && !(id === 'tower3' && rs.includes('draft')) && !(id === 'solo' && rs.includes('heldz')) && !(id === 'heldz' && rs.includes('solo'));
+      && !(id === 'draft' && rs.includes('tower3')) && !(id === 'tower3' && rs.includes('draft')) && !(id === 'solo' && rs.includes('heldz')) && !(id === 'heldz' && rs.includes('solo')) && !(id === 'quellb' && m.open);
     for (let i = rs.length - 1; i >= 0; i--) if (!R[rs[i]] || !ok(rs[i])) rs.splice(i, 1);
     const mul = rs.reduce((a, id) => a + (R[id].score || 0), 0);
     rr.innerHTML = `<b>Kriegsregeln</b><span class="help">Die Regeln der Herausforderungen, frei kombinierbar: jede zählt extra Punkte</span><div class="curse-pick rule-pick">`
