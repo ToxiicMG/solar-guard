@@ -7329,7 +7329,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 281, items: [
+  news: { v: 282, items: [
+    { v: 282, icon: '🧊', kind: 'Wetter', name: 'Hagelschauer', text: 'Neuer Wetterumschwung: Hagelschauer. Weiße Körner prasseln schräg herab und springen vom Boden ab. Flieger kommen 25\u00a0% langsamer voran und werden von den Körnern langsam zermürbt, die Flak sieht 15\u00a0% weiter, der Raketenwerfer 10\u00a0% weniger weit.' },
     { v: 281, icon: '🔰', kind: 'Turm-Modul', name: 'Torwache', text: 'Neues Turm-Modul, das Gegenstück zur Letzten Linie: Der Turm macht 35\u00a0% mehr Schaden gegen Bestien im ersten Drittel ihres Weges. Gehört an das Tor, wo Schwellkäfer noch klein sind (nur auf Karten mit festem Weg).' },
     { v: 280, icon: '🎯', kind: 'Kriegsregel', name: 'Quellbrut', text: 'Neue Kriegsregel im freien Spiel (Karten mit festem Weg): Jede Bodenbestie außer den Bossen schwillt auf ihrem Weg an wie der Schwellkäfer, nur schwächer: kurz vor dem Kern 2,3-faches Leben, +2 Panzer und etwas langsamer. Wer vorn am Tor baut, gewinnt. Dazu der Erfolg „Wehret den Anfängen“.' },
     { v: 279, icon: '🎯', kind: 'Bestie', name: 'Schwellkäfer', text: 'Neue Bestienart ab Welle 12: Der Schwellkäfer schwillt auf seinem Weg immer weiter an. Am Tor ist er klein und flink, kurz vor dem Kern ein riesiger, gepanzerter Brocken mit dem 3,6-fachen Leben, der 2 Leben kostet. Türme vorn am Tor nehmen ihn, solange er klein ist. Dazu der Erfolg „Im Keim erstickt“.' },
@@ -8079,6 +8080,8 @@ const CONFIG = {
       airSpeed: 0.8, all: { range: 0.9 }, notes: { all: 'Sandsturm: −10 % Reichweite' } },
     aschfall: { icon: '🌋', name: 'Ascheregen', desc: 'Plasma brennt 30 % heißer, Laser −10 % Reichweite',
       tower: { plasma: { burn: 1.3 }, laser: { range: 0.9 } }, notes: { plasma: 'Asche: +30 % Brandschaden', laser: 'Asche: −10 % Reichweite' } },
+    hagel: { icon: '🧊', name: 'Hagelschauer', desc: 'Flieger 25 % langsamer, Hagelkörner zermürben sie langsam, Flak +15 % Reichweite, Raketenwerfer −10 % Reichweite',
+      airSpeed: 0.75, airHit: 0.006, tower: { flak: { range: 1.15 }, rocket: { range: 0.9 } }, notes: { flak: 'Hagel: +15 % Reichweite', rocket: 'Hagel: −10 % Reichweite' } },
   },
   /** Abschuss-Serien: Abschüsse kurz hintereinander (window Sekunden Spielzeit) – Bonusgeld je Stufe nur einmal pro Welle */
   /* Reliquien: nach jeder 5. Welle eine von drei wählen. cfg wirkt auf die Turmwerte (all = alle Türme, tower = einzelne, add = plus, up = Verbesserungen billiger) */
@@ -9030,7 +9033,7 @@ const Ambience = {
     if ((this.node ? this.node.kind : null) === this.want) return;
     if (this.node) { const n = this.node; n.g.gain.setTargetAtTime(0, c.currentTime, 0.4); setTimeout(() => { try { n.s.stop(); n.lfo.stop(); } catch (e) {} }, 2000); this.node = null; }
     if (!this.want) return;
-    const P = { rain: ['bandpass', 1600, 0.5, 0.11], snow: ['lowpass', 420, 0.8, 0.07], sand: ['bandpass', 650, 0.9, 0.1] }[this.want]; if (!P) return;
+    const P = { rain: ['bandpass', 1600, 0.5, 0.11], snow: ['lowpass', 420, 0.8, 0.07], sand: ['bandpass', 650, 0.9, 0.1], hagel: ['bandpass', 2600, 0.7, 0.1] }[this.want]; if (!P) return;
     const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
     s.buffer = SFX.noise; s.loop = true; f.type = P[0]; f.frequency.value = P[1]; f.Q.value = P[2];
     lfo.frequency.value = this.want === 'rain' ? 0.21 : 0.11; lg.gain.value = P[1] * 0.4; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
@@ -10546,6 +10549,7 @@ class Enemy {
       if (!this.wave.frzT) { this.wave.frzT = 1; game.floatText(this.x, this.y - 26, '💢 Raserei!', '#ff6a4a', 14); }
     }
     if (this.elite === 'lunge' || this.elite === 'unstop' || this.elite === 'phase' || this.elite === 'herald' || this.phCurse || this.hdCurse) this.eliteTick(dt, game);
+    if (this.flying && game.front && game.front.W.airHit && !this.boss && !this.chief && this.hp > 1 && !game.demo) this.hp = Math.max(1, this.hp - this.maxHp * game.front.W.airHit * dt);   // Hagelschauer: Körner zermürben Flieger (nie tödlich)
     { const S = this.cfg.swell || (game.swellAll && !this.boss && !this.chief && !this.flying && !this.cfg.nest && !this.cfg.devour && !this.dvc && this.type !== 'egg' && this.type !== 'glied' && !this.decoyOf ? game.swellAll : null);   // Schwellkäfer (und Kriegsregel Quellbrut): wächst mit dem Weg
       if (S && !this.map.open) this.swellUpd(game, S); }
     let move = this.stunT > 0 ? 0 : this.speed * (1 - this.slow) * dt * (this.bondTo && this.bondTo.alive && this.traveled > this.bondTo.traveled && dist2(this.x, this.y, this.bondTo.x, this.bondTo.y) > 4 * T * T ? this.bondTo.bdef.bond.lag : 1) * (this.dashT > 0 ? 6 : 1) * (this.dug > 0 ? (BU ? BU.spd : 2.4) : 1) * (this.frenzy || 1) * (this.wave && this.wave.ev && this.wave.ev.drum && !this.boss && !this.chief ? (this.wave.drumOn ? this.wave.ev.drum.fast : this.wave.ev.drum.slow) : 1) * (this.drvT > game.time ? CONFIG.elite.kinds.herald.drive : 1) * (this.cryT > 0 ? this.crySpd : 1) * (game.front ? game.frontSpd(this) : 1) * (game.rev && game.rev.frT > 0 ? CONFIG.rev.calls.frenzy.spd : 1) * (this.elite === 'blood' ? 1 + CONFIG.elite.kinds.blood.fury * (1 - this.hp / this.maxHp) : 1);   // Blutrünstig: verwundet schneller
@@ -15105,7 +15109,7 @@ class Game {
     const C = CONFIG.front; this.front = null; this.frontPlan = null;
     if (this.demo || this.selftest || this.drill || this.daily || this.mapDef.weather || (this.level && this.levelIndex < 3) || Math.random() > C.chance) return;
     if (typeof R3D !== 'undefined' && R3D.sceneOf && R3D.sceneOf(this.mapDef) === 'gewoelbe') return;
-    const bi = this.mapDef.biome, r = Math.random(), k = bi === 'desert' ? 'sand' : bi === 'snow' ? 'snow' : bi === 'ash' && r < 0.5 ? 'aschfall' : r < 0.6 ? 'rain' : r < 0.85 ? 'snow' : 'sand';
+    const bi = this.mapDef.biome, r = Math.random(), k = bi === 'desert' ? 'sand' : bi === 'snow' ? (r < 0.3 ? 'hagel' : 'snow') : bi === 'ash' && r < 0.5 ? 'aschfall' : r < 0.45 ? 'rain' : r < 0.65 ? 'hagel' : r < 0.85 ? 'snow' : 'sand';
     const at = C.from + Math.floor(Math.random() * C.spread); if (isFinite(this.totalWaves) && at + C.waves > this.totalWaves - 1) return;
     this.frontPlan = { k, at };
   }
@@ -20158,6 +20162,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         fragmentShader: 'uniform vec3 uC; uniform float uO; varying float vA; void main(){ gl_FragColor = vec4(uC, vA * vA * uO); }' }), { userData: { lines: true } }));
     else if (kind === 'snow') wx = mk(Math.round(800 * F), (o, i, any) => { const j = i * 3; o.P[j] = (R() * 2 - 1) * BX; o.P[j + 1] = any ? R() * TOP : TOP; o.P[j + 2] = (R() * 2 - 1) * BZ; o.V[j] = 0.35 + R() * 0.3; o.V[j + 1] = -(0.7 + R() * 0.7); o.V[j + 2] = 0.12; },
       pm(tex.flake, '#ffffff', 0.42, 0.95));
+    else if (kind === 'hagel') wx = mk(Math.round(1300 * F), (o, i, any) => { const j = i * 3; o.P[j] = (R() * 2 - 1) * BX; o.P[j + 1] = any ? R() * TOP : TOP * (0.85 + R() * 0.15); o.P[j + 2] = (R() * 2 - 1) * BZ; o.V[j] = 0.7 + R() * 0.4; o.V[j + 1] = -(8 + R() * 4); o.V[j + 2] = (R() - 0.5) * 0.4; },
+      pm(tex.flake, '#d8e4ff', 0.16, 0.95));   // Hagelschauer: kleine weiße Körner, die schnell und schräg fallen
     else if (kind === 'aschfall') wx = mk(Math.round(1100 * F), (o, i, any) => { const j = i * 3; o.P[j] = (R() * 2 - 1) * BX; o.P[j + 1] = any ? R() * TOP : TOP; o.P[j + 2] = (R() * 2 - 1) * BZ; o.V[j] = 0.35 + R() * 0.3; o.V[j + 1] = -(0.55 + R() * 0.45); o.V[j + 2] = (R() - 0.5) * 0.25; },
       pm(tex.flake, '#8a7e74', 0.2, 0.8));   // Ascheregen: dichter, schwerer Aschefall
     else if (kind === 'ash') wx = mk(Math.round(260 * F), (o, i, any) => { const j = i * 3; o.P[j] = (R() * 2 - 1) * BX; o.P[j + 1] = any ? R() * TOP : TOP; o.P[j + 2] = (R() * 2 - 1) * BZ; o.V[j] = 0.25 + R() * 0.25; o.V[j + 1] = -(0.35 + R() * 0.35); o.V[j + 2] = (R() - 0.5) * 0.2; },
@@ -20175,7 +20181,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     const wx = this.wx; if (!wx) return;
     const t = this.time, gust = wx.kind === 'sand' ? 1 + 0.45 * Math.sin(t * 0.6) + 0.25 * Math.sin(t * 2.1) : 1;
     const step = (o, snow) => {
-      const P = o.P, V = o.V, splash = o === wx && wx.kind === 'rain' && !PHONE;
+      const P = o.P, V = o.V, splash = o === wx && (wx.kind === 'rain' || wx.kind === 'hagel') && !PHONE;
       for (let i = 0, j = 0; i < o.n; i++, j += 3) {
         if (snow) { P[j] += (V[j] + Math.sin(t * 1.3 + i) * 0.3) * dt; P[j + 2] += (V[j + 2] + Math.cos(t * 1.1 + i * 0.7) * 0.25) * dt; }
         else { P[j] += V[j] * gust * dt; P[j + 2] += V[j + 2] * gust * dt; }
@@ -24899,8 +24905,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
   frontSet(k) {
     const kind = k || this._wxBase;
     if (this._acidOn) this._acidBase = kind || null; else this.setupWeather(kind);
-    if (k === 'snow' && this.wx && this.wx.obj && this.wx.obj.material.isPointsMaterial) { const m = this.wx.obj.material; m.fog = false; m.opacity = 0.85; m.color.set('#c8d8ff'); m.needsUpdate = true; }   // Flocken nicht in warmen Dunst und Farbton färben
-    this._wetBase = k === 'rain' ? 1 : this._wetBase0 || 0; if (this.uWet && !this._acidOn) this.uWet.value = this._wetBase;
+    if ((k === 'snow' || k === 'hagel') && this.wx && this.wx.obj && this.wx.obj.material.isPointsMaterial) { const m = this.wx.obj.material; m.fog = false; m.opacity = 0.85; m.color.set(k === 'hagel' ? '#d8e4ff' : '#c8d8ff'); if (k === 'hagel') m.opacity = 0.95; m.needsUpdate = true; }   // Flocken nicht in warmen Dunst und Farbton färben
+    this._wetBase = k === 'rain' ? 1 : k === 'hagel' ? 0.5 : this._wetBase0 || 0; if (this.uWet && !this._acidOn) this.uWet.value = this._wetBase;
   },
   /** Säureregen: Regen (wo die Karte keinen hat, kurz statt Schnee/Staub) giftgrün eingefärbt, Flächen werden nass; k = 0 stellt die Karte wieder her */
   acidRain(k) {
@@ -30482,6 +30488,7 @@ const Radio = {
     adapt: { max: 3, l: [['mira', 'Die Brut hat sich auf unser Feuer eingestellt. Wir sollten umrüsten, solange die Werkstatt den vollen Preis zahlt.'], ['volt', 'Neue Panzerung bei den Bestien. Unsere stärksten Rohre prallen ab. Mischen wir die Linie.'], ['raspel', 'IHR SCHIESST IMMER GLEICH. MEINE BRUT HAT ES SICH GEMERKT.']] },
     fsnow: { max: 1, l: [['mira', 'Schnee. Die Brut kommt langsamer durch, und das Frostfeld reicht weiter.'], ['volt', 'Temperatursturz. Die Bestien werden träge.']] },
     fsand: { max: 1, l: [['volt', 'Sandsturm. Sicht runter, Reichweite runter. Die Flieger kämpfen auch damit.'], ['mira', 'Staubwand von Westen. Die Türme sehen kaum noch was.']] },
+    fhagel: { max: 1, l: [['volt', 'Hagel! Die Flieger kommen kaum voran, und die Körner schlagen ihnen die Flügel wund.'], ['mira', 'Hagelkörner so groß wie Murmeln. Die Flak sieht weiter, die Raketen verlieren sich im Schauer.']] },
     faschfall: { max: 1, l: [['volt', 'Ascheregen. Das Plasma brennt heißer, der Laser sieht weniger weit.'], ['mira', 'Asche fällt wie grauer Schnee. Brennende Bestien glühen jetzt länger nach.']] },
     nem:   { max: 2, l: [['raspel', 'ERINNERST DU DICH AN IHN? ER ERINNERT SICH AN DICH.'], ['raspel', 'NARBEN MACHEN STARK. FRAG DEINEN ALTEN BEKANNTEN.']],
              safe: [['volt', 'Die Signatur kenne ich. Er ist zurück, und er hat dazugelernt.']] },
