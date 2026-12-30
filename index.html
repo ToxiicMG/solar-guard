@@ -7320,7 +7320,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 252, items: [
+  news: { v: 253, items: [
+    { v: 253, icon: '🥚', kind: 'Fluch', name: 'Häutungsbrut', text: 'Neuer Fluch: Etwa jeder sechste Kriecher kommt als Häutling, je Fluch mehr. Er spinnt sich unterwegs ein und schlüpft als Flieger. Bodentürme vorn am Weg und Flak dahinter halten dagegen.' },
     { v: 252, icon: '📣', kind: 'Kombo', name: 'Fluchtfeuer', text: 'Neue Turm-Kombo: Bestien, die vor dem Schreckfanal fliehen, kehren den Türmen den Rücken und nehmen 25 % mehr Schaden von allen Türmen. Auch der Rammschild zeigt dann seine ungeschützte Seite.' },
     { v: 251, icon: '⛓', kind: 'Modul', name: 'Standziel', text: 'Neues Turm-Modul: +50 % Schaden gegen Bestien, die gerade festsitzen. Gelähmt (EMP, Stampfer, Schockkern), im Netz, im Kokon, an einem Turm oder am Sperrwall, dazu Eier und Nester. Passt zu allem, was die Brut festhält.' },
     { v: 250, icon: '📣', kind: 'Befehl', name: 'Sirenenmeister', text: 'Neuer Befehl vor dem Gefecht: Sirenenmeister. Das ganze Gefecht kostet das Schreckfanal nur die Hälfte und lädt doppelt so schnell. Damit lässt sich die Meute immer wieder zurück ins Feuer jagen.' },
@@ -8644,6 +8645,7 @@ const CONFIG = {
     { id: 'fressb', icon: '🔩', name: 'Nimmersatt',  desc: 'Etwa jede zehnte Bodenbestie ist gefräßig (je Fluch mehr): Sie frisst eine Falle auf dem Weg, statt hineinzulaufen, heilt sich daran und wird kurz schneller', p: 0.1 },
     { id: 'hakenb', icon: '💨', name: 'Hakenbrut',    desc: 'Etwa jede sechste Bodenbestie schlägt Haken (je Fluch mehr): Sie weicht 35\u00a0% der Blaster-Schüsse aus wie die Elite „Ausweichend“. Gebremst oder gelähmt gelingt es ihr nicht', p: 0.16 },
     { id: 'sturzb', icon: '🛩', name: 'Sturzbrut',    desc: 'Etwa jeder vierte Aasflügler kommt als Stoßflügler (je Fluch mehr): Er stürzt sich auf den nächsten Turm und legt ihn 4\u00a0s lahm. Flugabwehr vorn am Weg hilft', p: 0.25 },
+    { id: 'haeutb', icon: '🥚', name: 'Häutungsbrut', desc: 'Etwa jeder sechste Kriecher kommt als Häutling (je Fluch mehr): Er spinnt sich unterwegs ein und schlüpft als Flieger. Bodentürme vorn, Flak dahinter', p: 0.17 },
   ] },   // Endlos-Modus: ab dieser Welle wächst nur noch die Stärke der Bestien, nicht ihre Anzahl
 
   /* ---------------- KAMPAGNE ----------------
@@ -15525,6 +15527,7 @@ class Game {
     }
     this.applyStrain(w);   // Brutstamm der Partie
     { const sb = this.curseN('sturzb'); if (sb) { const pp = 1 - Math.pow(1 - CONFIG.curses.list.find(c => c.id === 'sturzb').p, sb); for (const q of w.queue) if (q.type === 'flyer' && !q.chief && !q.nem && !q.duel && !q.elite && !q.gold && Math.random() < pp) q.type = 'stoss'; } }   // Fluch Sturzbrut
+    { const hb = this.curseN('haeutb'); if (hb && !this.demo) { const pp = 1 - Math.pow(1 - CONFIG.curses.list.find(c => c.id === 'haeutb').p, hb); for (const q of w.queue) if (q.type === 'standard' && !q.chief && !q.nem && !q.duel && !q.elite && !q.gold && !q.vorb && Math.random() < pp) q.type = 'haeut'; } }   // Fluch Häutungsbrut
     if (w.ev && w.ev.swarm) {   // Schwarmflut: kleine Bestien kommen doppelt (je dicht hinter der ersten), höchstens 30 zusätzlich
       const add = []; for (const q of w.queue) { const C = CONFIG.enemies[q.type]; if (add.length < 30 && !C.boss && !C.mech && !q.chief && q.type !== 'broodmother') add.push({ time: q.time + 0.25 + Math.random() * 0.35, type: q.type }); }
       w.queue.push(...add); w.queue.sort((a, b) => a.time - b.time);
