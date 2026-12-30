@@ -7329,7 +7329,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 290, items: [
+  news: { v: 291, items: [
+    { v: 291, icon: '🧊', kind: 'Kombo', name: 'Bauchtreffer', text: 'Neue Kombo für die Schneekarten: Liegt eine Bestie nach dem Ausrutschen auf Glatteis (oder einer gefrorenen Lache) am Boden, treffen Kanone, Railgun und Stampfer sie mit 45\u00a0% mehr Schaden. Schwere Bestien stürzen fast immer, also stell eine Railgun mit Blick aufs Eis.' },
     { v: 290, icon: '🏜', kind: 'Volt-Talent', name: 'Geländekunde', text: 'Neues Talent für Volt, nur auf Karten mit Wegstücken im Angebot: Volt trifft Bestien, die gerade in Treibsand, Glatteis, einer Lache, im Teer oder in den Dornen stecken, mit 40\u00a0% mehr Schaden. Stell ihn neben das Wegstück, und die Bestien kommen dort nicht mehr heil durch.' },
     { v: 289, icon: '🔨', kind: 'Lagemeldung', name: 'Die Wegebauer', text: 'Neue Lagemeldung auf Karten mit Wegstücken (ab Welle 8): Ein Trupp Wegebauer legt dir gegen Bezahlung sofort ein weiteres Wegstück an, also noch eine Treibsandmulde, Glatteisfläche, Wasserlache, Teergrube oder ein Dornengestrüpp. Oder du nimmst die Prämie: +3 💰 für jede Bestie, die mitten in einem Wegstück fällt.' },
     { v: 288, icon: '🌋', kind: 'Wellen-Ereignis', name: 'Wilder Boden', text: 'Neues Wellen-Ereignis auf allen Karten mit Wegstücken: Für eine Welle wachsen Treibsand, Glatteis, Lachen, Teer oder Dornen auf anderthalbfache Größe und wirken stärker. Der Treibsand verschluckt schon ab 25\u00a0% Leben, auf Glatteis rutschen die Bestien anderthalbmal so oft aus, Lachen leiten den vollen Blitz, Teer brennt länger und heißer, Dornen nehmen 5 statt 3 Panzerung. +25\u00a0% Kopfgeld.' },
@@ -10793,6 +10794,7 @@ class Enemy {
     if (crk) { amount *= 1.15; if (!game.demo) game.combo('crack', this.x, this.y); }
     if (this.fleeT > 0 && source instanceof Tower) { amount *= 1.25; if (!game.demo) game.combo('flucht', this.x, this.y); }   // Kombo Fluchtfeuer
     if ((this.tossT > 0 || (this.jump && this.jump.t > 0)) && source instanceof Tower) { amount *= 1.4; if (!game.demo) game.combo('tonta', this.x, this.y); }   // Kombo Tontaube: Treffer in der Luft
+    if (this.slipT > 0 && source instanceof Tower && (source.type === 'cannon' || source.type === 'rail' || source.type === 'pulse')) { amount *= 1.45; if (!game.demo) game.combo('bauchl', this.x, this.y); }   // Kombo Bauchtreffer: am Boden auf Glatteis
     const fr = this.cfg.front;   // Rammschild: Treffer von Türmen vor ihm prallen an der Platte ab (Stampfer-Stoß und Panzerbruch gehen durch)
     if (fr && !crk && source instanceof Tower && source.type !== 'pulse' && !game.dotHit && amount > 0) {
       const dx = source.x - this.x, dy = source.y - this.y, d = Math.hypot(dx, dy) || 1;
@@ -12150,6 +12152,7 @@ const COMBOS = {
   icecrack: ['💎', 'Spannungsriss', 'Der Laser heizt auf gebremsten Bestien (Frostfeld, Stampfer) doppelt so schnell auf: Kälte und Hitze sprengen den Panzer.', '#ffc8f0'],
   flucht:   ['📣', 'Fluchtfeuer', 'Bestien auf der Flucht vor dem Schreckfanal kehren den Türmen den Rücken: +25\u00a0% Schaden durch alle Türme. Auch der Rammschild zeigt dann seine ungeschützte Seite.', '#ffb84a'],
   tonta:    ['⬆', 'Tontaube', 'Bestien, die gerade durch die Luft wirbeln (Katapult, Windhose, Springer im Sprung), nehmen von Türmen 40\u00a0% mehr Schaden.', '#ffd0a0'],
+  bauchl:   ['🧊', 'Bauchtreffer', 'Kanone, Railgun und Stampfer treffen Bestien, die auf Glatteis ausgerutscht am Boden liegen, mit 45\u00a0% mehr Schaden.', '#cfe4f2'],
 };
 function eliteName(k) {
   const A = ['Rost', 'Schlack', 'Glut', 'Asch', 'Eisen', 'Ruß', 'Dorn', 'Grind', 'Narben', 'Fäul', 'Splitter', 'Brand', 'Zunder', 'Schorf', 'Kratz', 'Gift'],
