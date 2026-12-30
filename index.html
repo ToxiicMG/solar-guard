@@ -7320,7 +7320,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 257, items: [
+  news: { v: 258, items: [
+    { v: 258, icon: '🥚', kind: 'Feldzug', name: 'Eingesponnen in der Kampagne', text: 'Die neue Missionsart „Eingesponnen“ gibt es jetzt auch in Kampagnen-Level 3, 4 und 40: Ab Welle 3 hängt alle vier Wellen ein eingesponnener Wachtrupp neben dem Weg. Schick Volt hin, dann bemannt der Trupp kostenlos einen Turm.' },
     { v: 257, icon: '🥚', kind: 'Missionsart', name: 'Eingesponnen', text: 'Achte Missionsart, im freien Spiel unter „Mission“ und im Zufalls-Feldzug: Ab Welle 3 spinnt die Brut alle vier Wellen einen Wachtrupp neben dem Weg in einen Kokon. Tippe ihn an, Volt läuft hin und schneidet ihn auf, solange er daneben stillsteht. Der befreite Trupp bemannt dort kostenlos einen Turm, ab Welle 12 schon Stufe 2. Läuft der Zeitring am Boden ab (30 Sekunden), platzt der Kokon und Häutlinge kriechen heraus. Dazu der Erfolg „Fadenschneider“: fünf Trupps in einer Partie befreien.' },
     { v: 256, icon: '💰', kind: 'Erfolg', name: 'Seidenbaron', text: 'Neuer Erfolg: Verdiene in einer Partie 300 Gold mit dem Seidenhandel. Am schnellsten geht es, wenn auch der Puppenfürst im Kokon fällt.' },
     { v: 255, icon: '🥚', kind: 'Lagemeldung', name: 'Der Seidenhändler', text: 'Neue Lagemeldung ab Welle 10: Ein Händler zahlt für Kokonseide. Liefern bringt das ganze Gefecht 15 Gold für jeden Häutling, der im Kokon fällt (Puppenfürst: 150), oder du verkaufst ihm gleich deine Vorräte.' },
@@ -9768,6 +9769,8 @@ const SFX = {
 /* =====================================================================
    4. KARTE
    ===================================================================== */
+/* Missionsart Eingesponnen: in diesen Kampagnen-Leveln (Level 3, 4 und 40, eigene Anzeige) */
+for (const id of ['kupferschlucht', 'hakenpass', 'sonnenkern']) { const L = CONFIG.campaign.find(l => l.map === id); if (L) L.spun = 1; }
 /** Hinweis für Level-Infos und Kartenwahl: Flankentore und Tunnel, die erst später aufbrechen, und Karten mit mehreren Eingängen */
 /** Level-Info: was in diesem Level neu dazukommt (Sprengfässer ab Level 3, Kraftknoten ab Level 5) */
 function levelNews(i, def) {
@@ -9778,6 +9781,7 @@ function levelNews(i, def) {
   { const L = CONFIG.campaign[i]; if (L && L.creep) n.push('🦠 ' + (CONFIG.campaign.findIndex(l => l.creep) === i ? 'Neu: ' : '') + 'Mission Wucherung: Erlegte Bestien hinterlassen Wucherung. Sie breitet sich aus, heilt Bestien und bremst Türme, die darin stehen. Brennend erlegte Bestien brennen sie weg, ein Turm kann sie gegen Geld abbrennen (antippen).'); }
   { const L = CONFIG.campaign[i]; if (L && L.siege) n.push('🔨 ' + (CONFIG.campaign.findIndex(l => l.siege) === i ? 'Neu: ' : '') + 'Mission Belagerung: Rot markierte Brecher bleiben neben Türmen stehen und hämmern auf sie ein. Ein zerschlagener Turm schießt nicht mehr, bis du ihn reparierst (antippen) oder die Welle vorbei ist.'); }
   { const L = CONFIG.campaign[i]; if (L && L.raid && !def.open) n.push('🔋 ' + (CONFIG.campaign.findIndex(l => l.raid) === i ? 'Neu: ' : '') + 'Mission Sonnenzellen: ' + L.raid + ' Zellen lagern am Kern. Grün markierte Plünderer schnappen sich dort eine und fliehen zurück zum Tor. Erledige sie, dann fliegt die Zelle heim. Entkommt einer, kostet das ' + CONFIG.raid.lost + ' Leben.'); }
+  { const L = CONFIG.campaign[i]; if (L && L.spun && !def.open) n.push('🥚 ' + (CONFIG.campaign.findIndex(l => l.spun) === i ? 'Neu: ' : '') + 'Mission Eingesponnen: Ab Welle 3 spinnt die Brut alle vier Wellen einen Wachtrupp in einen Kokon. Antippen: Volt schneidet ihn auf, der Trupp bemannt dort kostenlos einen Turm. Nach 30 Sekunden platzen Häutlinge heraus.'); }
   { const L = CONFIG.campaign[i]; if (L && L.nests && !def.open) n.push('🪺 ' + (CONFIG.campaign.findIndex(l => l.nests) === i ? 'Neu: ' : '') + 'Mission Brutnester: ' + L.nests + ' Nester neben dem Weg speien in jeder Welle Brut aus, bis du sie zerstörst. Antippen: Türme in Reichweite feuern darauf.'); }
   if (i === CONFIG.nodes.from) n.push('◆ Neu: Kraftknoten. Leuchtende Felder geben dem Turm darauf mehr Schaden, Reichweite, Feuerrate, Kopfgeld oder Durchschlag.');
   if (i > 0) for (const b of Object.values(CONFIG.bosses)) if (b.unlock === i) n.push(CONFIG.bossAbil[b.abil[0]].icon + ' Neuer Boss: ' + b.name + ' (' + b.abil.map(a => CONFIG.bossAbil[a].name).join(', ') + ') in der ersten Boss-Welle.');   // Bosse, die hier zum ersten Mal auftauchen
