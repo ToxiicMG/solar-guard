@@ -7320,7 +7320,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 243, items: [
+  news: { v: 244, items: [
+    { v: 244, icon: '🥚', kind: 'Ereignis', name: 'Häutungszeit', text: 'Neues Wellen-Ereignis: Häutlinge statt Kriechern und Hetzern. Jeder spinnt sich unterwegs ein und schlüpft als Flieger. Bodentürme vorn am Weg erwischen die Larven, die Flak dahinter holt die Geschlüpften. +30 % Kopfgeld.' },
     { v: 243, icon: '🥚', kind: 'Ziel', name: 'Kein Schlüpfen und Kokonknacker', text: 'Neues Bonusziel „Lass keinen Häutling schlüpfen“ in Wellen mit Häutlingen, dazu der Erfolg Kokonknacker: Erledige in einer Partie zehn Häutlinge, während sie sich verpuppen.' },
     { v: 242, icon: '🥚', kind: 'Bestie', name: 'Häutling', text: 'Neue Bestie ab Welle 13: Kriecht als Larve, spinnt sich nach gut einem Drittel des Weges drei Sekunden lang gepanzert ein und schlüpft dann als Flieger. Vorn am Weg mit Bodentürmen erwischen, im Kokon knacken oder später mit der Flak holen.' },
     { v: 241, icon: '⛓', kind: 'Volt', name: 'Talent Fangschuss', text: 'Neues Volt-Talent: Alle 5 Sekunden schießt Volt mit einem Treffer ein Fangnetz mit. Der getroffene Flieger stürzt 2 Sekunden zu Boden, wo auch Frostfeld, Kanone, Plasma und Stampfer ihn erreichen.' },
@@ -8159,6 +8160,7 @@ const CONFIG = {
       { id: 'klflut', icon: '🔗', name: 'Klammerflut',   desc: 'Klammerbrut statt Kriechern: Jede springt auf den nächsten Turm am Weg und legt ihn lahm, bis Nachbarn oder Volt sie herunterholen. Türme in zweiter Reihe und der Stachelpanzer helfen. +30\u00a0% Kopfgeld', swap: { standard: 'klammer' }, hpk: 0.8, reward: 1.3 },
       { id: 'sturza', icon: '🛩', name: 'Sturzangriff',  desc: 'Stoßflügler statt Hetzern und Aasflüglern: Jeder stürzt sich auf den nächsten Turm und legt ihn 4 Sekunden lahm. Flugabwehr vorn am Weg fängt sie ab, bevor sie einschlagen. +30\u00a0% Kopfgeld', swap: { fast: 'stoss', flyer: 'stoss' }, hpk: 1, reward: 1.3 },
       { id: 'elitek', icon: '⭐', name: 'Elitekommando', desc: 'Die Brut schickt ihre Besten: Mindestens vier Elite-Bestien ziehen mit (später mehr), jede mit ihrer eigenen Eigenschaft und dreifachem Kopfgeld. +15\u00a0% Kopfgeld', eliteN: 4, reward: 1.15 },
+      { id: 'haeutung', icon: '🥚', name: 'Häutungszeit', desc: 'Häutlinge statt Kriechern und Hetzern: Jeder spinnt sich nach gut einem Drittel des Weges ein und schlüpft als Flieger. Bodentürme vorn am Weg erwischen die Larven, die Flak dahinter holt die Geschlüpften. +30\u00a0% Kopfgeld', swap: { standard: 'haeut', fast: 'haeut' }, hpk: 0.9, reward: 1.3 },
     ],
   },
   quests: {
@@ -24513,6 +24515,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       mech:     { sun: '#c8d4e0', sky: '#5a6470', fog: '#1e242a', m: 0.35, sh: [0.85, 0.9, 0.98], hi: [1.02, 1.04, 1.1], sat: 0.75 },
       blackout: { sun: '#e0d8c8', sky: '#3a3a44', fog: '#1e1e26', m: 0.3, sh: [0.96, 0.96, 1.02], hi: [1.06, 1.05, 1.12], sat: 0.86 },
       bannzug:  { sun: '#ffe6b8', sky: '#4a4232', fog: '#2a2418', m: 0.3, sh: [1.0, 0.96, 0.86], hi: [1.08, 1.04, 0.94], sat: 0.95 },
+      haeutung: { sun: '#f0e0c0', sky: '#3a3226', fog: '#26201a', m: 0.3, sh: [1.0, 0.97, 0.9], hi: [1.06, 1.03, 0.96], sat: 0.92 },
       klflut:   { sun: '#c8e0d0', sky: '#3a4a44', fog: '#1e2a26', m: 0.32, sh: [0.86, 1.0, 0.94], hi: [0.98, 1.1, 1.04], sat: 0.92 },
       sturza:   { sun: '#ffa070', sky: '#5a3a3a', fog: '#2a1410', m: 0.35, sh: [1.0, 0.8, 0.72], hi: [1.15, 0.94, 0.84], sat: 0.95 },
       duel:     { sun: '#ffe8c0', fog: '#2a2418', m: 0.3, sh: [0.95, 0.92, 0.88], hi: [1.15, 1.08, 0.95], sat: 1.05, boost: 0.1 },
