@@ -7320,7 +7320,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 245, items: [
+  news: { v: 246, items: [
+    { v: 246, icon: '📣', kind: 'Forschung', name: 'Doppelsirene, Weitfanal, Rückzugsbefehl', text: 'Zwei neue Forschungen fürs Schreckfanal: Doppelsirene (Flucht 1 s länger) und Weitfanal (+25 % Radius, lädt 20 % schneller). Dazu der Erfolg Rückzugsbefehl: Jage mit einem einzigen Schreckfanal acht Bestien zurück.' },
     { v: 245, icon: '📣', kind: 'Spezialwaffe', name: 'Schreckfanal', text: 'Neue Spezialwaffe (Taste A): Ein Leuchtsatz mit Heulsirene lässt alle Bodenbestien im Kreis kehrtmachen. Sie fliehen 2,6 s lang den Weg zurück, mitten zurück ins Feuer deiner Türme. Kolosse, Anführer, Flieger und Bestien im Bann halten stand.' },
     { v: 244, icon: '🥚', kind: 'Ereignis', name: 'Häutungszeit', text: 'Neues Wellen-Ereignis: Häutlinge statt Kriechern und Hetzern. Jeder spinnt sich unterwegs ein und schlüpft als Flieger. Bodentürme vorn am Weg erwischen die Larven, die Flak dahinter holt die Geschlüpften. +30 % Kopfgeld.' },
     { v: 243, icon: '🥚', kind: 'Ziel', name: 'Kein Schlüpfen und Kokonknacker', text: 'Neues Bonusziel „Lass keinen Häutling schlüpfen“ in Wellen mit Häutlingen, dazu der Erfolg Kokonknacker: Erledige in einer Partie zehn Häutlinge, während sie sich verpuppen.' },
@@ -7841,6 +7842,8 @@ const CONFIG = {
     { id: 'dr1', group: 'special', name: 'Zweite Rotte',  desc: 'Jagdschwarm: +2 Drohnen', cost: 3, eff: { special: 'drones', add: { drones: 2 } } },
     { id: 'dr2', group: 'special', name: 'Hartkernmunition', desc: 'Jagdschwarm: +25 % Schaden, 2 s länger', cost: 4, req: 'dr1', eff: { special: 'drones', add: { time: 2 }, mul: { damage: 0.25 } } },
     { id: 'or2', group: 'special', name: 'Breitfokus',    desc: 'Orbitallaser: +20 % Radius, +1 s länger', cost: 4, req: 'or1', eff: { special: 'orbital', mul: { radius: 0.2 }, add: { time: 1 } } },
+    { id: 'sc1', group: 'special', name: 'Doppelsirene',  desc: 'Schreckfanal: Die Bestien fliehen 1\u00a0s länger', cost: 3, eff: { special: 'schreck', add: { time: 1 } } },
+    { id: 'sc2', group: 'special', name: 'Weitfanal',     desc: 'Schreckfanal: +25\u00a0% Radius, lädt 20\u00a0% schneller', cost: 4, req: 'sc1', eff: { special: 'schreck', mul: { radius: 0.25, cooldown: -0.2 } } },
     { id: 'bl4', group: 'blaster', name: 'Wolframkerne',  desc: '+15 % Schaden, +10 % Feuerrate',     cost: 4, req: 'bl3', eff: { tower: 'blaster', mul: { damage: 0.15, fireRate: 0.1 } } },
     { id: 'ca4', group: 'cannon', name: 'Schwerer Mörser', desc: '+20 % Schaden, +8 % Reichweite',    cost: 4, req: 'ca3', eff: { tower: 'cannon', mul: { damage: 0.2, range: 0.08 } } },
     { id: 'fr4', group: 'frost', name: 'Permafrost',      desc: '+5 % mehr Verlangsamung, +10 % Reichweite', cost: 4, req: 'fr3', eff: { tower: 'frost', add: { slow: 0.05 }, mul: { range: 0.1 } } },
@@ -12127,6 +12130,7 @@ const ACHIEVEMENTS = [
   { id: 'burn8', icon: '🔥', name: 'Ausgeglüht', desc: 'Brenne in einer Partie 8 Rostwolken mit Explosionen weg (Kombo Ausbrennen).', test: (p, g) => !!g && (g.stats.burnoff || 0) >= 8 },
   { id: 'sturm150', icon: '⏩', name: 'Bolzenhagel', desc: 'Volt erlegt in einer Partie 150 Bestien, während er den Sturmrepetierer trägt.', test: (p, g) => !!g && (g.stats.sturmK || 0) >= 150 },
   { id: 'kokon10', icon: '🥚', name: 'Kokonknacker', desc: 'Erledige in einer Partie zehn Häutlinge, während sie sich verpuppen.', test: (p, g) => !!g && (g.stats.cocK || 0) >= 10 },
+  { id: 'schreck8', icon: '📣', name: 'Rückzugsbefehl', desc: 'Jage mit einem einzigen Schreckfanal acht Bestien den Weg zurück.', test: (p, g) => !!g && (g.stats.schreckMax || 0) >= 8 },
   { id: 'bann20', icon: '🔰', name: 'Bannbrecher', desc: 'Erlege in einer Partie 20 Bannträger.', test: (p, g) => !!g && (g.stats.bannK || 0) >= 20 },
   { id: 'wmeist2', icon: '⭐', name: 'Zweifacher Meister', desc: 'Bring in einer Partie zwei Waffen von Volt auf den Rang Meister (je 90 Abschüsse).', test: (p, g) => !!g && (g.stats.wMaster || 0) >= 2 },
   { id: 'streu120', icon: '☄', name: 'Schrothagel', desc: 'Volt erlegt in einer Partie 120 Bestien mit dem Streuwerfer.', test: (p, g) => !!g && (g.stats.streuK || 0) >= 120 },
@@ -15270,7 +15274,7 @@ class Game {
       if (e.bnT > this.time || this.bannAll) { held++; P.burst(e.x, e.y, { count: 4, colors: ['#ffe0a0', '#fff4d8'], speed: 70, life: 0.35, size: 1.8, type: 'spark', z: enemyZ(e) }); continue; }
       if (this.map.open) e.stunT = Math.max(e.stunT || 0, S.time * 0.6); else e.fleeT = S.time;
       n++; }
-    this.stats.schreck = (this.stats.schreck || 0) + n; this.stats.schreckMax = Math.max(this.stats.schreckMax || 0, n);
+    this.stats.schreck = (this.stats.schreck || 0) + n; this.stats.schreckMax = Math.max(this.stats.schreckMax || 0, n); if (this.meta && n >= 8) Meta.check(this);
     this.sfx('flare', x); this.sfx('roar', x); this.shake = Math.max(this.shake || 0, 4);
     P.ring(x, y, R, '#ffb84a', 0.55); P.ring(x, y, R * 0.6, '#ffd890', 0.4);
     P.burst(x, y, { count: 22, colors: ['#ffb84a', '#ffe0a0', '#ff7a2a'], speed: 180, life: 0.7, size: 3, type: 'glow', z: T * 0.5 });
