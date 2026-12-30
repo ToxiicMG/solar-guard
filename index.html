@@ -7092,6 +7092,8 @@ const CONFIG = {
       if (n >= kq && (n - kq + s) % 4 === 0) g.push({ type: 'klammer', count: 2 + Math.floor((c - kq) / 7), interval: 1.6 });
       const bnq = o.bann || 14;   // Bannträger: Resonanzkern macht die Meute ringsum unbeugsam, verlangt Schaden statt Frost
       if (n >= bnq && (n - bnq + s) % 4 === 3) g.push({ type: 'bann', count: 1 + Math.floor((c - bnq) / 9), interval: 2.4 });
+      const hwq = o.haeut || 13;   // Häutling: verpuppt sich und schlüpft als Flieger, verlangt Abwehr am Boden und in der Luft
+      if (n >= hwq && n >= ff && (n - hwq + s) % 4 === 1) g.push({ type: 'haeut', count: 2 + Math.floor((c - hwq) / 7), interval: 1.5 });
       const gb = o.bloat || 9;   // Glutbauch: platzt im Tod und reißt die Meute mit, zündet sich an Türmen selbst
       if (n >= gb && (n - gb + s) % 3 === 1) g.push({ type: 'bloat', count: Math.round((2 + Math.floor((c - gb) / 5)) * (o.bloatMul || 1)), interval: 1.4 / Math.sqrt(o.bloatMul || 1) });
       const cw = o.carrier || 16;   // Schwarmträger: fliegt und wirft Brütlinge auf den Weg
@@ -7311,13 +7313,15 @@ const CONFIG = {
     stoss:    { name: 'Stoßflügler', desc: 'Fliegt den Weg entlang und stürzt sich auf den nächsten Turm: Beim Einschlag fällt der Turm 4 s aus', hp: 55, speed: 1.6, reward: 12, armor: 0, lives: 1, radius: 0.3, color: '#c05a3a', shape: 'flyer', flying: true, dive: { r: 1.8, spd: 4.5, jam: 4, arm: 1.5 } },
     klammer:  { name: 'Klammerbrut', desc: 'Springt vom Weg auf den nächsten Turm und krallt sich fest: Der Turm schweigt, bis Nachbarn oder Volt sie herunterschießen. Nach 7 s lässt sie los und läuft weiter', hp: 70, speed: 1.75, reward: 11, armor: 1, lives: 1, radius: 0.27, color: '#3a5a4a', shape: 'dart', cling: { r: 1.1, t: 7, arm: 1.2, jump: 0.38, h: 0.62 } },
     bann:     { name: 'Bannträger', desc: 'Trägt einen Resonanzkern: Bodenbestien ringsum schütteln Frost, Betäubung und Bremsen ab, solange er lebt', hp: 150, speed: 0.9, reward: 15, armor: 2, lives: 1, radius: 0.36, color: '#d8c08a', shape: 'tank', bann: { r: 1.8 } },
+    haeut:    { name: 'Häutling', desc: 'Kriecht als Larve, spinnt sich nach gut einem Drittel des Weges ein und schlüpft als Flieger', hp: 95, speed: 0.85, reward: 14, armor: 1, lives: 1, radius: 0.32, color: '#c8b48a', shape: 'tank', haeut: { at: 0.38, t: 3.2, armor: 5, spd: 1.45 } },
     zorn:     { name: 'Zornkäfer', desc: 'Je mehr Leben er verliert, desto schneller rennt er: angeschlagen fast doppelt so flink', hp: 120, speed: 0.85, reward: 13, armor: 2, lives: 1, radius: 0.33, color: '#a02a1a', shape: 'tank', zorn: 1.0 },
     fresser:  { name: 'Fallenfresser', desc: 'Frisst Fallen auf dem Weg, statt hineinzulaufen, und wird davon kurz heiler und flinker', hp: 105, speed: 1.2, reward: 14, armor: 1, lives: 1, radius: 0.32, color: '#8a6a2a', shape: 'dart', eat: { n: 2, heal: 0.3, spd: 1.4, t: 3 } },
     wechsel:  { name: 'Wechselbalg', desc: 'Wechselt alle paar Sekunden die Gestalt: flinker Läufer, gepanzerter Käfer oder sich heilende Qualle', hp: 115, speed: 1.05, reward: 15, armor: 1, lives: 1, radius: 0.34, color: '#a07ab8', shape: 'tank',
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 241, items: [
+  news: { v: 242, items: [
+    { v: 242, icon: '🥚', kind: 'Bestie', name: 'Häutling', text: 'Neue Bestie ab Welle 13: Kriecht als Larve, spinnt sich nach gut einem Drittel des Weges drei Sekunden lang gepanzert ein und schlüpft dann als Flieger. Vorn am Weg mit Bodentürmen erwischen, im Kokon knacken oder später mit der Flak holen.' },
     { v: 241, icon: '⛓', kind: 'Volt', name: 'Talent Fangschuss', text: 'Neues Volt-Talent: Alle 5 Sekunden schießt Volt mit einem Treffer ein Fangnetz mit. Der getroffene Flieger stürzt 2 Sekunden zu Boden, wo auch Frostfeld, Kanone, Plasma und Stampfer ihn erreichen.' },
     { v: 240, icon: '⚠', kind: 'Erfolg', name: 'Vorgewarnt', text: 'Neuer Erfolg: Erlege in einer Partie vier Vorboten, die Bestien aus späteren Wellen, die in den Wellen 3 bis 11 manchmal vorbeischauen.' },
     { v: 239, icon: '⛓', kind: 'Lagemeldung', name: 'Die Falkner der Wacht', text: 'Neue Lagemeldung: Die Falkner bieten zwei Netzwerfer an. Aufgestellt stehen sie kostenlos am Weg und holen Flieger vom Himmel, oder du verkaufst sie an die Gilde.' },
@@ -7634,6 +7638,7 @@ const CONFIG = {
     klammer:  { good: 'Springt vom Weg auf den nächsten Turm in gut einem Feld und krallt sich fest: Solange sie dranhängt, schweigt der Turm. Nach sieben Sekunden lässt sie los und läuft weiter.', bad: 'Der befallene Turm kann sie nicht treffen, seine Nachbarn und Volt schon. Ein Betäubungstreffer (Volts Überladung, Schockkern) schüttelt sie sofort ab.' },
     bann:     { good: 'Trägt einen Resonanzkern: Alle Bodenbestien in knapp zwei Feldern um ihn schütteln Frost, Betäubung und Bremsen sofort ab, er selbst auch. Ein blasser Goldkreis zeigt, wie weit der Bann reicht.', bad: 'Selbst langsam und nicht besonders zäh. Fällt er, greifen Frostfeld und Betäubung sofort wieder: Railgun, Raketen oder Volt zuerst auf ihn.' },
     stoss:    { good: 'Stürzt sich im Flug auf den nächsten Turm in knapp zwei Feldern: Beim Einschlag fällt der Turm vier Sekunden aus. Er opfert sich dabei, kostet aber kein Leben.', bad: 'Kaum Leben, ungepanzert. Flak, Blitzspule und Raketen vorn am Weg holen ihn vom Himmel, bevor er zustößt.' },
+    haeut:    { good: 'Kriecht als Larve. Nach gut einem Drittel des Weges spinnt er sich drei Sekunden lang in einen Kokon: Er steht still, ist aber dick gepanzert. Dann schlüpft er als Flieger, und Frostfeld, Kanone und Plasma erreichen ihn nicht mehr.', bad: 'Als Larve weich und langsam, im Kokon ein stehendes Ziel für Railgun, Raketen und Kanone.', tip: 'Bodentürme vorn am Weg erwischen ihn als Larve, Flak weiter hinten holt die Geschlüpften.' },
     zorn:     { good: 'Rast immer schneller, je mehr Leben er verliert: mit wenig Leben fast doppelt so schnell wie unverletzt. Dazu leicht gepanzert.', bad: 'Unverletzt eher langsam. Wer ihn mit wenigen schweren Treffern erledigt, lässt ihm keine Zeit zum Rasen.', tip: 'Railgun, Kanone und das Modul Gnadenstoß erledigen ihn schnell. Ein Frostfeld kurz vor dem Ziel bremst ihn, wenn er schon rast.' },
     fresser:  { good: 'Frisst bis zu zwei Fallen auf dem Weg, statt hineinzulaufen. Jede Falle heilt ihn um 30 % und macht ihn 3 s lang 40 % schneller.', bad: 'Ohne Fallen auf dem Weg nur ein mittelzäher Läufer. Sperrwälle frisst er nicht.', tip: 'Leg Fallen hinter deine Türme, dann ist er tot, bevor er sie erreicht. Minen erst legen, wenn er vorbei ist.' },
     wechsel:  { good: 'Wechselt alle drei Sekunden die Gestalt: als Läufer fast doppelt so schnell, als Panzerkäfer dick gepanzert, als Qualle heilt er sich selbst.', bad: 'Jede Gestalt hat ihre Schwäche: der Läufer ist ungepanzert, der Panzerkäfer kriecht, die Qualle ist langsam und weich.', tip: 'Gemischte Abwehr schlägt ihn: Frostfeld gegen den Läufer, Laser oder Railgun gegen den Panzer, Feuer halbiert seine Heilung.' },
@@ -10334,6 +10339,7 @@ class Enemy {
       if (this.alive) game.clingTick(this, dt); return; }
     if (this.cfg.cling && !this.klDone && !game.demo && this.traveled > this.cfg.cling.arm * T && !(this.stunT > 0) && (this.klC = (this.klC || 0) - dt) <= 0) { this.klC = 0.15; if (game.clingLook(this)) return; }
     if (this.cfg.dive && !game.demo && this.traveled > this.cfg.dive.arm * T && (this.sdvC = (this.sdvC || 0) - dt) <= 0) { this.sdvC = 0.2; game.diveLook(this); }
+    if (this.cfg.haeut && !this.hwD && !game.demo) { if (this.cocT > 0) { if ((this.cocT -= dt) <= 0) game.haeutHatch(this); } else if ((this.hwC = (this.hwC || 0) - dt) <= 0) { this.hwC = 0.2; if (game.haeutReady(this)) game.haeutStart(this); } }   // Häutling: Kokon, dann Flieger
     if (this.cfg.bann && !game.demo && (this.bnC = (this.bnC || 0) - dt) <= 0) { this.bnC = 0.25; game.bannPulse(this); }   // Bannträger: Resonanzkern pulst
     if ((this.bnT > game.time || game.bannAll) && (this.stunT > 0 || this.slow > 0)) { this.stunT = 0; this.slow = 0; this.slowTimer = 0; if (!game.demo && Math.random() < dt * 5) game.particles.burst(this.x, this.y, { count: 1, colors: ['#ffe6a8', '#fff4d8'], speed: 40, life: 0.4, size: 2.5, type: 'spark', z: enemyZ(this) }); }   // im Bann: Frost und Betäubung perlen ab
     if (this.tossT > 0) { this.tossT -= dt; this.angle += dt * 9; }   // von der Windhose hochgerissen: dreht sich in der Luft
@@ -10442,7 +10448,8 @@ class Enemy {
     }
     if (this.elite === 'lunge' || this.elite === 'unstop' || this.elite === 'phase' || this.elite === 'herald' || this.phCurse || this.hdCurse) this.eliteTick(dt, game);
     let move = this.stunT > 0 ? 0 : this.speed * (1 - this.slow) * dt * (this.bondTo && this.bondTo.alive && this.traveled > this.bondTo.traveled && dist2(this.x, this.y, this.bondTo.x, this.bondTo.y) > 4 * T * T ? this.bondTo.bdef.bond.lag : 1) * (this.dashT > 0 ? 6 : 1) * (this.dug > 0 ? (BU ? BU.spd : 2.4) : 1) * (this.frenzy || 1) * (this.wave && this.wave.ev && this.wave.ev.drum && !this.boss && !this.chief ? (this.wave.drumOn ? this.wave.ev.drum.fast : this.wave.ev.drum.slow) : 1) * (this.drvT > game.time ? CONFIG.elite.kinds.herald.drive : 1) * (this.cryT > 0 ? this.crySpd : 1) * (game.front ? game.frontSpd(this) : 1) * (game.rev && game.rev.frT > 0 ? CONFIG.rev.calls.frenzy.spd : 1) * (this.elite === 'blood' ? 1 + CONFIG.elite.kinds.blood.fury * (1 - this.hp / this.maxHp) : 1);   // Blutrünstig: verwundet schneller
-    if (this.formP) move *= this.formP.spd;   // Wechselbalg: die Gestalt bestimmt das Tempo
+    if (this.formP) move *= this.formP.spd;
+    if (this.cocT > 0) move = 0;   // Häutling im Kokon   // Wechselbalg: die Gestalt bestimmt das Tempo
     { const zk = this.cfg.zorn || (game.zornAll && !this.boss && !this.chief ? game.zornAll : 0); if (zk) move *= 1 + zk * (1 - Math.max(0, this.hp) / this.maxHp); }   // Zornkäfer (und Kriegsregel Rasende Brut): je angeschlagener, desto schneller
     if (this.munchT > 0) { this.munchT -= dt; move *= (this.cfg.eat || this.eatC).spd; if (Math.random() < dt * 10) game.particles.burst(this.x, this.y, { count: 1, colors: ['#8a8a8a', '#ffb36a'], speed: 40, life: 0.4, size: 2, type: 'debris', gravity: 120 }); }   // Fallenfresser: satt und flink
     if (this.stunT > 0) this.stunT -= dt;
@@ -13187,6 +13194,25 @@ class Game {
   /** Rostkoloss: speit eine Rostwolke auf die dichteste Turmgruppe in Reichweite (gleiche Wolke wie beim Rostkäfer) */
   /** Stoßflügler: sucht den nächsten Turm in Reichweite und stürzt sich darauf; Einschlag legt ihn jam s lahm, der Flügler vergeht dabei (kein Kopfgeld, kein Leben) */
   /** Bannträger: Resonanzkern macht Bodenbestien im Umkreis kurz unbeugsam (Frost, Betäubung und Bremsen perlen ab); Bosse bleiben außen vor */
+  /** Häutling: nach gut einem Drittel seines Weges (offene Karte: der Strecke zum Ziel) spinnt er sich ein */
+  haeutReady(e) {
+    const C = e.cfg.haeut; if (e.dug > 0 || e.jump || e.netT > 0 || e.kl || e.tossT > 0) return false;
+    if (this.map.open) { const G = this.map.goal, d = Math.hypot(G.x - e.x, G.y - e.y); if (e.hw0 == null) e.hw0 = d; return d < e.hw0 * (1 - C.at); }
+    return e.traveled > this.pathLenOf(e) * C.at;
+  }
+  haeutStart(e) {
+    const C = e.cfg.haeut; e.cocT = C.t; e.armor += C.armor; e.stunT = 0; e.slow = 0; e.slowTimer = 0;
+    this.sfx('lay', e.x); this.particles.burst(e.x, e.y, { count: 10, colors: ['#e8dcc0', '#b8a888', '#5a4a30'], speed: 60, life: 0.5, size: 2, type: 'spark', z: enemyZ(e) });
+    if (!this.selftest && this.time - (this.hwFT ?? -99) > 10) { this.hwFT = this.time; this.followText(e, '🥚 Häutling verpuppt sich!', '#e8dcc0', 13, 1.4); }
+  }
+  /** Der Kokon platzt: dasselbe Tier fliegt weiter (Leben, Belohnung und Eigenschaften bleiben), nur schneller und in der Luft */
+  haeutHatch(e) {
+    const C = e.cfg.haeut; e.cocT = 0; e.hwD = true; e.hwF = true; e.armor = Math.max(0, e.armor - C.armor); e.flying = true; e.bur = null; e.dug = 0;
+    e.form = 'haeutf'; e.reskin = true; e.speed *= C.spd; this.stats.hatched = (this.stats.hatched || 0) + 1;
+    this.sfx('hatch', e.x); this.particles.burst(e.x, e.y, { count: 14, colors: ['#4a3c26', '#2e2618', '#e8d8a8', '#8a7a58'], speed: 130, life: 0.6, size: 3, type: 'debris', gravity: 260, drag: 1.4, z: T * 0.3 });
+    this.particles.ring(e.x, e.y, T * 0.7, '#e8d8a8', 0.35);
+    if (!this.selftest && this.time - (this.hwHT ?? -99) > 10) { this.hwHT = this.time; this.followText(e, '🥚 Geschlüpft: fliegt weiter!', '#f0e2c0', 13, 1.4); }
+  }
   bannPulse(e, rr) {
     const R = rr || e.cfg.bann.r, R2 = (R * T) ** 2, until = this.time + 0.45; e.bnT = Math.max(e.bnT || 0, until);
     for (const o of this.enemies) { if (!o.alive || o === e || o.flying || o.boss || o.chief || o.dug > 0 || o.kl || dist2(o.x, o.y, e.x, e.y) > R2) continue; o.bnT = Math.max(o.bnT || 0, until); }
@@ -16055,6 +16081,7 @@ class Game {
     if (e.bk === 'bannhut' && !e.decoyOf && (e.bwN || 0) < 3) { this.stats.bannFast = (this.stats.bannFast || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Zwischen den Stößen“
     if (e.bk === 'krall' && !e.decoyOf && (e.slN || 0) < 2) { this.stats.krallFast = (this.stats.krallFast || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Gestutzte Krallen“
     if (e.bk === 'wjag' && !e.dzN && (e.dgN || 0) >= 2) { this.stats.wjagClean = (this.stats.wjagClean || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Ungreifbar“
+    if (e.cocT > 0) this.stats.cocK = (this.stats.cocK || 0) + 1;   // Häutling im Kokon erledigt
     this.stats.kills++; this.q('kill'); if (e.type === 'egg') this.stats.eggs = (this.stats.eggs || 0) + 1; if (source && source === this.hero) { this.q('heroKill'); this.goalHit('hero'); const hw = this.hero.weap, st = this.stats;   // Volt-Bewaffnung: Abschüsse je Waffe (Erfolge)
       { const h = this.hero, RK = CONFIG.heroWeaps.rank, r0 = h.wRank(hw); h.wkl[hw] = (h.wkl[hw] || 0) + 1; const r1 = h.wRank(hw);   // Waffenübung: Rang auf
         if (r1 > r0) { h._s = null; if (r1 === RK.at.length && (st.wMaster = (st.wMaster || 0) + 1) === 2 && this.meta) Meta.check(this);
@@ -17115,7 +17142,7 @@ class Game {
    Fällt WebGL aus, zeichnet das Spiel automatisch in 2D (alter Renderer).
    ===================================================================== */
 const ENEMY_Z = { standard: 0.42, fast: 0.32, tank: 0.2, flyer: 1.25, stoss: 1.15, klammer: 0.3, bann: 0.36, boss: 0.7, splitter: 0.42, mini: 0.32, shield: 0.45, healer: 0.4, stealth: 0.3, jammer: 0.62, nest: 0.36 };   // Körperhöhe in Feldern (für Partikel & Balken)
-function enemyZ(e) { return (e.bdef && e.bdef.fly ? 1.7 : ENEMY_Z[e.type] || 0.3) * T * (e.dv ? 1 + e.dv * 0.085 : 1); }   // dv: Aasschlinger ist durch Fressen gewachsen
+function enemyZ(e) { return (e.bdef && e.bdef.fly ? 1.7 : ENEMY_Z[e.hwF ? 'haeutf' : e.type] || 0.3) * T * (e.dv ? 1 + e.dv * 0.085 : 1); }   // dv: Aasschlinger ist durch Fressen gewachsen
 
 /** Handy (Touch + kleiner Bildschirm): etwas niedrigere Startauflösung, damit es flüssig läuft */
 const PHONE = (() => { try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; } catch (e) { return false; } })();
@@ -18168,6 +18195,8 @@ if ( uCut0.z > 0.0 ) {
     stoss:    { glb: 'sg_monster_flyer',    size: 0.92, yaw: Math.PI / 2, y: 0.95, mon: 'fly',   gait: 11, amp: 0.6, glow: 1.6, tint: ['#3a120a', 0.55], rim: '#ff6a3a' },
     klammer:  { glb: 'sg_monster_mini',     size: 0.5,  yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 14, amp: 0.34, glow: 1.6, tint: ['#1e2a22', 0.55], rim: '#5affc8' },
     bann:     { glb: 'sg_monster_jammer',   size: 0.8,  yaw: 0,           y: 0,    mon: 'walk',  gait: 5.5, amp: 0.2, glow: 1.8, tint: ['#2a2216', 0.5], rim: '#ffe0a0' },
+    haeut:    { glb: 'sg_monster_splitter', size: 0.8,  yaw: 0,           y: 0,    mon: 'walk',  gait: 8,  amp: 0.28, glow: 1.4, tint: ['#3a2c18', 0.75], rim: '#e8d8a8' },
+    haeutf:   { glb: 'sg_monster_flyer',    size: 0.95, yaw: Math.PI / 2, y: 0.95, mon: 'fly',   gait: 10, amp: 0.55, glow: 1.6, tint: ['#2e2618', 0.5], rim: '#e8d8a8' },   // Häutling nach dem Schlüpfen
     zorn:     { glb: 'sg_monster_tank',     size: 1.02, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 6.5, amp: 0.26, glow: 1.3, tint: ['#3a100a', 0.6], rim: '#ff3a1a', iconYaw: 0.35 },
     fresser:  { glb: 'sg_monster_fast',     size: 1.06, yaw: Math.PI,     y: 0,    mon: 'walk',  gait: 9,  amp: 0.3,  glow: 1.2, tint: ['#4a3a1a', 0.6], rim: '#ffb36a', iconYaw: 0.35 },
     wechsel:  { glb: 'sg_monster_stealth',  size: 1.0,  yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 9,  amp: 0.26, glow: 2.2, tint: ['#5a2a7a', 0.5], rim: '#d08aff' },
@@ -25887,6 +25916,11 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
           o.body.scale.set(pz, pz * (1 + 0.06 * k), pz); y = 0.02; rx = 0; rz = 0;
           this.addGlow(this.X(e.x), 0.12, this.Z(e.y), 0.5 + 0.5 * k, 1, 0.3, 0.8, 0.12 + 0.35 * k * (0.6 + 0.4 * Math.sin(this.time * (4 + 16 * k))));
         }
+        if (e.cocT > 0) {   // Häutling im Kokon: Leib zieht sich zusammen, helle Seidenfäden wickeln ihn ein, kurz vor dem Schlüpfen pocht er schneller
+          const k = clamp(1 - e.cocT / e.cfg.haeut.t, 0, 1), pz = 1 + (0.03 + 0.08 * k * k) * Math.sin(this.time * (5 + 14 * k) + e.phase), ex = this.X(e.x), ez = this.Z(e.y), n = PHONE ? 18 : 34, rr = 0.3;
+          o.body.scale.set(0.85 * pz, 1.15 * pz, 0.85 * pz); y = 0.02; rx = 0; rz = 0;
+          for (let i = 0; i < n; i++) { const t = i / n, a = t * TAU * 4 + this.time * 0.7, w = rr * (0.7 + 0.4 * Math.sin(t * Math.PI)); this.addGlow(ex + Math.cos(a) * w, 0.04 + t * 0.62, ez + Math.sin(a) * w, 0.13, 0.95, 0.88, 0.7, 0.5 + 0.35 * k); }
+          this.addGlow(ex, 0.18, ez, 0.42 + 0.3 * k, 1, 0.85, 0.6, 0.08 + 0.26 * k * (0.6 + 0.4 * Math.sin(this.time * (5 + 14 * k)))); }
         if (e.cfg.burrow || e.ambush || e.rise || e.bur) {   // Wühler (und Bestien im Hinterhalt): taucht ab (Körper sinkt in den Boden), unter der Erde wandert ein Staub- und Erdhügel mit; Wiedergänger zieht sich langsam aus dem Boden
           e.digK = clamp((e.digK || 0) + (e.dug > 0 ? 1 : -1) * dt * (e.rise ? 1.4 : 4), 0, 1);
           if (e.digK > 0) { y -= e.digK * (e.boss ? 1.1 : 0.75); rz += Math.sin(e.digK * Math.PI) * 0.4;
@@ -29655,7 +29689,7 @@ const Rev = {
     const h = $('shopSec').querySelector('h2'); if (h) h.textContent = on ? 'Brutkammer' : 'Arsenal';
   },
   role(k) { return { standard: 'Billig, kommt in Massen', fast: 'Sehr schnell, zerbrechlich', flyer: 'Fliegt über Bodentürme', leaper: 'Springt Wegstücke ab', splitter: 'Platzt in Brütlinge', shield: 'Schild schluckt Treffer',
-    tank: 'Dick gepanzert, langsam', wechsel: 'Wechselt die Gestalt', rostk: 'Rostwolke im Tod', fresser: 'Frisst Fallen', zorn: 'Rast angeschlagen', stoss: 'Stürzt auf Türme', klammer: 'Krallt sich an Türme', bann: 'Macht die Meute unbeugsam', stealth: 'Erst spät zu sehen', healer: 'Heilt Bestien in der Nähe', crier: 'Treibt die Meute an', smoke: 'Hüllt die Meute in Qualm', broodmother: 'Legt Eier unterwegs', panzer: 'Schwer, zählt 2 am Kern', boss: 'Koloss, zählt 5 am Kern' }[k] || ''; },
+    tank: 'Dick gepanzert, langsam', wechsel: 'Wechselt die Gestalt', rostk: 'Rostwolke im Tod', fresser: 'Frisst Fallen', haeut: 'Schlüpft als Flieger', zorn: 'Rast angeschlagen', stoss: 'Stürzt auf Türme', klammer: 'Krallt sich an Türme', bann: 'Macht die Meute unbeugsam', stealth: 'Erst spät zu sehen', healer: 'Heilt Bestien in der Nähe', crier: 'Treibt die Meute an', smoke: 'Hüllt die Meute in Qualm', broodmother: 'Legt Eier unterwegs', panzer: 'Schwer, zählt 2 am Kern', boss: 'Koloss, zählt 5 am Kern' }[k] || ''; },
   icon(k) { if (!R3D.ok) return null; R3D.enemyIcons = R3D.enemyIcons || {}; let cv = R3D.enemyIcons[k]; if (!cv) { cv = document.createElement('canvas'); cv.width = cv.height = 136; R3D.enemyIcon(k, cv); R3D.enemyIcons[k] = cv; } return cv; },
   /** Brutkammer: Karten der Bestien und Brutrufe (im Shop-Raster, die Türme sind im Brutangriff ausgeblendet) */
   shop(g) {
