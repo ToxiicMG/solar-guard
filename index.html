@@ -7320,7 +7320,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 255, items: [
+  news: { v: 256, items: [
+    { v: 256, icon: '💰', kind: 'Erfolg', name: 'Seidenbaron', text: 'Neuer Erfolg: Verdiene in einer Partie 300 Gold mit dem Seidenhandel. Am schnellsten geht es, wenn auch der Puppenfürst im Kokon fällt.' },
     { v: 255, icon: '🥚', kind: 'Lagemeldung', name: 'Der Seidenhändler', text: 'Neue Lagemeldung ab Welle 10: Ein Händler zahlt für Kokonseide. Liefern bringt das ganze Gefecht 15 Gold für jeden Häutling, der im Kokon fällt (Puppenfürst: 150), oder du verkaufst ihm gleich deine Vorräte.' },
     { v: 254, icon: '📣', kind: 'Optik', name: 'Schreckfanal mit Leuchtsatz', text: 'Das Schreckfanal sieht jetzt nach mehr aus: Ein Leuchtsatz steigt mit Rauchspur auf, hängt flackernd über dem Feld und taucht es in Amberlicht, und Sirenenringe laufen am Boden nach außen, solange die Bestien fliehen.' },
     { v: 253, icon: '🥚', kind: 'Fluch', name: 'Häutungsbrut', text: 'Neuer Fluch: Etwa jeder sechste Kriecher kommt als Häutling, je Fluch mehr. Er spinnt sich unterwegs ein und schlüpft als Flieger. Bodentürme vorn am Weg und Flak dahinter halten dagegen.' },
@@ -12150,6 +12151,7 @@ const ACHIEVEMENTS = [
   { id: 'kokon10', icon: '🥚', name: 'Kokonknacker', desc: 'Erledige in einer Partie zehn Häutlinge, während sie sich verpuppen.', test: (p, g) => !!g && (g.stats.cocK || 0) >= 10 },
   { id: 'schreck8', icon: '📣', name: 'Rückzugsbefehl', desc: 'Jage mit einem einzigen Schreckfanal acht Bestien den Weg zurück.', test: (p, g) => !!g && (g.stats.schreckMax || 0) >= 8 },
   { id: 'puppe0', icon: '🥚', name: 'Ungeschlüpft', desc: 'Erlege den Puppenfürsten, bevor er als Flieger schlüpft.', test: (p, g) => !!g && (g.stats.puppeEarly || 0) >= 1 },
+  { id: 'seide300', icon: '💰', name: 'Seidenbaron', desc: 'Verdiene in einer Partie 300 Gold mit dem Seidenhandel (Lagemeldung „Der Seidenhändler“).', test: (p, g) => !!g && (g.stats.silkG || 0) >= 300 },
   { id: 'bann20', icon: '🔰', name: 'Bannbrecher', desc: 'Erlege in einer Partie 20 Bannträger.', test: (p, g) => !!g && (g.stats.bannK || 0) >= 20 },
   { id: 'wmeist2', icon: '⭐', name: 'Zweifacher Meister', desc: 'Bring in einer Partie zwei Waffen von Volt auf den Rang Meister (je 90 Abschüsse).', test: (p, g) => !!g && (g.stats.wMaster || 0) >= 2 },
   { id: 'streu120', icon: '☄', name: 'Schrothagel', desc: 'Volt erlegt in einer Partie 120 Bestien mit dem Streuwerfer.', test: (p, g) => !!g && (g.stats.streuK || 0) >= 120 },
@@ -16144,7 +16146,7 @@ class Game {
     if (e.bk === 'bannhut' && !e.decoyOf && (e.bwN || 0) < 3) { this.stats.bannFast = (this.stats.bannFast || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Zwischen den Stößen“
     if (e.bk === 'krall' && !e.decoyOf && (e.slN || 0) < 2) { this.stats.krallFast = (this.stats.krallFast || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Gestutzte Krallen“
     if (e.bk === 'wjag' && !e.dzN && (e.dgN || 0) >= 2) { this.stats.wjagClean = (this.stats.wjagClean || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Ungreifbar“
-    if (e.cocT > 0 && this.silk && !this.demo) { const sg = e.boss ? 150 : 15; this.money += sg; this.stats.silkG = (this.stats.silkG || 0) + sg; if (!this.selftest) this.floatText(e.x, e.y - 40, '🥚 +' + sg + ' Seide', '#f0e2c0', 13); }   // Lagemeldung Seidenhändler
+    if (e.cocT > 0 && this.silk && !this.demo) { const sg = e.boss ? 150 : 15; this.money += sg; this.stats.silkG = (this.stats.silkG || 0) + sg; if (this.meta && this.stats.silkG >= 300) Meta.check(this); if (!this.selftest) this.floatText(e.x, e.y - 40, '🥚 +' + sg + ' Seide', '#f0e2c0', 13); }   // Lagemeldung Seidenhändler
     if (e.cocT > 0 && e.boss) this.stats.moltK = (this.stats.moltK || 0) + 1;   // Puppenfürst im Kokon erledigt
     if (e.bdef && e.bdef.molt && !e.hwF && !e.decoyOf) { this.stats.puppeEarly = (this.stats.puppeEarly || 0) + 1; if (this.meta) Meta.check(this); }   // Puppenfürst erlegt, ehe er fliegt (Erfolg „Ungeschlüpft“)
     else if (e.cocT > 0) { this.stats.cocK = (this.stats.cocK || 0) + 1; if (this.meta && this.stats.cocK >= 10) Meta.check(this); }   // Häutling im Kokon erledigt (Erfolg „Kokonknacker“)
