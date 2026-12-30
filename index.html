@@ -7320,7 +7320,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 250, items: [
+  news: { v: 251, items: [
+    { v: 251, icon: '⛓', kind: 'Modul', name: 'Standziel', text: 'Neues Turm-Modul: +50 % Schaden gegen Bestien, die gerade festsitzen. Gelähmt (EMP, Stampfer, Schockkern), im Netz, im Kokon, an einem Turm oder am Sperrwall, dazu Eier und Nester. Passt zu allem, was die Brut festhält.' },
     { v: 250, icon: '📣', kind: 'Befehl', name: 'Sirenenmeister', text: 'Neuer Befehl vor dem Gefecht: Sirenenmeister. Das ganze Gefecht kostet das Schreckfanal nur die Hälfte und lädt doppelt so schnell. Damit lässt sich die Meute immer wieder zurück ins Feuer jagen.' },
     { v: 249, icon: '🌋', kind: 'Wetter', name: 'Ascheregen', text: 'Neue Wetterfront auf den Schrott- und Aschekarten: Dichter Ascheregen für drei Wellen. Plasma brennt 30 % heißer, der Laser sieht 10 % weniger weit.' },
     { v: 248, icon: '🥚', kind: 'Erfolg', name: 'Ungeschlüpft', text: 'Neuer Erfolg: Erlege den Puppenfürsten, bevor er als Flieger schlüpft. Entweder mit viel Wucht vor der Häutung oder im Kokon. Außerdem kann jetzt auch ein Häutling als Vorbote früh auftauchen.' },
@@ -8243,7 +8244,8 @@ const CONFIG = {
     aero:  { icon: '🛰', name: 'Himmelsauge', desc: 'Nur für Kanone und Plasmawerfer: Ein Zielrechner führt das Rohr nach oben, der Turm trifft auch Flieger (mit 60\u00a0% Schaden)', col: '#9ad0ff', rgb: [0.6, 0.82, 1], air: 0.6, only: ['cannon', 'plasma'] },
     spike: { icon: '🛡', name: 'Stachelpanzer', desc: 'Stacheln am Turmrumpf: Eine Klammerbrut hält sich höchstens 1\u00a0s und verliert dabei die Hälfte ihres Lebens, und ein Stoßflügler legt den Turm nur halb so lange lahm', col: '#c8a070', rgb: [0.78, 0.63, 0.44], hold: 1, dmg: 0.25, jam: 0.5 },
     rausch: { icon: '🩸', name: 'Blutrausch', desc: 'Jeder Abschuss dieses Turms gibt 4\u00a0s lang +8\u00a0% Feuerrate, stapelt bis fünffach (Strahl- und Feldtürme: Schaden). Wer Beute macht, wird schneller', col: '#ff3a4a', rgb: [1, 0.16, 0.2], k: 0.08, max: 5, t: 4 },
-    last:  { icon: '🏁', name: 'Letzte Linie', desc: '+35\u00a0% Schaden gegen Bestien im letzten Drittel ihres Weges: der Riegel vor dem Sonnenkern (nur auf Karten mit festem Weg)', col: '#d8604a', rgb: [0.85, 0.38, 0.29], from: 0.67, mul: 1.35 } } },
+    last:  { icon: '🏁', name: 'Letzte Linie', desc: '+35\u00a0% Schaden gegen Bestien im letzten Drittel ihres Weges: der Riegel vor dem Sonnenkern (nur auf Karten mit festem Weg)', col: '#d8604a', rgb: [0.85, 0.38, 0.29], from: 0.67, mul: 1.35 },
+    stand: { icon: '⛓', name: 'Standziel', desc: '+50\u00a0% Schaden gegen Bestien, die gerade festsitzen: gelähmt, im Netz, im Kokon, an einem Turm oder am Sperrwall, dazu Eier und Nester', col: '#c8a070', rgb: [0.78, 0.63, 0.44], mul: 1.5 } } },
   /* Brutangriff (Rollentausch): rounds Angriffe, core = Lebenspunkte des Sonnenkerns. Brutmasse: start, je Angriff income + grow × (Angriff − 1), je Kerntreffer thru.
      hpN: Lebenspunkte der Brut wachsen je Angriff wie hpN Wellen, hpMul: Grundaufschlag (die Wacht hat Türme, die Brut nur sich selbst). gap: Abstand der Bestien in s. ai: Baubudget der Wacht zu Beginn (start) und je Angriff
      (round + grow × …) plus kill × Kopfgeld der erlegten Brut, höchstens maxT Türme. units: [Art, Preis, ab Angriff] */
@@ -13784,6 +13786,7 @@ class Game {
     else if (id === 'shock') { const S = CONFIG.tmods.kinds.shock; if (this.time >= (t.shockT || 0) && e.elite !== 'unstop') { t.shockT = this.time + S.cd; e.stunT = Math.max(e.stunT || 0, e.boss || e.chief ? S.boss : S.t); this.stats.modShock = (this.stats.modShock || 0) + 1; if (!this.selftest && !this.demo) this.particles.ring(e.x, e.y, T * 0.5, '#e8f4ff', 0.25); } }   // Schockkern
     else if (id === 'big' && (e.boss || e.chief || e.elite || e.nem || e.champ || e.titanM)) return CONFIG.tmods.kinds.big.mul;   // Kolossjäger
     else if (id === 'lock' && (e.boss || e.chief || e.elite || e.nem || e.champ || e.titanM)) return CONFIG.tmods.kinds.lock.mul;   // Zielsperre
+    else if (id === 'stand' && (e.stunT > 0 || e.cocT > 0 || e.netT > 0 || e.kl || e.barT > 0 || !(e.speed > 0))) { this.stats.standH = (this.stats.standH || 0) + 1; return CONFIG.tmods.kinds.stand.mul; }   // Standziel: festsitzende Bestien
     else if (id === 'last' && !this.map.open && !(e.digK > 0) && e.traveled > this.pathLenOf(e) * CONFIG.tmods.kinds.last.from) return CONFIG.tmods.kinds.last.mul;   // Letzte Linie
     else if (id === 'push' && !e.flying && !e.boss && !e.chief && !e.titanM && !e.nem && !e.champ && e.elite !== 'unstop' && !(e.dug > 0) && !(e.pushCd > this.time)) {   // Rückstoßkern
       const P2 = CONFIG.tmods.kinds.push; e.pushCd = this.time + P2.cd;
