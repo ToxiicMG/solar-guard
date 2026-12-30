@@ -7323,7 +7323,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 269, items: [
+  news: { v: 270, items: [
+    { v: 270, icon: '🏛', kind: 'Kriegsregel', name: 'Einsame Wacht', text: 'Neue Kriegsregel im freien Spiel: Volt bleibt im Hauptquartier, du verteidigst ganz ohne Helden. Dafür machen alle Türme 15\u00a0% mehr Schaden, und du beginnst mit 30\u00a0% mehr Geld. Neuer Erfolg: 🏛 Allein auf Posten.' },
     { v: 269, icon: '✈', kind: 'Volt', name: 'Himmelsfeger', text: 'Sechste Waffe für Volt: Der Himmelsfeger feuert schnelle Flugabwehrgarben mit großer Reichweite und trifft Flieger hart, Bodenbestien aber gar nicht. Wechsle auf ihn, wenn Schwärme aus der Luft kommen. Neuer Erfolg: ✈ Luftreiniger.' },
     { v: 268, icon: '🧰', kind: 'Volt', name: 'Talent Feldpionier', text: 'Neues Volt-Talent: Fallen in 2,5 Feldern um Volt laden doppelt so schnell nach und machen 30\u00a0% mehr Schaden. Ein kleiner blauer Schein zeigt, welche Fallen er gerade betreut. Wird nur angeboten, wenn Fallen erlaubt sind.' },
     { v: 267, icon: '🔨', kind: 'Bonusziel', name: 'Aufrollen', text: 'Neues Bonusziel für Wellen mit Kugelasseln: Roll eine bestimmte Zahl von ihnen mit dem Stampfer wieder auf, während sie eingerollt sind. Kommt nur, wenn der Stampfer erlaubt ist und Asseln in der Welle laufen.' },
@@ -8524,7 +8525,7 @@ const CONFIG = {
   challenge: {
     // score: Punkte-Aufschlag, wenn die Regel im freien Spiel freiwillig gewählt wird (Kriegsregeln)
     reward: 1, order: ['onelife', 'nosell', 'tower3', 'noup', 'night', 'elite', 'calm', 'swift', 'rush'],
-    free: ['draft', 'garrison', 'orders', 'bossrush', 'front', 'giants', 'quota', 'payday', 'glascan', 'trapper', 'zornall', 'heldz', 'unbeug', 'kugelb'],   // nur als Kriegsregel im freien Spiel, nicht in der Kampagnen-Reihe
+    free: ['draft', 'garrison', 'orders', 'bossrush', 'front', 'giants', 'quota', 'payday', 'glascan', 'trapper', 'zornall', 'heldz', 'unbeug', 'kugelb', 'solo'],   // nur als Kriegsregel im freien Spiel, nicht in der Kampagnen-Reihe
     rules: {
       onelife: { icon: '❤️', name: 'Ein Leben',       desc: 'Nur 1 Leben: eine einzige Bestie im Ziel beendet das Spiel', score: 0.6 },
       nosell:  { icon: '🔒', name: 'Ohne Rückzieher', desc: 'Kein Verkaufen und keine Spezialwaffen', score: 0.15 },
@@ -8548,6 +8549,7 @@ const CONFIG = {
       heldz:   { icon: '🤖', name: 'Volts Stunde',    desc: 'Volt macht doppelten Schaden und sammelt doppelt so schnell Erfahrung, dafür machen alle Türme 25\u00a0% weniger Schaden. Spiel um deinen Kampfläufer herum', hero: 1, xp: 1, dmg: 0.75, score: 0.1 },
       unbeug:  { icon: '🔰', name: 'Unbeugsame Brut', desc: 'Keine Bestie lässt sich bremsen oder betäuben: Frostfeld, Ölfleck, Kryo-Kammer, Schock und Lähmung verpuffen. Nur Schaden hält die Brut auf, der Netzwerfer holt Flieger trotzdem herunter', score: 0.2 },
       kugelb:  { icon: '🛡', name: 'Kugelbrut',       desc: 'Jede Bodenbestie (außer Bossen) rollt sich bei einem schweren Treffer wie die Kugelassel zur Panzerkugel ein: Dann prallen drei Viertel des Schadens ab, und sie kullert schneller. Dauerfeuer und der Stampfer sind gefragt', score: 0.15 },
+      solo:    { icon: '🏛', name: 'Einsame Wacht',   desc: 'Volt bleibt im Hauptquartier: In dieser Partie gibt es keinen Helden. Dafür machen alle Türme 15\u00a0% mehr Schaden, und du beginnst mit 30\u00a0% mehr Geld', dmg: 1.15, money: 1.3, score: 0.1 },
       rush:    { icon: '⏩', name: 'Ohne Atempause',  desc: 'Ab Welle 3 keine Pausen mehr: Sobald eine Welle ganz auf dem Feld ist, rollt 6\u00a0s später die nächste an. Dafür 30\u00a0% mehr Startgeld', gap: 6, from: 3, money: 1.3, score: 0.3 },
     },
   },
@@ -12173,6 +12175,7 @@ const ACHIEVEMENTS = [
   { id: 'payday',    icon: '🪙', name: 'Zahltag',              desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Soldtag.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('payday')) },
   { id: 'unbeug',    icon: '🔰', name: 'Ohne Bremse', desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Unbeugsame Brut.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('unbeug')) },
   { id: 'kugelb',    icon: '🛡', name: 'Kugelfang', desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Kugelbrut.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('kugelb')) },
+  { id: 'solo',      icon: '🏛', name: 'Allein auf Posten', desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Einsame Wacht.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('solo')) },
   { id: 'heldz',     icon: '🤖', name: 'Läuferherz',  desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Volts Stunde.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('heldz')) },
   { id: 'glascan',   icon: '💎', name: 'Zerbrechliche Wucht',  desc: 'Gewinne ein Freies Spiel mit der Kriegsregel Glaskanonen.', test: (p, g) => !!(g && g.victory && !g.endless && g.rule && g.rule('glascan')) },
   { id: 'fourway',   icon: '🏅', name: 'Vier Wege',            desc: 'Spezialisiere in einer Partie vier Türme derselben Art auf alle vier Meisterwege.', test: (p, g) => !!g && !!g.stats.fourway },
@@ -12888,6 +12891,7 @@ class Game {
     this.rollAll = this.rule('kugelb');   // Kriegsregel „Kugelbrut“
     this.bannAll = this.rule('unbeug');   // Kriegsregel „Unbeugsame Brut“
     this.heldK = 1; if (this.rule('heldz')) { const HZ = CONFIG.challenge.rules.heldz; this.heldK = HZ.dmg; this.mods.heroDmg = (this.mods.heroDmg || 0) + HZ.hero; this.mods.heroXp = (this.mods.heroXp || 0) + HZ.xp; if (this.hero) { this.hero.mods = this.mods; this.hero._s = null; } }   // Kriegsregel „Volts Stunde“
+    if (this.rule('solo')) { const SO = CONFIG.challenge.rules.solo; this.heldK *= SO.dmg; this.money = Math.round(this.money * SO.money); }   // Kriegsregel „Einsame Wacht“: ohne Volt
     if (this.rule('bossrush')) this.waveOpts = Object.assign({}, this.waveOpts || {}, { bossEvery: CONFIG.challenge.rules.bossrush.every });   // Kolosssturm
     this.ordUp = null; this.ordDn = null; if (this.rule('orders')) this.ordPick(true);   // Wechselnde Befehle: der erste gilt ab Welle 1
     this.chalTypes = [];   // „Drei Türme“: die gewählten Typen (Reihenfolge der ersten Bauten)
@@ -14958,7 +14962,7 @@ class Game {
     this._rr = ((this._rr || 0) + 1) % open.length; return open[this._rr];
   }
   sfx(name, x) { if (!this.demo) { SFX.panX = typeof x === 'number' && isFinite(x) ? Math.max(-1, Math.min(1, x / (COLS * T) * 2 - 1)) * 0.5 : 0; SFX.play(name); SFX.panX = 0; Haptics.fx(name); } }
-  spawnHero() { if (this.drill) return null; this.hero = new Hero(this); return this.hero; }
+  spawnHero() { if (this.drill || this.rule('solo')) return null; this.hero = new Hero(this); return this.hero; }
   shakeIt(a) {
     if (this.demo) return;
     this.shake = Math.max(this.shake, a);
@@ -28463,7 +28467,7 @@ const UI = {
   renderRuleRow() {
     const sel = menuSelection, rr = $('ruleRow'), rs = sel.rules || (sel.rules = []); if (!rr) return;
     const R = CONFIG.challenge.rules, m = CONFIG.maps[sel.map] || {}, ok = id => !(id === 'night' && m.open) && !(id === 'rush' && rs.includes('calm')) && !(id === 'calm' && rs.includes('rush'))
-      && !(id === 'draft' && rs.includes('tower3')) && !(id === 'tower3' && rs.includes('draft'));
+      && !(id === 'draft' && rs.includes('tower3')) && !(id === 'tower3' && rs.includes('draft')) && !(id === 'solo' && rs.includes('heldz')) && !(id === 'heldz' && rs.includes('solo'));
     for (let i = rs.length - 1; i >= 0; i--) if (!R[rs[i]] || !ok(rs[i])) rs.splice(i, 1);
     const mul = rs.reduce((a, id) => a + (R[id].score || 0), 0);
     rr.innerHTML = `<b>Kriegsregeln</b><span class="help">Die Regeln der Herausforderungen, frei kombinierbar: jede zählt extra Punkte</span><div class="curse-pick rule-pick">`
