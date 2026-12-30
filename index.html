@@ -7090,6 +7090,8 @@ const CONFIG = {
       if (n >= aq && (n - aq + s) % 4 === 3) g.push({ type: 'assel', count: 1 + Math.floor((c - aq) / 7), interval: 1.9 });
       const gwq = o.glied || 15;   // Gliederwurm: reißt bei jedem gefallenen Glied, verlangt Türme auf „Letzter“ oder Bremsen vorn
       if (n >= gwq && (n - gwq + s) % 4 === 2) g.push({ type: 'glied', count: 1 + Math.floor((c - gwq) / 8), interval: 7 });
+      const swq = o.schwell || 12;   // Schwellkäfer: wächst unterwegs, verlangt Türme vorn am Tor
+      if (n >= swq && (n - swq + s) % 3 === 2) g.push({ type: 'schwell', count: 2 + Math.floor((c - swq) / 6), interval: 1.4 });
       const fq = o.fresser || 15;   // Fallenfresser: frisst Fallen auf dem Weg, verlangt Fallen hinter den Türmen
       if (n >= fq && (n - fq + s) % 4 === 3) g.push({ type: 'fresser', count: 1 + Math.floor((c - fq) / 8), interval: 2.4 });
       const kq = o.klammer || 12;   // Klammerbrut: krallt sich an Türme am Weg, verlangt Nachbarn, die sich gegenseitig decken
@@ -7321,12 +7323,14 @@ const CONFIG = {
     zorn:     { name: 'Zornkäfer', desc: 'Je mehr Leben er verliert, desto schneller rennt er: angeschlagen fast doppelt so flink', hp: 120, speed: 0.85, reward: 13, armor: 2, lives: 1, radius: 0.33, color: '#a02a1a', shape: 'tank', zorn: 1.0 },
     assel:    { name: 'Kugelassel', desc: 'Rollt sich bei einem schweren Treffer zur Panzerkugel ein: eingerollt prallt das meiste ab, und sie kullert schneller', hp: 110, speed: 0.95, reward: 13, armor: 2, lives: 1, radius: 0.33, color: '#5e6a74', shape: 'tank', roll: { hit: 0.12, dur: 1.6, red: 0.75, spd: 1.6, cd: 3.2, daze: 0.9 } },
     glied:    { name: 'Gliederwurm', desc: 'Kriecht als Kette aus sechs Gliedern, die Sehnen zusammenhalten. Der Kopf trägt eine Panzerplatte. Fällt ein Glied, reißt die Kette, und das Glied dahinter rast als neuer Kopf los', hp: 55, speed: 0.95, reward: 5, armor: 1, lives: 1, radius: 0.26, color: '#6a3a30', shape: 'dart', wurm: { n: 6, sp: 0.72, catch: 2.2, head: 0.6, burst: 2, spd: 1.5 } },
+    schwell:  { name: 'Schwellkäfer', desc: 'Schwillt auf seinem Weg immer weiter an: am Tor klein und flink, kurz vor dem Kern riesig, zäh, gepanzert und langsam', hp: 55, speed: 1.3, reward: 9, armor: 0, lives: 2, radius: 0.24, color: '#8a7a4a', shape: 'tank', swell: { hp: 2.6, arm: 4, spd: 0.5, size: 0.9, rew: 1.5 } },
     fresser:  { name: 'Fallenfresser', desc: 'Frisst Fallen auf dem Weg, statt hineinzulaufen, und wird davon kurz heiler und flinker', hp: 105, speed: 1.2, reward: 14, armor: 1, lives: 1, radius: 0.32, color: '#8a6a2a', shape: 'dart', eat: { n: 2, heal: 0.3, spd: 1.4, t: 3 } },
     wechsel:  { name: 'Wechselbalg', desc: 'Wechselt alle paar Sekunden die Gestalt: flinker Läufer, gepanzerter Käfer oder sich heilende Qualle', hp: 115, speed: 1.05, reward: 15, armor: 1, lives: 1, radius: 0.34, color: '#a07ab8', shape: 'tank',
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 278, items: [
+  news: { v: 279, items: [
+    { v: 279, icon: '🎯', kind: 'Bestie', name: 'Schwellkäfer', text: 'Neue Bestienart ab Welle 12: Der Schwellkäfer schwillt auf seinem Weg immer weiter an. Am Tor ist er klein und flink, kurz vor dem Kern ein riesiger, gepanzerter Brocken mit dem 3,6-fachen Leben, der 2 Leben kostet. Türme vorn am Tor nehmen ihn, solange er klein ist. Dazu der Erfolg „Im Keim erstickt“.' },
     { v: 278, icon: '🗡', kind: 'Lagemeldung', name: 'Die Sehnenschneider', text: 'Neue Lagemeldung ab Welle 14: Ein Trupp Schlächter zeigt deinen Schützen gegen Bezahlung, wo man die Sehnen der Gliederbrut kappt (Kettenköpfe ohne Panzerplatte, kein Losrasen nach dem Riss, der Schweif des Sehnenfürsten trägt nur halb so viel). Oder er kauft dir jedes erlegte Glied für 4 Gold ab.' },
     { v: 277, icon: '🩸', kind: 'Wellen-Ereignis', name: 'Sehnenmarsch', text: 'Neues Wellen-Ereignis auf Karten mit festem Weg: Die Kriecher marschieren in Ketten zu fünft, von Sehnen zusammengehalten. Der vorderste ist gepanzert, die anderen stauen sich hinter ihm. Fällt einer in der Mitte, reißt die Kette, und der dahinter rast los. +20\u00a0% Kopfgeld.' },
     { v: 276, icon: '🔗', kind: 'Erfolg', name: 'Ohne Schweif', text: 'Neuer Erfolg: Erlege den Sehnenfürsten erst, wenn kein einziges Glied mehr an ihm hängt. Dann trägt kein Schweif mehr seine Last.' },
@@ -7684,6 +7688,7 @@ const CONFIG = {
     zorn:     { good: 'Rast immer schneller, je mehr Leben er verliert: mit wenig Leben fast doppelt so schnell wie unverletzt. Dazu leicht gepanzert.', bad: 'Unverletzt eher langsam. Wer ihn mit wenigen schweren Treffern erledigt, lässt ihm keine Zeit zum Rasen.', tip: 'Railgun, Kanone und das Modul Gnadenstoß erledigen ihn schnell. Ein Frostfeld kurz vor dem Ziel bremst ihn, wenn er schon rast.' },
     assel:    { good: 'Ein schwerer Treffer (ab etwa einem Achtel ihres Lebens) lässt sie sich 1,6 s lang zur Panzerkugel einrollen: Dann prallen drei Viertel des Schadens ab, und sie kullert 60 % schneller. Danach bleibt sie gut 3 s offen.', bad: 'Gleichmäßiges Dauerfeuer aus Blaster, Laser oder Blitzspule weckt sie nicht. Ein Stoß des Stampfers rollt die Kugel auf, dann liegt sie kurz benommen da.', tip: 'Erst mit Blaster oder Laser mürbe schießen, die Railgun dahinter für den letzten Schlag. Oder den Stampfer an den Weg, der die Kugel aufbricht.' },
     glied:    { good: 'Kriecht als Kette aus sechs Gliedern. Der Kopf vorn trägt eine Panzerplatte und nimmt 40\u00a0% weniger Schaden. Fällt ein Glied, reißt die Kette: Das Glied dahinter wird zum neuen Kopf und rast 2 s lang 50\u00a0% schneller.', bad: 'Die Glieder hinter dem Kopf sind ungepanzert. Wird der Kopf gebremst oder betäubt, staut sich die ganze Kette hinter ihm.', tip: 'Türme auf „Letzter“ stellen, dann fressen sie den Wurm vom Schwanz her auf, ohne ihn zu zerreißen. Frostfeld oder Stampfer vorn am Weg bremsen den Kopf und damit alle.' },
+    schwell:  { good: 'Wächst auf seinem Weg auf das 3,6-fache Leben an, wird dabei gepanzert (bis +4) und fast doppelt so groß. Kurz vor dem Kern ist er ein Brocken, der 2 Leben kostet.', bad: 'Am Tor ist er ein dünner, flinker Läufer, den jeder Turm umwirft. Mit dem Wachsen wird er auch langsamer, und er bringt mehr Kopfgeld.', tip: 'Türme ans Tor! Was ihn im ersten Drittel erwischt, spart dir hinten einen gepanzerten Brocken. Railgun und Kanone für die, die durchkommen.' },
     fresser:  { good: 'Frisst bis zu zwei Fallen auf dem Weg, statt hineinzulaufen. Jede Falle heilt ihn um 30 % und macht ihn 3 s lang 40 % schneller.', bad: 'Ohne Fallen auf dem Weg nur ein mittelzäher Läufer. Sperrwälle frisst er nicht.', tip: 'Leg Fallen hinter deine Türme, dann ist er tot, bevor er sie erreicht. Minen erst legen, wenn er vorbei ist.' },
     wechsel:  { good: 'Wechselt alle drei Sekunden die Gestalt: als Läufer fast doppelt so schnell, als Panzerkäfer dick gepanzert, als Qualle heilt er sich selbst.', bad: 'Jede Gestalt hat ihre Schwäche: der Läufer ist ungepanzert, der Panzerkäfer kriecht, die Qualle ist langsam und weich.', tip: 'Gemischte Abwehr schlägt ihn: Frostfeld gegen den Läufer, Laser oder Railgun gegen den Panzer, Feuer halbiert seine Heilung.' },
     scav:     { good: 'Frisst gefallene Bestien in seiner Nähe: jedes Mal mehr Leben, nach der dritten und sechsten Mahlzeit Panzerung, und er wird sichtbar größer.', bad: 'Allein ist er schwach. Je mehr er frisst, desto träger wird er.', tip: 'Erledige ihn zuerst, bevor die Meute um ihn herum stirbt: Railgun oder Laser auf ihn, oder ihn mit dem Frostfeld von der Gruppe trennen.' },
@@ -8080,7 +8085,7 @@ const CONFIG = {
      erlegt Volt ihn: Kopfgeld × mul (mindestens min) und Erfahrung × xp; im Ziel kostet er lives Leben */
   duel: { hp: 0.6, sec: 8, resist: 0.9, every: 15, spd: 0.8, mul: 10, min: 120, xp: 6, lives: 3, size: 1.3 },
   // Vorbote: in frühen Wellen ersetzt manchmal eine einzelne Bestie aus späteren Wellen einen Kriecher (Kopfgeld × rew), je Partie jede Art höchstens einmal; pool: [Art, sonst ab Welle]
-  vorbote: { from: 3, to: 11, p: 0.45, rew: 2, pool: [['zorn', 11], ['glied', 15], ['rostk', 13], ['klammer', 12], ['bann', 14], ['wechsel', 18], ['horn', 17], ['prism', 14], ['ram', 12], ['fresser', 15], ['smoke', 19], ['crier', 16], ['haeut', 13], ['assel', 14]] },
+  vorbote: { from: 3, to: 11, p: 0.45, rew: 2, pool: [['zorn', 11], ['glied', 15], ['schwell', 12], ['rostk', 13], ['klammer', 12], ['bann', 14], ['wechsel', 18], ['horn', 17], ['prism', 14], ['ram', 12], ['fresser', 15], ['smoke', 19], ['crier', 16], ['haeut', 13], ['assel', 14]] },
   goldCarrier: { from: 3, hp: 2.0, speed: 1.12, mul: 3, min: 10 },
   // Zufalls-Feldzug: ab Level unlock (geschafft), battles Gefechte, Wellen = waves[0] + waves[1] × Gefecht, Bestien je Gefecht + hp zäher,
   // reward ★ für einen gewonnenen Feldzug (einmal am Tag), abort = Leben für ein abgebrochenes Gefecht, maxLives = Obergrenze durch Belohnungen
@@ -10267,6 +10272,15 @@ class Enemy {
     this.radius *= def.scale; this.reward = Math.round(this.reward * 4); this.speed *= def.speed || 0.75;   // groß und schwer: langsamer als ein Koloss
   }
   /** Boss einer Boss-Welle mit eigener Art (CONFIG.bosses): Werte anpassen, Fähigkeiten vorbereiten */
+  /** Schwellkäfer: schwillt mit dem zurückgelegten Weg an (Leben, Panzer, Größe, Kopfgeld) und wird dabei langsamer; schrumpft nie zurück */
+  swellUpd(game) {
+    const S = this.cfg.swell, L = game.pathLenOf(this); if (!(L > 0)) return;
+    const k = clamp(this.traveled / L, 0, 1), k0 = this.swK || 0; if (k < k0 + 0.01) return;
+    const B = this.swB || (this.swB = { rew: this.reward, rad: this.radius }), f = (1 + S.hp * k) / (1 + S.hp * k0);
+    this.maxHp = Math.max(1, Math.round(this.maxHp * f)); this.hp *= f; this.hpShown = Math.min(this.maxHp, (this.hpShown || this.hp) * f);
+    this.armor += Math.floor(S.arm * k) - Math.floor(S.arm * k0); this.speed *= (1 - S.spd * k) / (1 - S.spd * k0);
+    this.radius = B.rad * (1 + S.size * k); this.reward = Math.max(1, Math.round(B.rew * (1 + S.rew * k))); this.swK = k;
+  }
   makeBoss(id, mut) {
     let D = CONFIG.bosses[id]; if (!D) return;
     if (mut && !D.abil.includes(mut)) { const D0 = D, M = CONFIG.bossMut, src = M.from[mut];   // Mutation: eigene Beschreibung, erbt alles andere vom Boss
@@ -10528,6 +10542,7 @@ class Enemy {
       if (!this.wave.frzT) { this.wave.frzT = 1; game.floatText(this.x, this.y - 26, '💢 Raserei!', '#ff6a4a', 14); }
     }
     if (this.elite === 'lunge' || this.elite === 'unstop' || this.elite === 'phase' || this.elite === 'herald' || this.phCurse || this.hdCurse) this.eliteTick(dt, game);
+    if (this.cfg.swell && !this.map.open) this.swellUpd(game);   // Schwellkäfer: wächst mit dem Weg
     let move = this.stunT > 0 ? 0 : this.speed * (1 - this.slow) * dt * (this.bondTo && this.bondTo.alive && this.traveled > this.bondTo.traveled && dist2(this.x, this.y, this.bondTo.x, this.bondTo.y) > 4 * T * T ? this.bondTo.bdef.bond.lag : 1) * (this.dashT > 0 ? 6 : 1) * (this.dug > 0 ? (BU ? BU.spd : 2.4) : 1) * (this.frenzy || 1) * (this.wave && this.wave.ev && this.wave.ev.drum && !this.boss && !this.chief ? (this.wave.drumOn ? this.wave.ev.drum.fast : this.wave.ev.drum.slow) : 1) * (this.drvT > game.time ? CONFIG.elite.kinds.herald.drive : 1) * (this.cryT > 0 ? this.crySpd : 1) * (game.front ? game.frontSpd(this) : 1) * (game.rev && game.rev.frT > 0 ? CONFIG.rev.calls.frenzy.spd : 1) * (this.elite === 'blood' ? 1 + CONFIG.elite.kinds.blood.fury * (1 - this.hp / this.maxHp) : 1);   // Blutrünstig: verwundet schneller
     if (this.formP) move *= this.formP.spd;
     if (this.cocT > 0) move = 0;   // Häutling im Kokon   // Wechselbalg: die Gestalt bestimmt das Tempo
@@ -12228,6 +12243,7 @@ const ACHIEVEMENTS = [
   { id: 'himmel25', icon: '✈', name: 'Luftreiniger', desc: 'Hol in einer Partie 25 Flieger mit Volts Himmelsfeger vom Himmel.', test: (p, g) => !!g && (g.stats.himmelK || 0) >= 25 },
   { id: 'wurmheil', icon: '🔗', name: 'Vom Schwanz her', desc: 'Erledige einen Gliederwurm Glied für Glied vom Schwanz her, ohne dass die Kette je reißt.', test: (p, g) => !!g && (g.stats.wurmHeil || 0) >= 1 },
   { id: 'sehnf', icon: '🔗', name: 'Ohne Schweif', desc: 'Erlege den Sehnenfürsten, nachdem sein ganzer Gliederschweif abgerissen ist.', test: (p, g) => !!g && (g.stats.sehnfNackt || 0) >= 1 },
+  { id: 'schwell20', icon: '🎯', name: 'Im Keim erstickt', desc: 'Erledige in einer Partie 20 Schwellkäfer, bevor sie ein Viertel ihres Weges geschafft haben.', test: (p, g) => !!g && (g.stats.swellE || 0) >= 20 },
   { id: 'assel10',   icon: '🔨', name: 'Dosenöffner',          desc: 'Roll in einer Partie zehn eingerollte Kugelasseln mit dem Stampfer wieder auf.', test: (p, g) => !!g && (g.stats.asselO || 0) >= 10 },
   { id: 'bann20', icon: '🔰', name: 'Bannbrecher', desc: 'Erlege in einer Partie 20 Bannträger.', test: (p, g) => !!g && (g.stats.bannK || 0) >= 20 },
   { id: 'wmeist2', icon: '⭐', name: 'Zweifacher Meister', desc: 'Bring in einer Partie zwei Waffen von Volt auf den Rang Meister (je 90 Abschüsse).', test: (p, g) => !!g && (g.stats.wMaster || 0) >= 2 },
@@ -16352,6 +16368,7 @@ class Game {
     if (e.titanM) this.titanEnd(e, true);
     if (e.anchorOf) this.anchorBreak(e);
     if ((e.cfg.rust || e.rustC) && !this.demo) this.rustCloud(e);   // Rostkäfer, Fluch „Rostbrut“
+    if (e.cfg.swell && !this.demo && (e.swK || 0) < 0.25) { this.stats.swellE = (this.stats.swellE || 0) + 1; if (this.meta && this.stats.swellE >= 20) Meta.check(this); }   // Schwellkäfer früh erwischt (Erfolg „Im Keim erstickt“)
     if (e.cfg.eat && !this.demo) this.stats.fresK = (this.stats.fresK || 0) + 1;   // Fallenfresser (Erfolg „Fastenzeit“)
     if (e.formP && !this.demo) { const FK = this.stats.formK || (this.stats.formK = {}); if (!FK[e.form]) { FK[e.form] = 1; if (this.meta) Meta.check(this); } }   // Wechselbalg: in welcher Gestalt erledigt (Erfolg „Wandelbar“)
     if (e.vowP || e.vowT > 0) this.vowFall(e);   // Schwurpaar
@@ -17501,7 +17518,7 @@ class Game {
    Weltkoordinaten: 1 Einheit = 1 Feld, X = Spalte, Z = Zeile, Y = Höhe.
    Fällt WebGL aus, zeichnet das Spiel automatisch in 2D (alter Renderer).
    ===================================================================== */
-const ENEMY_Z = { standard: 0.42, fast: 0.32, tank: 0.2, flyer: 1.25, stoss: 1.15, klammer: 0.3, glied: 0.3, bann: 0.36, boss: 0.7, splitter: 0.42, mini: 0.32, shield: 0.45, healer: 0.4, stealth: 0.3, jammer: 0.62, nest: 0.36 };   // Körperhöhe in Feldern (für Partikel & Balken)
+const ENEMY_Z = { standard: 0.42, fast: 0.32, tank: 0.2, flyer: 1.25, stoss: 1.15, klammer: 0.3, glied: 0.3, schwell: 0.24, bann: 0.36, boss: 0.7, splitter: 0.42, mini: 0.32, shield: 0.45, healer: 0.4, stealth: 0.3, jammer: 0.62, nest: 0.36 };   // Körperhöhe in Feldern (für Partikel & Balken)
 function enemyZ(e) { return (e.bdef && (e.bdef.fly || e.hwF) ? 1.7 : ENEMY_Z[e.hwF ? 'haeutf' : e.type] || 0.3) * T * (e.dv ? 1 + e.dv * 0.085 : 1); }   // dv: Aasschlinger ist durch Fressen gewachsen
 
 /** Handy (Touch + kleiner Bildschirm): etwas niedrigere Startauflösung, damit es flüssig läuft */
@@ -18577,6 +18594,7 @@ if ( uCut0.z > 0.0 ) {
     zorn:     { glb: 'sg_monster_tank',     size: 1.02, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 6.5, amp: 0.26, glow: 1.3, tint: ['#3a100a', 0.6], rim: '#ff3a1a', iconYaw: 0.35 },
     assel:    { glb: 'sg_monster_shield',   size: 0.92, yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 7.5, amp: 0.22, glow: 1.0, tint: ['#262c34', 0.72], rim: '#9ab8cc', iconYaw: 0.35 },
     glied:    { glb: 'sg_monster_mini',     size: 0.5,  yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 13, amp: 0.3,  glow: 1.0, tint: ['#2e1c18', 0.7], rim: '#9a5a4c' },
+    schwell:  { glb: 'sg_monster_tank',     size: 1.0,  yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 7,  amp: 0.26, glow: 1.1, tint: ['#3c3418', 0.62], rim: '#a89070', iconYaw: 0.35 },
     fresser:  { glb: 'sg_monster_fast',     size: 1.06, yaw: Math.PI,     y: 0,    mon: 'walk',  gait: 9,  amp: 0.3,  glow: 1.2, tint: ['#4a3a1a', 0.6], rim: '#ffb36a', iconYaw: 0.35 },
     wechsel:  { glb: 'sg_monster_stealth',  size: 1.0,  yaw: Math.PI / 2, y: 0,    mon: 'walk',  gait: 9,  amp: 0.26, glow: 2.2, tint: ['#5a2a7a', 0.5], rim: '#d08aff' },
     convoy:   { glb: 'spaeher',             size: 0.72, yaw: Math.PI / 2, y: 0,    glow: 0, mech: true, tint: ['#2c3034', 0.62], rim: '#ffd27a' },
@@ -26452,6 +26470,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
             o.shell.rotation.set(0, 0, -(o.rollA || 0)); if (k > 0 || o.rollS) { o.body.scale.setScalar(Math.max(0.05, 1 - k)); o.rollS = k > 0; } y -= 0.1 * k;
             if (k > 0.6 && e.rollT > 0 && !game.paused && Math.random() < dt * 7) game.particles.burst(e.x - Math.cos(e.angle) * e.radius * 0.7, e.y - Math.sin(e.angle) * e.radius * 0.7, { count: 1, colors: ['#6b5a48', '#8a7a62'], speed: 35, life: 0.4, size: 2.2, type: 'debris', gravity: 220 }); }
         }
+        if (e.cfg.swell) o.obj.scale.setScalar(e.swB ? e.radius / e.swB.rad : 1);   // Schwellkäfer: wächst sichtbar mit
         if (e.type === 'glied' || e.wPrev || o.sehne) {   // Gliederwurm (und Sehnenmarsch): der Kopf trägt sich größer, eine Sehne spannt sich vom Glied nach vorn zum Vorderglied
           if (e.type === 'glied') { const hs = e.wPrev ? 0.94 : 1.16; o.wsc = o.wsc ? o.wsc + (hs - o.wsc) * Math.min(1, dt * 6) : hs; o.obj.scale.setScalar(o.wsc); } else o.wsc = 1;
           const p = e.wPrev;
@@ -30175,7 +30194,7 @@ const Rev = {
     const h = $('shopSec').querySelector('h2'); if (h) h.textContent = on ? 'Brutkammer' : 'Arsenal';
   },
   role(k) { return { standard: 'Billig, kommt in Massen', fast: 'Sehr schnell, zerbrechlich', flyer: 'Fliegt über Bodentürme', leaper: 'Springt Wegstücke ab', splitter: 'Platzt in Brütlinge', shield: 'Schild schluckt Treffer',
-    tank: 'Dick gepanzert, langsam', wechsel: 'Wechselt die Gestalt', rostk: 'Rostwolke im Tod', assel: 'Rollt sich bei Wucht ein', glied: 'Reißt, neue Köpfe rasen', fresser: 'Frisst Fallen', haeut: 'Schlüpft als Flieger', zorn: 'Rast angeschlagen', stoss: 'Stürzt auf Türme', klammer: 'Krallt sich an Türme', bann: 'Macht die Meute unbeugsam', stealth: 'Erst spät zu sehen', healer: 'Heilt Bestien in der Nähe', crier: 'Treibt die Meute an', smoke: 'Hüllt die Meute in Qualm', broodmother: 'Legt Eier unterwegs', panzer: 'Schwer, zählt 2 am Kern', boss: 'Koloss, zählt 5 am Kern' }[k] || ''; },
+    tank: 'Dick gepanzert, langsam', wechsel: 'Wechselt die Gestalt', rostk: 'Rostwolke im Tod', assel: 'Rollt sich bei Wucht ein', glied: 'Reißt, neue Köpfe rasen', schwell: 'Schwillt unterwegs an', fresser: 'Frisst Fallen', haeut: 'Schlüpft als Flieger', zorn: 'Rast angeschlagen', stoss: 'Stürzt auf Türme', klammer: 'Krallt sich an Türme', bann: 'Macht die Meute unbeugsam', stealth: 'Erst spät zu sehen', healer: 'Heilt Bestien in der Nähe', crier: 'Treibt die Meute an', smoke: 'Hüllt die Meute in Qualm', broodmother: 'Legt Eier unterwegs', panzer: 'Schwer, zählt 2 am Kern', boss: 'Koloss, zählt 5 am Kern' }[k] || ''; },
   icon(k) { if (!R3D.ok) return null; R3D.enemyIcons = R3D.enemyIcons || {}; let cv = R3D.enemyIcons[k]; if (!cv) { cv = document.createElement('canvas'); cv.width = cv.height = 136; R3D.enemyIcon(k, cv); R3D.enemyIcons[k] = cv; } return cv; },
   /** Brutkammer: Karten der Bestien und Brutrufe (im Shop-Raster, die Türme sind im Brutangriff ausgeblendet) */
   shop(g) {
