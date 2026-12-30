@@ -7323,7 +7323,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 270, items: [
+  news: { v: 271, items: [
+    { v: 271, icon: '🧰', kind: 'Reliquie', name: 'Pionierkiste', text: 'Neue Reliquie: Katapult, Netzwerfer und Fallgrube halten zwei Ladungen mehr, auch die schon liegenden, und laden 30\u00a0% schneller nach. Wird nur angeboten, wenn Fallen erlaubt sind.' },
     { v: 270, icon: '🏛', kind: 'Kriegsregel', name: 'Einsame Wacht', text: 'Neue Kriegsregel im freien Spiel: Volt bleibt im Hauptquartier, du verteidigst ganz ohne Helden. Dafür machen alle Türme 15\u00a0% mehr Schaden, und du beginnst mit 30\u00a0% mehr Geld. Neuer Erfolg: 🏛 Allein auf Posten.' },
     { v: 269, icon: '✈', kind: 'Volt', name: 'Himmelsfeger', text: 'Sechste Waffe für Volt: Der Himmelsfeger feuert schnelle Flugabwehrgarben mit großer Reichweite und trifft Flieger hart, Bodenbestien aber gar nicht. Wechsle auf ihn, wenn Schwärme aus der Luft kommen. Neuer Erfolg: ✈ Luftreiniger.' },
     { v: 268, icon: '🧰', kind: 'Volt', name: 'Talent Feldpionier', text: 'Neues Volt-Talent: Fallen in 2,5 Feldern um Volt laden doppelt so schnell nach und machen 30\u00a0% mehr Schaden. Ein kleiner blauer Schein zeigt, welche Fallen er gerade betreut. Wird nur angeboten, wenn Fallen erlaubt sind.' },
@@ -8421,6 +8422,7 @@ const CONFIG = {
       { id: 'notstrom', icon: '🔌', name: 'Notstromkreis', desc: 'Gestörte Türme kommen schneller wieder ans Netz: EMP-Stöße, Störer, Netzausfall und Stoßflügler legen sie nur noch knapp zwei Drittel so lange lahm', w: 5, once: true, flag: 'relNot' },
       { id: 'wmag', icon: '🔩', name: 'Schnellwechsel', desc: 'Volt wechselt die Waffe ohne Ladepause, und nach jedem Wechsel feuert er 4\u00a0s lang 60\u00a0% schneller', w: 4, once: true, flag: 'relWmag' },
       { id: 'plan', icon: '📜', name: 'Schlachtplan', desc: 'Bonusziele bringen 60\u00a0% mehr Geld, und ein verfehltes Ziel gibt immerhin ein Viertel davon als Trost', w: 4, once: true, flag: 'relPlan' },
+      { id: 'pionkit', icon: '🧰', name: 'Pionierkiste', desc: 'Katapult, Netzwerfer und Fallgrube halten zwei Ladungen mehr (auch die schon liegenden) und laden 30\u00a0% schneller nach', w: 6, once: true, flag: 'relPion' },
     ],
   },
   // Kraftknoten: leuchtende Bodenplatten auf guten Bauplätzen; der Turm darauf wird stärker (ab Level 5, Endlos und freies Spiel)
@@ -14126,7 +14128,7 @@ class Game {
   protoPick() { const n = {}; for (const t of this.towers) if (t.cfg.kind !== 'wall' && t.cfg.kind !== 'buff' && t.type !== this.proto) n[t.type] = (n[t.type] || 0) + 1; const top = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; return top && top[1] >= 2 ? top[0] : null; }
   omenSet(id) { this.evForce = { n: this.waveNumber + 1, id }; const E = CONFIG.waveEvents.list.find(e => e.id === id); if (E) this.floatText(W / 2 - 90, H * 0.4, E.icon + ' ' + E.name + ' kommt', '#ffd27a', 17); if (typeof UI !== 'undefined') UI._wpKey = null; }
   intelRelic() {
-    const have = new Set(this.towers.map(t => t.type)), P = CONFIG.relics.list.filter(r => !r.cash && !(r.once && this.relicCount(r.id)) && (!r.need || r.need.some(k => have.has(k))) && (r.id !== 'hero' || this.hero) && (r.id !== 'wmag' || this.hero) && (r.id !== 'satlink' || !this.noSpecials) && (r.id !== 'heat' || this.smokeSeen || this.curseN('smog') > 0 || (this.strain && this.strain.id === 'smog')));
+    const have = new Set(this.towers.map(t => t.type)), P = CONFIG.relics.list.filter(r => !r.cash && !(r.once && this.relicCount(r.id)) && (!r.need || r.need.some(k => have.has(k))) && (r.id !== 'hero' || this.hero) && (r.id !== 'wmag' || this.hero) && (r.id !== 'satlink' || !this.noSpecials) && (r.id !== 'pionkit' || !this.noSpecials) && (r.id !== 'heat' || this.smokeSeen || this.curseN('smog') > 0 || (this.strain && this.strain.id === 'smog')));
     if (!P.length) return null; let sum = 0; for (const r of P) sum += r.w; let x = Math.random() * sum, i = 0; for (; i < P.length - 1; i++) { x -= P[i].w; if (x <= 0) break; }
     const r = P[i]; this.applyRelic(r.id); if (typeof UI !== 'undefined') UI.relicBar(); return r;
   }
@@ -14605,7 +14607,7 @@ class Game {
   /** Bestie den Weg zurückschieben (Strecke d in Pixeln, höchstens bis zum Start) */
   /** Falle „Fallgrube“: kleine Bodenbestien stürzen hinein und sind erledigt (fasst uses Stück), große brechen ein und stecken kurz fest */
   updateGrube(tr, S, dt) {
-    if (tr.uses === undefined) tr.uses = S.uses;
+    if (tr.uses === undefined) tr.uses = S.uses + (this.relPion ? 2 : 0);
     if (tr.fall && tr.fall.length) { for (const f of tr.fall) { const e = f.e; if (!e.alive) { f.t = 0; continue; } f.t -= dt; e.pitT = Math.max(0, f.t); e.stunT = Math.max(e.stunT || 0, 0.2);
         e.x += (tr.x - e.x) * Math.min(1, dt * 10); e.y += (tr.y - e.y) * Math.min(1, dt * 10);
         if (f.t <= 0) { e.shield = 0; e.rollT = 0; e.pitT = 0; const ds = this.dmgSrc; this.dmgSrc = 'tr:grube'; e.takeDamage(1e9, true, null, this); this.dmgSrc = ds; if (!e.alive) { this.stats.grube = (this.stats.grube || 0) + 1; if (this.stats.grube === 15 && this.meta) Meta.check(this); }
@@ -14616,7 +14618,7 @@ class Game {
     if (tr.cd > 0) { tr.cd -= dt; return; }
     const R2 = (S.radius * T) ** 2, e = this.enemies.find(q => q.alive && !q.flying && !q.boss && !q.chief && !q.bdef && !q.cfg.mech && !q.nest && q.type !== 'egg' && !(q.dug > 0) && !q.jump && !(q.tossT > 0) && !(q.netT > 0) && !q.kl && !(q.pitT > 0) && q.pitN !== tr && dist2(q.x, q.y, tr.x, tr.y) < R2);
     if (!e) return;
-    tr.cd = S.rearm; tr.kick = 1;
+    tr.cd = S.rearm * (this.relPion ? 0.7 : 1); tr.kick = 1;
     if (e.radius >= S.big * T || e.elite || e.champ) {   // zu groß: bricht mit einem Bein ein
       e.pitN = tr; e.pitS = S.stuck; e.stunT = Math.max(e.stunT || 0, S.stuck); tr.bigT = S.stuck; e.takeDamage(this.specialDamage(S.damage), false, null, this);
       this.particles.burst(e.x, e.y, { count: 8, colors: ['#8a7a66', '#5a4e40'], speed: 120, life: 0.45, size: 2.2, type: 'debris', gravity: 260 }); this.sfx('plate', tr.x); this.shakeIt(1.2);
@@ -14626,12 +14628,12 @@ class Game {
   }
   /** Falle „Katapult“: wirft die nächste Bodenbestie den Weg zurück (offene Karten: hoch in die Luft), lädt nach, hält ein paar Würfe */
   updateKata(tr, S, dt) {
-    if (tr.uses === undefined) tr.uses = S.uses;
+    if (tr.uses === undefined) tr.uses = S.uses + (this.relPion ? 2 : 0);
     if (tr.cd > 0) { tr.cd -= dt; return; }
     const e = this.enemies.find(q => q.alive && !q.flying && !q.boss && !q.chief && !q.bdef && !q.cfg.mech && !q.nest && q.type !== 'egg' && !(q.dug > 0) && !q.jump && !(q.tossT > 0) && dist2(q.x, q.y, tr.x, tr.y) < (T * 0.42 + q.radius * 0.4) ** 2);
     if (!e) return;
     e.takeDamage(this.specialDamage(S.damage), false, null, this);
-    tr.cd = S.rearm; tr.uses--; tr.kick = 1; this.stats.kata = (this.stats.kata || 0) + 1; this.goalHit('toss');
+    tr.cd = S.rearm * (this.relPion ? 0.7 : 1); tr.uses--; tr.kick = 1; this.stats.kata = (this.stats.kata || 0) + 1; this.goalHit('toss');
     this.particles.burst(tr.x, tr.y, { count: 10, colors: ['#8a7a66', '#5a4e40', '#ffb36a'], speed: 150, life: 0.5, size: 2.4, type: 'debris', gravity: 260, drag: 1.2 });
     this.sfx('plate', tr.x); this.shakeIt(1.5);
     if (e.alive) { const open = this.map.open;
@@ -14642,11 +14644,11 @@ class Game {
   }
   /** Falle „Netzwerfer“: schießt ein Stahlnetz auf den nächsten Flieger über sich und reißt ihn hold s lang zu Boden */
   updateNetz(tr, S, dt) {
-    if (tr.uses === undefined) tr.uses = S.uses;
+    if (tr.uses === undefined) tr.uses = S.uses + (this.relPion ? 2 : 0);
     if (tr.cd > 0) { tr.cd -= dt; return; }
     const R2 = (S.radius * T) ** 2, e = this.enemies.find(q => q.alive && q.flying && !q.netT && !q.netN && !q.boss && !q.chief && !q.bdef && !q.sdive && !q.jump && !q.hidden && dist2(q.x, q.y, tr.x, tr.y) < R2);
     if (!e) return;
-    tr.cd = S.rearm; tr.uses--; tr.kick = 1; tr.shot = { x: e.x, y: e.y, t: 0.35 }; this.stats.netzw = (this.stats.netzw || 0) + 1; if (this.stats.netzw === 15 && this.meta) Meta.check(this);
+    tr.cd = S.rearm * (this.relPion ? 0.7 : 1); tr.uses--; tr.kick = 1; tr.shot = { x: e.x, y: e.y, t: 0.35 }; this.stats.netzw = (this.stats.netzw || 0) + 1; if (this.stats.netzw === 15 && this.meta) Meta.check(this);
     e.takeDamage(this.specialDamage(S.damage), false, null, this);
     if (e.alive) { e.netT = S.hold; e.netD = S.hold; e.netN = 1; e.netF = true; e.flying = false; e.stunT = 0; }
     this.particles.burst(e.x, e.y, { count: 12, colors: ['#d8c8a0', '#8a7a60', '#ffffff'], speed: 120, life: 0.45, size: 2, type: 'spark', z: enemyZ(e) }); this.particles.ring(e.x, e.y, T * 0.7, '#d8c8a0', 0.4);
@@ -16670,7 +16672,7 @@ class Game {
   relicCount(id) { let n = 0; for (const r of this.relics) if (r === id) n++; return n; }
   /** drei verschiedene Reliquien zur Wahl (gewichtet; Turm-Reliquien nur, wenn so ein Turm steht) */
   offerRelics() {
-    const have = new Set(this.towers.map(t => t.type)), pool = CONFIG.relics.list.filter(r => !(r.once && this.relicCount(r.id)) && (!r.need || r.need.some(k => have.has(k))) && (r.id !== 'hero' || this.hero) && (r.id !== 'wmag' || this.hero) && (r.id !== 'satlink' || !this.noSpecials) && (r.id !== 'heat' || this.smokeSeen || this.curseN('smog') > 0 || (this.strain && this.strain.id === 'smog')));
+    const have = new Set(this.towers.map(t => t.type)), pool = CONFIG.relics.list.filter(r => !(r.once && this.relicCount(r.id)) && (!r.need || r.need.some(k => have.has(k))) && (r.id !== 'hero' || this.hero) && (r.id !== 'wmag' || this.hero) && (r.id !== 'satlink' || !this.noSpecials) && (r.id !== 'pionkit' || !this.noSpecials) && (r.id !== 'heat' || this.smokeSeen || this.curseN('smog') > 0 || (this.strain && this.strain.id === 'smog')));
     const pick = []; const P = pool.slice();
     while (pick.length < 3 && P.length) { let sum = 0; for (const r of P) sum += r.w; let x = Math.random() * sum, i = 0; for (; i < P.length - 1; i++) { x -= P[i].w; if (x <= 0) break; } pick.push(P.splice(i, 1)[0]); }
     if (!pick.length) return;
@@ -16691,6 +16693,7 @@ class Game {
     if (R.reward) this.rewardMul *= 1 + R.reward;
     if (R.hero) { this.mods.heroDmg = (this.mods.heroDmg || 0) + R.hero; if (this.hero) this.hero._s = null; }
     if (R.flag) this[R.flag] = true;
+    if (fresh && R.id === 'pionkit') for (const tr of this.traps) if (tr.uses !== undefined && (tr.k === 'kata' || tr.k === 'netzw' || tr.k === 'grube')) tr.uses += 2;   // Pionierkiste: liegende Fallen nachladen
     if (fresh && R.flag === 'relVet') for (const t of this.towers) if (t.cfg.kind !== 'buff' && t.cfg.kind !== 'wall') this.vetCheck(t);   // Veteranenorden: Ränge sofort nachziehen
     if (!this.demo && !this.selftest) Lexicon.mark('relic:' + id);
     if (fresh) {
