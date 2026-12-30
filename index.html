@@ -7329,7 +7329,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 280, items: [
+  news: { v: 281, items: [
+    { v: 281, icon: '🔰', kind: 'Turm-Modul', name: 'Torwache', text: 'Neues Turm-Modul, das Gegenstück zur Letzten Linie: Der Turm macht 35\u00a0% mehr Schaden gegen Bestien im ersten Drittel ihres Weges. Gehört an das Tor, wo Schwellkäfer noch klein sind (nur auf Karten mit festem Weg).' },
     { v: 280, icon: '🎯', kind: 'Kriegsregel', name: 'Quellbrut', text: 'Neue Kriegsregel im freien Spiel (Karten mit festem Weg): Jede Bodenbestie außer den Bossen schwillt auf ihrem Weg an wie der Schwellkäfer, nur schwächer: kurz vor dem Kern 2,3-faches Leben, +2 Panzer und etwas langsamer. Wer vorn am Tor baut, gewinnt. Dazu der Erfolg „Wehret den Anfängen“.' },
     { v: 279, icon: '🎯', kind: 'Bestie', name: 'Schwellkäfer', text: 'Neue Bestienart ab Welle 12: Der Schwellkäfer schwillt auf seinem Weg immer weiter an. Am Tor ist er klein und flink, kurz vor dem Kern ein riesiger, gepanzerter Brocken mit dem 3,6-fachen Leben, der 2 Leben kostet. Türme vorn am Tor nehmen ihn, solange er klein ist. Dazu der Erfolg „Im Keim erstickt“.' },
     { v: 278, icon: '🗡', kind: 'Lagemeldung', name: 'Die Sehnenschneider', text: 'Neue Lagemeldung ab Welle 14: Ein Trupp Schlächter zeigt deinen Schützen gegen Bezahlung, wo man die Sehnen der Gliederbrut kappt (Kettenköpfe ohne Panzerplatte, kein Losrasen nach dem Riss, der Schweif des Sehnenfürsten trägt nur halb so viel). Oder er kauft dir jedes erlegte Glied für 4 Gold ab.' },
@@ -8295,7 +8296,8 @@ const CONFIG = {
     spike: { icon: '🛡', name: 'Stachelpanzer', desc: 'Stacheln am Turmrumpf: Eine Klammerbrut hält sich höchstens 1\u00a0s und verliert dabei die Hälfte ihres Lebens, und ein Stoßflügler legt den Turm nur halb so lange lahm', col: '#c8a070', rgb: [0.78, 0.63, 0.44], hold: 1, dmg: 0.25, jam: 0.5 },
     rausch: { icon: '🩸', name: 'Blutrausch', desc: 'Jeder Abschuss dieses Turms gibt 4\u00a0s lang +8\u00a0% Feuerrate, stapelt bis fünffach (Strahl- und Feldtürme: Schaden). Wer Beute macht, wird schneller', col: '#ff3a4a', rgb: [1, 0.16, 0.2], k: 0.08, max: 5, t: 4 },
     last:  { icon: '🏁', name: 'Letzte Linie', desc: '+35\u00a0% Schaden gegen Bestien im letzten Drittel ihres Weges: der Riegel vor dem Sonnenkern (nur auf Karten mit festem Weg)', col: '#d8604a', rgb: [0.85, 0.38, 0.29], from: 0.67, mul: 1.35 },
-    stand: { icon: '⛓', name: 'Standziel', desc: '+50\u00a0% Schaden gegen Bestien, die gerade festsitzen: gelähmt, im Netz, im Kokon, an einem Turm oder am Sperrwall, dazu Eier und Nester', col: '#c8a070', rgb: [0.78, 0.63, 0.44], mul: 1.5 } } },
+    stand: { icon: '⛓', name: 'Standziel', desc: '+50\u00a0% Schaden gegen Bestien, die gerade festsitzen: gelähmt, im Netz, im Kokon, an einem Turm oder am Sperrwall, dazu Eier und Nester', col: '#c8a070', rgb: [0.78, 0.63, 0.44], mul: 1.5 },
+    vorp:  { icon: '🔰', name: 'Torwache', desc: '+35\u00a0% Schaden gegen Bestien im ersten Drittel ihres Weges: der Riegel gleich hinter dem Tor, ehe Schwellkäfer anschwellen (nur auf Karten mit festem Weg)', col: '#6ab0d8', rgb: [0.42, 0.69, 0.85], to: 0.33, mul: 1.35 } } },
   /* Brutangriff (Rollentausch): rounds Angriffe, core = Lebenspunkte des Sonnenkerns. Brutmasse: start, je Angriff income + grow × (Angriff − 1), je Kerntreffer thru.
      hpN: Lebenspunkte der Brut wachsen je Angriff wie hpN Wellen, hpMul: Grundaufschlag (die Wacht hat Türme, die Brut nur sich selbst). gap: Abstand der Bestien in s. ai: Baubudget der Wacht zu Beginn (start) und je Angriff
      (round + grow × …) plus kill × Kopfgeld der erlegten Brut, höchstens maxT Türme. units: [Art, Preis, ab Angriff] */
@@ -13961,7 +13963,7 @@ class Game {
   planMods() { this.tmods = []; this.modSeen = false; }
   /** Modul als Beute (id zufällig, wenn nicht angegeben); e = erlegte Bestie (oder null) */
   modDrop(e, id) {
-    const K = Object.keys(CONFIG.tmods.kinds).filter(k => !(k === 'last' && this.map.open) && !(k === 'aero' && !this.towers.some(t => t.type === 'cannon' || t.type === 'plasma'))); id = id || K[Math.floor(Math.random() * K.length)]; const M = CONFIG.tmods.kinds[id];
+    const K = Object.keys(CONFIG.tmods.kinds).filter(k => !((k === 'last' || k === 'vorp') && this.map.open) && !(k === 'aero' && !this.towers.some(t => t.type === 'cannon' || t.type === 'plasma'))); id = id || K[Math.floor(Math.random() * K.length)]; const M = CONFIG.tmods.kinds[id];
     this.tmods.push(id); this.stats.modsFound = (this.stats.modsFound || 0) + 1;
     const x = e ? e.x : W / 2, y = e ? e.y : H * 0.45;
     this.floatText(x - 50, y - 36, '🔩 Modul: ' + M.icon + ' ' + M.name, M.col, 15);
@@ -13997,6 +13999,7 @@ class Game {
     else if (id === 'lock' && (e.boss || e.chief || e.elite || e.nem || e.champ || e.titanM)) return CONFIG.tmods.kinds.lock.mul;   // Zielsperre
     else if (id === 'stand' && (e.stunT > 0 || e.cocT > 0 || e.netT > 0 || e.kl || e.barT > 0 || !(e.speed > 0))) { this.stats.standH = (this.stats.standH || 0) + 1; return CONFIG.tmods.kinds.stand.mul; }   // Standziel: festsitzende Bestien
     else if (id === 'last' && !this.map.open && !(e.digK > 0) && e.traveled > this.pathLenOf(e) * CONFIG.tmods.kinds.last.from) return CONFIG.tmods.kinds.last.mul;   // Letzte Linie
+    else if (id === 'vorp' && !this.map.open && !(e.digK > 0) && e.traveled < this.pathLenOf(e) * CONFIG.tmods.kinds.vorp.to) return CONFIG.tmods.kinds.vorp.mul;   // Torwache
     else if (id === 'push' && !e.flying && !e.boss && !e.chief && !e.titanM && !e.nem && !e.champ && e.elite !== 'unstop' && !(e.dug > 0) && !(e.pushCd > this.time)) {   // Rückstoßkern
       const P2 = CONFIG.tmods.kinds.push; e.pushCd = this.time + P2.cd;
       if (this.map.open) e.applySlow(0.6, 0.35); else this.pushBack(e, T * P2.d);
