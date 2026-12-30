@@ -7320,7 +7320,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 258, items: [
+  news: { v: 259, items: [
+    { v: 259, icon: '🥚', kind: 'Lagemeldung', name: 'Ein Trupp im Netz', text: 'Neue Lagemeldung ab Welle 3: Ein Wachtrupp hängt eingesponnen neben dem Weg. Holst du ihn heraus, hängt mit der nächsten Welle ein Kokon am Weg. Schneidet Volt ihn binnen 30 Sekunden auf, bemannt der Trupp dort kostenlos einen Turm. So taucht die Rettung auch in Gefechten ohne die Mission „Eingesponnen“ auf.' },
     { v: 258, icon: '🥚', kind: 'Feldzug', name: 'Eingesponnen in der Kampagne', text: 'Die neue Missionsart „Eingesponnen“ gibt es jetzt auch in Kampagnen-Level 3, 4 und 40: Ab Welle 3 hängt alle vier Wellen ein eingesponnener Wachtrupp neben dem Weg. Schick Volt hin, dann bemannt der Trupp kostenlos einen Turm.' },
     { v: 257, icon: '🥚', kind: 'Missionsart', name: 'Eingesponnen', text: 'Achte Missionsart, im freien Spiel unter „Mission“ und im Zufalls-Feldzug: Ab Welle 3 spinnt die Brut alle vier Wellen einen Wachtrupp neben dem Weg in einen Kokon. Tippe ihn an, Volt läuft hin und schneidet ihn auf, solange er daneben stillsteht. Der befreite Trupp bemannt dort kostenlos einen Turm, ab Welle 12 schon Stufe 2. Läuft der Zeitring am Boden ab (30 Sekunden), platzt der Kokon und Häutlinge kriechen heraus. Dazu der Erfolg „Fadenschneider“: fünf Trupps in einer Partie befreien.' },
     { v: 256, icon: '💰', kind: 'Erfolg', name: 'Seidenbaron', text: 'Neuer Erfolg: Verdiene in einer Partie 300 Gold mit dem Seidenhandel. Am schnellsten geht es, wenn auch der Puppenfürst im Kokon fällt.' },
@@ -12991,15 +12992,16 @@ class Game {
     return best;
   }
   /** Wellenstart: ein Wachtrupp wird eingesponnen */
-  spunWave(w) {
-    if (!this.spunDue(this.waveNumber) || !this.hero) return null;
+  spunWave(w, force) {
+    if ((!force && !this.spunDue(this.waveNumber)) || !this.hero) return null;
+    if (!this.spuns) this.spuns = []; if (!this.spunR) this.spunR = seededRandom(hashStr(this.mapDef.id) + 7717 + this.waveNumber);
     const s = this.spunSpot(); if (!s) return null;
     const o = { c: s.c, r: s.r, x: (s.c + 0.5) * T, y: (s.r + 0.5) * T, P: s.P, t: 0, left: CONFIG.spun.time, cut: 0, ph: this.spunR() * TAU, w };
     this.spuns.push(o); this.sfx('lay', o.x);
     this.particles.ring(o.x, o.y, T * 1.1, '#d8d0bc', 0.5); this.particles.burst(o.x, o.y, { count: 12, colors: ['#d8d0bc', '#8a8272', '#5c5446'], speed: 90, life: 0.5, size: 2, type: 'debris', gravity: 240, z: T * 0.5 });
     if (!this.selftest) { this.floatText(o.x, o.y - 40, '🥚 Ein Wachtrupp ist eingesponnen! Antippen: Volt schneidet ihn raus', '#e8dcc0', 15);
       Lexicon.hint('spun', '🥚', 'Eingesponnen', 'Die Brut spinnt Wachtrupps in Kokons ein. Tippe den Kokon an: Volt läuft hin und schneidet ihn auf, solange er daneben stillsteht (der blaue Ring zeigt, wie weit er ist). Der befreite Trupp bemannt an der Stelle kostenlos einen Turm. Ist der Zeitring am Boden abgelaufen, platzt der Kokon und Häutlinge kriechen heraus.');
-      if (typeof UI !== 'undefined') UI.nestChip(true); }
+      if (typeof UI !== 'undefined' && this.spunOn) UI.nestChip(true); }
     return o;
   }
   /** Volt neben den Kokon schicken */
@@ -13950,6 +13952,10 @@ class Game {
       { id: 'drone', icon: '🔭', title: 'Spähdrohne mit Wärmesicht', text: 'Die Aufklärung leiht dir eine Spähdrohne. Mit ihrer Wärmesicht sehen die Türme durch Qualm und erkennen Schleicher sofort. Ein Händler würde die Ersatzteile auch nehmen.', need: () => w >= 8 && !(g.scanW >= w + 1),
         a: { label: 'Drohne aufsteigen lassen', sub: '−' + cost(45, 4) + ' 💰 · 3 Wellen lang: Türme sehen durch Qualm und Tarnung', ...cash(cost(45, 4)), go: () => { pay(cost(45, 4)); g.scanW = w + 3; note('🔭 Wärmesicht für 3 Wellen'); } },
         b: { label: 'Ersatzteile verkaufen', sub: '+' + cost(25, 2) + ' 💰', go: () => earn(cost(25, 2)) } },
+      { id: 'trupp', icon: '🥚', title: 'Ein Trupp im Netz', text: 'Funkspruch eines Wachtrupps: Die Brut hat sie neben dem Weg eingesponnen. Volt könnte sie herausschneiden, während die nächste Welle läuft. Oder du lässt dir nur ihren Nachschub abwerfen.',
+        need: () => w >= 3 && !g.spunOn && !g.spunOne && !g.map.open && !!g.hero,
+        a: { label: 'Trupp herausholen', sub: 'Mit der nächsten Welle hängt ein Kokon neben dem Weg. Schneidet Volt ihn binnen 30 s auf, bemannt der Trupp dort kostenlos einen Turm', go: () => { g.spunOne = true; note('🥚 Volt hält sich bereit', '#e8dcc0'); } },
+        b: { label: 'Nachschub abwerfen', sub: '+' + cost(20, 2) + ' 💰', go: () => earn(cost(20, 2)) } },
       { id: 'prospect', icon: '💎', title: 'Ein Prospektor kennt eine Erzader', text: 'Ein alter Prospektor hat direkt am Weg eine Erzader gefunden. Für seinen Anteil zeigt er dir die Stelle. Ein Turm darauf fördert nach jeder Welle Erz, aber vorbeilaufende Bestien reißen Brocken heraus.', need: () => w >= 4 && !g.ores && !g.map.open && !(g.convoyPlan && g.convoyPlan.length) && !g.titanOn && !g.nestsAll && !g.cellMax,
         a: { label: 'Ader freilegen', sub: '−' + cost(40, 3) + ' 💰 · eine Erzader am Weg, ein Turm darauf fördert Erz', ...cash(cost(40, 3)), go: () => { pay(cost(40, 3)); if (!g.oreAdd()) earn(cost(40, 3)); } },
         b: { label: 'Seine Karte verkaufen', sub: '+' + cost(20, 2) + ' 💰', go: () => earn(cost(20, 2)) } },
@@ -15613,6 +15619,7 @@ class Game {
     if (this.hunt) Hunt.apply(this, w);   // Bossjagd: vorbereitete Welle
     if (this.titanOn) this.titanWave(w);   // Titanenmarsch
     if (this.spunOn) this.spunWave(w);   // Eingesponnen
+    else if (this.spunOne && !this.demo) { this.spunOne = false; this.spunWave(w, true); }   // Lagemeldung „Ein Trupp im Netz“: ein einzelner Kokon
     if (this.drill) {   // Gefechtsübung: feste Welle, ohne Ereignisse, Elite, Ziele und Abwürfe
       Drill.apply(this, w); this.nextWaveTimer = null; this.activeWaves.push(w);
       this.banner = { text: 'WELLE ' + this.waveNumber + (this.totalWaves > 1 ? ' / ' + this.totalWaves : ''), sub: w.queue.length + ' Bestien im Anmarsch · Bauen gesperrt', life: 2.2, max: 2.2 };
