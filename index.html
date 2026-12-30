@@ -25732,11 +25732,13 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       const steel = M.kataSteel || (M.kataSteel = this.grimeMat('#5a5e62', 0.75, 0.42, { rustMix: 0.4 })), box = K.kataBox || (K.kataBox = new THREE.BoxGeometry(1, 1, 1));
       const hole = new THREE.Mesh(K.pitHole || (K.pitHole = new THREE.PlaneGeometry(0.62, 0.56).rotateX(-Math.PI / 2)), M.pitDark || (M.pitDark = new THREE.MeshBasicMaterial({ color: '#040302' }))); hole.position.y = 0.008; g.add(hole);
       const sh = new THREE.Mesh(K.pitHole, M.pitShade || (M.pitShade = new THREE.MeshBasicMaterial({ color: '#000000', alphaMap: this.texGlow, transparent: true, opacity: 0.6, depthWrite: false }))); sh.scale.set(1.5, 1, 1.5); sh.position.y = 0.005; g.add(sh);
-      for (const sz of [-0.3, 0.3]) { add(box, M.dark, 0, 0.022, sz).scale.set(0.76, 0.044, 0.06); add(box, K.band, 0, 0.046, sz).scale.set(0.76, 0.006, 0.035); }
-      for (const sx of [-0.35, 0.35]) add(box, M.dark, sx, 0.022, 0).scale.set(0.06, 0.044, 0.66);
-      const flap = (sx) => { const piv = new THREE.Group(); piv.position.set(sx, 0.04, 0); g.add(piv);
-        const pl = new THREE.Mesh(box, steel); pl.scale.set(0.31, 0.022, 0.55); pl.position.set(-Math.sign(sx) * 0.155, 0, 0); pl.castShadow = pl.receiveShadow = true; piv.add(pl);
-        for (const rz of [-0.16, 0, 0.16]) { const rb = new THREE.Mesh(box, M.steel); rb.scale.set(0.26, 0.01, 0.022); rb.position.set(-Math.sign(sx) * 0.155, 0.015, rz); piv.add(rb); }
+      for (const sz of [-0.3, 0.3]) { add(box, M.dark, 0, 0.03, sz).scale.set(0.76, 0.06, 0.07); add(box, K.band, 0, 0.062, sz).scale.set(0.76, 0.006, 0.04); }
+      for (const sx of [-0.35, 0.35]) { add(box, M.dark, sx, 0.03, 0).scale.set(0.07, 0.06, 0.66); add(box, K.band, sx, 0.062, 0).scale.set(0.04, 0.006, 0.53); }
+      const fst = M.pitSteel || (M.pitSteel = this.grimeMat('#7c8084', 0.8, 0.38, { rustMix: 0.35 }));
+      const flap = (sx) => { const piv = new THREE.Group(); piv.position.set(sx, 0.05, 0); g.add(piv);
+        const lip = new THREE.Mesh(box, M.pitDark || M.dark); lip.scale.set(0.014, 0.026, 0.55); lip.position.set(-Math.sign(sx) * 0.305, 0.002, 0); piv.add(lip);
+        const pl = new THREE.Mesh(box, fst); pl.scale.set(0.31, 0.022, 0.55); pl.position.set(-Math.sign(sx) * 0.155, 0, 0); pl.castShadow = pl.receiveShadow = true; piv.add(pl);
+        for (const rx of [0.07, 0.155, 0.24]) { const rb = new THREE.Mesh(box, M.steel); rb.scale.set(0.02, 0.01, 0.48); rb.position.set(-Math.sign(sx) * rx, 0.015, 0); piv.add(rb); }   // Rippen nur parallel zur Fuge, keine Kreuzmuster
         return piv; };
       o.flapL = flap(-0.31); o.flapR = flap(0.31);
       o.lamp = this.glowMat('#ffb36a', 3.5); o.lampOff = M.dark; o.leds = [];
