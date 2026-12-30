@@ -7320,7 +7320,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 246, items: [
+  news: { v: 247, items: [
+    { v: 247, icon: '🥚', kind: 'Boss', name: 'Puppenfürst', text: 'Neuer Boss: Der Puppenfürst spinnt sich bei halbem Leben vier Sekunden lang in einen dick gepanzerten Kokon und schlüpft dann als Flieger. Die zweite Hälfte gehört Flak, Raketen und Railgun, oder du knackst ihn schon im Kokon.' },
     { v: 246, icon: '📣', kind: 'Forschung', name: 'Doppelsirene, Weitfanal, Rückzugsbefehl', text: 'Zwei neue Forschungen fürs Schreckfanal: Doppelsirene (Flucht 1 s länger) und Weitfanal (+25 % Radius, lädt 20 % schneller). Dazu der Erfolg Rückzugsbefehl: Jage mit einem einzigen Schreckfanal acht Bestien zurück.' },
     { v: 245, icon: '📣', kind: 'Spezialwaffe', name: 'Schreckfanal', text: 'Neue Spezialwaffe (Taste A): Ein Leuchtsatz mit Heulsirene lässt alle Bodenbestien im Kreis kehrtmachen. Sie fliehen 2,6 s lang den Weg zurück, mitten zurück ins Feuer deiner Türme. Kolosse, Anführer, Flieger und Bestien im Bann halten stand.' },
     { v: 244, icon: '🥚', kind: 'Ereignis', name: 'Häutungszeit', text: 'Neues Wellen-Ereignis: Häutlinge statt Kriechern und Hetzern. Jeder spinnt sich unterwegs ein und schlüpft als Flieger. Bodentürme vorn am Weg erwischen die Larven, die Flak dahinter holt die Geschlüpften. +30 % Kopfgeld.' },
@@ -8569,6 +8570,7 @@ const CONFIG = {
     wjag:     { name: 'Wachtjäger', art: 'Der', model: 'boss', tint: '#2c2a26', glow: [0.95, 0.92, 0.8], color: '#e8e0c8', unlock: 22, hp: 0.95, armor: 2, speed: 0.95, abil: ['pounce'], pounce: { first: 4, every: 7, r: 4, warn: 1.3, hit: 0.95, daze: 3 }, intro: 'Er jagt Volt: Kommt Volt ihm auf vier Felder nahe, markiert er dessen Standort mit einem roten Kreis und schleudert kurz darauf einen Fanghaken hinein. Steht Volt dann noch im Kreis, ist er drei Sekunden lang betäubt. Halte Volt in Bewegung oder auf Abstand.' },
     oxid:     { name: 'Rostkoloss', art: 'Der', model: 'boss_eisen', mech: true, tint: '#4a2410', glow: [1, 0.5, 0.2], color: '#e08a4a', unlock: 25, hp: 1.0, armor: 3, speed: 0.85, abil: ['breath'], breath: { first: 3, every: 5, r: 3.4, cr: 1.3, dur: 6, slow: 0.45 }, intro: 'Er speit alle paar Sekunden eine Rostwolke auf die dichteste Stelle deiner Stellung: Türme darin feuern sechs Sekunden lang fast nur halb so schnell. Verteil deine Türme, Rostschutz und Volts Störschirm halbieren die Wirkung.' },
     stumm:    { name: 'Schweigefürst', art: 'Der', model: 'boss_ruf', tint: '#22262c', glow: [0.75, 0.82, 1], color: '#b8c4d8', unlock: 23, hp: 1.05, speed: 0.95, abil: ['hush'], intro: 'Sein Störfeld legt die Funkverbindung lahm: Solange er lebt, laden Spezialwaffen und Fallen nicht nach. Setz sie ein, bevor er kommt, oder bring ihn schnell zu Fall.' },
+    puppe:    { name: 'Puppenfürst', art: 'Der', model: 'boss_brut', tint: '#1e1a14', glow: [1, 0.8, 0.55], color: '#e8d8a8', unlock: 24, hp: 1.0, armor: 3, speed: 0.85, abil: ['molt'], molt: { at: 0.5, t: 4, armor: 10, spd: 1.6, model: 'boss_schwinge' }, intro: 'Ein gewaltiger Brutleib, der sich häuten kann: Sinkt sein Leben unter die Hälfte, spinnt er sich vier Sekunden lang in einen dick gepanzerten Kokon. Dann schlüpft er als Flieger und zieht schneller weiter. Frostfeld, Kanone und Plasma erreichen ihn danach nicht mehr: Die zweite Hälfte gehört Flak, Raketen und Railgun. Wer ihn im Kokon knackt, erspart sich den Flug.' },
   },
   bossAbil: {
     rage:   { icon: '💢', name: 'Raserei' },
@@ -8601,6 +8603,7 @@ const CONFIG = {
     pounce: { icon: '🗡', name: 'Heldenhatz' },
     sling:  { icon: '🔗', name: 'Brutschleuder' },
     bannw:  { icon: '🔰', name: 'Bannstoß' },
+    molt:   { icon: '🥚', name: 'Häutung' },
     hush:   { icon: '🔇', name: 'Sendesperre' },
     vow:    { icon: '🩸', name: 'Blutschwur' },
   },
@@ -10174,7 +10177,7 @@ class Enemy {
   }
   /** Tarnpanzer: nur anvisierbar, wenn aufgedeckt (Endboss mit Tarnfeld: nur während er getarnt ist) */
   /** Modell-Schlüssel (Bosse haben je Art ein eigenes Modell) */
-  get mkey() { return this.bdef ? this.bdef.model : this.form || this.type; }
+  get mkey() { return this.hwF && this.form ? this.form : this.bdef ? this.bdef.model : this.form || this.type; }
   get hidden() { return this.dug > 0 || !!this.inSmoke || ((!!this.cfg.stealth || !!this.cloaked) && !(this.revealT > 0)); }
   /** Zum Endboss machen (letzte Welle eines Kapitels) */
   /** Goldträger: zäher, schneller, glänzt golden */
@@ -10255,6 +10258,7 @@ class Enemy {
       if ((this.bnC = (this.bnC || 0) - dt) <= 0) { this.bnC = 0.25; game.bannPulse(this, D.bannw.r); }
       if ((this.bsT -= dt) <= 0) { this.bsT = D.bannw.every; this.bsW = 0; game.bannWave(this); }
       else if (this.bsT < D.bannw.warn && !this.bsW) { this.bsW = 1; if (!game.selftest) { game.followText(this, '🔰 Bannstoß!', '#ffe6a8', 14, 1.2); game.particles.ring(this.x, this.y, T * 1.4, '#ffe6a8', 0.5); } } }
+    if (A.includes('molt') && !game.demo && !this.decoyOf && !this.hwD) { if (this.cocT > 0) { if ((this.cocT -= dt) <= 0) game.haeutHatch(this); } else if (this.hp < this.maxHp * D.molt.at && !(this.dug > 0)) game.haeutStart(this); }   // Puppenfürst: verpuppt sich bei halbem Leben, schlüpft als Flieger
     if (A.includes('pounce') && !game.demo && !this.decoyOf) game.pounceTick(this, dt);   // Wachtjäger: Fanghaken auf Volts Standort
     if (A.includes('trail') && !game.demo && !this.flying && !(this.dug > 0) && (this.trT -= dt) <= 0) { this.trT = D.trail.every; game.keimThrow(this); }   // Keimträger: Keimnest vor sich auf den Weg
     if (A.includes('retal') && !game.demo && (this.retT -= dt) <= 0) { this.retT = D.retal.every; game.retalStrike(this); }   // Vergelter: Störblitz auf den Turm, der ihn am härtesten trifft
@@ -13219,17 +13223,19 @@ class Game {
     return e.traveled > this.pathLenOf(e) * C.at;
   }
   haeutStart(e) {
-    const C = e.cfg.haeut; e.cocT = C.t; e.armor += C.armor; e.stunT = 0; e.slow = 0; e.slowTimer = 0;
+    const C = e.cfg.haeut || e.bdef.molt; e.cocT = e.cocD = C.t; e.armor += C.armor; e.stunT = 0; e.slow = 0; e.slowTimer = 0;
     this.sfx('lay', e.x); this.particles.burst(e.x, e.y, { count: 10, colors: ['#e8dcc0', '#b8a888', '#5a4a30'], speed: 60, life: 0.5, size: 2, type: 'spark', z: enemyZ(e) });
-    if (!this.selftest && this.time - (this.hwFT ?? -99) > 10) { this.hwFT = this.time; this.followText(e, '🥚 Häutling verpuppt sich!', '#e8dcc0', 13, 1.4); }
+    if (e.bdef) { this.stats.molts = (this.stats.molts || 0) + 1; if (!this.selftest) this.particles.flash(e.x, e.y, T * 1.4, '#f0e2c0', 0.3); if (!this.selftest) this.followText(e, '🥚 Häutung! Gleich fliegt er', '#f0e2c0', 15, 2.2); }
+    else if (!this.selftest && this.time - (this.hwFT ?? -99) > 10) { this.hwFT = this.time; this.followText(e, '🥚 Häutling verpuppt sich!', '#e8dcc0', 13, 1.4); }
   }
   /** Der Kokon platzt: dasselbe Tier fliegt weiter (Leben, Belohnung und Eigenschaften bleiben), nur schneller und in der Luft */
   haeutHatch(e) {
-    const C = e.cfg.haeut; e.cocT = 0; e.hwD = true; e.hwF = true; e.armor = Math.max(0, e.armor - C.armor); e.flying = true; e.bur = null; e.dug = 0;
-    e.form = 'haeutf'; e.reskin = true; e.speed *= C.spd; this.stats.hatched = (this.stats.hatched || 0) + 1; this.goalHit('kokon');
+    const C = e.cfg.haeut || e.bdef.molt; e.cocT = 0; e.hwD = true; e.hwF = true; e.armor = Math.max(0, e.armor - C.armor); e.flying = true; e.bur = null; e.dug = 0;
+    e.form = C.model || 'haeutf'; e.reskin = true; e.speed *= C.spd; if (e.cfg.haeut) { this.stats.hatched = (this.stats.hatched || 0) + 1; this.goalHit('kokon'); }
     this.sfx('hatch', e.x); this.particles.burst(e.x, e.y, { count: 14, colors: ['#4a3c26', '#2e2618', '#e8d8a8', '#8a7a58'], speed: 130, life: 0.6, size: 3, type: 'debris', gravity: 260, drag: 1.4, z: T * 0.3 });
-    this.particles.ring(e.x, e.y, T * 0.7, '#e8d8a8', 0.35);
-    if (!this.selftest && this.time - (this.hwHT ?? -99) > 10) { this.hwHT = this.time; this.followText(e, '🥚 Geschlüpft: fliegt weiter!', '#f0e2c0', 13, 1.4); }
+    this.particles.ring(e.x, e.y, T * (e.boss ? 1.8 : 0.7), '#e8d8a8', 0.35); if (e.boss) { this.shake = Math.max(this.shake || 0, 7); this.particles.burst(e.x, e.y, { count: 26, colors: ['#4a3c26', '#2e2618', '#e8d8a8'], speed: 200, life: 0.8, size: 4, type: 'debris', gravity: 240, drag: 1.2, z: T * 0.6 }); }
+    if (e.boss) { if (!this.selftest) this.followText(e, '🥚 Er ist geschlüpft und fliegt!', '#f0e2c0', 15, 2); }
+    else if (!this.selftest && this.time - (this.hwHT ?? -99) > 10) { this.hwHT = this.time; this.followText(e, '🥚 Geschlüpft: fliegt weiter!', '#f0e2c0', 13, 1.4); }
   }
   bannPulse(e, rr) {
     const R = rr || e.cfg.bann.r, R2 = (R * T) ** 2, until = this.time + 0.45; e.bnT = Math.max(e.bnT || 0, until);
@@ -16115,7 +16121,8 @@ class Game {
     if (e.bk === 'bannhut' && !e.decoyOf && (e.bwN || 0) < 3) { this.stats.bannFast = (this.stats.bannFast || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Zwischen den Stößen“
     if (e.bk === 'krall' && !e.decoyOf && (e.slN || 0) < 2) { this.stats.krallFast = (this.stats.krallFast || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Gestutzte Krallen“
     if (e.bk === 'wjag' && !e.dzN && (e.dgN || 0) >= 2) { this.stats.wjagClean = (this.stats.wjagClean || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Ungreifbar“
-    if (e.cocT > 0) { this.stats.cocK = (this.stats.cocK || 0) + 1; if (this.meta && this.stats.cocK >= 10) Meta.check(this); }   // Häutling im Kokon erledigt (Erfolg „Kokonknacker“)
+    if (e.cocT > 0 && e.boss) this.stats.moltK = (this.stats.moltK || 0) + 1;   // Puppenfürst im Kokon erledigt
+    else if (e.cocT > 0) { this.stats.cocK = (this.stats.cocK || 0) + 1; if (this.meta && this.stats.cocK >= 10) Meta.check(this); }   // Häutling im Kokon erledigt (Erfolg „Kokonknacker“)
     this.stats.kills++; this.q('kill'); if (e.type === 'egg') this.stats.eggs = (this.stats.eggs || 0) + 1; if (source && source === this.hero) { this.q('heroKill'); this.goalHit('hero'); const hw = this.hero.weap, st = this.stats;   // Volt-Bewaffnung: Abschüsse je Waffe (Erfolge)
       { const h = this.hero, RK = CONFIG.heroWeaps.rank, r0 = h.wRank(hw); h.wkl[hw] = (h.wkl[hw] || 0) + 1; const r1 = h.wRank(hw);   // Waffenübung: Rang auf
         if (r1 > r0) { h._s = null; if (r1 === RK.at.length && (st.wMaster = (st.wMaster || 0) + 1) === 2 && this.meta) Meta.check(this);
@@ -17176,7 +17183,7 @@ class Game {
    Fällt WebGL aus, zeichnet das Spiel automatisch in 2D (alter Renderer).
    ===================================================================== */
 const ENEMY_Z = { standard: 0.42, fast: 0.32, tank: 0.2, flyer: 1.25, stoss: 1.15, klammer: 0.3, bann: 0.36, boss: 0.7, splitter: 0.42, mini: 0.32, shield: 0.45, healer: 0.4, stealth: 0.3, jammer: 0.62, nest: 0.36 };   // Körperhöhe in Feldern (für Partikel & Balken)
-function enemyZ(e) { return (e.bdef && e.bdef.fly ? 1.7 : ENEMY_Z[e.hwF ? 'haeutf' : e.type] || 0.3) * T * (e.dv ? 1 + e.dv * 0.085 : 1); }   // dv: Aasschlinger ist durch Fressen gewachsen
+function enemyZ(e) { return (e.bdef && (e.bdef.fly || e.hwF) ? 1.7 : ENEMY_Z[e.hwF ? 'haeutf' : e.type] || 0.3) * T * (e.dv ? 1 + e.dv * 0.085 : 1); }   // dv: Aasschlinger ist durch Fressen gewachsen
 
 /** Handy (Touch + kleiner Bildschirm): etwas niedrigere Startauflösung, damit es flüssig läuft */
 const PHONE = (() => { try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; } catch (e) { return false; } })();
@@ -25952,10 +25959,10 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
           this.addGlow(this.X(e.x), 0.12, this.Z(e.y), 0.5 + 0.5 * k, 1, 0.3, 0.8, 0.12 + 0.35 * k * (0.6 + 0.4 * Math.sin(this.time * (4 + 16 * k))));
         }
         if (e.cocT > 0) {   // Häutling im Kokon: Leib zieht sich zusammen, helle Seidenfäden wickeln ihn ein, kurz vor dem Schlüpfen pocht er schneller
-          const k = clamp(1 - e.cocT / e.cfg.haeut.t, 0, 1), pz = 1 + (0.03 + 0.08 * k * k) * Math.sin(this.time * (5 + 14 * k) + e.phase), ex = this.X(e.x), ez = this.Z(e.y), n = PHONE ? 18 : 34, rr = 0.3;
+          const k = clamp(1 - e.cocT / (e.cocD || 3), 0, 1), bk = e.boss ? 2.4 : 1, pz = 1 + (0.03 + 0.08 * k * k) * Math.sin(this.time * (5 + 14 * k) + e.phase), ex = this.X(e.x), ez = this.Z(e.y), n = (PHONE ? 18 : 34) * (e.boss ? 3 : 1), rr = 0.3 * bk;
           o.body.scale.set(0.85 * pz, 1.15 * pz, 0.85 * pz); y = 0.02; rx = 0; rz = 0;
-          for (let i = 0; i < n; i++) { const t = i / n, a = t * TAU * 4 + this.time * 0.7, w = rr * (0.7 + 0.4 * Math.sin(t * Math.PI)); this.addGlow(ex + Math.cos(a) * w, 0.04 + t * 0.62, ez + Math.sin(a) * w, 0.13, 0.95, 0.88, 0.7, 0.5 + 0.35 * k); }
-          this.addGlow(ex, 0.18, ez, 0.42 + 0.3 * k, 1, 0.85, 0.6, 0.08 + 0.26 * k * (0.6 + 0.4 * Math.sin(this.time * (5 + 14 * k)))); }
+          for (let i = 0; i < n; i++) { const t = i / n, a = t * TAU * (e.boss ? 6 : 4) + this.time * 0.7, w = rr * (0.7 + 0.4 * Math.sin(t * Math.PI)); this.addGlow(ex + Math.cos(a) * w, 0.04 + t * 0.62 * bk, ez + Math.sin(a) * w, e.boss ? 0.085 : 0.13, 0.95, 0.88, 0.7, (0.5 + 0.35 * k) * (e.boss ? 0.75 : 1)); }
+          this.addGlow(ex, 0.18 * bk, ez, (0.42 + 0.3 * k) * bk, 1, 0.85, 0.6, 0.08 + 0.26 * k * (0.6 + 0.4 * Math.sin(this.time * (5 + 14 * k)))); }
         if (e.cfg.burrow || e.ambush || e.rise || e.bur) {   // Wühler (und Bestien im Hinterhalt): taucht ab (Körper sinkt in den Boden), unter der Erde wandert ein Staub- und Erdhügel mit; Wiedergänger zieht sich langsam aus dem Boden
           e.digK = clamp((e.digK || 0) + (e.dug > 0 ? 1 : -1) * dt * (e.rise ? 1.4 : 4), 0, 1);
           if (e.digK > 0) { y -= e.digK * (e.boss ? 1.1 : 0.75); rz += Math.sin(e.digK * Math.PI) * 0.4;
