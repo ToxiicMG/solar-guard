@@ -7326,7 +7326,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 276, items: [
+  news: { v: 277, items: [
+    { v: 277, icon: '🩸', kind: 'Wellen-Ereignis', name: 'Sehnenmarsch', text: 'Neues Wellen-Ereignis auf Karten mit festem Weg: Die Kriecher marschieren in Ketten zu fünft, von Sehnen zusammengehalten. Der vorderste ist gepanzert, die anderen stauen sich hinter ihm. Fällt einer in der Mitte, reißt die Kette, und der dahinter rast los. +20\u00a0% Kopfgeld.' },
     { v: 276, icon: '🔗', kind: 'Erfolg', name: 'Ohne Schweif', text: 'Neuer Erfolg: Erlege den Sehnenfürsten erst, wenn kein einziges Glied mehr an ihm hängt. Dann trägt kein Schweif mehr seine Last.' },
     { v: 275, icon: '🔗', kind: 'Boss', name: 'Sehnenfürst', text: 'Neuer Boss, zuerst in Kampagnen-Level 29: Der Sehnenfürst zieht einen Schweif aus acht zähen Gliedern hinter sich her. Jedes Glied, das noch am Stück an ihm hängt, nimmt ihm 8\u00a0% des Schadens ab. Reißt der Schweif, rasen die abgetrennten Stücke als eigene Würmer los. Türme auf „Letzter“ fressen ihn vom Ende her ab.' },
     { v: 274, icon: '🔗', kind: 'Bonusziel und Erfolg', name: 'Wurm am Stück', text: 'Neues Bonusziel für Wellen mit Gliederwürmern: Erledige einen Wurm ganz vom Schwanz her, ohne dass die Kette je reißt. Wer das schafft, bekommt auch den neuen Erfolg „Vom Schwanz her“. Tipp: Türme auf „Letzter“ stellen.' },
@@ -8215,6 +8216,7 @@ const CONFIG = {
       { id: 'sturza', icon: '🛩', name: 'Sturzangriff',  desc: 'Stoßflügler statt Hetzern und Aasflüglern: Jeder stürzt sich auf den nächsten Turm und legt ihn 4 Sekunden lahm. Flugabwehr vorn am Weg fängt sie ab, bevor sie einschlagen. +30\u00a0% Kopfgeld', swap: { fast: 'stoss', flyer: 'stoss' }, hpk: 1, reward: 1.3 },
       { id: 'elitek', icon: '⭐', name: 'Elitekommando', desc: 'Die Brut schickt ihre Besten: Mindestens vier Elite-Bestien ziehen mit (später mehr), jede mit ihrer eigenen Eigenschaft und dreifachem Kopfgeld. +15\u00a0% Kopfgeld', eliteN: 4, reward: 1.15 },
       { id: 'haeutung', icon: '🥚', name: 'Häutungszeit', desc: 'Häutlinge statt Kriechern und Hetzern: Jeder spinnt sich nach gut einem Drittel des Weges ein und schlüpft als Flieger. Bodentürme vorn am Weg erwischen die Larven, die Flak dahinter holt die Geschlüpften. +30\u00a0% Kopfgeld', swap: { standard: 'haeut', fast: 'haeut' }, hpk: 0.9, reward: 1.3 },
+      { id: 'sehnm', icon: '🩸', name: 'Sehnenmarsch', desc: 'Die Kriecher marschieren in Ketten zu fünft, von Sehnen zusammengehalten: Der vorderste trägt eine Panzerplatte, die anderen stauen sich hinter ihm. Fällt einer in der Mitte, reißt die Kette, und der dahinter rast los. Türme auf „Letzter“ fressen die Ketten vom Ende her, Frost vorn bremst alle. +20\u00a0% Kopfgeld', sehnK: 5, fixed: true, reward: 1.2 },
     ],
   },
   quests: {
@@ -10756,7 +10758,7 @@ class Enemy {
     const rl = this.cfg.roll || (game && game.rollAll && !this.boss && !this.chief && !this.flying && !this.cfg.nest && !this.cfg.hatch && !(this.cocT > 0) ? CONFIG.enemies.assel.roll : null);   // Kugelassel (und Kriegsregel Kugelbrut): ein schwerer Treffer lässt sie sich zur Panzerkugel einrollen, eingerollt prallt das meiste ab (ein Stoß des Stampfers rollt sie wieder auf)
     if (rl && amount > 0 && game) { if (this.rollT > 0) { if (source instanceof Tower && source.type === 'pulse') game.asselOpen(this); else amount *= 1 - rl.red; }
       else if (!game.dotHit && source && amount >= this.maxHp * rl.hit && !(this.rollCd > game.time) && this.hp > amount) game.asselRoll(this); }
-    if (this.type === 'glied' && !this.wPrev && amount > 0) amount *= CONFIG.enemies.glied.wurm.head;   // Gliederwurm: der Kopf trägt eine Panzerplatte
+    if ((this.type === 'glied' || (this.wCh && this.wCh.kette && this.wCh.n > 1)) && !this.wPrev && amount > 0) amount *= CONFIG.enemies.glied.wurm.head;   // Gliederwurm: der Kopf trägt eine Panzerplatte
     if (this.wCh && this.boss && this.bdef && this.bdef.schweif && amount > 0 && game) { const SW = this.bdef.schweif; amount *= 1 - Math.min(SW.max, SW.per * game.wurmLinks(this)); }   // Sehnenfürst: der Schweif trägt seine Last
     let dmg = amount, arm = crk ? Math.max(0, this.armor - 3) : this.armor;
     if (this.formP) arm = Math.max(0, arm + this.formP.arm);   // Wechselbalg: Panzergestalt dick, Läufer nackt
@@ -14719,6 +14721,14 @@ class Game {
       this.particles.burst((e.x + f.x) / 2, (e.y + f.y) / 2, { count: 6, colors: ['#5a1a12', '#8a2a1a', '#3a120c'], speed: 70, life: 0.5, size: 2.2, type: 'debris', gravity: 240 });
       if (!this.selftest && !(this._wCutT > this.time)) { this._wCutT = this.time + 5; this.followText(f, '🩸 Neuer Kopf!', '#e09a7a', 13, 1.2); } }
   }
+  /** Wellen-Ereignis Sehnenmarsch: Kriecher hängen sich zu Ketten aus k Tieren zusammen (gleicher Weg und gleiche Spur wie der Vordere) */
+  sehnLink(e, wave, k) {
+    const K = wave.snCh;
+    if (K && K.n < k && K.last.alive && !K.leak && !(K.last.dug > 0) && K.last.seg < 3 && K.last.wp && K.last.wp[0]) {
+      e.wp = K.last.wp; e.ri = K.last.ri; e.x = e.wp[0].x; e.y = e.wp[0].y; e.seg = 0; e.traveled = 0; e.lane = K.lane; e.wT0 = 0;
+      e.wPrev = K.last; e.wCh = K; K.n++; K.last = e; K.segs.push(e); return; }
+    wave.snCh = { n: 1, total: k, kette: true, head: e, segs: [], last: e, lane: e.lane, wave }; e.wCh = wave.snCh;
+  }
   /** Sehnenfürst: wie viele Glieder hängen noch am Stück an ihm (alle 0,2 s neu gezählt) */
   wurmLinks(e) {
     if (e.wlT > this.time) return e.wlN || 0; e.wlT = this.time + 0.2; let n = 0, prev = e;
@@ -14727,7 +14737,7 @@ class Game {
   }
   /** Gliederwurm: ein Glied ist gefallen. Fiel der ganze Wurm Glied für Glied vom Schwanz her, ohne dass die Kette je riss: Bonusziel und Erfolg */
   wurmDone(C) {
-    C.dead = (C.dead || 0) + 1; if (C.boss || C.dead < C.total || C.cut || C.leak || C.ok) return;
+    C.dead = (C.dead || 0) + 1; if (C.boss || C.kette || C.dead < C.total || C.cut || C.leak || C.ok) return;
     C.ok = true; this.stats.wurmHeil = (this.stats.wurmHeil || 0) + 1; this.goalHit('wurmst');
     if (!this.selftest) this.floatText(C.last.x, C.last.y - 30, '🔗 Am Stück erledigt', '#e8c0a8', 14);
     if (this.meta) Meta.check(this);
@@ -15986,6 +15996,7 @@ class Game {
     this.enemies.push(e);
     if (type === 'glied' && !(q && q.wSeg) && !e.boss && !e.chief) this.wurmStart(e, wave);   // Gliederwurm: die übrigen Glieder kriechen nach
     if (e.boss && e.bdef && e.bdef.schweif && !e.decoyOf) this.wurmStart(e, wave, e.bdef.schweif.n, e.bdef.schweif.hp);   // Sehnenfürst: sein Gliederschweif kriecht hinterher
+    if (wave.ev && wave.ev.sehnK && type === 'standard' && !e.boss && !e.chief && !e.elite && !e.gold && !e.vorb && !e.ambush && !this.map.open) this.sehnLink(e, wave, wave.ev.sehnK);   // Wellen-Ereignis Sehnenmarsch
     // Kamerafahrt zum Endboss (immer) und zum ersten Koloss eines Spiels, dazu kurz Zeitlupe
     if (!this.demo && !this.selftest && (e.chief || (type === 'boss' && (!this.bossSeen || e.newKind))) && typeof R3D !== 'undefined' && R3D.ok) { if (type === 'boss') this.bossSeen = true; R3D.bossCam = { e, t: 0, dur: 2.6 }; this.slowmo = Math.max(this.slowmo || 0, 1.5); }
     this.particles.burst(e.x + 10, e.y, { count: 4, colors: ['#ff6a3d', '#ffb347'], speed: 60, life: 0.4, size: 2, type: 'spark' });
@@ -24914,6 +24925,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       bannzug:  { sun: '#ffe6b8', sky: '#4a4232', fog: '#2a2418', m: 0.3, sh: [1.0, 0.96, 0.86], hi: [1.08, 1.04, 0.94], sat: 0.95 },
       haeutung: { sun: '#f0e0c0', sky: '#3a3226', fog: '#26201a', m: 0.3, sh: [1.0, 0.97, 0.9], hi: [1.06, 1.03, 0.96], sat: 0.92 },
       klflut:   { sun: '#c8e0d0', sky: '#3a4a44', fog: '#1e2a26', m: 0.32, sh: [0.86, 1.0, 0.94], hi: [0.98, 1.1, 1.04], sat: 0.92 },
+      sehnm:    { sun: '#f0c8b8', sky: '#4a302c', fog: '#2a1612', m: 0.32, sh: [1.0, 0.9, 0.86], hi: [1.08, 0.98, 0.94], sat: 0.92 },
       sturza:   { sun: '#ffa070', sky: '#5a3a3a', fog: '#2a1410', m: 0.35, sh: [1.0, 0.8, 0.72], hi: [1.15, 0.94, 0.84], sat: 0.95 },
       duel:     { sun: '#ffe8c0', fog: '#2a2418', m: 0.3, sh: [0.95, 0.92, 0.88], hi: [1.15, 1.08, 0.95], sat: 1.05, boost: 0.1 },
       mirror:   { sun: '#d8f0ff', sky: '#5a7a8a', fog: '#1a2a30', m: 0.32, sh: [0.85, 0.95, 1.02], hi: [1.06, 1.1, 1.14], sat: 0.85 },
@@ -26434,8 +26446,8 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
             o.shell.rotation.set(0, 0, -(o.rollA || 0)); if (k > 0 || o.rollS) { o.body.scale.setScalar(Math.max(0.05, 1 - k)); o.rollS = k > 0; } y -= 0.1 * k;
             if (k > 0.6 && e.rollT > 0 && !game.paused && Math.random() < dt * 7) game.particles.burst(e.x - Math.cos(e.angle) * e.radius * 0.7, e.y - Math.sin(e.angle) * e.radius * 0.7, { count: 1, colors: ['#6b5a48', '#8a7a62'], speed: 35, life: 0.4, size: 2.2, type: 'debris', gravity: 220 }); }
         }
-        if (e.type === 'glied') {   // Gliederwurm: der Kopf trägt sich größer, eine Sehne spannt sich vom Glied nach vorn zum Vorderglied
-          const hs = e.wPrev ? 0.94 : 1.16; o.wsc = o.wsc ? o.wsc + (hs - o.wsc) * Math.min(1, dt * 6) : hs; o.obj.scale.setScalar(o.wsc);
+        if (e.type === 'glied' || e.wPrev || o.sehne) {   // Gliederwurm (und Sehnenmarsch): der Kopf trägt sich größer, eine Sehne spannt sich vom Glied nach vorn zum Vorderglied
+          if (e.type === 'glied') { const hs = e.wPrev ? 0.94 : 1.16; o.wsc = o.wsc ? o.wsc + (hs - o.wsc) * Math.min(1, dt * 6) : hs; o.obj.scale.setScalar(o.wsc); } else o.wsc = 1;
           const p = e.wPrev;
           if (p && p.alive) {
             if (!o.sehne) { o.sehne = new THREE.Mesh(this.wurmSehne(), this._sehneM || (this._sehneM = new THREE.MeshStandardMaterial({ color: '#74342a', roughness: 0.3, metalness: 0.05, emissive: '#1a0604' }))); o.sehne.castShadow = true; o.obj.add(o.sehne); }
