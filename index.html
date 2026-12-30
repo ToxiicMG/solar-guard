@@ -7320,7 +7320,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 244, items: [
+  news: { v: 245, items: [
+    { v: 245, icon: '📣', kind: 'Spezialwaffe', name: 'Schreckfanal', text: 'Neue Spezialwaffe (Taste A): Ein Leuchtsatz mit Heulsirene lässt alle Bodenbestien im Kreis kehrtmachen. Sie fliehen 2,6 s lang den Weg zurück, mitten zurück ins Feuer deiner Türme. Kolosse, Anführer, Flieger und Bestien im Bann halten stand.' },
     { v: 244, icon: '🥚', kind: 'Ereignis', name: 'Häutungszeit', text: 'Neues Wellen-Ereignis: Häutlinge statt Kriechern und Hetzern. Jeder spinnt sich unterwegs ein und schlüpft als Flieger. Bodentürme vorn am Weg erwischen die Larven, die Flak dahinter holt die Geschlüpften. +30 % Kopfgeld.' },
     { v: 243, icon: '🥚', kind: 'Ziel', name: 'Kein Schlüpfen und Kokonknacker', text: 'Neues Bonusziel „Lass keinen Häutling schlüpfen“ in Wellen mit Häutlingen, dazu der Erfolg Kokonknacker: Erledige in einer Partie zehn Häutlinge, während sie sich verpuppen.' },
     { v: 242, icon: '🥚', kind: 'Bestie', name: 'Häutling', text: 'Neue Bestie ab Welle 13: Kriecht als Larve, spinnt sich nach gut einem Drittel des Weges drei Sekunden lang gepanzert ein und schlüpft dann als Flieger. Vorn am Weg mit Bodentürmen erwischen, im Kokon knacken oder später mit der Flak holen.' },
@@ -7875,6 +7876,8 @@ const CONFIG = {
                desc: 'Eine Feuerwalze rollt 5 Felder den Weg entlang und lässt 6 s lang einen Flammenteppich zurück: Schaden pro Sekunde für alle Bodenbestien darauf, danach brennen sie kurz weiter. Verbrannte Wiedergänger stehen nicht mehr auf, Ölflecken fangen Feuer.' },
     drones:  { icon: '🛩', name: 'Jagdschwarm', key: 'D', color: '#4fe0b8', role: 'Kampfdrohnen', cost: 240, cooldown: 36, radius: 2.1, damage: 20, drones: 4, time: 10, rate: 0.3,
                desc: 'Vier Kampfdrohnen kreisen 10 s über dem Ziel und feuern auf jede Bestie im Kreis, auch auf Flieger. Stark gegen verstreute Meuten und Schwärme, schwach gegen dicke Panzerung.' },
+    schreck: { icon: '📣', name: 'Schreckfanal', key: 'A', color: '#ffb84a', role: 'Treibt Bestien zurück', cost: 150, cooldown: 38, radius: 2.3, time: 2.6, spd: 0.9, damage: 0,
+               desc: 'Ein Leuchtsatz mit Heulsirene schlägt ein: Alle Bodenbestien im Kreis machen kehrt und fliehen 2,6 s lang den Weg zurück, mitten zurück ins Feuer deiner Türme. Kolosse, Anführer, Flieger und Bestien im Bann halten stand. Auf offenen Karten erstarren sie stattdessen kurz.' },
     /* Fallen: werden auf ein Wegfeld gelegt (offene Karten: auf ein freies Feld), treffen nur Bodenbestien.
        damage wächst mit der Welle wie bei den Spezialwaffen, time = Haltbarkeit in Kampfsekunden, max = gleichzeitig auf der Karte */
     mine:    { trap: true, icon: '💣', name: 'Mine', key: 'J', color: '#ff5a3a', role: 'Explodiert bei Kontakt', cost: 60, cooldown: 3, radius: 1.0, damage: 75, max: 6,
@@ -10468,6 +10471,12 @@ class Enemy {
     if (this.barT > 0) this.barT -= dt;
     if (this.map.open && !this.flying) { this.moveOpen(move, dt, game); this.smokeIfDamaged(dt, game); return; }
     let wp = this.wp || this.map.waypoints; const L = this.boss || this.chief || this.bdef ? 0 : this.lane || 0, AL = this.map.alt;
+    if (this.fleeT > 0) {   // Schreckfanal: kehrt um und flieht den Weg zurück
+      this.fleeT -= dt; let mv = move * SPC.schreck.spd; move = 0;
+      while (mv > 0) { const t0 = wp[this.seg], dx = t0.x - this.x, dy = t0.y - this.y, d = Math.hypot(dx, dy);
+        if (d > 0.001) { const a = Math.atan2(dy, dx); let df = ((a - this.angle + Math.PI) % TAU + TAU) % TAU - Math.PI; this.angle += clamp(df, -14 * dt, 14 * dt); }
+        if (d <= mv) { this.x = t0.x; this.y = t0.y; mv -= d; this.traveled -= d; if (this.seg <= 0) break; this.seg--; }
+        else { this.x += dx / d * mv; this.y += dy / d * mv; this.traveled -= mv; mv = 0; } } }
     while (move > 0 && this.seg < wp.length - 1) {
       if (AL && this.seg === AL.fork && game.sw && wp === this.map.routes[0] && !this.flying) this.wp = wp = AL.route;   // Weiche steht auf dem Nebenast
       const t0 = wp[this.seg + 1]; let tx = t0.x, ty = t0.y;
@@ -15093,6 +15102,7 @@ class Game {
     this.money -= S.cost; this.spCd[k] = S.cooldown; this.aimNuke = false; this.nukeTarget = null; this.stats.specials = (this.stats.specials || 0) + 1; this.goalHit('nospc');
     if (k === 'nuke') { this.nukes.push({ x, y, t: 0 }); this.stats.nukes = (this.stats.nukes || 0) + 1; this.sfx('nukefall'); }
     else if (k === 'emp') this.detonateEmp(x, y);
+    else if (k === 'schreck') this.schreckFanal(x, y);
     else if (k === 'air') {
       // Reihe entlang des nächsten Wegstücks (offene Karten: quer)
       let dx = 1, dy = 0, best = Infinity; const wp = this.map.waypoints;
@@ -15251,6 +15261,21 @@ class Game {
   }
   /** Große 3D-Effekte nur im echten Spiel (nicht im Selbsttest) */
   fx3d(fn, ...a) { if (typeof R3D !== 'undefined' && R3D.ok && !this.selftest && !this.demo) R3D[fn](...a); }
+  /** Spezialwaffe Schreckfanal: Bodenbestien im Kreis machen kehrt und laufen ein Stück den Weg zurück (offene Karten: sie erstarren kurz) */
+  schreckFanal(x, y) {
+    const S = SPC.schreck, R = S.radius * T, P = this.particles; let n = 0, held = 0;
+    for (const e of this.enemies) {
+      if (!e.alive || e.flying || e.boss || e.chief || e.bdef || e.nest || e.type === 'egg' || e.dug > 0 || e.jump || e.kl || e.netT > 0 || e.cocT > 0 || !(e.speed > 0) || e.hidden) continue;
+      if (dist2(e.x, e.y, x, y) > R * R) continue;
+      if (e.bnT > this.time || this.bannAll) { held++; P.burst(e.x, e.y, { count: 4, colors: ['#ffe0a0', '#fff4d8'], speed: 70, life: 0.35, size: 1.8, type: 'spark', z: enemyZ(e) }); continue; }
+      if (this.map.open) e.stunT = Math.max(e.stunT || 0, S.time * 0.6); else e.fleeT = S.time;
+      n++; }
+    this.stats.schreck = (this.stats.schreck || 0) + n; this.stats.schreckMax = Math.max(this.stats.schreckMax || 0, n);
+    this.sfx('flare', x); this.sfx('roar', x); this.shake = Math.max(this.shake || 0, 4);
+    P.ring(x, y, R, '#ffb84a', 0.55); P.ring(x, y, R * 0.6, '#ffd890', 0.4);
+    P.burst(x, y, { count: 22, colors: ['#ffb84a', '#ffe0a0', '#ff7a2a'], speed: 180, life: 0.7, size: 3, type: 'glow', z: T * 0.5 });
+    this.floatText(x, y - 24, '📣 ' + (n ? n + (n === 1 ? ' Bestie flieht' : ' Bestien fliehen') : 'Keine Bestie im Kreis') + (held ? ' · ' + held + ' im Bann' : ''), '#ffd08a', 14);
+  }
   detonateEmp(x, y) {
     const S = SPC.emp, R = S.radius * T, D = this.specialDamage(S.damage), P = this.particles; let hits = 0; const hitList = [];
     this.dmgSrc = 'sp:emp';
@@ -25943,6 +25968,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         if (e.cfg.bann || (e.bdef && e.bdef.bannw)) { const R = (e.cfg.bann || e.bdef.bannw).r, ex = this.X(e.x), ez = this.Z(e.y), n = PHONE ? 26 : 44, pu = 0.6 + 0.4 * Math.sin(this.time * 3 + e.phase);   // Bannträger: Kern glüht, blasser Goldkreis am Boden zeigt den Bann
           this.addGlow(ex, enemyZ(e) / T * 0.9 + 0.12, ez, 0.26, 1, 0.88, 0.6, 0.5 * pu);
           for (let i = 0; i < n; i++) { const a = i / n * TAU - this.time * 0.35; this.addGlow(ex + Math.cos(a) * R, 0.05, ez + Math.sin(a) * R, 0.15, 1, 0.86, 0.55, 0.34 * pu); } }
+        if (e.fleeT > 0 && e.alive) { const pu = 0.6 + 0.4 * Math.sin(this.time * 16 + e.phase); this.addGlow(this.X(e.x), 0.07, this.Z(e.y), 0.36, 1, 0.68, 0.25, 0.22 * pu); this.addGlow(this.X(e.x), enemyZ(e) / T + 0.18, this.Z(e.y), 0.12, 1, 0.8, 0.4, 0.5 * pu); }   // Schreckfanal: flieht, amberner Schimmer
         else if (e.bnT > game.time && !e.flying) this.addGlow(this.X(e.x), 0.06, this.Z(e.y), 0.34, 1, 0.88, 0.6, 0.14);   // vom Bann geschützt
         if (e.cfg.revive || e.revived) { const pu = 0.65 + 0.35 * Math.sin(this.time * 3.2 + e.phase), ex = this.X(e.x), ez = this.Z(e.y), hy = enemyZ(e) / T * 0.7;   // Wiedergänger: grünliches Glimmen, im zweiten Leben stärker und mit Schwaden
           this.addGlow(ex, 0.08, ez, e.revived ? 0.7 : 0.5, 0.35, 0.95, 0.8, (e.revived ? 0.3 : 0.14) * pu);
@@ -28808,6 +28834,7 @@ const UI = {
         : k === 'air' ? [['Bomben', N.bombs + ' × ' + D], ['Länge', N.length + ' Felder'], ['Trifft', 'Bodenbestien']]
         : k === 'orbital' ? [['Schaden/s', D], ['Dauer', String(N.time).replace('.', ',') + ' s'], ['Radius', N.radius.toFixed(1)]]
         : k === 'napalm' ? [['Schaden/s', D], ['Dauer', N.time + ' s'], ['Länge', N.length + ' Felder'], ['Trifft', 'Bodenbestien']]
+        : k === 'schreck' ? [['Flucht', String(N.time).replace('.', ',') + ' s zurück'], ['Radius', N.radius.toFixed(1)], ['Trifft', 'Bodenbestien, keine Kolosse']]
         : k === 'drones' ? [['Schaden/Schuss', D], ['Drohnen', Math.round(N.drones) + ' × ' + N.time + ' s'], ['Radius', N.radius.toFixed(1)], ['Trifft', 'alle, auch Flieger']]
         : [['Schaden (Mitte)', D], ['Radius', N.radius.toFixed(1)]];
       if (N.trap) rows.push(['Liegen', game.trapCount(k) + ' / ' + N.max]); else rows.push(['Nachladen', N.cooldown + ' s']);
