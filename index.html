@@ -7323,7 +7323,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 271, items: [
+  news: { v: 272, items: [
+    { v: 272, icon: '🕳', kind: 'Einsatzbefehl', name: 'Pioniervorhut', text: 'Neuer Einsatzbefehl vor dem Gefecht: Zwei Fallgruben liegen schon im Weg, wenn die erste Welle kommt, und das ganze Gefecht kosten Fallgruben ein Viertel weniger.' },
     { v: 271, icon: '🧰', kind: 'Reliquie', name: 'Pionierkiste', text: 'Neue Reliquie: Katapult, Netzwerfer und Fallgrube halten zwei Ladungen mehr, auch die schon liegenden, und laden 30\u00a0% schneller nach. Wird nur angeboten, wenn Fallen erlaubt sind.' },
     { v: 270, icon: '🏛', kind: 'Kriegsregel', name: 'Einsame Wacht', text: 'Neue Kriegsregel im freien Spiel: Volt bleibt im Hauptquartier, du verteidigst ganz ohne Helden. Dafür machen alle Türme 15\u00a0% mehr Schaden, und du beginnst mit 30\u00a0% mehr Geld. Neuer Erfolg: 🏛 Allein auf Posten.' },
     { v: 269, icon: '✈', kind: 'Volt', name: 'Himmelsfeger', text: 'Sechste Waffe für Volt: Der Himmelsfeger feuert schnelle Flugabwehrgarben mit großer Reichweite und trifft Flieger hart, Bodenbestien aber gar nicht. Wechsle auf ihn, wenn Schwärme aus der Luft kommen. Neuer Erfolg: ✈ Luftreiniger.' },
@@ -13827,6 +13828,8 @@ class Game {
       { id: 'kader', label: '🎖 Veteranenkader', sub: 'Die ersten drei Türme (ohne Verstärker und Bollwerk) starten im Rang Veteran', go: () => { g.kaderN = 3; note('🎖 Veteranen melden sich'); } },
       { id: 'stachel', label: '🛡 Stachelwerk', sub: 'Die ersten drei Türme (ohne Verstärker und Bollwerk) kommen mit Stachelpanzer: Klammerbrut hält sich kaum, Stoßflügler lähmen nur halb so lang', go: () => { g.stachN = 3; note('🛡 Stachelwerk: die ersten drei Türme bekommen Stachelpanzer'); } },
       { id: 'sirene', label: '📣 Sirenenmeister', sub: 'Das ganze Gefecht: Das Schreckfanal kostet die Hälfte und lädt doppelt so schnell', need: () => !g.noSpecials && !!SPC.schreck, go: () => { const S = SPC.schreck; SPC = g.spc = Object.assign({}, SPC, { schreck: Object.assign({}, S, { cost: Math.round(S.cost / 10) * 5, cooldown: Math.round(S.cooldown / 2) }) }); g.sireneX = 1; note('📣 Sirenenmeister: Schreckfanal halb so teuer, doppelt so schnell'); } },
+      { id: 'vorhut', label: '🕳 Pioniervorhut', sub: 'Zwei Fallgruben liegen schon im Weg, und das ganze Gefecht kosten Fallgruben 25\u00a0% weniger', need: () => !g.noSpecials && !!SPC.grube && !g.map.open && g.intelMineCells().length >= 2,
+        go: () => { const S = SPC.grube; SPC = g.spc = Object.assign({}, SPC, { grube: Object.assign({}, S, { cost: Math.round(S.cost * 0.75 / 5) * 5 }) }); const n = g.intelMines(2, 'grube'); note('🕳 Pioniervorhut: ' + n + (n === 1 ? ' Fallgrube' : ' Fallgruben') + ' im Weg'); } },
       { id: 'sturm', label: '⏩ Sturmbefehl', sub: 'Das ganze Gefecht: doppelter Bonus für vorzeitig gerufene Wellen', go: () => { g.earlyX = 1; note('⏩ Sturmbefehl: Wellen früh rufen lohnt doppelt'); } },
       { id: 'ingen', label: '🔬 Ingenieurstrupp', sub: 'Die erste Spezialisierung eines Turms ist gratis und sofort fertig', go: () => { g.engN = 1; note('🔬 Ingenieure bereit'); } },
       { id: 'fwerk', label: '🧰 Feldwerkstatt', sub: 'Das ganze Gefecht: Ausbauten und Spezialisierungen dauern nur halb so lange', go: () => { g.fwk = 1; note('🧰 Feldwerkstatt steht'); } },
