@@ -7323,7 +7323,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 267, items: [
+  news: { v: 268, items: [
+    { v: 268, icon: '🧰', kind: 'Volt', name: 'Talent Feldpionier', text: 'Neues Volt-Talent: Fallen in 2,5 Feldern um Volt laden doppelt so schnell nach und machen 30\u00a0% mehr Schaden. Ein kleiner blauer Schein zeigt, welche Fallen er gerade betreut. Wird nur angeboten, wenn Fallen erlaubt sind.' },
     { v: 267, icon: '🔨', kind: 'Bonusziel', name: 'Aufrollen', text: 'Neues Bonusziel für Wellen mit Kugelasseln: Roll eine bestimmte Zahl von ihnen mit dem Stampfer wieder auf, während sie eingerollt sind. Kommt nur, wenn der Stampfer erlaubt ist und Asseln in der Welle laufen.' },
     { v: 266, icon: '🕳', kind: 'Forschung', name: 'Fallgrube ausbauen', text: 'Zwei neue Forschungen für die Fallgrube: 🕳 Tiefer Schacht (fasst 2 Bestien mehr, große stecken länger fest) und Federklappen (schließen doppelt so schnell, eine Grube mehr gleichzeitig). Dazu die Lagemeldung „Die Grubengräber“, die dir zwei Fallgruben kostenlos in den Weg setzt.' },
     { v: 265, icon: '🕳', kind: 'Falle', name: 'Fallgrube', text: 'Neue Falle (Taste I): eine abgedeckte Grube im Weg. Kleine Bodenbestien stürzen durch die Klappen und sind sofort erledigt, drei passen hinein. Große Bestien, Elite und Champions brechen nur mit einem Bein ein und stecken kurz fest. Der Fallenfresser kann sie nicht fressen, er fällt selbst hinein. Neuer Erfolg: 🕳 Bodenlos.' },
@@ -7989,7 +7990,8 @@ const CONFIG = {
     befrei:   { icon: '🔨', name: 'Befreier',       desc: 'Volt jagt alles, was deine Türme angreift: Klammerbrut und Stoßflügler im Sturzflug nehmen doppelten Schaden von ihm, und jeder Treffer reißt eine Klammerbrut sofort vom Turm', mul: 2 },
     verschanz: { icon: '🧱', name: 'Verschanzen',   desc: 'Steht Volt 3\u00a0s still, gräbt er sich ein: +30\u00a0% Schaden und +0,6 Felder Reichweite, bis er wieder losläuft', t: 3, dmg: 1.3, r: 0.6 },
     fangs:    { icon: '⛓', name: 'Fangschuss',     desc: 'Alle 5 Sekunden schießt Volt mit einem Treffer ein Fangnetz mit: Der getroffene Flieger stürzt 2 Sekunden zu Boden, wo Frostfeld, Kanone, Plasma und Stampfer ihn erreichen (keine Bosse)', cd: 5, t: 2 },
-    sprung:   { icon: '🚀', name: 'Sprungdüsen',    desc: 'Volt läuft doppelt so schnell. Nach mindestens 3 Feldern Weg landet er mit einer Schockwelle: dreifacher Schaden und kurze Lähmung rundum', speed: 1, min: 3, r: 1.3, mul: 3, stun: 0.5 } } },
+    sprung:   { icon: '🚀', name: 'Sprungdüsen',    desc: 'Volt läuft doppelt so schnell. Nach mindestens 3 Feldern Weg landet er mit einer Schockwelle: dreifacher Schaden und kurze Lähmung rundum', speed: 1, min: 3, r: 1.3, mul: 3, stun: 0.5 },
+    feldp:    { icon: '🧰', name: 'Feldpionier',    desc: 'Fallen in 2,5 Feldern um Volt laden doppelt so schnell nach und machen 30\u00a0% mehr Schaden. Stell Volt an deine Fallenstrecke', r: 2.5, rate: 2, mul: 0.3 } } },
   /* Spezialisierung auf der letzten Stufe: zwei Richtungen je Turm (einmalig, nicht umkehrbar außer durch Verkaufen).
      mul = Werte malnehmen, add = dazuzählen, set = festsetzen. Preis = specCost × Kosten der letzten Stufe. */
   specCost: 0.9,
@@ -11733,7 +11735,7 @@ class Hero {
     game.stats.jetLand = (game.stats.jetLand || 0) + n;
   }
   perkOffer(game) {
-    const L = Object.keys(CONFIG.heroPerks.list).filter(k => !this.pk(k)), o = [];
+    const L = Object.keys(CONFIG.heroPerks.list).filter(k => !this.pk(k) && !(k === 'feldp' && game && game.noSpecials)), o = [];
     while (o.length < 3 && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]);
     if (o.length) this.offers.push(o);
   }
@@ -15297,7 +15299,7 @@ class Game {
 
   /* ---------- Atombombe ---------- */
   /** Schaden in der Mitte: wächst mit der Welle wie die Lebenspunkte der Bestien */
-  specialDamage(base) { return base * Game.hpMultiplier(1 + (Math.max(1, this.waveNumber) - 1) * (this.hpN || 1), !this.endless) * this.diff.hpMul * (this.levelHpMul || 1) * (this.relicHp || 1) * (this.mapDef.hpMul || 1); }
+  specialDamage(base) { return base * (this.pionK || 1) * Game.hpMultiplier(1 + (Math.max(1, this.waveNumber) - 1) * (this.hpN || 1), !this.endless) * this.diff.hpMul * (this.levelHpMul || 1) * (this.relicHp || 1) * (this.mapDef.hpMul || 1); }
   nukeDamage() { return this.specialDamage(SPC.nuke.damage); }
   specialReady(k) { return !(this.spCd[k] > 0) && !(k === 'nuke' && this.nukes.length) && !this.strikes.some(x => x.k === k); }
   nukeReady() { return this.specialReady('nuke'); }
@@ -15363,8 +15365,10 @@ class Game {
     if (this.kataF && this.kataF.length) this.kataFly(dt);   // Katapult: geworfene Bestien fliegen noch
     if (!this.traps.length) return;
     const fight = this.activeWaves.length > 0 || this.foes() > 0;
+    const PV = this.hero && this.hero.pk && this.hero.pk('feldp') && !(this.hero.dazeT > 0) ? this.hero : null, PK = CONFIG.heroPerks.list.feldp, PR2 = PK ? (PK.r * T) ** 2 : 0;   // Talent Feldpionier
     for (const tr of this.traps) {
       const S = SPC[tr.k], R = S.radius * T; this.dmgSrc = 'tr:' + tr.k;
+      this.pionK = PV && dist2(tr.x, tr.y, PV.x, PV.y) <= PR2 ? 1 + PK.mul : 1; tr.pion = this.pionK > 1; if (tr.pion && tr.cd > 0) tr.cd = Math.max(0, tr.cd - dt * (PK.rate - 1));
       if (tr.k !== 'barricade' && tr.k !== 'grube' && !(tr.fire > 0)) {   // Fallenfresser: frisst die Falle, statt sie auszulösen
         const fe = this.enemies.find(e => e.alive && (e.cfg.eat || e.eatC) && (e.ateN || 0) < (e.cfg.eat || e.eatC).n && !e.flying && !(e.dug > 0) && !(e.tossT > 0) && dist2(e.x, e.y, tr.x, tr.y) < (Math.max(R, T * 0.42) + e.radius * 0.5) ** 2);
         if (fe) { this.eatTrap(fe, tr); continue; }
@@ -15404,7 +15408,7 @@ class Game {
         }
       }
     }
-    this.dmgSrc = null;
+    this.dmgSrc = null; this.pionK = 1;
     if (this.traps.some(t => t.dead)) this.traps = this.traps.filter(t => !t.dead);
   }
   /** Gasfalle: die erste Bodenbestie öffnet das Ventil, dann frisst eine Giftwolke durch jede Panzerung; Feuer darin lässt sie verpuffen */
@@ -26086,6 +26090,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     // ---- Fallen ----
     for (const tr of game.traps) {
       const o = this.track(tr, () => this.buildTrap(tr)), x = this.X(tr.x), z = this.Z(tr.y), life = tr.max ? clamp(tr.t / tr.max, 0, 1) : 1;
+      if (tr.pion) this.addGlow(x, 0.09, z, 0.3, 0.45, 0.85, 1, 0.2 + 0.08 * Math.sin(time * 4 + tr.seed * 9));   // Talent Feldpionier: Falle in Volts Nähe
       o.obj.position.set(x, 0, z);
       if (o.drop < 1) { o.drop = Math.min(1, o.drop + dt * 3.5); o.obj.position.y = (1 - o.drop) ** 2 * 1.2; }
       if (tr.k === 'mine' && tr.old) {   // Blindgänger: Zünder glimmt erst, wenn eine Bestie nahe kommt
