@@ -7326,7 +7326,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 277, items: [
+  news: { v: 278, items: [
+    { v: 278, icon: '🗡', kind: 'Lagemeldung', name: 'Die Sehnenschneider', text: 'Neue Lagemeldung ab Welle 14: Ein Trupp Schlächter zeigt deinen Schützen gegen Bezahlung, wo man die Sehnen der Gliederbrut kappt (Kettenköpfe ohne Panzerplatte, kein Losrasen nach dem Riss, der Schweif des Sehnenfürsten trägt nur halb so viel). Oder er kauft dir jedes erlegte Glied für 4 Gold ab.' },
     { v: 277, icon: '🩸', kind: 'Wellen-Ereignis', name: 'Sehnenmarsch', text: 'Neues Wellen-Ereignis auf Karten mit festem Weg: Die Kriecher marschieren in Ketten zu fünft, von Sehnen zusammengehalten. Der vorderste ist gepanzert, die anderen stauen sich hinter ihm. Fällt einer in der Mitte, reißt die Kette, und der dahinter rast los. +20\u00a0% Kopfgeld.' },
     { v: 276, icon: '🔗', kind: 'Erfolg', name: 'Ohne Schweif', text: 'Neuer Erfolg: Erlege den Sehnenfürsten erst, wenn kein einziges Glied mehr an ihm hängt. Dann trägt kein Schweif mehr seine Last.' },
     { v: 275, icon: '🔗', kind: 'Boss', name: 'Sehnenfürst', text: 'Neuer Boss, zuerst in Kampagnen-Level 29: Der Sehnenfürst zieht einen Schweif aus acht zähen Gliedern hinter sich her. Jedes Glied, das noch am Stück an ihm hängt, nimmt ihm 8\u00a0% des Schadens ab. Reißt der Schweif, rasen die abgetrennten Stücke als eigene Würmer los. Türme auf „Letzter“ fressen ihn vom Ende her ab.' },
@@ -10758,8 +10759,8 @@ class Enemy {
     const rl = this.cfg.roll || (game && game.rollAll && !this.boss && !this.chief && !this.flying && !this.cfg.nest && !this.cfg.hatch && !(this.cocT > 0) ? CONFIG.enemies.assel.roll : null);   // Kugelassel (und Kriegsregel Kugelbrut): ein schwerer Treffer lässt sie sich zur Panzerkugel einrollen, eingerollt prallt das meiste ab (ein Stoß des Stampfers rollt sie wieder auf)
     if (rl && amount > 0 && game) { if (this.rollT > 0) { if (source instanceof Tower && source.type === 'pulse') game.asselOpen(this); else amount *= 1 - rl.red; }
       else if (!game.dotHit && source && amount >= this.maxHp * rl.hit && !(this.rollCd > game.time) && this.hp > amount) game.asselRoll(this); }
-    if ((this.type === 'glied' || (this.wCh && this.wCh.kette && this.wCh.n > 1)) && !this.wPrev && amount > 0) amount *= CONFIG.enemies.glied.wurm.head;   // Gliederwurm: der Kopf trägt eine Panzerplatte
-    if (this.wCh && this.boss && this.bdef && this.bdef.schweif && amount > 0 && game) { const SW = this.bdef.schweif; amount *= 1 - Math.min(SW.max, SW.per * game.wurmLinks(this)); }   // Sehnenfürst: der Schweif trägt seine Last
+    if ((this.type === 'glied' || (this.wCh && this.wCh.kette && this.wCh.n > 1)) && !this.wPrev && amount > 0 && !(game && game.sehnX)) amount *= CONFIG.enemies.glied.wurm.head;   // Gliederwurm: der Kopf trägt eine Panzerplatte
+    if (this.wCh && this.boss && this.bdef && this.bdef.schweif && amount > 0 && game) { const SW = this.bdef.schweif; amount *= 1 - Math.min(SW.max, SW.per * game.wurmLinks(this)) * (game.sehnX ? 0.5 : 1); }   // Sehnenfürst: der Schweif trägt seine Last
     let dmg = amount, arm = crk ? Math.max(0, this.armor - 3) : this.armor;
     if (this.formP) arm = Math.max(0, arm + this.formP.arm);   // Wechselbalg: Panzergestalt dick, Läufer nackt
     if (source instanceof Tower && source.tmod === 'ap') arm = Math.floor(arm / 2);   // Turm-Modul Panzerbrecher
@@ -14086,6 +14087,10 @@ class Game {
         need: () => !g.map.open && !g.noSpecials && !!SPC.grube && g.intelMineCells().length >= 2 && g.waveNumber >= 4,
         a: { label: 'In den Weg setzen', sub: '−' + cost(25, 2) + ' 💰 · bis zu 2 Fallgruben kostenlos am Weg', ...cash(cost(25, 2)), go: () => { pay(cost(25, 2)); const n = g.intelMines(2, 'grube'); note('🕳 ' + n + (n === 1 ? ' Fallgrube' : ' Fallgruben') + ' am Weg'); } },
         b: { label: 'Klappen verkaufen', sub: '+' + cost(30, 3) + ' 💰', go: () => earn(cost(30, 3)) } },
+      { id: 'schnitt', icon: '🗡', title: 'Die Sehnenschneider', text: 'Ein Trupp Schlächter kennt die Sehnen der Gliederbrut. Gegen Bezahlung zeigt er deinen Schützen, wo man sie kappt. Oder er kauft dir jedes erlegte Glied als Köder ab.',
+        need: () => w >= 14 && !g.sehnX && !g.sehnB && !g.map.open,
+        a: { label: 'Sehnen kappen lassen', sub: '−' + cost(60, 4) + ' 💰 · Das ganze Gefecht: Kettenköpfe ohne Panzerplatte, abgerissene Glieder rasen nicht los, der Schweif des Sehnenfürsten trägt nur halb so viel', ...cash(cost(60, 4)), go: () => { pay(cost(60, 4)); g.sehnX = 1; note('🗡 Sehnenschneider: Ketten verlieren ihren Schutz'); } },
+        b: { label: 'Glieder als Köder verkaufen', sub: 'Das ganze Gefecht: +4 💰 für jedes erlegte Glied eines Gliederwurms oder Sehnenfürsten', go: () => { g.sehnB = 1; note('🗡 Köderhandel läuft'); } } },
       { id: 'seide', icon: '🥚', title: 'Der Seidenhändler', text: 'Ein Händler aus den Ruinen zahlt gut für Kokonseide. Wer die Häutlinge erwischt, solange sie eingesponnen sind, kann ihm liefern. Oder er kauft dir gleich deine Vorräte ab.',
         need: () => w >= 10 && !g.silk && !g.map.open,
         a: { label: 'Seide liefern', sub: 'Das ganze Gefecht: +15 💰 für jeden Häutling, der im Kokon fällt (Puppenfürst: +150 💰)', go: () => { g.silk = 1; note('🥚 Seidenhandel läuft'); } },
@@ -14716,7 +14721,7 @@ class Game {
   }
   /** Gliederwurm: ein Glied fällt, die Kette reißt. Das Glied dahinter wird zum Kopf und rast kurz los */
   wurmCut(e) {
-    for (const f of this.enemies) if (f.alive && f.wPrev === e) { f.wPrev = null; f.wBurst = CONFIG.enemies.glied.wurm.burst; this.stats.wurmCut = (this.stats.wurmCut || 0) + 1; if (e.wCh) e.wCh.cut = true;
+    for (const f of this.enemies) if (f.alive && f.wPrev === e) { f.wPrev = null; f.wBurst = this.sehnX ? 0 : CONFIG.enemies.glied.wurm.burst; this.stats.wurmCut = (this.stats.wurmCut || 0) + 1; if (e.wCh) e.wCh.cut = true;
       if (this.demo) continue;
       this.particles.burst((e.x + f.x) / 2, (e.y + f.y) / 2, { count: 6, colors: ['#5a1a12', '#8a2a1a', '#3a120c'], speed: 70, life: 0.5, size: 2.2, type: 'debris', gravity: 240 });
       if (!this.selftest && !(this._wCutT > this.time)) { this._wCutT = this.time + 5; this.followText(f, '🩸 Neuer Kopf!', '#e09a7a', 13, 1.2); } }
@@ -16357,6 +16362,7 @@ class Game {
     e.alive = false;
     if (e.type === 'glied' || e.wCh) this.wurmCut(e);   // Gliederwurm (und Sehnenfürst): die Kette reißt
     if (e.wCh && !this.demo) this.wurmDone(e.wCh);
+    if (e.type === 'glied' && this.sehnB && !this.demo) { this.money += 4; this.stats.sehnG = (this.stats.sehnG || 0) + 4; if (!this.selftest && Math.random() < 0.35) this.floatText(e.x, e.y - 34, '🗡 +4 Köder', '#e8c0a8', 12); }   // Lagemeldung „Die Sehnenschneider“
     if (e.frostT !== undefined || (e.burnT > 0 && e.burnSrc)) this.masterDeath(e);   // Meisterwege
     if (e.wave) e.wave.alive--;
     if (this.hunt && (e.bk || e.chief) && !this.demo) Hunt.bounty(this, e);   // Bossjagd: Kopfgeld
