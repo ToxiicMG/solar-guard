@@ -7320,7 +7320,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 251, items: [
+  news: { v: 252, items: [
+    { v: 252, icon: '📣', kind: 'Kombo', name: 'Fluchtfeuer', text: 'Neue Turm-Kombo: Bestien, die vor dem Schreckfanal fliehen, kehren den Türmen den Rücken und nehmen 25 % mehr Schaden von allen Türmen. Auch der Rammschild zeigt dann seine ungeschützte Seite.' },
     { v: 251, icon: '⛓', kind: 'Modul', name: 'Standziel', text: 'Neues Turm-Modul: +50 % Schaden gegen Bestien, die gerade festsitzen. Gelähmt (EMP, Stampfer, Schockkern), im Netz, im Kokon, an einem Turm oder am Sperrwall, dazu Eier und Nester. Passt zu allem, was die Brut festhält.' },
     { v: 250, icon: '📣', kind: 'Befehl', name: 'Sirenenmeister', text: 'Neuer Befehl vor dem Gefecht: Sirenenmeister. Das ganze Gefecht kostet das Schreckfanal nur die Hälfte und lädt doppelt so schnell. Damit lässt sich die Meute immer wieder zurück ins Feuer jagen.' },
     { v: 249, icon: '🌋', kind: 'Wetter', name: 'Ascheregen', text: 'Neue Wetterfront auf den Schrott- und Aschekarten: Dichter Ascheregen für drei Wellen. Plasma brennt 30 % heißer, der Laser sieht 10 % weniger weit.' },
@@ -10668,6 +10669,7 @@ class Enemy {
     }
     const crk = this.crackT > 0 && source instanceof Tower && source.type !== 'pulse';   // Kombo Panzerbruch
     if (crk) { amount *= 1.15; if (!game.demo) game.combo('crack', this.x, this.y); }
+    if (this.fleeT > 0 && source instanceof Tower) { amount *= 1.25; if (!game.demo) game.combo('flucht', this.x, this.y); }   // Kombo Fluchtfeuer
     const fr = this.cfg.front;   // Rammschild: Treffer von Türmen vor ihm prallen an der Platte ab (Stampfer-Stoß und Panzerbruch gehen durch)
     if (fr && !crk && source instanceof Tower && source.type !== 'pulse' && !game.dotHit && amount > 0) {
       const dx = source.x - this.x, dy = source.y - this.y, d = Math.hypot(dx, dy) || 1;
@@ -12010,6 +12012,7 @@ const COMBOS = {
   fverb:  ['🎆', 'Feuerverbund', 'Treffen drei verschiedene Turmarten dieselbe Bestie binnen einer Sekunde, nimmt sie 2\u00a0s lang 15\u00a0% mehr Schaden von allen Türmen.', '#ffd27a'],
   burnoff: ['🔥', 'Ausbrennen', 'Explosionen (Kanone, Raketen, Minen, Sprengfässer) mitten in einer Rostwolke brennen sie weg: Die Türme darin feuern sofort wieder normal.', '#ff9a5a'],
   icecrack: ['💎', 'Spannungsriss', 'Der Laser heizt auf gebremsten Bestien (Frostfeld, Stampfer) doppelt so schnell auf: Kälte und Hitze sprengen den Panzer.', '#ffc8f0'],
+  flucht:   ['📣', 'Fluchtfeuer', 'Bestien auf der Flucht vor dem Schreckfanal kehren den Türmen den Rücken: +25\u00a0% Schaden durch alle Türme. Auch der Rammschild zeigt dann seine ungeschützte Seite.', '#ffb84a'],
 };
 function eliteName(k) {
   const A = ['Rost', 'Schlack', 'Glut', 'Asch', 'Eisen', 'Ruß', 'Dorn', 'Grind', 'Narben', 'Fäul', 'Splitter', 'Brand', 'Zunder', 'Schorf', 'Kratz', 'Gift'],
@@ -12197,7 +12200,7 @@ const ACHIEVEMENTS = [
   { id: 'duel1',     icon: '🗡️', name: 'Champion gefällt',     desc: 'Lass Volt einen Champion im Zweikampf erlegen.', test: (p, g) => !!g && (g.stats.duelWin || 0) >= 1 },
   { id: 'hornbrk',   icon: '🦏', name: 'Krustenbrecher',       desc: 'Sprenge mit dem Stampfer die fast voll gehärtete Haut eines Hornbocks.', test: (p, g) => !!g && !!g.stats.hornBreak },
   { id: 'ward5',     icon: '🔰', name: 'Schirmbrecher',        desc: 'Erlege in einem Spiel fünf schirmende Elite-Bestien.', test: (p, g) => !!g && (g.stats.wardKills || 0) >= 5 },
-  { id: 'combo8',    icon: '🔗', name: 'Meister der Kombos',   desc: 'Löse in einem Spiel alle fünfzehn Turm-Kombos aus.', stars: 2, test: (p, g) => !!g && Object.keys(g.stats.cmb || {}).length >= Object.keys(COMBOS).length },
+  { id: 'combo8',    icon: '🔗', name: 'Meister der Kombos',   desc: 'Löse in einem Spiel alle sechzehn Turm-Kombos aus (Fluchtfeuer zählt nicht mit).', stars: 2, test: (p, g) => !!g && Object.keys(COMBOS).every(k => k === 'flucht' || (g.stats.cmb || {})[k]) },
   { id: 'barjam',    icon: '🧱', name: 'Stau vor dem Wall',    desc: 'Halte mit einem Sperrwall zehn Bestien gleichzeitig auf.', test: (p, g) => !!g && !!g.stats.barJam },
   { id: 'flare15',   icon: '🔥', name: 'Leuchtfeuer',          desc: 'Erlege in einem Spiel 15 Bestien im Licht deiner Leuchtfackeln.', test: (p, g) => !!g && (g.stats.litKills || 0) >= 15 },
   { id: 'shatter',   icon: '🪞', name: 'Scherbenhaufen',       desc: 'Erlege in einem Spiel drei Spiegelkäfer, während ihr Spiegel nach einem Stampfer-Stoß gesprungen ist.', test: (p, g) => !!g && (g.stats.shatter || 0) >= 3 },
