@@ -7329,7 +7329,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 284, items: [
+  news: { v: 285, items: [
+    { v: 285, icon: '🌧', kind: 'Karten', name: 'Wasserlachen', text: 'Nach Treibsand und Glatteis bekommen auch die Regenkarten (ab Level 13 und im Freien Spiel) ihr eigenes Wegstück: Wasserlachen. Bodenbestien waten etwas langsamer hindurch. Trifft die Blitzspule eine Bestie in der Lache, springt der Blitz auf alle anderen darin über. Steht ein Frostfeld in Reichweite, friert die Lache zu Glatteis, und die Bestien rutschen aus. Dazu der Erfolg „Nasse Füße“.' },
     { v: 284, icon: '❄', kind: 'Karten', name: 'Glatteis', text: 'Das Gegenstück zum Treibsand: Auf den Schneekarten mit festem Weg (ab Level 21 und im Freien Spiel) liegen zwei oder drei vereiste Wegstücke. Bodenbestien schlittern 25\u00a0% schneller darüber, rutschen beim Betreten aber oft aus und bleiben kurz liegen, schwere fast immer. Dazu der Erfolg „Bauchlandung“.' },
     { v: 283, icon: '🏜', kind: 'Karten', name: 'Treibsand', text: 'Auf den Wüstenkarten (ab Level 11 und im Freien Spiel) liegen jetzt zwei oder drei Treibsandmulden im Weg. Bodenbestien darin kommen kaum voran, schwere sinken noch tiefer ein. Wer dort schon schwer angeschlagen ist, wird ganz verschluckt. Alle drei Wellen wandert der Sand an eine andere Stelle, also lohnen Türme, die viel Weg abdecken.' },
     { v: 282, icon: '🧊', kind: 'Wetter', name: 'Hagelschauer', text: 'Neuer Wetterumschwung: Hagelschauer. Weiße Körner prasseln schräg herab und springen vom Boden ab. Flieger kommen 25\u00a0% langsamer voran und werden von den Körnern langsam zermürbt, die Flak sieht 15\u00a0% weiter, der Raketenwerfer 10\u00a0% weniger weit.' },
@@ -8127,6 +8128,9 @@ const CONFIG = {
   /* Glatteis (Schneekarten mit festem Weg, Kampagne ab Index from): zwei bis drei vereiste Wegstücke. Bodenbestien schlittern mit glide darüber,
      beim Betreten rutschen sie mit slip aus (schwere mit heavy, Bosse mit boss) und liegen stun s (schwere hStun, Bosse bStun) am Boden */
   glatteis: { from: 10, radius: 0.6, glide: 1.25, slip: 0.35, heavy: 0.65, boss: 0.15, stun: 0.9, hStun: 1.2, bStun: 0.4 },
+  /* Wasserlachen (Regenkarten mit festem Weg, Kampagne ab Index from): Bodenbestien waten mit wade hindurch. Trifft ein Kettenblitz eine Bestie in der Lache,
+     springt er mit zap des Schadens auf alle anderen darin über. Ein Frostfeld, dessen Reichweite die Lache erreicht, friert sie zu Glatteis (Werte wie glatteis) */
+  lache: { from: 10, radius: 0.6, wade: 0.85, zap: 0.8 },
   /* Feuerunterstützung (Bastion-Karten, Kampagne ab Level from): die Artillerie der Wacht schießt während der Wellen etwa alle every s auf das dichteste
      Rudel (mindestens min Bodenbestien im Umkreis von radius Feldern). Einschlag nach dur s, Schaden dmg + Welle × per im Umkreis blast Felder */
   support: { from: 4, every: 14, min: 3, radius: 1.2, dur: 1.4, dmg: 25, per: 10, blast: 1.1 },
@@ -9859,6 +9863,7 @@ function levelNews(i, def) {
     const first = f => { for (let j = 0; j < CONFIG.campaign.length; j++) if (f(scOf(j), j)) return j === i; return false; };
     if (first(sc => CONFIG.vents.scenes.includes(sc))) n.push('♨️ Neu: Dampfventile im Weg. Während der Wellen blasen sie heißen Dampf hoch und verbrühen Bodenbestien.');
     { const biOf = j => { const L = CONFIG.campaign[j], d = L && CONFIG.maps.find(m => m.id === L.map); return d && !d.open ? d.biome : ''; };
+      if (first((sc, j) => j >= CONFIG.lache.from && biOf(j) === 'wet')) n.push('🌧️ Neu: Wasserlachen. Bodenbestien waten langsamer hindurch, ein Blitz springt auf alle in der Lache über, ein Frostfeld friert sie zu Glatteis.');
       if (first((sc, j) => j >= CONFIG.glatteis.from && biOf(j) === 'snow')) n.push('❄️ Neu: Glatteis. Auf vereisten Wegstücken schlittern Bodenbestien schneller, rutschen aber oft aus und bleiben kurz liegen.');
       if (first((sc, j) => j >= CONFIG.qsand.from && biOf(j) === 'desert')) n.push('🏜️ Neu: Treibsand. Dunkle Mulden im Weg halten Bodenbestien fest, angeschlagene versinken ganz. Alle drei Wellen wandert der Sand weiter.'); }
     if (first((sc, j) => sc === 'bastion' && j >= CONFIG.support.from - 1)) n.push('💥 Neu: Feuerunterstützung. Die Artillerie der Wacht schießt ab und zu auf dichte Rudel.');
@@ -11474,6 +11479,11 @@ class Tower {
       hit.add(cur);
       pts.push({ x: cur.x, y: cur.y, z: enemyZ(cur) });
       cur.takeDamage(dmg, false, this, game); cur.tzT = game.time;   // geladen (Kombo Überschlag)
+      if (cur.wetQ && cur.wetT > game.time && game.qsKind === 'wasser' && !(cur.wetQ.fk > 0.5)) { const q = cur.wetQ; let n = 0;   // Wasserlache: der Blitz läuft durchs Wasser auf alle darin
+        for (const e of game.enemies) if (e !== cur && e.alive && !hit.has(e) && e.wetQ === q && e.wetT > game.time) { hit.add(e); n++; e.takeDamage(dmg * CONFIG.lache.zap, false, this, game);
+          game.zaps.push({ kind: 'chain', pts: [{ x: cur.x, y: cur.y, z: 3 }, { x: (cur.x + e.x) / 2, y: (cur.y + e.y) / 2, z: 2 }, { x: e.x, y: e.y, z: 3 }], life: 0.14, max: 0.14, seed: Math.random() * 1000 }); }
+        if (n) { game.stats.lacheZ = (game.stats.lacheZ || 0) + n; if (game.meta && game.stats.lacheZ >= 50) Meta.check(game);
+          if (!game.demo && game.time - (q.zT || -9) > 0.4) { q.zT = game.time; game.particles.ring(q.x, q.y, T * 0.62, '#c9a2ff', 0.22); } } }
       game.particles.burst(cur.x, cur.y, { count: 4, colors: ['#ffffff', '#d9c2ff', '#b583ff'], speed: 90, life: 0.25, size: 1.6, type: 'spark', z: enemyZ(cur) });
       if (!(cur.slow > 0)) dmg *= this.cfg.falloff;   // Kombo Supraleiter: auf gebremsten Bestien keine Abschwächung
       else if (j < NC - 1) game.combo('supra', cur.x, cur.y);
@@ -12269,6 +12279,7 @@ const ACHIEVEMENTS = [
   { id: 'schwell20', icon: '🎯', name: 'Im Keim erstickt', desc: 'Erledige in einer Partie 20 Schwellkäfer, bevor sie ein Viertel ihres Weges geschafft haben.', test: (p, g) => !!g && (g.stats.swellE || 0) >= 20 },
   { id: 'qsand40', icon: '🏜', name: 'Vom Sand verschluckt', desc: 'Lass in einer Partie 40 Bestien im Treibsand versinken.', test: (p, g) => !!g && (g.stats.qsandK || 0) >= 40 },
   { id: 'eis60', icon: '❄', name: 'Bauchlandung', desc: 'Lass in einer Partie 60 Bestien auf Glatteis ausrutschen.', test: (p, g) => !!g && (g.stats.eisS || 0) >= 60 },
+  { id: 'lache50', icon: '⚡', name: 'Nasse Füße', desc: 'Lass in einer Partie den Blitz 50-mal durch eine Wasserlache auf weitere Bestien überspringen.', test: (p, g) => !!g && (g.stats.lacheZ || 0) >= 50 },
   { id: 'assel10',   icon: '🔨', name: 'Dosenöffner',          desc: 'Roll in einer Partie zehn eingerollte Kugelasseln mit dem Stampfer wieder auf.', test: (p, g) => !!g && (g.stats.asselO || 0) >= 10 },
   { id: 'bann20', icon: '🔰', name: 'Bannbrecher', desc: 'Erlege in einer Partie 20 Bannträger.', test: (p, g) => !!g && (g.stats.bannK || 0) >= 20 },
   { id: 'wmeist2', icon: '⭐', name: 'Zweifacher Meister', desc: 'Bring in einer Partie zwei Waffen von Volt auf den Rang Meister (je 90 Abschüsse).', test: (p, g) => !!g && (g.stats.wMaster || 0) >= 2 },
@@ -12994,8 +13005,8 @@ class Game {
     this.arches = !this.map.open && (levelIndex === null || levelIndex >= CONFIG.arches.from) ? (this.map.arches || []).map(a => ({ ...a, st: 0, t: 0 })) : [];
     this.nodes = levelIndex === null || levelIndex >= CONFIG.nodes.from ? (this.map.nodes || []) : [];
     this.wrecks = !this.map.open && (levelIndex === null || levelIndex >= CONFIG.wrecks.from) ? (this.map.wrecks || []).map(w => ({ ...w, gone: false, k: 0 })) : [];
-    this.qsands = []; this.qsC = null; this.qsTk = 0; this.qsKind = this.mapDef.biome === 'desert' ? 'sand' : this.mapDef.biome === 'snow' ? 'eis' : null;   // Treibsand (Wüste, wandert alle paar Wellen weiter) bzw. Glatteis (Schnee, bleibt liegen)
-    if (this.qsKind && !this.map.open && !opts.demo && (levelIndex === null || levelIndex >= (this.qsKind === 'eis' ? CONFIG.glatteis : CONFIG.qsand).from)) { this.qsR = seededRandom(this.evSeed ? hashStr(this.mapDef.id + '|q|' + this.evSeed) : (Math.random() * 4294967296) >>> 0); this.qsandPick(); }
+    this.qsands = []; this.qsC = null; this.qsTk = 0; this.qsKind = this.mapDef.biome === 'desert' ? 'sand' : this.mapDef.biome === 'snow' ? 'eis' : this.mapDef.biome === 'wet' ? 'wasser' : null;   // Treibsand (Wüste, wandert alle paar Wellen weiter) bzw. Glatteis (Schnee, bleibt liegen)
+    if (this.qsKind && !this.map.open && !opts.demo && (levelIndex === null || levelIndex >= ({ sand: CONFIG.qsand, eis: CONFIG.glatteis, wasser: CONFIG.lache })[this.qsKind].from)) { this.qsR = seededRandom(this.evSeed ? hashStr(this.mapDef.id + '|q|' + this.evSeed) : (Math.random() * 4294967296) >>> 0); this.qsandPick(); }
     this.spCd = {}; this.nukes = []; this.strikes = []; this.traps = []; this.scorches = []; this.aimNuke = false; this.nukeTarget = null; this.hoverPt = null;   // aimNuke = Schlüssel der Spezialwaffe beim Zielen
     const rnd = seededRandom(hashStr(this.mapDef.id) + 3);
     this.clouds = Array.from({ length: 4 }, (_, i) => ({ x: rnd() * W * 1.4 - W * 0.2, y: rnd() * H, s: 1.2 + rnd() * 1.2, v: 6 + rnd() * 6 }));
@@ -14590,6 +14601,7 @@ class Game {
   updateQsand(dt) {
     if (!this.qsands.length || this.state !== 'playing') return;
     if (this.qsKind === 'eis') return this.updateEis(dt);
+    if (this.qsKind === 'wasser') return this.updateLache(dt);
     const Q = CONFIG.qsand;
     for (const q of this.qsands) q.t += dt;
     if (this.qsands.some(q => q.out && q.t >= 1.2)) this.qsands = this.qsands.filter(q => !q.out || q.t < 1.2);
@@ -14615,14 +14627,36 @@ class Game {
     for (const q of this.qsands) { if (q.t < 0.8) continue;
       for (const e of this.enemies) { if (!e.alive || e.flying || e.dug > 0 || (e.jump && e.jump.t >= 0) || e.type === 'egg' || dist2(e.x, e.y, q.x, q.y) > R2) continue;
         e.qsT = 0.16; e.qsM = Q.glide;
-        if (e.eisId === q.id) continue; e.eisId = q.id;
-        const big = e.boss || e.chief || e.bdef, heavy = !big && ((e.armor || 0) >= CONFIG.qsand.hvArm || e.radius >= CONFIG.qsand.hvRad * T);
-        if (Math.random() >= (big ? Q.boss : heavy ? Q.heavy : Q.slip)) continue;
-        e.slipT = big ? Q.bStun : heavy ? Q.hStun : Q.stun; e.slipD = e.slipT; e.slipS = Math.random() < 0.5 ? -1 : 1;
-        this.stats.eisS = (this.stats.eisS || 0) + 1; if (this.meta && this.stats.eisS >= 60) Meta.check(this);
-        if (!this.demo) { this.particles.burst(e.x, e.y, { count: 6, colors: ['#ffffff', '#dce8f2', '#b8cad8'], speed: 70, life: 0.45, size: 2, type: 'debris', gravity: 160 });
-          if (!this.selftest) Lexicon.hint('eis', '❄️', 'Glatteis', 'Über die vereisten Wegstücke schlittern Bodenbestien schneller, rutschen beim Betreten aber oft aus und bleiben kurz liegen. Schwere Bestien stürzen fast immer. Ein Turm, der aufs Eis zielt, trifft liegende Bestien sicher.');
-          if (this.time - (this.eisFT || -9) > 5) { this.eisFT = this.time; this.floatText(e.x, e.y - 22, 'Ausgerutscht!', '#dce8f2', 13); } }
+        this.eisSlip(e, q);
+      } }
+  }
+  /** Glatteis: beim ersten Betreten einer Platte würfelt die Bestie, ob sie ausrutscht (schwere öfter, Bosse selten) */
+  eisSlip(e, q) {
+    const Q = CONFIG.glatteis;
+    if (e.eisId === q.id) return; e.eisId = q.id;
+    const big = e.boss || e.chief || e.bdef, heavy = !big && ((e.armor || 0) >= CONFIG.qsand.hvArm || e.radius >= CONFIG.qsand.hvRad * T);
+    if (Math.random() >= (big ? Q.boss : heavy ? Q.heavy : Q.slip)) return;
+    e.slipT = big ? Q.bStun : heavy ? Q.hStun : Q.stun; e.slipD = e.slipT; e.slipS = Math.random() < 0.5 ? -1 : 1;
+    this.stats.eisS = (this.stats.eisS || 0) + 1; if (this.meta && this.stats.eisS >= 60) Meta.check(this);
+    if (!this.demo) { this.particles.burst(e.x, e.y, { count: 6, colors: ['#ffffff', '#dce8f2', '#b8cad8'], speed: 70, life: 0.45, size: 2, type: 'debris', gravity: 160 });
+      if (!this.selftest) Lexicon.hint('eis', '❄️', 'Glatteis', 'Über die vereisten Wegstücke schlittern Bodenbestien schneller, rutschen beim Betreten aber oft aus und bleiben kurz liegen. Schwere Bestien stürzen fast immer. Ein Turm, der aufs Eis zielt, trifft liegende Bestien sicher.');
+      if (this.time - (this.eisFT || -9) > 5) { this.eisFT = this.time; this.floatText(e.x, e.y - 22, 'Ausgerutscht!', '#dce8f2', 13); } }
+  }
+  /** Wasserlachen: Bodenbestien waten langsamer hindurch; ein Frostfeld in Reichweite friert die Lache zu Glatteis */
+  updateLache(dt) {
+    const Q = CONFIG.lache, E = CONFIG.glatteis;
+    for (const q of this.qsands) { q.t += dt; q.fk = clamp((q.fk || 0) + (q.frz ? 1 : -1) * dt / 0.8, 0, 1); }
+    if ((this.lchT = (this.lchT || 0) - dt) <= 0) { this.lchT = 0.5;
+      for (const q of this.qsands) { const was = q.frz; q.frz = this.towers.some(t => t.type === 'frost' && !t.sold && !(t.upT > 0) && dist2(t.x, t.y, q.x, q.y) < (t.range + Q.radius * T * 0.5) ** 2);
+        if (q.frz && !was && !this.demo && !this.selftest) { this.particles.ring(q.x, q.y, T * 0.65, '#dce8f2', 0.35); Lexicon.hint('lacheF', '❄️', 'Lache gefroren', 'Ein Frostfeld in Reichweite hat die Wasserlache zu Glatteis gefroren: Bodenbestien rutschen dort jetzt aus. Dafür leitet die Lache keinen Strom mehr.'); } } }
+    if ((this.qsTk -= dt) > 0) return; this.qsTk = 0.1;
+    const R2 = (Q.radius * T) ** 2;
+    for (const q of this.qsands) { if (q.t < 0.8) continue;
+      for (const e of this.enemies) { if (!e.alive || e.flying || e.dug > 0 || (e.jump && e.jump.t >= 0) || e.type === 'egg' || dist2(e.x, e.y, q.x, q.y) > R2) continue;
+        e.qsT = 0.16;
+        if (q.fk >= 0.99) { e.qsM = E.glide; this.eisSlip(e, q); }
+        else { e.qsM = Q.wade; e.wetQ = q; e.wetT = this.time + 0.2;
+          if (!this.demo && !this.selftest) Lexicon.hint('lache', '🌧️', 'Wasserlachen', 'In den Wasserlachen im Weg waten Bodenbestien langsamer. Trifft die Blitzspule eine Bestie darin, springt der Blitz auf alle anderen in der Lache über. Ein Frostfeld in Reichweite friert die Lache zu Glatteis.'); }
       } }
   }
   updateAcid(dt) {
@@ -22493,6 +22527,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
   /** Treibsand: flache Sandmulde über dem Weg, ein langsam drehender Strudel aus feinen Rippeln mit dunklem Trichter, Rand ausgefranst */
   buildQsand(kind) {
     if (kind === 'eis') return this.buildEis();
+    if (kind === 'wasser') return this.buildLache();
     const tex = this.texQs || (this.texQs = this.canvasTex(256, 256, (g, w, h) => {   // Sandrippel als zweiarmige Spirale, Trichter dunkel, ausgefranster Rand, Körnung je Pixel
       const R = seededRandom(4471), img = g.createImageData(w, h), d = img.data, sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -22508,6 +22543,21 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
     const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     const g = new THREE.Group(), m = new THREE.Mesh(this.g('qsDisc', () => new THREE.CircleGeometry(0.58, 48)), mat); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; g.add(m);
     g.userData.mat = mat; g.userData.disc = m; g.userData.kind = 'sand'; return g;
+  },
+  /** Wasserlache: dunkles, spiegelndes Wasser mit nassem Rand und feinen Ringen; darunter liegt die Eisplatte bereit, in die sie gefriert */
+  buildLache() {
+    const g = this.buildEis(), tex = this.texLache || (this.texLache = this.canvasTex(256, 256, (cg, w, h) => {
+      const R = seededRandom(6127), img = cg.createImageData(w, h), d = img.data, sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const dx = (x - w / 2) / (w / 2), dy = (y - h / 2) / (h / 2), r = Math.hypot(dx, dy), an = Math.atan2(dy, dx), o = (y * w + x) * 4;
+        const edge = 0.8 + 0.07 * Math.sin(an * 3 + 0.4) + 0.05 * Math.sin(an * 7 + 1.9), wet = 1 - sm(edge, edge + 0.16, r), pool = 1 - sm(edge - 0.05, edge, r);
+        const k = 0.35 + 0.25 * sm(0.9, 0.1, Math.abs(dy + dx * 0.3)) + 0.025 * Math.sin(r * 21 + Math.sin(an * 3 + 0.8) * 2.4) * pool + (R() - 0.5) * 0.04;
+        const lip = sm(edge - 0.14, edge - 0.03, r) * pool * 0.22, kk = k + lip; d[o] = clamp(54 + 84 * kk, 0, 255); d[o + 1] = clamp(66 + 92 * kk, 0, 255); d[o + 2] = clamp(80 + 104 * kk, 0, 255); d[o + 3] = 255 * (pool * 0.88 + (wet - pool) * 0.4); }
+      cg.putImageData(img, 0, 0);
+    }, false, true));
+    const wm = new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: 0.04, metalness: 0.4, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const m = new THREE.Mesh(this.g('qsDisc', () => new THREE.CircleGeometry(0.58, 48)), wm); m.rotation.x = -Math.PI / 2; m.scale.setScalar(1.08); m.receiveShadow = true; g.add(m);
+    g.userData.wmat = wm; g.userData.kind = 'wasser'; return g;
   },
   /** Glatteis: glatte, bläulich-weiße Eisplatte mit Rissen und Reifrand, kaum rau, keine Eigenleuchtkraft */
   buildEis() {
@@ -22537,11 +22587,11 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       if (i >= Q.length) { if (m) m.visible = false; continue; }
       if (!m || m.parent !== this.world || m.userData.kind !== (game.qsKind || 'sand')) { if (m && m.parent) m.parent.remove(m); m = P[i] = this.buildQsand(game.qsKind); this.world.add(m); }
       const q = Q[i], k = q.out ? clamp(1 - q.t / 1.2, 0, 1) : clamp(q.t / 0.8, 0, 1);
-      m.visible = k > 0.01; m.position.set(this.X(q.x), 0.05, this.Z(q.y)); m.rotation.y = q.ph + (game.qsKind === 'eis' ? 0 : this.time * 0.22); m.scale.setScalar(0.7 + 0.3 * k);
-      m.userData.mat.opacity = k;
+      m.visible = k > 0.01; m.position.set(this.X(q.x), 0.05, this.Z(q.y)); m.rotation.y = q.ph + (game.qsKind === 'sand' ? this.time * 0.22 : 0); m.scale.setScalar(0.7 + 0.3 * k);
+      if (m.userData.wmat) { const f = q.fk || 0; m.userData.mat.opacity = k * f; m.userData.wmat.opacity = k * (1 - f); } else m.userData.mat.opacity = k;
     }
     if (game.paused) return;
-    if (game.qsKind !== 'eis') for (const e of game.enemies) if (e.alive && e.qsT > 0 && !(e.dug > 0)) { const x = this.X(e.x), z = this.Z(e.y), r = 0.1 + (e.radius / T) * 0.7;
+    if (game.qsKind === 'sand') for (const e of game.enemies) if (e.alive && e.qsT > 0 && !(e.dug > 0)) { const x = this.X(e.x), z = this.Z(e.y), r = 0.1 + (e.radius / T) * 0.7;
       for (let j = 0; j < 3; j++) { const a = this.time * 2.2 + j * 2.09 + e.phase; this.addSmoke(x + Math.cos(a) * r, 0.06, z + Math.sin(a) * r, 0.22 + r * 0.6, sc, 0.22); } }
   },
   /** Dampfventile je Bild: Glut unter dem Gitter, Warnung mit zischenden Fahnen, Dampfstrahl als steigende, breiter werdende Schwaden */
@@ -26757,7 +26807,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
       const bob = e.flying ? Math.sin(e.phase * 0.5) * 0.06 : (e.type === 'standard' || e.type === 'fast') ? Math.sin(e.phase * 0.7) * 0.03 : 0;
       o.obj.position.set(this.X(e.x), (e.type === 'tank' ? 0.12 : e.boss ? 0.52 : hov) + bob + (e.flying && this.arch3 && this.arch3.length ? this.archLift(e.x, e.y, game) : 0), this.Z(e.y));
       if (e.slipT > 0 || o.slipR) { const f = e.slipT > 0 ? Math.min(1, (e.slipD - e.slipT) / 0.18, e.slipT / 0.3) : 0; o.slipR = f > 0.001 ? f : 0; o.obj.rotation.x = (e.slipS || 1) * f * 1.05; o.obj.position.y += f * 0.05; }   // Glatteis: kippt seitlich weg und rappelt sich auf
-      if ((e.qsT > 0 && game.qsKind !== 'eis') || o.qsY) { o.qsY = (o.qsY || 0) + ((e.qsT > 0 && game.qsKind !== 'eis' ? 1 : 0) - (o.qsY || 0)) * Math.min(1, dt * 5); if (o.qsY < 0.01 && !(e.qsT > 0 && game.qsKind !== 'eis')) o.qsY = 0; o.obj.position.y -= o.qsY * (0.04 + (e.radius / T) * 0.14 * (e.qsM < 0.5 ? 1.5 : 1)); }   // Treibsand: sackt ein
+      if ((e.qsT > 0 && game.qsKind === 'sand') || o.qsY) { o.qsY = (o.qsY || 0) + ((e.qsT > 0 && game.qsKind === 'sand' ? 1 : 0) - (o.qsY || 0)) * Math.min(1, dt * 5); if (o.qsY < 0.01 && !(e.qsT > 0 && game.qsKind === 'sand')) o.qsY = 0; o.obj.position.y -= o.qsY * (0.04 + (e.radius / T) * 0.14 * (e.qsM < 0.5 ? 1.5 : 1)); }   // Treibsand: sackt ein
       o.obj.rotation.y = -e.angle;
       o.body.rotation.z = e.type === 'fast' ? -0.12 : e.type === 'standard' ? -0.08 : 0;
       o.body.rotation.x = e.flying ? Math.sin(e.phase * 0.33) * 0.1 : 0;
