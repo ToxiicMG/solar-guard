@@ -7323,7 +7323,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 268, items: [
+  news: { v: 269, items: [
+    { v: 269, icon: '✈', kind: 'Volt', name: 'Himmelsfeger', text: 'Sechste Waffe für Volt: Der Himmelsfeger feuert schnelle Flugabwehrgarben mit großer Reichweite und trifft Flieger hart, Bodenbestien aber gar nicht. Wechsle auf ihn, wenn Schwärme aus der Luft kommen. Neuer Erfolg: ✈ Luftreiniger.' },
     { v: 268, icon: '🧰', kind: 'Volt', name: 'Talent Feldpionier', text: 'Neues Volt-Talent: Fallen in 2,5 Feldern um Volt laden doppelt so schnell nach und machen 30\u00a0% mehr Schaden. Ein kleiner blauer Schein zeigt, welche Fallen er gerade betreut. Wird nur angeboten, wenn Fallen erlaubt sind.' },
     { v: 267, icon: '🔨', kind: 'Bonusziel', name: 'Aufrollen', text: 'Neues Bonusziel für Wellen mit Kugelasseln: Roll eine bestimmte Zahl von ihnen mit dem Stampfer wieder auf, während sie eingerollt sind. Kommt nur, wenn der Stampfer erlaubt ist und Asseln in der Welle laufen.' },
     { v: 266, icon: '🕳', kind: 'Forschung', name: 'Fallgrube ausbauen', text: 'Zwei neue Forschungen für die Fallgrube: 🕳 Tiefer Schacht (fasst 2 Bestien mehr, große stecken länger fest) und Federklappen (schließen doppelt so schnell, eine Grube mehr gleichzeitig). Dazu die Lagemeldung „Die Grubengräber“, die dir zwei Fallgruben kostenlos in den Weg setzt.' },
@@ -7966,7 +7967,8 @@ const CONFIG = {
     sturm: { icon: '⏩', name: 'Sturmrepetierer', desc: 'Mehr als doppelt so schnell, halb so stark, etwas kürzer: gegen flinke Schwärme, schwach gegen Panzer', dmg: 0.5, rate: 2.2, range: 0.85, size: 1.9, col: '#bff8ff', spd: 16 },
     lanze: { icon: '🔱', name: 'Glutlanze',       desc: 'Langsam, aber weit und schwer, durchschlägt Panzerung: gegen Panzerkäfer und Bosse', dmg: 2.3, rate: 0.42, range: 1.3, pierce: true, size: 3.6, col: '#fff3b0', spd: 22 },
     streu: { icon: '☄', name: 'Streuwerfer',     desc: 'Kurz und breit: jede Garbe sind fünf Splitter, zwei aufs Ziel, der Rest auf Bestien daneben. Gegen dichte Rudel, schwach gegen Panzer', dmg: 0.42, rate: 0.85, range: 0.72, pellets: 5, spread: 1.6, size: 1.5, col: '#ffc070', spd: 17 },
-    granat: { icon: '💣', name: 'Granatwerfer', desc: 'Langsamer Bogenschuss, der am Ziel birst: Flächenschaden gegen dichte Bodenrudel, trifft aber keine Flieger', dmg: 1.3, rate: 0.55, range: 1.1, splash: 0.85, ground: true, size: 3.2, col: '#ffb070', spd: 8 } } },
+    granat: { icon: '💣', name: 'Granatwerfer', desc: 'Langsamer Bogenschuss, der am Ziel birst: Flächenschaden gegen dichte Bodenrudel, trifft aber keine Flieger', dmg: 1.3, rate: 0.55, range: 1.1, splash: 0.85, ground: true, size: 3.2, col: '#ffb070', spd: 8 },
+    himmel: { icon: '✈', name: 'Himmelsfeger', desc: 'Schnelle Flugabwehrgarben mit großer Reichweite: stark gegen Flieger, trifft aber keine Bodenbestien', dmg: 1.5, rate: 1.5, range: 1.35, air: true, size: 1.7, col: '#bfe6ff', spd: 21 } } },
   heroPerks: { levels: [2, 3, 5, 6, 8, 9], list: {
     glut:     { icon: '🔥', name: 'Glutläufe',      desc: 'Treffer setzen Bestien drei Sekunden in Brand', burn: 0.4, t: 3 },
     kette:    { icon: '⛓', name: 'Kettenblitz',    desc: 'Jeder dritte Treffer springt auf zwei weitere Bestien', every: 3, n: 2, mul: 0.7, r: 2.2 },
@@ -7986,7 +7988,7 @@ const CONFIG = {
     krausch:  { icon: '💢', name: 'Kampfrausch',    desc: 'Jeder Abschuss durch Volt beschleunigt sein Feuer 4 s lang um 8 %, bis zu fünffach (+40 %)', t: 4, k: 0.08, max: 5 },
     schirm:   { icon: '🛡', name: 'Störschirm',     desc: 'Türme in 2,5 Feldern um Volt schütteln Störungen (EMP, Störpulse) dreimal so schnell ab, und Rostwolken und Bleifelder bremsen sie nur halb so stark', r: 2.5, jam: 3 },
     spender:  { icon: '🔌', name: 'Energiespender', desc: 'Türme in 2,5 Feldern um Volt kühlen nach der Volllast doppelt so schnell ab', r: 2.5, cd: 1 },
-    wkund:    { icon: '🔧', name: 'Waffenkunde',    desc: 'Stärkt Volts gewählte Waffe: Bogenkanone +20\u00a0% Schaden, Sturmrepetierer +25\u00a0% Feuerrate, die Glutlanze schlägt durch ihr Ziel und trifft die Bestie dahinter mit 60\u00a0%, der Streuwerfer feuert zwei Splitter mehr, und die Granaten reißen 30\u00a0% weiter auf', dmg: 1.2, rate: 1.25, thru: 0.6, r: 1.3, more: 2, spl: 1.3 },
+    wkund:    { icon: '🔧', name: 'Waffenkunde',    desc: 'Stärkt Volts gewählte Waffe: Bogenkanone +20\u00a0% Schaden, Sturmrepetierer +25\u00a0% Feuerrate, die Glutlanze schlägt durch ihr Ziel und trifft die Bestie dahinter mit 60\u00a0%, der Streuwerfer feuert zwei Splitter mehr, die Granaten reißen 30\u00a0% weiter auf, und der Himmelsfeger trifft 25\u00a0% härter', dmg: 1.2, rate: 1.25, thru: 0.6, r: 1.3, more: 2, spl: 1.3, air: 1.25 },
     befrei:   { icon: '🔨', name: 'Befreier',       desc: 'Volt jagt alles, was deine Türme angreift: Klammerbrut und Stoßflügler im Sturzflug nehmen doppelten Schaden von ihm, und jeder Treffer reißt eine Klammerbrut sofort vom Turm', mul: 2 },
     verschanz: { icon: '🧱', name: 'Verschanzen',   desc: 'Steht Volt 3\u00a0s still, gräbt er sich ein: +30\u00a0% Schaden und +0,6 Felder Reichweite, bis er wieder losläuft', t: 3, dmg: 1.3, r: 0.6 },
     fangs:    { icon: '⛓', name: 'Fangschuss',     desc: 'Alle 5 Sekunden schießt Volt mit einem Treffer ein Fangnetz mit: Der getroffene Flieger stürzt 2 Sekunden zu Boden, wo Frostfeld, Kanone, Plasma und Stampfer ihn erreichen (keine Bosse)', cd: 5, t: 2 },
@@ -11697,7 +11699,7 @@ class Hero {
     if (this._s && this._s.l === this.level && this._s.w === this.weap) return this._s;
     const HC = CONFIG.hero, n = this.level - 1, P = HC.perLevel, K = CONFIG.heroPerks.list;
     const Wp = CONFIG.heroWeaps.list[this.weap] || CONFIG.heroWeaps.list.bogen, bd = HC.damage * (1 + P.damage * n) * (1 + (this.mods.heroDmg || 0));   // Volt-Bewaffnung: Faktoren auf Schaden, Feuerrate, Reichweite
-    return (this._s = { l: this.level, w: this.weap, base: bd, damage: bd * Wp.dmg * (this.weap === 'bogen' && this.pk('wkund') ? K.wkund.dmg : 1) * (1 + CONFIG.heroWeaps.rank.dmg * this.wRank(this.weap)), fireRate: HC.fireRate * (1 + P.fireRate * n) * (this.pk('rasend') ? 1 + K.rasend.rate : 1) * Wp.rate * (this.weap === 'sturm' && this.pk('wkund') ? K.wkund.rate : 1), range: (HC.range + P.range * n + (this.pk('weit') ? K.weit.range : 0)) * Wp.range });
+    return (this._s = { l: this.level, w: this.weap, base: bd, damage: bd * Wp.dmg * (this.weap === 'bogen' && this.pk('wkund') ? K.wkund.dmg : 1) * (this.weap === 'himmel' && this.pk('wkund') ? K.wkund.air : 1) * (1 + CONFIG.heroWeaps.rank.dmg * this.wRank(this.weap)), fireRate: HC.fireRate * (1 + P.fireRate * n) * (this.pk('rasend') ? 1 + K.rasend.rate : 1) * Wp.rate * (this.weap === 'sturm' && this.pk('wkund') ? K.wkund.rate : 1), range: (HC.range + P.range * n + (this.pk('weit') ? K.weit.range : 0)) * Wp.range });
   }
   get range() { return (this.stats.range + (this.dugIn ? CONFIG.heroPerks.list.verschanz.r : 0)) * T; }
   pk(id) { return this.perks.includes(id); }
@@ -11776,9 +11778,9 @@ class Hero {
   addDealt(x) { this.damageDealt += x; }
   moveTo(x, y) { this.tx = clamp(x, T * 0.35, W - T * 0.35); this.ty = clamp(y, T * 0.35, H - T * 0.35); }
   findTarget(enemies) {
-    const R = this.range, gnd = !!(CONFIG.heroWeaps.list[this.weap] || {}).ground; let best = null, bv = -Infinity;   // Granatwerfer: nur Bodenbestien
+    const R = this.range, gnd = !!(CONFIG.heroWeaps.list[this.weap] || {}).ground, air = !!(CONFIG.heroWeaps.list[this.weap] || {}).air; let best = null, bv = -Infinity;   // Granatwerfer: nur Bodenbestien, Himmelsfeger: nur Flieger
     for (const e of enemies) {
-      if (!e.alive || e.hidden || (gnd && e.flying)) continue;
+      if (!e.alive || e.hidden || (gnd && e.flying) || (air && !e.flying)) continue;
       if (dist2(this.x, this.y, e.x, e.y) > (R + e.radius * 0.5) ** 2) continue;
       const v = e.traveled + (e.boss ? 1e6 : 0) + (e.champ ? 2e6 : 0) - (e.nest ? 1e9 : 0);   // der Champion geht vor, Brutnester zuletzt
       if (v > bv) { bv = v; best = e; }
@@ -11830,7 +11832,7 @@ class Hero {
       near.sort((p, q) => p[0] - q[0]); const L = [t0, ...near.slice(0, n - 2).map(q => q[1])];
       for (let i = 0; i < L.length; i++) game.projectiles.push(new Projectile(mx + (i % 2 ? ox : -ox) * 0.6, my + (i % 2 ? oy : -oy) * 0.6, L[i], { speed: (Wp.spd || 13) * T * (0.9 + 0.2 * Math.random()), damage: s.damage, splash: 0, color: col, size: Wp.size || 2.6, canHitFlying: true, source: this, hero: true, wv: this.weap })); }
     if (this.pk('doppel')) { const R = this.range, t0 = this.target; let b2 = null, bv = -Infinity;   // Talent Zwillingsrohre: zweites Ziel
-      for (const e of game.enemies) { if (e === t0 || !e.alive || e.hidden || (Wp.ground && e.flying) || dist2(this.x, this.y, e.x, e.y) > (R + e.radius * 0.5) ** 2) continue; const v = e.traveled + (e.boss ? 1e6 : 0) - (e.nest ? 1e9 : 0); if (v > bv) { bv = v; b2 = e; } }
+      for (const e of game.enemies) { if (e === t0 || !e.alive || e.hidden || (Wp.ground && e.flying) || (Wp.air && !e.flying) || dist2(this.x, this.y, e.x, e.y) > (R + e.radius * 0.5) ** 2) continue; const v = e.traveled + (e.boss ? 1e6 : 0) - (e.nest ? 1e9 : 0); if (v > bv) { bv = v; b2 = e; } }
       if (b2) game.projectiles.push(new Projectile(mx - ox * 2, my - oy * 2, b2, { speed: (Wp.spd || 13) * T, damage: s.damage, splash: spl, color: col, size: Wp.size || 2.6, canHitFlying: !Wp.ground, source: this, hero: true, pierce: !!Wp.pierce, wv: this.weap })); }
     this.recoil = 1; this.lastSide = this.side; if (this.weap !== 'sturm' || this.shots % 2) game.sfx('herozap', this.x);   // Sturmrepetierer: nur jeder zweite Schuss knallt hörbar
   }
@@ -12197,6 +12199,7 @@ const ACHIEVEMENTS = [
   { id: 'seide300', icon: '💰', name: 'Seidenbaron', desc: 'Verdiene in einer Partie 300 Gold mit dem Seidenhandel (Lagemeldung „Der Seidenhändler“).', test: (p, g) => !!g && (g.stats.silkG || 0) >= 300 },
   { id: 'spun5', icon: '🗡', name: 'Fadenschneider', desc: 'Befreie in einer Partie fünf eingesponnene Wachtrupps (Missionsart Eingesponnen).', test: (p, g) => !!g && (g.stats.spunFree || 0) >= 5 },
   { id: 'granat4', icon: '💣', name: 'Granathagel', desc: 'Erledige mit einer einzigen Granate aus Volts Granatwerfer vier Bestien.', test: (p, g) => !!g && (g.stats.granatMax || 0) >= 4 },
+  { id: 'himmel25', icon: '✈', name: 'Luftreiniger', desc: 'Hol in einer Partie 25 Flieger mit Volts Himmelsfeger vom Himmel.', test: (p, g) => !!g && (g.stats.himmelK || 0) >= 25 },
   { id: 'assel10',   icon: '🔨', name: 'Dosenöffner',          desc: 'Roll in einer Partie zehn eingerollte Kugelasseln mit dem Stampfer wieder auf.', test: (p, g) => !!g && (g.stats.asselO || 0) >= 10 },
   { id: 'bann20', icon: '🔰', name: 'Bannbrecher', desc: 'Erlege in einer Partie 20 Bannträger.', test: (p, g) => !!g && (g.stats.bannK || 0) >= 20 },
   { id: 'wmeist2', icon: '⭐', name: 'Zweifacher Meister', desc: 'Bring in einer Partie zwei Waffen von Volt auf den Rang Meister (je 90 Abschüsse).', test: (p, g) => !!g && (g.stats.wMaster || 0) >= 2 },
@@ -16348,7 +16351,7 @@ class Game {
       { const h = this.hero, RK = CONFIG.heroWeaps.rank, r0 = h.wRank(hw); h.wkl[hw] = (h.wkl[hw] || 0) + 1; const r1 = h.wRank(hw);   // Waffenübung: Rang auf
         if (r1 > r0) { h._s = null; if (r1 === RK.at.length && (st.wMaster = (st.wMaster || 0) + 1) === 2 && this.meta) Meta.check(this);
           if (!this.demo && !this.selftest) { const D = CONFIG.heroWeaps.list[hw]; this.floatText(h.x - 46, h.y - 48, '⭐ ' + D.name + ': ' + RK.name[r1 - 1] + ' (+' + Math.round(RK.dmg * r1 * 100) + '\u00a0% Schaden)', '#ffe08a', 15); this.particles.ring(h.x, h.y, T * 1.1, '#ffe08a', 0.5); this.sfx('levelup', h.x); if (this.heroSel && typeof UI !== 'undefined') UI.renderInfo(); } } }
-      if (hw === 'sturm' && (st.sturmK = (st.sturmK || 0) + 1) === 150 && this.meta) Meta.check(this); else if (hw === 'lanze' && (e.armor || 0) >= 3 && (st.lanzeK = (st.lanzeK || 0) + 1) === 20 && this.meta) Meta.check(this); else if (hw === 'streu' && (st.streuK = (st.streuK || 0) + 1) === 120 && this.meta) Meta.check(this); } if (this.dmgSrc === 'barrel') this.goalHit('barrel'); else if (this.dmgSrc && this.dmgSrc.startsWith('tr:')) this.goalHit('trap');
+      if (hw === 'sturm' && (st.sturmK = (st.sturmK || 0) + 1) === 150 && this.meta) Meta.check(this); else if (hw === 'lanze' && (e.armor || 0) >= 3 && (st.lanzeK = (st.lanzeK || 0) + 1) === 20 && this.meta) Meta.check(this); else if (hw === 'streu' && (st.streuK = (st.streuK || 0) + 1) === 120 && this.meta) Meta.check(this); else if (hw === 'himmel' && (st.himmelK = (st.himmelK || 0) + 1) === 25 && this.meta) Meta.check(this); } if (this.dmgSrc === 'barrel') this.goalHit('barrel'); else if (this.dmgSrc && this.dmgSrc.startsWith('tr:')) this.goalHit('trap');
     if (source instanceof Tower) { const GK = this.goalW && this.goalW.gl; if (GK && GK.d.id === 'kinds' && !GK.st) { const ks = Array.isArray(GK.ks) ? GK.ks : (GK.ks = []); if (!ks.includes(source.type)) { ks.push(source.type); this.goalHit('kinds', ks.length, true); } } }   // Bonusziel Turmarten
     if (source instanceof Tower && source.tmod === 'rausch') { const Rr = CONFIG.tmods.kinds.rausch; source.rsN = source.rsT > this.time ? Math.min(Rr.max, source.rsN + 1) : 1; source.rsT = this.time + Rr.t; if (source.rsN === Rr.max && (this.stats.rauschMax = (this.stats.rauschMax || 0) + 1) === 10 && this.meta) Meta.check(this); }   // Modul Blutrausch
     if (source instanceof Tower) { const ty = source.type; if (ty === 'cannon' || ty === 'rocket' || ty === 'plasma') this.goalHit('splash'); else if (ty === 'laser' || ty === 'rail' || ty === 'tesla') this.goalHit('energy'); }   // Bonusziele nach Waffengattung
@@ -26644,7 +26647,7 @@ float mnF(vec3 p) { return mnN(p) * 0.55 + mnN(p * 2.1 + 3.1) * 0.3 + mnN(p * 4.
         for (let j = 0; j < 4; j++) { const d = 0.17 + j * 0.055 * fl, w = [0.12, 0.13, 0.11, 0.08][j];
           this.addGlow(X(p.x) + ox + fx0 * d, h + oy + fy0 * d, Z(p.y) + oz + fz0 * d, w, 1, [0.9, 0.62, 0.42, 0.3][j], [0.6, 0.22, 0.08, 0.04][j], [1.7, 1.25, 0.9, 0.55][j]); }
       } else if (p.hero) {
-        const hy = p.wv === 'granat' ? (p.z || T * 0.6) / T : 0.42 + 0.36 * clamp(Math.hypot(p.tx - p.x, p.ty - p.y) / p.dist0, 0, 1);
+        const hy = p.wv === 'granat' ? (p.z || T * 0.6) / T : p.wv === 'himmel' ? 0.75 + 0.55 * (1 - clamp(Math.hypot(p.tx - p.x, p.ty - p.y) / p.dist0, 0, 1)) : 0.42 + 0.36 * clamp(Math.hypot(p.tx - p.x, p.ty - p.y) / p.dist0, 0, 1);
         if (p.wv === 'granat') { this.addGlow(X(p.x), hy, Z(p.y), 0.13, 1, 0.55, 0.25, 1.0); this.addGlow(X(p.x), hy, Z(p.y), 0.05, 1, 0.9, 0.7, 1.4); }   // Granate: kleiner glühender Zünder, die Rauchspur kommt aus der Flugbahn
         else if (p.wv === 'lanze') {   // Glutlanze: schwerer, weißglühender Bolzen mit Glutschweif
           this.addGlow(X(p.x), hy, Z(p.y), 0.44, 1, 0.78, 0.35, 1.5); this.addGlow(X(p.x), hy, Z(p.y), 0.16, 1, 1, 0.9, 2.2);
