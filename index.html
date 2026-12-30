@@ -7329,7 +7329,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 289, items: [
+  news: { v: 290, items: [
+    { v: 290, icon: '🏜', kind: 'Volt-Talent', name: 'Geländekunde', text: 'Neues Talent für Volt, nur auf Karten mit Wegstücken im Angebot: Volt trifft Bestien, die gerade in Treibsand, Glatteis, einer Lache, im Teer oder in den Dornen stecken, mit 40\u00a0% mehr Schaden. Stell ihn neben das Wegstück, und die Bestien kommen dort nicht mehr heil durch.' },
     { v: 289, icon: '🔨', kind: 'Lagemeldung', name: 'Die Wegebauer', text: 'Neue Lagemeldung auf Karten mit Wegstücken (ab Welle 8): Ein Trupp Wegebauer legt dir gegen Bezahlung sofort ein weiteres Wegstück an, also noch eine Treibsandmulde, Glatteisfläche, Wasserlache, Teergrube oder ein Dornengestrüpp. Oder du nimmst die Prämie: +3 💰 für jede Bestie, die mitten in einem Wegstück fällt.' },
     { v: 288, icon: '🌋', kind: 'Wellen-Ereignis', name: 'Wilder Boden', text: 'Neues Wellen-Ereignis auf allen Karten mit Wegstücken: Für eine Welle wachsen Treibsand, Glatteis, Lachen, Teer oder Dornen auf anderthalbfache Größe und wirken stärker. Der Treibsand verschluckt schon ab 25\u00a0% Leben, auf Glatteis rutschen die Bestien anderthalbmal so oft aus, Lachen leiten den vollen Blitz, Teer brennt länger und heißer, Dornen nehmen 5 statt 3 Panzerung. +25\u00a0% Kopfgeld.' },
     { v: 287, icon: '🩸', kind: 'Karten', name: 'Dornengestrüpp', text: 'Die grünen und herbstlichen Karten (ab Level 14 und im Freien Spiel) bekommen ihr eigenes Wegstück: Dornengestrüpp. Die Dornen hebeln Panzerplatten auf, Bodenbestien darin haben 3 Panzerung weniger und sind etwas langsamer, Bestien aus Fleisch bluten. Ein Blaster oder eine Railgun, die aufs Gestrüpp zielt, macht dort deutlich mehr Schaden. Dazu der Erfolg „Aufgehebelt“.' },
@@ -8021,7 +8022,8 @@ const CONFIG = {
     verschanz: { icon: '🧱', name: 'Verschanzen',   desc: 'Steht Volt 3\u00a0s still, gräbt er sich ein: +30\u00a0% Schaden und +0,6 Felder Reichweite, bis er wieder losläuft', t: 3, dmg: 1.3, r: 0.6 },
     fangs:    { icon: '⛓', name: 'Fangschuss',     desc: 'Alle 5 Sekunden schießt Volt mit einem Treffer ein Fangnetz mit: Der getroffene Flieger stürzt 2 Sekunden zu Boden, wo Frostfeld, Kanone, Plasma und Stampfer ihn erreichen (keine Bosse)', cd: 5, t: 2 },
     sprung:   { icon: '🚀', name: 'Sprungdüsen',    desc: 'Volt läuft doppelt so schnell. Nach mindestens 3 Feldern Weg landet er mit einer Schockwelle: dreifacher Schaden und kurze Lähmung rundum', speed: 1, min: 3, r: 1.3, mul: 3, stun: 0.5 },
-    feldp:    { icon: '🧰', name: 'Feldpionier',    desc: 'Fallen in 2,5 Feldern um Volt laden doppelt so schnell nach und machen 30\u00a0% mehr Schaden. Stell Volt an deine Fallenstrecke', r: 2.5, rate: 2, mul: 0.3 } } },
+    feldp:    { icon: '🧰', name: 'Feldpionier',    desc: 'Fallen in 2,5 Feldern um Volt laden doppelt so schnell nach und machen 30\u00a0% mehr Schaden. Stell Volt an deine Fallenstrecke', r: 2.5, rate: 2, mul: 0.3 },
+    gelaend:  { icon: '🏜', name: 'Geländekunde',   desc: 'Volt trifft Bestien, die in einem Wegstück stecken (Treibsand, Glatteis, Lache, Teer, Dornen), mit 40\u00a0% mehr Schaden', mul: 0.4 } } },
   /* Spezialisierung auf der letzten Stufe: zwei Richtungen je Turm (einmalig, nicht umkehrbar außer durch Verkaufen).
      mul = Werte malnehmen, add = dazuzählen, set = festsetzen. Preis = specCost × Kosten der letzten Stufe. */
   specCost: 0.9,
@@ -11823,7 +11825,7 @@ class Hero {
     game.stats.jetLand = (game.stats.jetLand || 0) + n;
   }
   perkOffer(game) {
-    const L = Object.keys(CONFIG.heroPerks.list).filter(k => !this.pk(k) && !(k === 'feldp' && game && game.noSpecials)), o = [];
+    const L = Object.keys(CONFIG.heroPerks.list).filter(k => !this.pk(k) && !(k === 'feldp' && game && game.noSpecials) && !(k === 'gelaend' && game && !(game.qsands && game.qsands.length))), o = [];
     while (o.length < 3 && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]);
     if (o.length) this.offers.push(o);
   }
@@ -11838,6 +11840,7 @@ class Hero {
   /** Treffer eines Volt-Schusses: Talente auslösen */
   perkHit(e, dmg, game) {
     const K = CONFIG.heroPerks.list, P = game.particles;
+    if (this.pk('gelaend') && e.alive && e.qsT > 0 && dmg > 0) { e.takeDamage(dmg * K.gelaend.mul, false, this, game); game.stats.gelaend = (game.stats.gelaend || 0) + 1; }   // Talent Geländekunde
     if (this.pk('gnade') && e.alive && !e.boss && !e.chief && !e.champ && !e.titanM && !e.nem && e.hp <= e.maxHp * K.gnade.low) {   // Gnadenschuss
       P.burst(e.x, e.y, { count: 8, colors: ['#ffffff', '#7ff6ff', '#2a6a7a'], speed: 160, life: 0.3, size: 2, type: 'spark', z: enemyZ(e) }); e.takeDamage(e.hp + (e.shield || 0) + 1, true, this, game); game.stats.heroExec = (game.stats.heroExec || 0) + 1; }
     if (this.pk('schock') && e.alive && (this.sk = (this.sk || 0) + 1) % K.schock.every === 0 && e.elite !== 'unstop') { const st = e.boss || e.chief || e.champ || e.titanM || e.nem ? K.schock.boss : K.schock.t;   // Schockgeschosse
