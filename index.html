@@ -7320,7 +7320,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 261, items: [
+  news: { v: 262, items: [
+    { v: 262, icon: '⬆', kind: 'Kombo', name: 'Tontaube', text: 'Neue Kombo: Bestien, die gerade durch die Luft wirbeln, nehmen von Türmen 40 % mehr Schaden. Das passiert, wenn das Katapult sie zurückwirft, eine Windhose sie hochreißt oder ein Springer mitten im Sprung ist. Ein Katapult vor einer Railgun lohnt sich jetzt doppelt.' },
     { v: 261, icon: '🔋', kind: 'Türme', name: 'Fünf neue Turm-Verbünde', text: 'Zwei passende Türme direkt nebeneinander teilen jetzt öfter Energie. Neu: Eishammer (Frostfeld und Kanone), Bebenfeuer (Kanone und Stampfer), Lichtlanze (Laser und Railgun), Sperrnest (Blaster und Flak) und Laserlenkung (Raketenwerfer und Laser). Jeder Turmtyp hat damit zwei bis drei Partner, die Turminfo nennt sie.' },
     { v: 260, icon: '💣', kind: 'Volt', name: 'Granatwerfer', text: 'Volt hat eine fünfte Waffe: Der Granatwerfer schießt langsam im hohen Bogen, die Granate birst am Ziel und trifft alle Bodenbestien ringsum. Gegen dichte Rudel stark, Flieger trifft er nicht. Mit dem Talent Waffenkunde reißen die Granaten 30 % weiter auf. Dazu der Erfolg „Granathagel“: vier Bestien mit einer Granate.' },
     { v: 259, icon: '🥚', kind: 'Lagemeldung', name: 'Ein Trupp im Netz', text: 'Neue Lagemeldung ab Welle 3: Ein Wachtrupp hängt eingesponnen neben dem Weg. Holst du ihn heraus, hängt mit der nächsten Welle ein Kokon am Weg. Schneidet Volt ihn binnen 30 Sekunden auf, bemannt der Trupp dort kostenlos einen Turm. So taucht die Rettung auch in Gefechten ohne die Mission „Eingesponnen“ auf.' },
@@ -10690,6 +10691,7 @@ class Enemy {
     const crk = this.crackT > 0 && source instanceof Tower && source.type !== 'pulse';   // Kombo Panzerbruch
     if (crk) { amount *= 1.15; if (!game.demo) game.combo('crack', this.x, this.y); }
     if (this.fleeT > 0 && source instanceof Tower) { amount *= 1.25; if (!game.demo) game.combo('flucht', this.x, this.y); }   // Kombo Fluchtfeuer
+    if ((this.tossT > 0 || (this.jump && this.jump.t > 0)) && source instanceof Tower) { amount *= 1.4; if (!game.demo) game.combo('tonta', this.x, this.y); }   // Kombo Tontaube: Treffer in der Luft
     const fr = this.cfg.front;   // Rammschild: Treffer von Türmen vor ihm prallen an der Platte ab (Stampfer-Stoß und Panzerbruch gehen durch)
     if (fr && !crk && source instanceof Tower && source.type !== 'pulse' && !game.dotHit && amount > 0) {
       const dx = source.x - this.x, dy = source.y - this.y, d = Math.hypot(dx, dy) || 1;
@@ -12034,6 +12036,7 @@ const COMBOS = {
   burnoff: ['🔥', 'Ausbrennen', 'Explosionen (Kanone, Raketen, Minen, Sprengfässer) mitten in einer Rostwolke brennen sie weg: Die Türme darin feuern sofort wieder normal.', '#ff9a5a'],
   icecrack: ['💎', 'Spannungsriss', 'Der Laser heizt auf gebremsten Bestien (Frostfeld, Stampfer) doppelt so schnell auf: Kälte und Hitze sprengen den Panzer.', '#ffc8f0'],
   flucht:   ['📣', 'Fluchtfeuer', 'Bestien auf der Flucht vor dem Schreckfanal kehren den Türmen den Rücken: +25\u00a0% Schaden durch alle Türme. Auch der Rammschild zeigt dann seine ungeschützte Seite.', '#ffb84a'],
+  tonta:    ['⬆', 'Tontaube', 'Bestien, die gerade durch die Luft wirbeln (Katapult, Windhose, Springer im Sprung), nehmen von Türmen 40\u00a0% mehr Schaden.', '#ffd0a0'],
 };
 function eliteName(k) {
   const A = ['Rost', 'Schlack', 'Glut', 'Asch', 'Eisen', 'Ruß', 'Dorn', 'Grind', 'Narben', 'Fäul', 'Splitter', 'Brand', 'Zunder', 'Schorf', 'Kratz', 'Gift'],
@@ -12224,7 +12227,7 @@ const ACHIEVEMENTS = [
   { id: 'duel1',     icon: '🗡️', name: 'Champion gefällt',     desc: 'Lass Volt einen Champion im Zweikampf erlegen.', test: (p, g) => !!g && (g.stats.duelWin || 0) >= 1 },
   { id: 'hornbrk',   icon: '🦏', name: 'Krustenbrecher',       desc: 'Sprenge mit dem Stampfer die fast voll gehärtete Haut eines Hornbocks.', test: (p, g) => !!g && !!g.stats.hornBreak },
   { id: 'ward5',     icon: '🔰', name: 'Schirmbrecher',        desc: 'Erlege in einem Spiel fünf schirmende Elite-Bestien.', test: (p, g) => !!g && (g.stats.wardKills || 0) >= 5 },
-  { id: 'combo8',    icon: '🔗', name: 'Meister der Kombos',   desc: 'Löse in einem Spiel alle sechzehn Turm-Kombos aus (Fluchtfeuer zählt nicht mit).', stars: 2, test: (p, g) => !!g && Object.keys(COMBOS).every(k => k === 'flucht' || (g.stats.cmb || {})[k]) },
+  { id: 'combo8',    icon: '🔗', name: 'Meister der Kombos',   desc: 'Löse in einem Spiel alle sechzehn Turm-Kombos aus (Fluchtfeuer und Tontaube zählen nicht mit).', stars: 2, test: (p, g) => !!g && Object.keys(COMBOS).every(k => k === 'flucht' || k === 'tonta' || (g.stats.cmb || {})[k]) },
   { id: 'barjam',    icon: '🧱', name: 'Stau vor dem Wall',    desc: 'Halte mit einem Sperrwall zehn Bestien gleichzeitig auf.', test: (p, g) => !!g && !!g.stats.barJam },
   { id: 'flare15',   icon: '🔥', name: 'Leuchtfeuer',          desc: 'Erlege in einem Spiel 15 Bestien im Licht deiner Leuchtfackeln.', test: (p, g) => !!g && (g.stats.litKills || 0) >= 15 },
   { id: 'shatter',   icon: '🪞', name: 'Scherbenhaufen',       desc: 'Erlege in einem Spiel drei Spiegelkäfer, während ihr Spiegel nach einem Stampfer-Stoß gesprungen ist.', test: (p, g) => !!g && (g.stats.shatter || 0) >= 3 },
