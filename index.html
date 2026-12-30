@@ -7320,7 +7320,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 254, items: [
+  news: { v: 255, items: [
+    { v: 255, icon: '🥚', kind: 'Lagemeldung', name: 'Der Seidenhändler', text: 'Neue Lagemeldung ab Welle 10: Ein Händler zahlt für Kokonseide. Liefern bringt das ganze Gefecht 15 Gold für jeden Häutling, der im Kokon fällt (Puppenfürst: 150), oder du verkaufst ihm gleich deine Vorräte.' },
     { v: 254, icon: '📣', kind: 'Optik', name: 'Schreckfanal mit Leuchtsatz', text: 'Das Schreckfanal sieht jetzt nach mehr aus: Ein Leuchtsatz steigt mit Rauchspur auf, hängt flackernd über dem Feld und taucht es in Amberlicht, und Sirenenringe laufen am Boden nach außen, solange die Bestien fliehen.' },
     { v: 253, icon: '🥚', kind: 'Fluch', name: 'Häutungsbrut', text: 'Neuer Fluch: Etwa jeder sechste Kriecher kommt als Häutling, je Fluch mehr. Er spinnt sich unterwegs ein und schlüpft als Flieger. Bodentürme vorn am Weg und Flak dahinter halten dagegen.' },
     { v: 252, icon: '📣', kind: 'Kombo', name: 'Fluchtfeuer', text: 'Neue Turm-Kombo: Bestien, die vor dem Schreckfanal fliehen, kehren den Türmen den Rücken und nehmen 25 % mehr Schaden von allen Türmen. Auch der Rammschild zeigt dann seine ungeschützte Seite.' },
@@ -13897,6 +13898,10 @@ class Game {
         need: () => !g.map.open && !g.noSpecials && !!SPC.netzw && g.intelMineCells().length >= 2,
         a: { label: 'Am Weg aufstellen', sub: '−' + cost(20, 2) + ' 💰 · bis zu 2 Netzwerfer kostenlos am Weg', ...cash(cost(20, 2)), go: () => { pay(cost(20, 2)); const n = g.intelMines(2, 'netzw'); note('⛓ ' + n + (n === 1 ? ' Netzwerfer' : ' Netzwerfer') + ' am Weg'); } },
         b: { label: 'An die Gilde verkaufen', sub: '+' + cost(30, 3) + ' 💰', go: () => earn(cost(30, 3)) } },
+      { id: 'seide', icon: '🥚', title: 'Der Seidenhändler', text: 'Ein Händler aus den Ruinen zahlt gut für Kokonseide. Wer die Häutlinge erwischt, solange sie eingesponnen sind, kann ihm liefern. Oder er kauft dir gleich deine Vorräte ab.',
+        need: () => w >= 10 && !g.silk && !g.map.open,
+        a: { label: 'Seide liefern', sub: 'Das ganze Gefecht: +15 💰 für jeden Häutling, der im Kokon fällt (Puppenfürst: +150 💰)', go: () => { g.silk = 1; note('🥚 Seidenhandel läuft'); } },
+        b: { label: 'Vorräte verkaufen', sub: '+' + cost(25, 2) + ' 💰', go: () => earn(cost(25, 2)) } },
       { id: 'mason', icon: '🏛', title: 'Steinmetze aus den Ruinen', text: 'Ein Trupp Steinmetze bietet an, einen Turm auf ein Hochpodest zu setzen, für einen Bruchteil des üblichen Preises. Danach schießt er über andere Türme hinweg.',
         need: () => g.towers.some(t => t.canPodium && !t.broken && !(t.upT > 0)),
         a: { label: 'Podest bauen lassen', sub: '−' + Math.round(g.podiumCost * 0.35 / 5) * 5 + ' 💰 · dein stärkster Turm kommt aufs Podest', ...cash(Math.round(g.podiumCost * 0.35 / 5) * 5),
@@ -16139,6 +16144,7 @@ class Game {
     if (e.bk === 'bannhut' && !e.decoyOf && (e.bwN || 0) < 3) { this.stats.bannFast = (this.stats.bannFast || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Zwischen den Stößen“
     if (e.bk === 'krall' && !e.decoyOf && (e.slN || 0) < 2) { this.stats.krallFast = (this.stats.krallFast || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Gestutzte Krallen“
     if (e.bk === 'wjag' && !e.dzN && (e.dgN || 0) >= 2) { this.stats.wjagClean = (this.stats.wjagClean || 0) + 1; if (this.meta) Meta.check(this); }   // Erfolg „Ungreifbar“
+    if (e.cocT > 0 && this.silk && !this.demo) { const sg = e.boss ? 150 : 15; this.money += sg; this.stats.silkG = (this.stats.silkG || 0) + sg; if (!this.selftest) this.floatText(e.x, e.y - 40, '🥚 +' + sg + ' Seide', '#f0e2c0', 13); }   // Lagemeldung Seidenhändler
     if (e.cocT > 0 && e.boss) this.stats.moltK = (this.stats.moltK || 0) + 1;   // Puppenfürst im Kokon erledigt
     if (e.bdef && e.bdef.molt && !e.hwF && !e.decoyOf) { this.stats.puppeEarly = (this.stats.puppeEarly || 0) + 1; if (this.meta) Meta.check(this); }   // Puppenfürst erlegt, ehe er fliegt (Erfolg „Ungeschlüpft“)
     else if (e.cocT > 0) { this.stats.cocK = (this.stats.cocK || 0) + 1; if (this.meta && this.stats.cocK >= 10) Meta.check(this); }   // Häutling im Kokon erledigt (Erfolg „Kokonknacker“)
