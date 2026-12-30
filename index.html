@@ -7329,7 +7329,8 @@ const CONFIG = {
       forms: { every: 3, heal: 0.05, list: ['fast', 'tank', 'healer'], p: { fast: { spd: 1.85, arm: -3, txt: '🌀 Gestaltwechsel: Läufer' }, tank: { spd: 0.55, arm: 6, txt: '🌀 Gestaltwechsel: Panzer' }, healer: { spd: 0.8, arm: 0, txt: '🌀 Gestaltwechsel: Qualle' } } } },
   },
   /* „Neu im Spiel“-Karte im Kampagnen-Menü: v = Stand, ab dem ein Eintrag als neu gilt (neueste zuerst) */
-  news: { v: 288, items: [
+  news: { v: 289, items: [
+    { v: 289, icon: '🔨', kind: 'Lagemeldung', name: 'Die Wegebauer', text: 'Neue Lagemeldung auf Karten mit Wegstücken (ab Welle 8): Ein Trupp Wegebauer legt dir gegen Bezahlung sofort ein weiteres Wegstück an, also noch eine Treibsandmulde, Glatteisfläche, Wasserlache, Teergrube oder ein Dornengestrüpp. Oder du nimmst die Prämie: +3 💰 für jede Bestie, die mitten in einem Wegstück fällt.' },
     { v: 288, icon: '🌋', kind: 'Wellen-Ereignis', name: 'Wilder Boden', text: 'Neues Wellen-Ereignis auf allen Karten mit Wegstücken: Für eine Welle wachsen Treibsand, Glatteis, Lachen, Teer oder Dornen auf anderthalbfache Größe und wirken stärker. Der Treibsand verschluckt schon ab 25\u00a0% Leben, auf Glatteis rutschen die Bestien anderthalbmal so oft aus, Lachen leiten den vollen Blitz, Teer brennt länger und heißer, Dornen nehmen 5 statt 3 Panzerung. +25\u00a0% Kopfgeld.' },
     { v: 287, icon: '🩸', kind: 'Karten', name: 'Dornengestrüpp', text: 'Die grünen und herbstlichen Karten (ab Level 14 und im Freien Spiel) bekommen ihr eigenes Wegstück: Dornengestrüpp. Die Dornen hebeln Panzerplatten auf, Bodenbestien darin haben 3 Panzerung weniger und sind etwas langsamer, Bestien aus Fleisch bluten. Ein Blaster oder eine Railgun, die aufs Gestrüpp zielt, macht dort deutlich mehr Schaden. Dazu der Erfolg „Aufgehebelt“.' },
     { v: 286, icon: '🔥', kind: 'Karten', name: 'Teergruben', text: 'Auch die Aschekarten (ab Level 12 und im Freien Spiel) bekommen ihr eigenes Wegstück: Teergruben. Zäher Teer bremst Bodenbestien deutlich. Läuft eine brennende Bestie hinein, fängt die ganze Grube Feuer und setzt alle darin in Brand. Plasmawerfer, Brandraketen und Volts Glut zünden sie an. Danach glimmt die Grube eine Weile nach. Dazu der Erfolg „Brandstifter“.' },
@@ -14162,6 +14163,10 @@ class Game {
         need: () => w >= 14 && !g.sehnX && !g.sehnB && !g.map.open,
         a: { label: 'Sehnen kappen lassen', sub: '−' + cost(60, 4) + ' 💰 · Das ganze Gefecht: Kettenköpfe ohne Panzerplatte, abgerissene Glieder rasen nicht los, der Schweif des Sehnenfürsten trägt nur halb so viel', ...cash(cost(60, 4)), go: () => { pay(cost(60, 4)); g.sehnX = 1; note('🗡 Sehnenschneider: Ketten verlieren ihren Schutz'); } },
         b: { label: 'Glieder als Köder verkaufen', sub: 'Das ganze Gefecht: +4 💰 für jedes erlegte Glied eines Gliederwurms oder Sehnenfürsten', go: () => { g.sehnB = 1; note('🗡 Köderhandel läuft'); } } },
+      { id: 'wegpio', icon: '🔨', title: 'Die Wegebauer', text: 'Ein Trupp Wegebauer kennt das Gelände hier genau. Gegen Bezahlung legen sie dir ein weiteres Wegstück an, genau wie die, die schon im Weg liegen. Oder sie zahlen dir eine Prämie für jede Bestie, die mitten in einem Wegstück fällt.',
+        need: () => w >= 8 && !g.qsPlus && !g.qsToll && !g.map.open && g.qsands && g.qsands.some(q => !q.out) && g.qsC && g.qsC.length > g.qsands.length + 3,
+        a: { label: 'Wegstück anlegen lassen', sub: '−' + cost(70, 4) + ' 💰 · Sofort ein Wegstück mehr im Weg (' + ({ sand: 'Treibsand', eis: 'Glatteis', wasser: 'Wasserlache', teer: 'Teergrube', dorn: 'Dornengestrüpp' })[g.qsKind] + '), bis zum Ende des Gefechts', ...cash(cost(70, 4)), go: () => { pay(cost(70, 4)); g.qsPlus = 1; g.qsandAdd(); note('🔨 Die Wegebauer haben ein Wegstück angelegt'); } },
+        b: { label: 'Prämie im Gelände', sub: 'Das ganze Gefecht: +3 💰 für jede Bestie, die in einem Wegstück fällt', go: () => { g.qsToll = 1; note('🔨 Prämie im Gelände läuft'); } } },
       { id: 'seide', icon: '🥚', title: 'Der Seidenhändler', text: 'Ein Händler aus den Ruinen zahlt gut für Kokonseide. Wer die Häutlinge erwischt, solange sie eingesponnen sind, kann ihm liefern. Oder er kauft dir gleich deine Vorräte ab.',
         need: () => w >= 10 && !g.silk && !g.map.open,
         a: { label: 'Seide liefern', sub: 'Das ganze Gefecht: +15 💰 für jeden Häutling, der im Kokon fällt (Puppenfürst: +150 💰)', go: () => { g.silk = 1; note('🥚 Seidenhandel läuft'); } },
@@ -14593,6 +14598,13 @@ class Game {
         if (v.t >= V.blast) { v.st = 0; v.t = 0; }
       }
     }
+  }
+  /** Lagemeldung „Die Wegebauer“: ein Wegstück mehr, weit genug weg von den anderen (beim Weiterwandern des Treibsands bleibt es eins mehr) */
+  qsandAdd() {
+    const R = this.qsR || Math.random, cur = this.qsands.filter(q => !q.out), cand = (this.qsC || []).map(p => [p[0], p[1], p[2], R()]).sort((a, b) => a[3] - b[3]);
+    for (const [c, r, h] of cand) if (cur.every(q => Math.max(Math.abs(q.c - c), Math.abs(q.r - r)) >= 4)) {
+      this.qsands.push({ c, r, h, x: (c + 0.5) * T, y: (r + 0.5) * T, t: 0, ph: R() * 6.283, out: false, id: (this.qsId = (this.qsId || 0) + 1) }); this.qsN = (this.qsN || 2) + 1; return true; }
+    return false;
   }
   /** Wellen-Ereignis „Wilder Boden“: die Wegstücke wachsen und wirken stärker */
   qsBig() { return this.evNow && this.evNow.qsUp ? 1.5 : 1; }
@@ -16540,6 +16552,7 @@ class Game {
     if (e.titanM) this.titanEnd(e, true);
     if (e.anchorOf) this.anchorBreak(e);
     if ((e.cfg.rust || e.rustC) && !this.demo) this.rustCloud(e);   // Rostkäfer, Fluch „Rostbrut“
+    if (this.qsToll && e.qsT > 0 && !this.demo) { this.earn(3); this.stats.qsToll = (this.stats.qsToll || 0) + 3; }   // Lagemeldung „Die Wegebauer“: Prämie im Gelände
     if (e.cfg.swell && !this.demo && (e.swK || 0) < 0.25) { this.stats.swellE = (this.stats.swellE || 0) + 1; if (this.meta && this.stats.swellE >= 20) Meta.check(this); }   // Schwellkäfer früh erwischt (Erfolg „Im Keim erstickt“)
     if (e.cfg.eat && !this.demo) this.stats.fresK = (this.stats.fresK || 0) + 1;   // Fallenfresser (Erfolg „Fastenzeit“)
     if (e.formP && !this.demo) { const FK = this.stats.formK || (this.stats.formK = {}); if (!FK[e.form]) { FK[e.form] = 1; if (this.meta) Meta.check(this); } }   // Wechselbalg: in welcher Gestalt erledigt (Erfolg „Wandelbar“)
